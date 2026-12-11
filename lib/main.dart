@@ -340,7 +340,6 @@ class WelcomeScreen extends StatelessWidget {
     );
   }
 }
-
 class HomeScreen extends StatelessWidget {
   final String user;
   const HomeScreen({super.key, required this.user});
@@ -443,7 +442,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     for (final c in _slotCtrls) {
       c.dispose();
     }
-        _key.dispose();
+    _key.dispose();
     _input.dispose();
     super.dispose();
   }
@@ -561,8 +560,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       return 'OpenRouter कनेक्शन एरर: $e';
     }
   }
-
-  DraftTask _makeDraft(String raw, AppStyleState st, {String? aiAdvice}) {
+    DraftTask _makeDraft(String raw, AppStyleState st, {String? aiAdvice}) {
     final l = raw.toLowerCase(), id = DateTime.now().microsecondsSinceEpoch.toString();
     final adviceText = aiAdvice ?? 'सभी ड्राफ्ट केवल हिंदी में तैयार किए गए हैं। एक्सेप्ट दबाते ही बदलाव लागू होगा।';
     if (l.contains('रंग') || l.contains('थीम') || l.contains('कलर') || l.contains('color') || l.contains('theme')) {
@@ -817,7 +815,27 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                         child: TextField(
                           controller: _input,
                           decoration: InputDecoration(
-                            hintText: _draftMode ? 'ड्राफ्ट में भेजें'),
+                            hintText: _draftMode ? 'ड्राफ्ट कमांड लिखें (हिंदी में ड्राफ्ट बनेगा)...' : 'बात करें, सुझाव पूछें या सवाल लिखें...',
+                            filled: true,
+                            fillColor: Colors.white,
+                            border: const OutlineInputBorder(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      FilledButton(
+                        style: FilledButton.styleFrom(backgroundColor: st.accent, foregroundColor: Colors.white, padding: const EdgeInsets.all(14)),
+                        onPressed: _busy ? null : () => _sendInput(forceDraft: false),
+                        child: const Icon(Icons.send),
+                      ),
+                    ]),
+                    const SizedBox(height: 6),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: OutlinedButton.icon(
+                        onPressed: _busy ? null : () => _sendInput(forceDraft: true),
+                        icon: const Icon(Icons.add_box_outlined, size: 18),
+                        label: const Text('ड्राफ्ट में भेजें'),
                       ),
                     ),
                   ]),
@@ -827,4 +845,4 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
           );
         },
       );
-                }
+}
