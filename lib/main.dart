@@ -39,7 +39,7 @@ class AppMemory {
   final String lastCompletedSummary;
   final List<String> notes;
   const AppMemory({
-    this.lastCompletedSummary = 'वेलकम भाषा स्विच, एडमिन पैनल और API ऑटो-चेक तैयार',
+    this.lastCompletedSummary = 'वेलकम भाषा स्विच, एडमिन पैनल और Gemini API तैयार',
     this.notes = const [
       'सभी AI जवाब और ड्राफ्ट केवल हिंदी में रहेंगे',
       'ड्राफ्ट, मॉडल स्लॉट और चैट एडमिन पैनल के भीतर सुरक्षित रहेंगे',
@@ -79,11 +79,11 @@ class AppStyleState {
       VegCat('मिठाई व डेज़र्ट', 'Sweets & Dessert', Icons.icecream),
     ],
     this.openSourceSlots = const [
-      'google/gemma-3-27b-it:free',
-      'meta-llama/llama-3.3-70b-instruct:free',
-      'deepseek/deepseek-r1-0528:free',
-      'qwen/qwen3-235b-a22b:free',
-      'mistralai/mistral-small-3.1-24b-instruct:free',
+      'gemini-2.5-flash',
+      'gemini-2.5-pro',
+      'gemini-2.5-flash-lite',
+      'gemini-2.5-flash',
+      'gemini-2.5-pro',
     ],
     this.activeSlotIndex = 0,
     this.memory = const AppMemory(),
@@ -160,7 +160,11 @@ class DraftTask {
   DraftTask nextVariant() {
     final n = variant + 1;
     if (kind == 'theme') {
-      final p = [(const Color(0xFFD84315), const Color(0xFF2E7D32), 'केसरिया व हरा'), (const Color(0xFF1B5E20), const Color(0xFFEF6C00), 'ताज़ा हरा व नारंगी'), (const Color(0xFF6A1B9A), const Color(0xFF00838F), 'रॉयल बैंगनी व फ़िरोज़ी')];
+      final p = [
+        (const Color(0xFFD84315), const Color(0xFF2E7D32), 'केसरिया व हरा'),
+        (const Color(0xFF1B5E20), const Color(0xFFEF6C00), 'ताज़ा हरा व नारंगी'),
+        (const Color(0xFF6A1B9A), const Color(0xFF00838F), 'रॉयल बैंगनी व फ़िरोज़ी'),
+      ];
       final item = p[n % p.length];
       return copyWith(variant: n, accent: item.$1, summary: 'नया रंग विकल्प: ${item.$3}', advice: 'एक्सेप्ट दबाने पर ऐप की थीम तुरंत बदल जाएगी।');
     }
@@ -430,12 +434,12 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     const ChatMessageItem(
       isUser: false,
       tag: 'एडमिन हिंदी नियम',
-      text: 'यह पैनल केवल एडमिन के लिए है। सभी AI जवाब और ड्राफ्ट हमेशा केवल हिंदी में आएंगे। सेव दबाते ही API Key जुड़ने या न जुड़ने की लाइव जांच होगी।',
+      text: 'यह पैनल केवल एडमिन के लिए है। सभी AI जवाब और ड्राफ्ट हमेशा केवल हिंदी में आएंगे। अपनी Gemini API Key डालकर सेव दबाएँ।',
     ),
   ];
   bool _draftMode = false, _showModelBox = true, _audioPanelOpen = false, _busy = false, _checkingKey = false;
   String _filter = 'सभी';
-  String _apiStatus = 'API की अभी जुड़ी/जांची नहीं गई है';
+  String _apiStatus = 'Gemini API की अभी जुड़ी/जांची नहीं गई है';
 
   @override
   void dispose() {
@@ -448,7 +452,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
   }
 
   void _saveSlotsAndSwitch(int newSlot) {
-    final slots = _slotCtrls.map((c) => c.text.trim().isEmpty ? 'google/gemma-3-27b-it:free' : c.text.trim()).toList();
+    final slots = _slotCtrls.map((c) => c.text.trim().isEmpty ? 'gemini-2.5-flash' : c.text.trim()).toList();
     appStyleNotifier.value = appStyleNotifier.value.copyWith(
       openSourceSlots: slots,
       activeSlotIndex: newSlot,
@@ -459,27 +463,37 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
 
   Future<void> _verifyApiKeyConnection() async {
     final k = _key.text.trim();
+    final m = _slotCtrls[_slotIdx].text.trim().isEmpty ? 'gemini-2.5-flash' : _slotCtrls[_slotIdx].text.trim();
     if (k.isEmpty) {
       setState(() {
         _checkingKey = false;
-        _apiStatus = 'नहीं जुड़ा: API Key बॉक्स खाली है';
+        _apiStatus = 'नहीं जुड़ा: Gemini API Key बॉक्स खाली है';
       });
       return;
     }
     setState(() {
       _checkingKey = true;
-      _apiStatus = 'OpenRouter से कनेक्शन जांचा जा रहा है...';
+      _apiStatus = 'Gemini सर्वर से कनेक्शन जांचा जा रहा है...';
     });
     try {
-      final res = await http.get(
-        Uri.parse('https://openrouter.ai/api/v1/models'),
-        headers: {'Authorization': 'Bearer $k'},
+      final res = await http.post(
+        Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$k'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'contents': [
+            {
+              'parts': [
+                {'text': 'केवल एक शब्द में लिखें: ठीक'},
+              ],
+            }
+          ],
+        }),
       );
       if (!mounted) return;
       if (res.statusCode >= 200 && res.statusCode < 300) {
         setState(() {
           _checkingKey = false;
-          _apiStatus = 'जुड़ गया (OpenRouter सक्रिय • HTTP ${res.statusCode})';
+          _apiStatus = 'जुड़ गया (Gemini सक्रिय • HTTP ${res.statusCode})';
         });
       } else {
         String detail = '';
@@ -498,7 +512,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       if (!mounted) return;
       setState(() {
         _checkingKey = false;
-        _apiStatus = 'नहीं जुड़ा (नेटवर्क/कनेक्शन एरर: $e)';
+        _apiStatus = 'नहीं जुड़ा (ऐप से बाहरी नेटवर्क नहीं मिल रहा: $e)';
       });
     }
   }
@@ -511,42 +525,48 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
   String _smartHindiReply(String q) {
     final t = q.trim(), l = t.toLowerCase();
     if (l.contains('कैसे हो') || l.contains('कसे हो') || l.contains('हालचाल') || l.contains('नमस्ते') || l.contains('हेलो') || l.contains('how are you')) {
-      return 'नमस्ते! हम बिल्कुल ठीक हैं। एडमिन पैनल तैयार है—बताइए आज "स्वाद का जादू" ऐप में क्या काम या ड्राफ्ट तैयार करना है?';
+      return 'नमस्ते! हम बिल्कुल ठीक हैं। बताइए आज "स्वाद का जादू" ऐप में क्या काम या ड्राफ्ट तैयार करना है?';
     }
     if (l.contains('सुधार') || l.contains('सजेशन') || l.contains('आइडिया') || l.contains('बेहतर') || l.contains('कैसे')) {
       return 'एडमिन सुधार सुझाव (हिंदी):\n1. कैटेगरी कार्ड पर वेज रेसिपी सूची जोड़ने का ड्राफ्ट बना सकते हैं।\n2. "व्रत/सात्विक" और "जैन" फ़िल्टर का ड्राफ्ट तैयार करवा सकते हैं।\n3. किसी भी बदलाव के लिए "ड्राफ्ट में भेजें" दबाएँ।';
     }
-    return 'मॉडल #${_slotIdx + 1} (${_slotCtrls[_slotIdx].text.trim()}) हिंदी में जवाब दे रहा है। "$t" पर बात आगे बढ़ा सकते हैं या "ड्राफ्ट में भेजें" दबाकर ड्राफ्ट बना सकते हैं।';
+    return 'मॉडल #${_slotIdx + 1} (${_slotCtrls[_slotIdx].text.trim()}) हिंदी में काम कर रहा है। "$t" पर बात आगे बढ़ा सकते हैं या "ड्राफ्ट में भेजें" दबाकर ड्राफ्ट बना सकते हैं।';
   }
 
   Future<String> _askHindiModel(String prompt, AppStyleState st) async {
-    final k = _key.text.trim(), m = _slotCtrls[_slotIdx].text.trim();
+    final k = _key.text.trim();
+    final m = _slotCtrls[_slotIdx].text.trim().isEmpty ? 'gemini-2.5-flash' : _slotCtrls[_slotIdx].text.trim();
     if (k.isEmpty) {
-      return 'नोट: OpenRouter API Key खाली है, इसलिए ऑफ़लाइन जवाब दिया जा रहा है।\n\n${_smartHindiReply(prompt)}';
-    }
-    if (m.isEmpty) {
-      return 'त्रुटि: स्लॉट #${_slotIdx + 1} का मॉडल नाम खाली है। कृपया वैध मॉडल आईडी डालें।';
+      return 'नोट: Gemini API Key खाली है, इसलिए स्मार्ट हिंदी मोड चल रहा है।\n\n${_smartHindiReply(prompt)}';
     }
     try {
       final res = await http.post(
-        Uri.parse('https://openrouter.ai/api/v1/chat/completions'),
-        headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $k'},
+        Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$k'),
+        headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
-          'model': m,
-          'messages': [
+          'systemInstruction': {
+            'parts': [
+              {
+                'text': 'तुम Swad Ka Jadu ऐप के सहायक हो। नियम: हर उत्तर और हर ड्राफ्ट केवल शुद्ध और स्पष्ट हिंदी में दो। संदर्भ: ${_buildHandoffContext(st)}',
+              }
+            ],
+          },
+          'contents': [
             {
-              'role': 'system',
-              'content': 'तुम Swad Ka Jadu ऐप के एडमिन सहायक हो। नियम: तुम हर उत्तर और हर ड्राफ्ट केवल शुद्ध और स्पष्ट हिंदी में दोगे। हिंदी के अलावा किसी अन्य भाषा का प्रयोग न करो। संदर्भ: ${_buildHandoffContext(st)}',
-            },
-            {'role': 'user', 'content': '$prompt (उत्तर केवल हिंदी में दें)'},
+              'parts': [
+                {'text': prompt},
+              ],
+            }
           ],
         }),
       );
       if (res.statusCode >= 200 && res.statusCode < 300) {
         final d = jsonDecode(res.body) as Map<String, dynamic>;
-        final content = (((d['choices'] as List?)?.first?['message']?['content']))?.toString().trim();
-        if (content != null && content.isNotEmpty) return content;
-        return 'OpenRouter से खाली जवाब आया (HTTP ${res.statusCode})। दूसरा मॉडल चुनकर देखें।';
+        final candidates = d['candidates'] as List?;
+        final parts = (candidates?.first?['content']?['parts']) as List?;
+        final text = parts?.first?['text']?.toString().trim();
+        if (text != null && text.isNotEmpty) return text;
+        return 'Gemini से खाली जवाब आया (HTTP ${res.statusCode})।';
       }
       String errMsg = res.body;
       try {
@@ -555,9 +575,9 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
           errMsg = errJson['error']['message'].toString();
         }
       } catch (_) {}
-      return 'OpenRouter API एरर (HTTP ${res.statusCode}): $errMsg';
+      return 'Gemini API एरर (HTTP ${res.statusCode}): $errMsg';
     } catch (e) {
-      return 'OpenRouter कनेक्शन एरर: $e';
+      return 'नोट: ऐप से बाहरी इंटरनेट/DNS नहीं जुड़ पा रहा है ($e), इसलिए स्मार्ट हिंदी मोड सक्रिय है।\n\n${_smartHindiReply(prompt)}';
     }
   }
     DraftTask _makeDraft(String raw, AppStyleState st, {String? aiAdvice}) {
@@ -669,7 +689,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         DropdownButtonFormField<int>(
                           value: _slotIdx,
-                          decoration: const InputDecoration(labelText: 'सक्रिय ओपन-सोर्स मॉडल (5 में से)', border: OutlineInputBorder(), isDense: true),
+                          decoration: const InputDecoration(labelText: 'सक्रिय Gemini मॉडल (5 में से)', border: OutlineInputBorder(), isDense: true),
                           items: List.generate(5, (i) => DropdownMenuItem<int>(value: i, child: Text('मॉडल #${i + 1} • ${_slotCtrls[i].text}'))),
                           onChanged: (v) {
                             if (v != null) _saveSlotsAndSwitch(v);
@@ -686,7 +706,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                             child: TextField(
                               controller: _key,
                               obscureText: true,
-                              decoration: const InputDecoration(labelText: 'OpenRouter API Key', border: OutlineInputBorder(), isDense: true),
+                              decoration: const InputDecoration(labelText: 'Gemini API Key (AIza...)', border: OutlineInputBorder(), isDense: true),
                             ),
                           ),
                           const SizedBox(width: 8),
