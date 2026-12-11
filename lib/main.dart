@@ -151,7 +151,7 @@ class SharedTeamMemory {
 }
 
 class AppStyleState {
-  final String lang; // 'hi' या 'en'
+  final String lang;
   final String brandTitle;
   final String hiTagline;
   final String enTagline;
@@ -1138,11 +1138,13 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     }
     return _smartHindiReply(prompt);
   }
-
-  DraftTask _makeDraft(String raw, AppStyleState st) {
+    DraftTask _makeDraft(String raw, AppStyleState st) {
     final cleaned = raw
         .replaceFirst(
-          RegExp(r'^(ड्राफ्ट बनाओ\s*:|ड्राफ्ट\s*:|draft\s*:)', caseSensitive: false),
+          RegExp(
+            r'^(ड्राफ्ट बनाओ\s*:|ड्राफ्ट\s*:|draft\s*:)',
+            caseSensitive: false,
+          ),
           '',
         )
         .trim();
@@ -1289,7 +1291,8 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       ),
     );
   }
-    void _saveSlotsAndSwitch(int newSlot) {
+
+  void _saveSlotsAndSwitch(int newSlot) {
     final slots = _slotCtrls
         .asMap()
         .entries
@@ -1384,8 +1387,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       ),
     );
   }
-
-  @override
+    @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<AppStyleState>(
       valueListenable: appStyleNotifier,
@@ -1744,8 +1746,6 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                           const SizedBox(width: 6),
                           FilledButton(
                             style: FilledButton.styleFrom(
-                                                        FilledButton(
-                            style: FilledButton.styleFrom(
                               backgroundColor: st.accent,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.all(14),
@@ -1778,6 +1778,4 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       },
     );
   }
-                      }
-                      
-      
+}
