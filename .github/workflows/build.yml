@@ -33,6 +33,7 @@ jobs:
           cp lib/main.dart /tmp/main.dart
           flutter create --platforms=android --project-name swad_ka_jadu --org com.swadkajadu .
           cp /tmp/main.dart lib/main.dart
+          flutter pub add http
 
       - name: Install Dependencies
         run: flutter pub get
