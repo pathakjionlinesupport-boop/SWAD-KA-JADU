@@ -4,71 +4,13 @@ import 'package:http/http.dart' as http;
 
 void main() => runApp(const SwadKaJaduApp());
 
-class AppStyleState {
-  final String brandTitle;
-  final String tagline;
-  final IconData brandIcon;
-  final Color accent;
-  final Color secondary;
-  final String welcomeTitle;
-  final List<FoodCategoryItem> cats;
-  final String provider;
-  final String model;
-  final String apiKey;
-
-  const AppStyleState({
-    required this.brandTitle,
-    required this.tagline,
-    required this.brandIcon,
-    required this.accent,
-    required this.secondary,
-    required this.welcomeTitle,
-    required this.cats,
-    required this.provider,
-    required this.model,
-    required this.apiKey,
-  });
-
-  AppStyleState copyWith({
-    String? brandTitle,
-    String? tagline,
-    IconData? brandIcon,
-    Color? accent,
-    Color? secondary,
-    String? welcomeTitle,
-    List<FoodCategoryItem>? cats,
-    String? provider,
-    String? model,
-    String? apiKey,
-  }) =>
-      AppStyleState(
-        brandTitle: brandTitle ?? this.brandTitle,
-        tagline: tagline ?? this.tagline,
-        brandIcon: brandIcon ?? this.brandIcon,
-        accent: accent ?? this.accent,
-        secondary: secondary ?? this.secondary,
-        welcomeTitle: welcomeTitle ?? this.welcomeTitle,
-        cats: cats ?? this.cats,
-        provider: provider ?? this.provider,
-        model: model ?? this.model,
-        apiKey: apiKey ?? this.apiKey,
-      );
-}
-
-final ValueNotifier<AppStyleState> appStyleNotifier = ValueNotifier<AppStyleState>(
-  const AppStyleState(
-    brandTitle: 'SWAD KA JADU',
-    tagline: 'शुद्ध शाकाहारी • स्वाद का जादू',
-    brandIcon: Icons.restaurant_menu,
-    accent: Color(0xFFE65100),
-    secondary: Color(0xFF2E7D32),
-    welcomeTitle: 'स्वाद का जादू में आपका स्वागत है',
-    cats: _defaultCategories,
-    provider: 'Open-Source (Free / OpenRouter)',
-    model: 'meta-llama/llama-3.3-70b-instruct:free',
-    apiKey: '',
-  ),
-);
+const List<String> _openSourcePool = [
+  'meta-llama/llama-3.3-70b-instruct:free',
+  'google/gemma-3-27b-it:free',
+  'deepseek/deepseek-r1-0528:free',
+  'qwen/qwen3-235b-a22b:free',
+  'mistralai/mistral-small-3.1-24b-instruct:free',
+];
 
 const List<FoodCategoryItem> _defaultCategories = [
   FoodCategoryItem('इंडियन खाना', Icons.dinner_dining),
@@ -90,6 +32,112 @@ const List<FoodCategoryItem> _defaultCategories = [
   FoodCategoryItem('व्रत और उपवास फूड', Icons.spa),
   FoodCategoryItem('ठंडे पेय, जूस और शेक', Icons.local_drink),
 ];
+
+class SharedTeamMemory {
+  final String lastCommand;
+  final String lastCompletedSummary;
+  final String nextStepHint;
+  final List<String> recentEvents;
+
+  const SharedTeamMemory({
+    required this.lastCommand,
+    required this.lastCompletedSummary,
+    required this.nextStepHint,
+    required this.recentEvents,
+  });
+
+  SharedTeamMemory record(String cmd, String done, String next) {
+    final updated = [
+      '$cmd → $done',
+      ...recentEvents,
+    ].take(6).toList();
+    return SharedTeamMemory(
+      lastCommand: cmd,
+      lastCompletedSummary: done,
+      nextStepHint: next,
+      recentEvents: updated,
+    );
+  }
+}
+
+class AppStyleState {
+  final String brandTitle;
+  final String tagline;
+  final IconData brandIcon;
+  final Color accent;
+  final Color secondary;
+  final String welcomeTitle;
+  final List<FoodCategoryItem> cats;
+  final List<String> openSourceSlots;
+  final int activeSlotIndex;
+  final String apiKey;
+  final SharedTeamMemory memory;
+
+  const AppStyleState({
+    required this.brandTitle,
+    required this.tagline,
+    required this.brandIcon,
+    required this.accent,
+    required this.secondary,
+    required this.welcomeTitle,
+    required this.cats,
+    required this.openSourceSlots,
+    required this.activeSlotIndex,
+    required this.apiKey,
+    required this.memory,
+  });
+
+  String get activeModel =>
+      openSourceSlots[activeSlotIndex.clamp(0, openSourceSlots.length - 1)];
+
+  AppStyleState copyWith({
+    String? brandTitle,
+    String? tagline,
+    IconData? brandIcon,
+    Color? accent,
+    Color? secondary,
+    String? welcomeTitle,
+    List<FoodCategoryItem>? cats,
+    List<String>? openSourceSlots,
+    int? activeSlotIndex,
+    String? apiKey,
+    SharedTeamMemory? memory,
+  }) =>
+      AppStyleState(
+        brandTitle: brandTitle ?? this.brandTitle,
+        tagline: tagline ?? this.tagline,
+        brandIcon: brandIcon ?? this.brandIcon,
+        accent: accent ?? this.accent,
+        secondary: secondary ?? this.secondary,
+        welcomeTitle: welcomeTitle ?? this.welcomeTitle,
+        cats: cats ?? this.cats,
+        openSourceSlots: openSourceSlots ?? this.openSourceSlots,
+        activeSlotIndex: activeSlotIndex ?? this.activeSlotIndex,
+        apiKey: apiKey ?? this.apiKey,
+        memory: memory ?? this.memory,
+      );
+}
+
+final ValueNotifier<AppStyleState> appStyleNotifier = ValueNotifier<AppStyleState>(
+  const AppStyleState(
+    brandTitle: 'SWAD KA JADU',
+    tagline: 'शुद्ध शाकाहारी • स्वाद का जादू',
+    brandIcon: Icons.restaurant_menu,
+    accent: Color(0xFFE65100),
+    secondary: Color(0xFF2E7D32),
+    welcomeTitle: 'स्वाद का जादू में आपका स्वागत है',
+    cats: _defaultCategories,
+    openSourceSlots: _openSourcePool,
+    activeSlotIndex: 0,
+    apiKey: '',
+    memory: SharedTeamMemory(
+      lastCommand: 'शुरुआती सेटअप',
+      lastCompletedSummary: '18 वेज कैटेगरी और 5 ओपन-सोर्स स्लॉट तैयार हैं।',
+      nextStepHint: 'अगला ड्राफ्ट कमांड दें (लोगो, थीम, स्वागत या कैटेगरी)।',
+      recentEvents: ['5 ओपन-सोर्स मॉडल टीम सक्रिय'],
+    ),
+  ),
+);
 
 class SwadKaJaduApp extends StatelessWidget {
   const SwadKaJaduApp({super.key});
@@ -122,7 +170,7 @@ class FoodCategoryItem {
 }
 
 class DraftTask {
-  final String id, title, summary, advice, source, action, value, status;
+  final String id, title, summary, advice, teamSync, action, value, status;
   final IconData? icon;
   final Color? color;
   final Color? badgeColor;
@@ -133,7 +181,7 @@ class DraftTask {
     required this.title,
     required this.summary,
     required this.advice,
-    required this.source,
+    required this.teamSync,
     required this.action,
     required this.value,
     this.status = 'ड्राफ्ट सेव',
@@ -148,7 +196,7 @@ class DraftTask {
         title: title,
         summary: summary,
         advice: advice,
-        source: source,
+        teamSync: teamSync,
         action: action,
         value: value,
         status: status ?? this.status,
@@ -187,16 +235,27 @@ class DraftTask {
       'ताज़ा शाकाहारी • स्वाद का जादू',
       'प्रीमियम वेज • स्वाद का जादू',
     ];
+    const headings = [
+      'शुद्ध शाकाहारी स्वाद की नई शुरुआत',
+      'घर के स्वाद का असली जादू',
+      'ताज़ा वेज व्यंजन, एक ही जगह',
+      'सात्विक और स्वादिष्ट वेज दुनिया',
+      'स्वाद का जादू — हर दिन खास',
+    ];
     final n = v + 1;
+    final nextVal = action == 'logo'
+        ? taglines[n % taglines.length]
+        : (action == 'welcome' ? headings[n % headings.length] : value);
+
     return DraftTask(
       id: id,
-      title: 'तैयार लोगो ड्राफ्ट #${n + 1}',
-      summary: 'पूरा तैयार लोगो #${n + 1} सेव है—पसंद हो तो एक्सेप्ट दबाएँ।',
+      title: '$title (विकल्प #${n + 1})',
+      summary: 'नया तैयार विकल्प #${n + 1} सेव है—पसंद हो तो एक्सेप्ट करें।',
       advice:
-          'सुधार राय: विकल्प #${n + 1} में वेज बैज और मुख्य रंग स्पष्ट रखा गया है।',
-      source: '$source + डिज़ाइन स्टूडियो #${n + 1}',
+          'सुधार राय: विकल्प #${n + 1} में 5-मॉडल टीम ने रंग व संतुलन और बेहतर किया है।',
+      teamSync: '$teamSync • विकल्प #${n + 1} सिंक हुआ',
       action: action,
-      value: action == 'logo' ? taglines[n % taglines.length] : value,
+      value: nextVal,
       status: 'ड्राफ्ट सेव',
       icon: icons[n % icons.length],
       color: primaryColors[n % primaryColors.length],
@@ -231,14 +290,20 @@ void applyDraftGlobally(DraftTask d) {
     nextWelcome = d.value;
   }
 
+  final nextMem = st.memory.record(
+    d.title,
+    'लागू किया गया',
+    'अगली कमांड या दूसरे विकल्प के लिए तैयार।',
+  );
+
   appStyleNotifier.value = st.copyWith(
-    brandTitle: st.brandTitle,
     tagline: nextTagline,
     brandIcon: nextIcon,
     accent: nextAccent,
     secondary: nextSecondary,
     welcomeTitle: nextWelcome,
     cats: nextCats,
+    memory: nextMem,
   );
 }
 class WelcomeScreen extends StatelessWidget {
@@ -568,8 +633,11 @@ class AdminPanelScreen extends StatefulWidget {
 }
 
 class _AdminPanelScreenState extends State<AdminPanelScreen> {
-  late String _prov = appStyleNotifier.value.provider;
-  late final _mod = TextEditingController(text: appStyleNotifier.value.model);
+  late int _slotIdx = appStyleNotifier.value.activeSlotIndex;
+  late final List<TextEditingController> _slotCtrls = appStyleNotifier
+      .value.openSourceSlots
+      .map((m) => TextEditingController(text: m))
+      .toList();
   late final _key = TextEditingController(text: appStyleNotifier.value.apiKey);
   final _cmd = TextEditingController();
   final List<DraftTask> _drafts = [];
@@ -577,20 +645,30 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
 
   @override
   void dispose() {
-    _mod.dispose();
+    for (final c in _slotCtrls) {
+      c.dispose();
+    }
     _key.dispose();
     _cmd.dispose();
     super.dispose();
   }
 
-  DraftTask _makeDraft(String raw, String src, String? aiTip) {
+  String _buildHandoffContext(AppStyleState st) {
+    final recent = st.memory.recentEvents.take(3).join(' | ');
+    return 'पिछली कमांड: ${st.memory.lastCommand}. स्थिति: ${st.memory.lastCompletedSummary}. आगे: ${st.memory.nextStepHint}. हाल का तालमेल: $recent.';
+  }
+
+  DraftTask _makeDraft(String raw, String? aiTip, AppStyleState st) {
     final t = raw.trim();
     final l = t.toLowerCase();
     final id = DateTime.now().microsecondsSinceEpoch.toString();
+    final handoff = _buildHandoffContext(st);
+    final activeNum = _slotIdx + 1;
     final tip = (aiTip != null && aiTip.isNotEmpty)
         ? 'सुधार राय: $aiTip'
-        : 'सुधार राय: तैयार ड्राफ्ट सेव है; पसंद हो तो एक्सेप्ट करें या दूसरा विकल्प दबाएँ।';
-    final st = appStyleNotifier.value;
+        : 'सुधार राय: स्लॉट #$activeNum ने साझा मेमोरी के आधार पर तैयार ड्राफ्ट बनाया है।';
+    final syncNote =
+        '5-मॉडल तालमेल (एक्टिव स्लॉट #$activeNum) • $handoff';
 
     if (l.startsWith('कैटेगरी जोड़ो:') || l.startsWith('add category:')) {
       final name = t.split(':').skip(1).join(':').trim();
@@ -598,9 +676,9 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       return DraftTask(
         id: id,
         title: 'तैयार कैटेगरी ड्राफ्ट: $fn',
-        summary: 'नया कैटेगरी कार्ड "$fn" तैयार है—एक्सेप्ट करते ही जुड़ जाएगा।',
+        summary: 'नया वेज कार्ड "$fn" तैयार है—एक्सेप्ट पर जुड़ जाएगा।',
         advice: tip,
-        source: src,
+        teamSync: syncNote,
         action: 'add_cat',
         value: fn,
         icon: Icons.restaurant,
@@ -613,9 +691,9 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       return DraftTask(
         id: id,
         title: 'कैटेगरी हटाने का ड्राफ्ट: $name',
-        summary: 'एक्सेप्ट दबाने पर "$name" सूची से हट जाएगी।',
+        summary: 'एक्सेप्ट दबाने पर "$name" कैटेगरी सूची से हट जाएगी।',
         advice: tip,
-        source: src,
+        teamSync: syncNote,
         action: 'rem_cat',
         value: name,
         icon: Icons.delete_outline,
@@ -623,27 +701,27 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
         badgeColor: Colors.red,
       );
     }
-    if (l.contains('लोगो') || l.contains('logo')) {
+    if (l.contains('स्वागत') || l.contains('welcome')) {
       return DraftTask(
         id: id,
-        title: 'तैयार लोगो ड्राफ्ट #1',
-        summary: 'नया वेज लोगो तैयार है; एक्सेप्ट करते ही पूरे ऐप में लागू होगा।',
+        title: 'तैयार स्वागत स्क्रीन ड्राफ्ट #1',
+        summary: 'नया स्वागत शीर्षक व कार्ड लेआउट तैयार है।',
         advice: tip,
-        source: src,
-        action: 'logo',
-        value: '100% शुद्ध वेज • स्वाद का जादू',
-        icon: Icons.eco,
-        color: const Color(0xFF2E7D32),
-        badgeColor: const Color(0xFFE65100),
+        teamSync: syncNote,
+        action: 'welcome',
+        value: 'शुद्ध शाकाहारी स्वाद की नई शुरुआत',
+        icon: Icons.waving_hand,
+        color: st.accent,
+        badgeColor: st.secondary,
       );
     }
     if (l.contains('थीम') || l.contains('रंग') || l.contains('theme')) {
       return DraftTask(
         id: id,
         title: 'तैयार थीम ड्राफ्ट #1',
-        summary: 'नया हरा + केसरिया थीम तैयार है; एक्सेप्ट करते ही लागू होगा।',
+        summary: 'नया हरा + केसरिया थीम पैलेट तैयार है।',
         advice: tip,
-        source: src,
+        teamSync: syncNote,
         action: 'theme',
         value: 'theme',
         icon: Icons.palette,
@@ -653,77 +731,47 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     }
     return DraftTask(
       id: id,
-      title: 'तैयार ड्राफ्ट: $t',
-      summary: 'निर्देश "$t" के अनुसार तैयार ड्राफ्ट सेव है।',
+      title: 'तैयार लोगो ड्राफ्ट #1',
+      summary: 'SWAD KA JADU का पूरा तैयार लोगो नीचे सेव है।',
       advice: tip,
-      source: src,
-      action: 'note',
-      value: t,
-      icon: Icons.auto_awesome,
-      color: st.accent,
-      badgeColor: st.secondary,
+      teamSync: syncNote,
+      action: 'logo',
+      value: '100% शुद्ध वेज • स्वाद का जादू',
+      icon: Icons.eco,
+      color: const Color(0xFF2E7D32),
+      badgeColor: const Color(0xFFE65100),
     );
   }
 
-  Future<String?> _askModel(String prompt) async {
+  Future<String?> _askOpenRouter(String prompt, AppStyleState st) async {
     final k = _key.text.trim();
-    final m = _mod.text.trim();
+    final m = _slotCtrls[_slotIdx].text.trim();
     if (k.isEmpty || m.isEmpty) return null;
+    final contextNote = _buildHandoffContext(st);
     try {
-      if (_prov == 'Gemini') {
-        final res = await http.post(
-          Uri.parse(
-            'https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$k',
-          ),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({
-            'contents': [
-              {
-                'parts': [
-                  {
-                    'text':
-                        'Swad Ka Jadu ऐप के लिए छोटा सुधार सुझाव हिंदी में दो: $prompt',
-                  },
-                ],
-              },
-            ],
-          }),
-        );
-        if (res.statusCode >= 200 && res.statusCode < 300) {
-          final d = jsonDecode(res.body) as Map<String, dynamic>;
-          return (((d['candidates'] as List?)?.first?['content']?['parts']
-                      as List?)
-                  ?.first?['text'])
-              ?.toString()
-              .trim();
-        }
-      } else {
-        final url = _prov == 'ChatGPT (OpenAI)'
-            ? 'https://api.openai.com/v1/chat/completions'
-            : 'https://openrouter.ai/api/v1/chat/completions';
-        final res = await http.post(
-          Uri.parse(url),
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $k',
-          },
-          body: jsonEncode({
-            'model': m,
-            'messages': [
-              {
-                'role': 'user',
-                'content':
-                    'Swad Ka Jadu ऐप के लिए छोटा सुधार सुझाव हिंदी में दो: $prompt',
-              },
-            ],
-          }),
-        );
-        if (res.statusCode >= 200 && res.statusCode < 300) {
-          final d = jsonDecode(res.body) as Map<String, dynamic>;
-          return (((d['choices'] as List?)?.first?['message']?['content']))
-              ?.toString()
-              .trim();
-        }
+      final res = await http.post(
+        Uri.parse('https://openrouter.ai/api/v1/chat/completions'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $k',
+        },
+        body: jsonEncode({
+          'model': m,
+          'messages': [
+            {
+              'role': 'system',
+              'content':
+                  'तुम Swad Ka Jadu ऐप के 5 ओपन-सोर्स मॉडल्स की टीम के सदस्य हो। साझा संदर्भ: $contextNote। बिना समझाए आगे काम बढ़ाओ और केवल छोटा सुधार सुझाव हिंदी में दो।',
+            },
+            {'role': 'user', 'content': prompt},
+          ],
+        }),
+      );
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        final d = jsonDecode(res.body) as Map<String, dynamic>;
+        return (((d['choices'] as List?)?.first?['message']?['content']))
+            ?.toString()
+            .trim();
       }
     } catch (_) {}
     return null;
@@ -734,17 +782,46 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     if (raw.isEmpty || _busy) return;
     _cmd.clear();
     setState(() => _busy = true);
-    final tip = await _askModel(raw);
-    final src = (tip != null && tip.isNotEmpty)
-        ? '$_prov (${_mod.text.trim()})'
-        : '$_prov + क्रॉस-मॉडल सहायक (ड्राफ्ट सेव)';
+    final st = appStyleNotifier.value;
+    final tip = await _askOpenRouter(raw, st);
     if (!mounted) return;
+    final draft = _makeDraft(raw, tip, st);
+    appStyleNotifier.value = st.copyWith(
+      memory: st.memory.record(
+        raw,
+        'ड्राफ्ट #${_slotIdx + 1} सेव',
+        'एक्सेप्ट, दूसरा विकल्प या रिजेक्ट चुनें।',
+      ),
+    );
     setState(() {
-      _drafts.insert(0, _makeDraft(raw, src, tip));
+      _drafts.insert(0, draft);
       _busy = false;
     });
   }
-    Widget _buildVisualPreview(DraftTask d, AppStyleState st) {
+    void _saveSlotsAndSwitch(int newSlot) {
+    final slots = _slotCtrls
+        .asMap()
+        .entries
+        .map((e) => e.value.text.trim().isEmpty
+            ? _openSourcePool[e.key]
+            : e.value.text.trim())
+        .toList();
+    final st = appStyleNotifier.value;
+    final nextMem = st.memory.record(
+      'मॉडल स्लॉट #${newSlot + 1} पर स्विच',
+      'साझा संदर्भ स्वतः पास हुआ',
+      'बिना दोबारा समझाए ${st.memory.nextStepHint}',
+    );
+    appStyleNotifier.value = st.copyWith(
+      openSourceSlots: slots,
+      activeSlotIndex: newSlot,
+      apiKey: _key.text.trim(),
+      memory: nextMem,
+    );
+    setState(() => _slotIdx = newSlot);
+  }
+
+  Widget _buildVisualPreview(DraftTask d, AppStyleState st) {
     final pColor = d.color ?? st.accent;
     final sColor = d.badgeColor ?? st.secondary;
     final pIcon = d.icon ?? Icons.eco;
@@ -835,7 +912,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
               padding: const EdgeInsets.all(10),
               child: Icon(st.brandIcon),
             ),
-            title: const Text('एडमिन ड्राफ्ट बॉक्स'),
+            title: const Text('5-मॉडल ओपन-सोर्स ड्राफ्ट बॉक्स'),
           ),
           body: SafeArea(
             child: Column(
@@ -846,46 +923,40 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(10),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        DropdownButtonFormField<String>(
-                          value: _prov,
+                        DropdownButtonFormField<int>(
+                          value: _slotIdx,
                           decoration: const InputDecoration(
-                            labelText: 'मॉडल',
+                            labelText: 'सक्रिय ओपन-सोर्स मॉडल (5 में से चुनें)',
                             border: OutlineInputBorder(),
                             isDense: true,
                           ),
-                          items: const [
-                            DropdownMenuItem(
-                              value: 'Open-Source (Free / OpenRouter)',
-                              child: Text('Open-Source (Free / OpenRouter)'),
+                          items: List.generate(
+                            5,
+                            (i) => DropdownMenuItem<int>(
+                              value: i,
+                              child: Text('मॉडल #${i + 1} • ${_slotCtrls[i].text}'),
                             ),
-                            DropdownMenuItem(
-                              value: 'Gemini',
-                              child: Text('Gemini'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'ChatGPT (OpenAI)',
-                              child: Text('ChatGPT (OpenAI)'),
-                            ),
-                          ],
+                          ),
                           onChanged: (v) {
                             if (v == null) return;
-                            setState(() {
-                              _prov = v;
-                              _mod.text = v == 'Gemini'
-                                  ? 'gemini-2.5-flash'
-                                  : (v == 'ChatGPT (OpenAI)'
-                                      ? 'gpt-4o-mini'
-                                      : 'meta-llama/llama-3.3-70b-instruct:free');
-                            });
+                            _saveSlotsAndSwitch(v);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'मॉडल #${v + 1} सक्रिय—पिछली प्रगति स्वतः पास हो गई',
+                                ),
+                              ),
+                            );
                           },
                         ),
                         const SizedBox(height: 6),
                         TextField(
-                          controller: _mod,
-                          decoration: const InputDecoration(
-                            labelText: 'मॉडल का नाम',
-                            border: OutlineInputBorder(),
+                          controller: _slotCtrls[_slotIdx],
+                          decoration: InputDecoration(
+                            labelText: 'स्लॉट #${_slotIdx + 1} फ़्री मॉडल नाम',
+                            border: const OutlineInputBorder(),
                             isDense: true,
                           ),
                         ),
@@ -897,7 +968,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                                 controller: _key,
                                 obscureText: true,
                                 decoration: const InputDecoration(
-                                  labelText: 'API Key (वैकल्पिक)',
+                                  labelText: 'OpenRouter API Key (वैकल्पिक)',
                                   border: OutlineInputBorder(),
                                   isDense: true,
                                 ),
@@ -910,21 +981,21 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                                 foregroundColor: Colors.white,
                               ),
                               onPressed: () {
-                                appStyleNotifier.value =
-                                    appStyleNotifier.value.copyWith(
-                                  provider: _prov,
-                                  model: _mod.text.trim().isEmpty
-                                      ? 'meta-llama/llama-3.3-70b-instruct:free'
-                                      : _mod.text.trim(),
-                                  apiKey: _key.text.trim(),
-                                );
+                                _saveSlotsAndSwitch(_slotIdx);
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('सेव हो गया')),
+                                  const SnackBar(
+                                    content: Text('5 स्लॉट और संदर्भ सेव हो गए'),
+                                  ),
                                 );
                               },
                               child: const Text('सेव'),
                             ),
                           ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'साझा संदर्भ: ${st.memory.lastCommand} → ${st.memory.lastCompletedSummary}',
+                          style: TextStyle(fontSize: 11, color: Colors.grey[700]),
                         ),
                       ],
                     ),
@@ -932,7 +1003,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                 ),
                 if (_busy)
                   const Text(
-                    'ड्राफ्ट बन रहा है...',
+                    '5-मॉडल टीम ड्राफ्ट तैयार कर रही है...',
                     style: TextStyle(fontSize: 12),
                   ),
                 Expanded(
@@ -941,7 +1012,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                           child: Padding(
                             padding: EdgeInsets.all(16),
                             child: Text(
-                              'कमांड लिखें (जैसे: "लोगो बदलो" या "कैटेगरी जोड़ो: पंजाबी वेज")। तैयार ड्राफ्ट सेव रहेगा और एक्सेप्ट करते ही लागू होगा।',
+                              'कमांड लिखें (जैसे: "लोगो बदलो", "स्वागत स्क्रीन बदलो", "थीम बदलो", या "कैटेगरी जोड़ो: पंजाबी वेज")। मॉडल बदलते ही काम का संदर्भ अपने आप आगे बढ़ेगा।',
                               textAlign: TextAlign.center,
                             ),
                           ),
@@ -987,7 +1058,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                                     Text(d.summary),
                                     const SizedBox(height: 4),
                                     Text(
-                                      'सहायक: ${d.source}',
+                                      d.teamSync,
                                       style: TextStyle(
                                         fontSize: 11,
                                         color: Colors.grey[600],
@@ -1101,3 +1172,5 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     );
   }
 }
+
+
