@@ -4,8 +4,51 @@ void main() {
   runApp(const SwadKaJaduApp());
 }
 
-class SwadKaJaduApp extends StatelessWidget {
+class SwadKaJaduApp extends StatefulWidget {
   const SwadKaJaduApp({super.key});
+
+  @override
+  State<SwadKaJaduApp> createState() => _SwadKaJaduAppState();
+}
+
+class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
+  final List<FoodCategoryItem> _categories = [
+    const FoodCategoryItem(title: 'इंडियन खाना', icon: Icons.dinner_dining),
+    const FoodCategoryItem(title: 'इंडियन नाश्ता', icon: Icons.breakfast_dining),
+    const FoodCategoryItem(title: 'इंडियन स्नेक्स', icon: Icons.fastfood),
+    const FoodCategoryItem(title: 'सभी प्रकार की चाय', icon: Icons.emoji_food_beverage),
+    const FoodCategoryItem(title: 'सभी प्रकार की कॉफी', icon: Icons.coffee),
+    const FoodCategoryItem(title: 'इंडियन सभी प्रकार का चाट', icon: Icons.tapas),
+    const FoodCategoryItem(title: 'चाइनीज़ फास्ट फूड', icon: Icons.takeout_dining),
+    const FoodCategoryItem(title: 'साउथ इंडियन फास्ट फूड', icon: Icons.flatware),
+    const FoodCategoryItem(title: 'साउथ इंडियन फूड', icon: Icons.ramen_dining),
+    const FoodCategoryItem(title: 'चाइनीज़ वेज', icon: Icons.rice_bowl),
+    const FoodCategoryItem(title: 'फास्ट फूड वेज', icon: Icons.lunch_dining),
+    const FoodCategoryItem(title: 'रोटी, पराठा और नान', icon: Icons.bakery_dining),
+    const FoodCategoryItem(title: 'दाल और सब्ज़ी', icon: Icons.soup_kitchen),
+    const FoodCategoryItem(title: 'चावल और पुलाव', icon: Icons.rice_bowl_outlined),
+    const FoodCategoryItem(title: 'रायता, सलाद और अचार', icon: Icons.eco),
+    const FoodCategoryItem(title: 'मिठाई और डेज़र्ट', icon: Icons.cake),
+    const FoodCategoryItem(title: 'व्रत और उपवास फूड', icon: Icons.spa),
+    const FoodCategoryItem(title: 'ठंडे पेय, जूस और शेक', icon: Icons.local_drink),
+  ];
+
+  void _addCategory(String title) {
+    final cleanTitle = title.trim();
+    if (cleanTitle.isEmpty) return;
+    setState(() {
+      _categories.add(
+        FoodCategoryItem(title: cleanTitle, icon: Icons.restaurant),
+      );
+    });
+  }
+
+  void _removeCategory(int index) {
+    if (index < 0 || index >= _categories.length) return;
+    setState(() {
+      _categories.removeAt(index);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,13 +62,26 @@ class SwadKaJaduApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: const WelcomeScreen(),
+      home: WelcomeScreen(
+        categories: _categories,
+        onAddCategory: _addCategory,
+        onRemoveCategory: _removeCategory,
+      ),
     );
   }
 }
 
 class WelcomeScreen extends StatelessWidget {
-  const WelcomeScreen({super.key});
+  final List<FoodCategoryItem> categories;
+  final void Function(String) onAddCategory;
+  final void Function(int) onRemoveCategory;
+
+  const WelcomeScreen({
+    super.key,
+    required this.categories,
+    required this.onAddCategory,
+    required this.onRemoveCategory,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +162,11 @@ class WelcomeScreen extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => const LoginScreen(),
+                        builder: (context) => LoginScreen(
+                          categories: categories,
+                          onAddCategory: onAddCategory,
+                          onRemoveCategory: onRemoveCategory,
+                        ),
                       ),
                     );
                   },
@@ -133,7 +193,16 @@ class WelcomeScreen extends StatelessWidget {
 }
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final List<FoodCategoryItem> categories;
+  final void Function(String) onAddCategory;
+  final void Function(int) onRemoveCategory;
+
+  const LoginScreen({
+    super.key,
+    required this.categories,
+    required this.onAddCategory,
+    required this.onRemoveCategory,
+  });
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -155,7 +224,25 @@ class _LoginScreenState extends State<LoginScreen> {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (context) => HomeScreen(userName: displayName),
+        builder: (context) => HomeScreen(
+          userName: displayName,
+          categories: widget.categories,
+          onAddCategory: widget.onAddCategory,
+          onRemoveCategory: widget.onRemoveCategory,
+        ),
+      ),
+    );
+  }
+
+  void _openAdminPanel() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AdminPanelScreen(
+          categories: widget.categories,
+          onAddCategory: widget.onAddCategory,
+          onRemoveCategory: widget.onRemoveCategory,
+        ),
       ),
     );
   }
@@ -262,6 +349,15 @@ class _LoginScreenState extends State<LoginScreen> {
                       style: TextStyle(fontSize: 15),
                     ),
                   ),
+                  const SizedBox(height: 10),
+                  TextButton.icon(
+                    onPressed: _openAdminPanel,
+                    icon: const Icon(Icons.admin_panel_settings_outlined),
+                    label: const Text('एडमिन पैनल खोलें'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFFE65100),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -284,29 +380,17 @@ class FoodCategoryItem {
 
 class HomeScreen extends StatelessWidget {
   final String userName;
+  final List<FoodCategoryItem> categories;
+  final void Function(String) onAddCategory;
+  final void Function(int) onRemoveCategory;
 
-  const HomeScreen({super.key, required this.userName});
-
-  static const List<FoodCategoryItem> _vegCategories = [
-    FoodCategoryItem(title: 'इंडियन खाना', icon: Icons.dinner_dining),
-    FoodCategoryItem(title: 'इंडियन नाश्ता', icon: Icons.breakfast_dining),
-    FoodCategoryItem(title: 'इंडियन स्नेक्स', icon: Icons.fastfood),
-    FoodCategoryItem(title: 'सभी प्रकार की चाय', icon: Icons.emoji_food_beverage),
-    FoodCategoryItem(title: 'सभी प्रकार की कॉफी', icon: Icons.coffee),
-    FoodCategoryItem(title: 'इंडियन सभी प्रकार का चाट', icon: Icons.tapas),
-    FoodCategoryItem(title: 'चाइनीज़ फास्ट फूड', icon: Icons.takeout_dining),
-    FoodCategoryItem(title: 'साउथ इंडियन फास्ट फूड', icon: Icons.flatware),
-    FoodCategoryItem(title: 'साउथ इंडियन फूड', icon: Icons.ramen_dining),
-    FoodCategoryItem(title: 'चाइनीज़ वेज', icon: Icons.rice_bowl),
-    FoodCategoryItem(title: 'फास्ट फूड वेज', icon: Icons.lunch_dining),
-    FoodCategoryItem(title: 'रोटी, पराठा और नान', icon: Icons.bakery_dining),
-    FoodCategoryItem(title: 'दाल और सब्ज़ी', icon: Icons.soup_kitchen),
-    FoodCategoryItem(title: 'चावल और पुलाव', icon: Icons.rice_bowl_outlined),
-    FoodCategoryItem(title: 'रायता, सलाद और अचार', icon: Icons.eco),
-    FoodCategoryItem(title: 'मिठाई और डेज़र्ट', icon: Icons.cake),
-    FoodCategoryItem(title: 'व्रत और उपवास फूड', icon: Icons.spa),
-    FoodCategoryItem(title: 'ठंडे पेय, जूस और शेक', icon: Icons.local_drink),
-  ];
+  const HomeScreen({
+    super.key,
+    required this.userName,
+    required this.categories,
+    required this.onAddCategory,
+    required this.onRemoveCategory,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -322,6 +406,24 @@ class HomeScreen extends StatelessWidget {
           'वेज फूड कैटेगरी',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'एडमिन पैनल',
+            icon: const Icon(Icons.admin_panel_settings),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => AdminPanelScreen(
+                    categories: categories,
+                    onAddCategory: onAddCategory,
+                    onRemoveCategory: onRemoveCategory,
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
       ),
       body: SafeArea(
         child: CustomScrollView(
@@ -395,7 +497,7 @@ class HomeScreen extends StatelessWidget {
                 ),
                 delegate: SliverChildBuilderDelegate(
                   (context, index) {
-                    final category = _vegCategories[index];
+                    final category = categories[index];
                     return Card(
                       elevation: 2,
                       color: Colors.white,
@@ -448,7 +550,7 @@ class HomeScreen extends StatelessWidget {
                       ),
                     );
                   },
-                  childCount: _vegCategories.length,
+                  childCount: categories.length,
                 ),
               ),
             ),
@@ -457,4 +559,3 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
-}
