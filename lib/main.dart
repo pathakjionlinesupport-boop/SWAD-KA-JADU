@@ -367,7 +367,6 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
-
 class FoodCategoryItem {
   final String title;
   final IconData icon;
@@ -559,3 +558,166 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class AdminPanelScreen extends StatefulWidget {
+  final List<FoodCategoryItem> categories;
+  final void Function(String) onAddCategory;
+  final void Function(int) onRemoveCategory;
+
+  const AdminPanelScreen({
+    super.key,
+    required this.categories,
+    required this.onAddCategory,
+    required this.onRemoveCategory,
+  });
+
+  @override
+  State<AdminPanelScreen> createState() => _AdminPanelScreenState();
+}
+
+class _AdminPanelScreenState extends State<AdminPanelScreen> {
+  final TextEditingController _newCategoryController = TextEditingController();
+
+  @override
+  void dispose() {
+    _newCategoryController.dispose();
+    super.dispose();
+  }
+
+  void _handleAdd() {
+    final text = _newCategoryController.text.trim();
+    if (text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('कृपया कैटेगरी का नाम लिखें')),
+      );
+      return;
+    }
+    widget.onAddCategory(text);
+    _newCategoryController.clear();
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('"$text" कैटेगरी जोड़ी गई')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      backgroundColor: colorScheme.surface,
+      appBar: AppBar(
+        backgroundColor: const Color(0xFFE65100),
+        foregroundColor: Colors.white,
+        centerTitle: true,
+        title: const Text(
+          'एडमिन पैनल',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+      ),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Card(
+                elevation: 2,
+                color: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'नई वेज कैटेगरी जोड़ें',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _newCategoryController,
+                        decoration: InputDecoration(
+                          labelText: 'कैटेगरी का नाम',
+                          hintText: 'उदाहरण: पंजाबी वेज या स्ट्रीट वेज',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        onPressed: _handleAdd,
+                        icon: const Icon(Icons.add),
+                        label: const Text('कैटेगरी जोड़ें'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFFE65100),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'मौजूदा वेज कैटेगरी (${widget.categories.length})',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: ListView.separated(
+                  itemCount: widget.categories.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    final item = widget.categories[index];
+                    return Card(
+                      elevation: 1,
+                      color: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: ListTile(
+                        leading: Icon(
+                          item.icon,
+                          color: const Color(0xFFE65100),
+                        ),
+                        title: Text(
+                          item.title,
+                          style: const TextStyle(fontWeight: FontWeight.w500),
+                        ),
+                        trailing: IconButton(
+                          icon: const Icon(
+                            Icons.delete_outline,
+                            color: Colors.redAccent,
+                          ),
+                          onPressed: () {
+                            widget.onRemoveCategory(index);
+                            setState(() {});
+                          },
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
