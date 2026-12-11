@@ -47,10 +47,7 @@ class SharedTeamMemory {
   });
 
   SharedTeamMemory record(String cmd, String done, String next) {
-    final updated = [
-      '$cmd → $done',
-      ...recentEvents,
-    ].take(6).toList();
+    final updated = ['$cmd → $done', ...recentEvents].take(8).toList();
     return SharedTeamMemory(
       lastCommand: cmd,
       lastCompletedSummary: done,
@@ -67,6 +64,7 @@ class AppStyleState {
   final Color accent;
   final Color secondary;
   final String welcomeTitle;
+  final String welcomeSubtitle;
   final List<FoodCategoryItem> cats;
   final List<String> openSourceSlots;
   final int activeSlotIndex;
@@ -80,6 +78,7 @@ class AppStyleState {
     required this.accent,
     required this.secondary,
     required this.welcomeTitle,
+    required this.welcomeSubtitle,
     required this.cats,
     required this.openSourceSlots,
     required this.activeSlotIndex,
@@ -97,6 +96,7 @@ class AppStyleState {
     Color? accent,
     Color? secondary,
     String? welcomeTitle,
+    String? welcomeSubtitle,
     List<FoodCategoryItem>? cats,
     List<String>? openSourceSlots,
     int? activeSlotIndex,
@@ -110,6 +110,7 @@ class AppStyleState {
         accent: accent ?? this.accent,
         secondary: secondary ?? this.secondary,
         welcomeTitle: welcomeTitle ?? this.welcomeTitle,
+        welcomeSubtitle: welcomeSubtitle ?? this.welcomeSubtitle,
         cats: cats ?? this.cats,
         openSourceSlots: openSourceSlots ?? this.openSourceSlots,
         activeSlotIndex: activeSlotIndex ?? this.activeSlotIndex,
@@ -121,19 +122,22 @@ class AppStyleState {
 final ValueNotifier<AppStyleState> appStyleNotifier = ValueNotifier<AppStyleState>(
   const AppStyleState(
     brandTitle: 'SWAD KA JADU',
-    tagline: 'शुद्ध शाकाहारी • स्वाद का जादू',
-    brandIcon: Icons.restaurant_menu,
-    accent: Color(0xFFE65100),
+    tagline: '100% शुद्ध शाकाहारी • स्वाद का जादू',
+    brandIcon: Icons.eco,
+    accent: Color(0xFFD84315),
     secondary: Color(0xFF2E7D32),
     welcomeTitle: 'स्वाद का जादू में आपका स्वागत है',
+    welcomeSubtitle:
+        'ताज़ा शाकाहारी व्यंजन, पारंपरिक स्वाद और आसान रेसिपीज़ की एक पूरी दुनिया—हर दिन नए अंदाज़ में।',
     cats: _defaultCategories,
     openSourceSlots: _openSourcePool,
     activeSlotIndex: 0,
     apiKey: '',
     memory: SharedTeamMemory(
-      lastCommand: 'शुरुआती सेटअप',
-      lastCompletedSummary: '18 वेज कैटेगरी और 5 ओपन-सोर्स स्लॉट तैयार हैं।',
-      nextStepHint: 'अगला ड्राफ्ट कमांड दें (लोगो, थीम, स्वागत या कैटेगरी)।',
+      lastCommand: 'प्रीमियम ब्रांड सेटअप',
+      lastCompletedSummary:
+          'नया लोगो, भरी हुई स्वागत स्क्रीन और 18 वेज कैटेगरी तैयार हैं।',
+      nextStepHint: 'कई कमांड देकर ड्राफ्ट इकट्ठे करें और समय मिलने पर अप्रूवल दें।',
       recentEvents: ['5 ओपन-सोर्स मॉडल टीम सक्रिय'],
     ),
   ),
@@ -153,7 +157,7 @@ class SwadKaJaduApp extends StatelessWidget {
           theme: ThemeData(
             colorScheme: ColorScheme.fromSeed(
               seedColor: st.accent,
-              surface: const Color(0xFFFFFBF7),
+              surface: const Color(0xFFFFF8F2),
             ),
             useMaterial3: true,
           ),
@@ -184,7 +188,7 @@ class DraftTask {
     required this.teamSync,
     required this.action,
     required this.value,
-    this.status = 'ड्राफ्ट सेव',
+    this.status = 'पेंडिंग (जमा)',
     this.icon,
     this.color,
     this.badgeColor,
@@ -216,15 +220,15 @@ class DraftTask {
     ];
     const primaryColors = [
       Color(0xFF2E7D32),
-      Color(0xFFE65100),
-      Color(0xFF1B5E20),
       Color(0xFFD84315),
+      Color(0xFF1B5E20),
+      Color(0xFFE65100),
       Color(0xFF33691E),
     ];
     const badgeColors = [
-      Color(0xFFE65100),
+      Color(0xFFD84315),
       Color(0xFF2E7D32),
-      Color(0xFFF57C00),
+      Color(0xFFEF6C00),
       Color(0xFF388E3C),
       Color(0xFFFF6D00),
     ];
@@ -250,13 +254,13 @@ class DraftTask {
     return DraftTask(
       id: id,
       title: '$title (विकल्प #${n + 1})',
-      summary: 'नया तैयार विकल्प #${n + 1} सेव है—पसंद हो तो एक्सेप्ट करें।',
+      summary: 'नया तैयार विकल्प #${n + 1} जमा है—समय पर एक्सेप्ट या रिजेक्ट करें।',
       advice:
           'सुधार राय: विकल्प #${n + 1} में 5-मॉडल टीम ने रंग व संतुलन और बेहतर किया है।',
       teamSync: '$teamSync • विकल्प #${n + 1} सिंक हुआ',
       action: action,
       value: nextVal,
-      status: 'ड्राफ्ट सेव',
+      status: 'पेंडिंग (जमा)',
       icon: icons[n % icons.length],
       color: primaryColors[n % primaryColors.length],
       badgeColor: badgeColors[n % badgeColors.length],
@@ -292,8 +296,8 @@ void applyDraftGlobally(DraftTask d) {
 
   final nextMem = st.memory.record(
     d.title,
-    'लागू किया गया',
-    'अगली कमांड या दूसरे विकल्प के लिए तैयार।',
+    'एडमिन ने स्वीकृत किया',
+    'बाक़ी जमा ड्राफ्ट्स भी रिव्यू के लिए उपलब्ध हैं।',
   );
 
   appStyleNotifier.value = st.copyWith(
@@ -306,6 +310,61 @@ void applyDraftGlobally(DraftTask d) {
     memory: nextMem,
   );
 }
+
+Widget _brandLogoBadge(
+  AppStyleState st, {
+  double size = 96,
+  IconData? overrideIcon,
+  Color? overridePrimary,
+  Color? overrideSecondary,
+}) {
+  final pColor = overridePrimary ?? st.accent;
+  final sColor = overrideSecondary ?? st.secondary;
+  final pIcon = overrideIcon ?? st.brandIcon;
+
+  return Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          pColor.withOpacity(0.18),
+          sColor.withOpacity(0.14),
+        ],
+      ),
+      borderRadius: BorderRadius.circular(size * 0.30),
+      border: Border.all(color: sColor, width: 2.5),
+      boxShadow: [
+        BoxShadow(
+          color: pColor.withOpacity(0.16),
+          blurRadius: 12,
+          offset: const Offset(0, 4),
+        ),
+      ],
+    ),
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        Icon(pIcon, size: size * 0.48, color: pColor),
+        Positioned(
+          top: 6,
+          right: 6,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: sColor, width: 1.5),
+            ),
+            child: CircleAvatar(radius: 3.5, backgroundColor: sColor),
+          ),
+        ),
+      ],
+    ),
+  );
+}
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
@@ -316,81 +375,163 @@ class WelcomeScreen extends StatelessWidget {
       builder: (context, st, _) {
         return Scaffold(
           backgroundColor: Theme.of(context).colorScheme.surface,
-          appBar: AppBar(
-            backgroundColor: st.accent,
-            foregroundColor: Colors.white,
-            centerTitle: true,
-            title: Text(st.brandTitle),
-          ),
           body: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(18),
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [st.accent, st.secondary],
+                      ),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.22),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Icon(
+                                st.brandIcon,
+                                color: Colors.white,
+                                size: 22,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              st.brandTitle,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 17,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            'PURE VEG',
+                            style: TextStyle(
+                              color: st.secondary,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   Card(
+                    elevation: 2,
                     color: Colors.white,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(22),
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.all(28),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 24,
+                      ),
                       child: Column(
-                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Container(
-                            width: 88,
-                            height: 88,
-                            decoration: BoxDecoration(
-                              color: st.accent.withOpacity(0.14),
-                              borderRadius: BorderRadius.circular(26),
-                              border: Border.all(color: st.secondary, width: 2.5),
-                            ),
-                            child: Icon(st.brandIcon, size: 48, color: st.accent),
-                          ),
+                          _brandLogoBadge(st, size: 100),
                           const SizedBox(height: 12),
                           Text(
                             st.tagline,
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
                               color: st.secondary,
                             ),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 10),
                           Text(
                             st.welcomeTitle,
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                              fontSize: 21,
+                              fontSize: 22,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'घर के स्वाद और आसान रेसिपीज़ की दुनिया।',
+                            st.welcomeSubtitle,
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.grey[700]),
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.grey[700],
+                              height: 1.4,
+                            ),
                           ),
                         ],
                       ),
                     ),
                   ),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: st.accent,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _infoTile(
+                          st.accent,
+                          Icons.restaurant_menu,
+                          '${st.cats.length}+ कैटेगरी',
+                          'इंडियन, चाइनीज़ व व्रत',
+                        ),
                       ),
-                      onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _infoTile(
+                          st.secondary,
+                          Icons.verified_user,
+                          'ड्राफ्ट पूल',
+                          'समय पर अप्रूवल दें',
+                        ),
                       ),
-                      child: const Text('आगे बढ़ें'),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: st.accent,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const LoginScreen()),
+                    ),
+                    child: const Text(
+                      'आगे बढ़ें',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ],
@@ -399,6 +540,33 @@ class WelcomeScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Widget _infoTile(Color c, IconData ic, String title, String sub) {
+    return Card(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          children: [
+            Icon(ic, color: c, size: 26),
+            const SizedBox(height: 6),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              sub,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11, color: Colors.grey[700]),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -439,12 +607,13 @@ class _LoginScreenState extends State<LoginScreen> {
             backgroundColor: st.accent,
             foregroundColor: Colors.white,
             centerTitle: true,
-            title: const Text('लॉगिन'),
+            title: Text(st.brandTitle),
           ),
           body: SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(18),
               child: Card(
+                elevation: 2,
                 color: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),
@@ -454,23 +623,25 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Center(
-                        child: Container(
-                          width: 68,
-                          height: 68,
-                          decoration: BoxDecoration(
-                            color: st.accent.withOpacity(0.14),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: st.secondary, width: 2),
-                          ),
-                          child: Icon(st.brandIcon, size: 36, color: st.accent),
+                      Center(child: _brandLogoBadge(st, size: 78)),
+                      const SizedBox(height: 10),
+                      Text(
+                        st.tagline,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: st.secondary,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       const Text(
                         'अपनी जानकारी दर्ज करें',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       const SizedBox(height: 16),
                       TextField(
@@ -543,7 +714,7 @@ class HomeScreen extends StatelessWidget {
               padding: const EdgeInsets.all(10),
               child: Icon(st.brandIcon),
             ),
-            title: const Text('वेज फूड कैटेगरी'),
+            title: Text(st.brandTitle),
             actions: [
               IconButton(
                 icon: const Icon(Icons.admin_panel_settings),
@@ -561,14 +732,17 @@ class HomeScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(14),
                   child: Card(
                     color: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
                     child: ListTile(
-                      leading: Icon(st.brandIcon, color: st.secondary, size: 32),
+                      leading: _brandLogoBadge(st, size: 48),
                       title: Text(
                         'नमस्ते, $user',
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       subtitle: Text(
-                        '${st.tagline} • कुल ${st.cats.length} कैटेगरी',
+                        '${st.tagline} • कुल ${st.cats.length} वेज कैटेगरी',
                       ),
                     ),
                   ),
@@ -581,12 +755,16 @@ class HomeScreen extends StatelessWidget {
                       crossAxisCount: 2,
                       crossAxisSpacing: 10,
                       mainAxisSpacing: 10,
-                      childAspectRatio: 1.1,
+                      childAspectRatio: 1.08,
                     ),
                     itemCount: st.cats.length,
                     itemBuilder: (ctx, i) => Card(
                       color: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                       child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
                         onTap: () => ScaffoldMessenger.of(ctx).showSnackBar(
                           SnackBar(
                             content: Text(
@@ -597,7 +775,18 @@ class HomeScreen extends StatelessWidget {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(st.cats[i].icon, size: 30, color: st.accent),
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: st.accent.withOpacity(0.12),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Icon(
+                                st.cats[i].icon,
+                                size: 28,
+                                color: st.accent,
+                              ),
+                            ),
                             const SizedBox(height: 8),
                             Padding(
                               padding:
@@ -641,6 +830,8 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
   late final _key = TextEditingController(text: appStyleNotifier.value.apiKey);
   final _cmd = TextEditingController();
   final List<DraftTask> _drafts = [];
+  String _filter = 'सभी';
+  bool _showModelBox = false;
   bool _busy = false;
 
   @override
@@ -654,8 +845,10 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
   }
 
   String _buildHandoffContext(AppStyleState st) {
+    final pendingCount =
+        _drafts.where((d) => d.status.startsWith('पेंडिंग')).length;
     final recent = st.memory.recentEvents.take(3).join(' | ');
-    return 'पिछली कमांड: ${st.memory.lastCommand}. स्थिति: ${st.memory.lastCompletedSummary}. आगे: ${st.memory.nextStepHint}. हाल का तालमेल: $recent.';
+    return 'कुल जमा ड्राफ्ट: ${_drafts.length} (पेंडिंग: $pendingCount). पिछली कमांड: ${st.memory.lastCommand}. स्थिति: ${st.memory.lastCompletedSummary}. तालमेल: $recent.';
   }
 
   DraftTask _makeDraft(String raw, String? aiTip, AppStyleState st) {
@@ -666,17 +859,16 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     final activeNum = _slotIdx + 1;
     final tip = (aiTip != null && aiTip.isNotEmpty)
         ? 'सुधार राय: $aiTip'
-        : 'सुधार राय: स्लॉट #$activeNum ने साझा मेमोरी के आधार पर तैयार ड्राफ्ट बनाया है।';
-    final syncNote =
-        '5-मॉडल तालमेल (एक्टिव स्लॉट #$activeNum) • $handoff';
+        : 'सुधार राय: यह ड्राफ्ट क्यू में सुरक्षित है; आप आगे और कमांड दे सकते हैं और समय पर अप्रूवल दें।';
+    final syncNote = '5-मॉडल टीम (स्लॉट #$activeNum) • $handoff';
 
     if (l.startsWith('कैटेगरी जोड़ो:') || l.startsWith('add category:')) {
       final name = t.split(':').skip(1).join(':').trim();
       final fn = name.isEmpty ? 'नई वेज कैटेगरी' : name;
       return DraftTask(
         id: id,
-        title: 'तैयार कैटेगरी ड्राफ्ट: $fn',
-        summary: 'नया वेज कार्ड "$fn" तैयार है—एक्सेप्ट पर जुड़ जाएगा।',
+        title: 'ड्राफ्ट: नई कैटेगरी "$fn"',
+        summary: 'नया वेज कार्ड "$fn" ड्राफ्ट पूल में जमा है—अप्रूवल पर जुड़ेगा।',
         advice: tip,
         teamSync: syncNote,
         action: 'add_cat',
@@ -690,8 +882,8 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       final name = t.split(':').skip(1).join(':').trim();
       return DraftTask(
         id: id,
-        title: 'कैटेगरी हटाने का ड्राफ्ट: $name',
-        summary: 'एक्सेप्ट दबाने पर "$name" कैटेगरी सूची से हट जाएगी।',
+        title: 'ड्राफ्ट: कैटेगरी हटाएँ "$name"',
+        summary: 'अप्रूवल मिलने पर "$name" कैटेगरी सूची से हटेगी।',
         advice: tip,
         teamSync: syncNote,
         action: 'rem_cat',
@@ -704,8 +896,8 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     if (l.contains('स्वागत') || l.contains('welcome')) {
       return DraftTask(
         id: id,
-        title: 'तैयार स्वागत स्क्रीन ड्राफ्ट #1',
-        summary: 'नया स्वागत शीर्षक व कार्ड लेआउट तैयार है।',
+        title: 'ड्राफ्ट: स्वागत स्क्रीन',
+        summary: 'नया स्वागत शीर्षक व कार्ड लेआउट ड्राफ्ट में जमा है।',
         advice: tip,
         teamSync: syncNote,
         action: 'welcome',
@@ -718,28 +910,28 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     if (l.contains('थीम') || l.contains('रंग') || l.contains('theme')) {
       return DraftTask(
         id: id,
-        title: 'तैयार थीम ड्राफ्ट #1',
-        summary: 'नया हरा + केसरिया थीम पैलेट तैयार है।',
+        title: 'ड्राफ्ट: नया थीम व रंग',
+        summary: 'नया हरा + केसरिया थीम पैलेट ड्राफ्ट में जमा है।',
         advice: tip,
         teamSync: syncNote,
         action: 'theme',
         value: 'theme',
         icon: Icons.palette,
         color: const Color(0xFF2E7D32),
-        badgeColor: const Color(0xFFE65100),
+        badgeColor: const Color(0xFFD84315),
       );
     }
     return DraftTask(
       id: id,
-      title: 'तैयार लोगो ड्राफ्ट #1',
-      summary: 'SWAD KA JADU का पूरा तैयार लोगो नीचे सेव है।',
+      title: 'ड्राफ्ट: नया लोगो ($t)',
+      summary: 'SWAD KA JADU का तैयार लोगो ड्राफ्ट पूल में सेव है।',
       advice: tip,
       teamSync: syncNote,
       action: 'logo',
       value: '100% शुद्ध वेज • स्वाद का जादू',
       icon: Icons.eco,
       color: const Color(0xFF2E7D32),
-      badgeColor: const Color(0xFFE65100),
+      badgeColor: const Color(0xFFD84315),
     );
   }
 
@@ -761,7 +953,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
             {
               'role': 'system',
               'content':
-                  'तुम Swad Ka Jadu ऐप के 5 ओपन-सोर्स मॉडल्स की टीम के सदस्य हो। साझा संदर्भ: $contextNote। बिना समझाए आगे काम बढ़ाओ और केवल छोटा सुधार सुझाव हिंदी में दो।',
+                  'तुम Swad Ka Jadu ऐप के 5 ओपन-सोर्स मॉडल्स की टीम के सदस्य हो। साझा संदर्भ: $contextNote। केवल छोटा सुधार सुझाव हिंदी में दो।',
             },
             {'role': 'user', 'content': prompt},
           ],
@@ -779,24 +971,47 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
 
   Future<void> _runCmd() async {
     final raw = _cmd.text.trim();
-    if (raw.isEmpty || _busy) return;
+    if (raw.isEmpty) return;
     _cmd.clear();
-    setState(() => _busy = true);
     final st = appStyleNotifier.value;
-    final tip = await _askOpenRouter(raw, st);
-    if (!mounted) return;
-    final draft = _makeDraft(raw, tip, st);
+    final draft = _makeDraft(raw, null, st);
+    setState(() {
+      _drafts.insert(0, draft);
+      _busy = true;
+    });
+
     appStyleNotifier.value = st.copyWith(
       memory: st.memory.record(
         raw,
-        'ड्राफ्ट #${_slotIdx + 1} सेव',
-        'एक्सेप्ट, दूसरा विकल्प या रिजेक्ट चुनें।',
+        'ड्राफ्ट क्यू में जमा (#${_drafts.length})',
+        'और कमांड दें या समय पर अप्रूव करें।',
       ),
     );
-    setState(() {
-      _drafts.insert(0, draft);
-      _busy = false;
-    });
+
+    final tip = await _askOpenRouter(raw, appStyleNotifier.value);
+    if (!mounted) return;
+    if (tip != null && tip.isNotEmpty) {
+      final idx = _drafts.indexWhere((x) => x.id == draft.id);
+      if (idx != -1) {
+        setState(() {
+          _drafts[idx] = DraftTask(
+            id: draft.id,
+            title: draft.title,
+            summary: draft.summary,
+            advice: 'सुधार राय: $tip',
+            teamSync: draft.teamSync,
+            action: draft.action,
+            value: draft.value,
+            status: draft.status,
+            icon: draft.icon,
+            color: draft.color,
+            badgeColor: draft.badgeColor,
+            v: draft.v,
+          );
+        });
+      }
+    }
+    setState(() => _busy = false);
   }
     void _saveSlotsAndSwitch(int newSlot) {
     final slots = _slotCtrls
@@ -809,7 +1024,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     final st = appStyleNotifier.value;
     final nextMem = st.memory.record(
       'मॉडल स्लॉट #${newSlot + 1} पर स्विच',
-      'साझा संदर्भ स्वतः पास हुआ',
+      'जमा ड्राफ्ट्स व संदर्भ स्वतः पास हुआ',
       'बिना दोबारा समझाए ${st.memory.nextStepHint}',
     );
     appStyleNotifier.value = st.copyWith(
@@ -831,7 +1046,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
         width: double.infinity,
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFFBF7),
+          color: const Color(0xFFFFF8F2),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: pColor.withOpacity(0.45)),
         ),
@@ -857,21 +1072,18 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFBF7),
+        color: const Color(0xFFFFF8F2),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: pColor.withOpacity(0.45)),
       ),
       child: Column(
         children: [
-          Container(
-            width: 76,
-            height: 76,
-            decoration: BoxDecoration(
-              color: pColor.withOpacity(0.14),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: sColor, width: 2.5),
-            ),
-            child: Icon(pIcon, size: 42, color: pColor),
+          _brandLogoBadge(
+            st,
+            size: 80,
+            overrideIcon: pIcon,
+            overridePrimary: pColor,
+            overrideSecondary: sColor,
           ),
           const SizedBox(height: 10),
           Text(
@@ -902,6 +1114,16 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     return ValueListenableBuilder<AppStyleState>(
       valueListenable: appStyleNotifier,
       builder: (context, st, _) {
+        final pendingCount =
+            _drafts.where((d) => d.status.startsWith('पेंडिंग')).length;
+        final acceptedCount =
+            _drafts.where((d) => d.status.startsWith('स्वीकृत')).length;
+        final visibleDrafts = _drafts.where((d) {
+          if (_filter == 'पेंडिंग') return d.status.startsWith('पेंडिंग');
+          if (_filter == 'स्वीकृत') return d.status.startsWith('स्वीकृत');
+          return true;
+        }).toList();
+
         return Scaffold(
           backgroundColor: Theme.of(context).colorScheme.surface,
           appBar: AppBar(
@@ -912,116 +1134,153 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
               padding: const EdgeInsets.all(10),
               child: Icon(st.brandIcon),
             ),
-            title: const Text('5-मॉडल ओपन-सोर्स ड्राफ्ट बॉक्स'),
+            title: const Text('ड्राफ्ट पूल व 5-मॉडल बॉक्स'),
+            actions: [
+              IconButton(
+                tooltip: '5 मॉडल सेटिंग्स',
+                icon: Icon(
+                  _showModelBox ? Icons.expand_less : Icons.tune,
+                ),
+                onPressed: () =>
+                    setState(() => _showModelBox = !_showModelBox),
+              ),
+            ],
           ),
           body: SafeArea(
             child: Column(
               children: [
+                if (_showModelBox)
+                  Card(
+                    margin: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+                    color: Colors.white,
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          DropdownButtonFormField<int>(
+                            value: _slotIdx,
+                            decoration: const InputDecoration(
+                              labelText: 'सक्रिय ओपन-सोर्स मॉडल (5 में से)',
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                            items: List.generate(
+                              5,
+                              (i) => DropdownMenuItem<int>(
+                                value: i,
+                                child: Text(
+                                  'मॉडल #${i + 1} • ${_slotCtrls[i].text}',
+                                ),
+                              ),
+                            ),
+                            onChanged: (v) {
+                              if (v == null) return;
+                              _saveSlotsAndSwitch(v);
+                            },
+                          ),
+                          const SizedBox(height: 6),
+                          TextField(
+                            controller: _slotCtrls[_slotIdx],
+                            decoration: InputDecoration(
+                              labelText: 'स्लॉट #${_slotIdx + 1} मॉडल नाम',
+                              border: const OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: _key,
+                                  obscureText: true,
+                                  decoration: const InputDecoration(
+                                    labelText: 'OpenRouter API Key (वैकल्पिक)',
+                                    border: OutlineInputBorder(),
+                                    isDense: true,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: st.accent,
+                                  foregroundColor: Colors.white,
+                                ),
+                                onPressed: () {
+                                  _saveSlotsAndSwitch(_slotIdx);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('5 स्लॉट सेव हो गए'),
+                                    ),
+                                  );
+                                },
+                                child: const Text('सेव'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 Card(
-                  margin: const EdgeInsets.all(10),
+                  margin: const EdgeInsets.fromLTRB(10, 8, 10, 4),
                   color: Colors.white,
                   child: Padding(
                     padding: const EdgeInsets.all(10),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        DropdownButtonFormField<int>(
-                          value: _slotIdx,
-                          decoration: const InputDecoration(
-                            labelText: 'सक्रिय ओपन-सोर्स मॉडल (5 में से चुनें)',
-                            border: OutlineInputBorder(),
-                            isDense: true,
-                          ),
-                          items: List.generate(
-                            5,
-                            (i) => DropdownMenuItem<int>(
-                              value: i,
-                              child: Text('मॉडल #${i + 1} • ${_slotCtrls[i].text}'),
-                            ),
-                          ),
-                          onChanged: (v) {
-                            if (v == null) return;
-                            _saveSlotsAndSwitch(v);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  'मॉडल #${v + 1} सक्रिय—पिछली प्रगति स्वतः पास हो गई',
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 6),
-                        TextField(
-                          controller: _slotCtrls[_slotIdx],
-                          decoration: InputDecoration(
-                            labelText: 'स्लॉट #${_slotIdx + 1} फ़्री मॉडल नाम',
-                            border: const OutlineInputBorder(),
-                            isDense: true,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
                         Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _key,
-                                obscureText: true,
-                                decoration: const InputDecoration(
-                                  labelText: 'OpenRouter API Key (वैकल्पिक)',
-                                  border: OutlineInputBorder(),
-                                  isDense: true,
-                                ),
+                            Text(
+                              'जमा ड्राफ्ट: ${_drafts.length}  |  पेंडिंग: $pendingCount  |  स्वीकृत: $acceptedCount',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            FilledButton(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: st.accent,
-                                foregroundColor: Colors.white,
+                            if (_busy)
+                              const Text(
+                                'सिंक जारी...',
+                                style: TextStyle(fontSize: 11),
                               ),
-                              onPressed: () {
-                                _saveSlotsAndSwitch(_slotIdx);
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('5 स्लॉट और संदर्भ सेव हो गए'),
-                                  ),
-                                );
-                              },
-                              child: const Text('सेव'),
-                            ),
                           ],
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'साझा संदर्भ: ${st.memory.lastCommand} → ${st.memory.lastCompletedSummary}',
-                          style: TextStyle(fontSize: 11, color: Colors.grey[700]),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          children: ['सभी', 'पेंडिंग', 'स्वीकृत'].map((f) {
+                            final selected = _filter == f;
+                            return ChoiceChip(
+                              label: Text(f),
+                              selected: selected,
+                              onSelected: (_) => setState(() => _filter = f),
+                            );
+                          }).toList(),
                         ),
                       ],
                     ),
                   ),
                 ),
-                if (_busy)
-                  const Text(
-                    '5-मॉडल टीम ड्राफ्ट तैयार कर रही है...',
-                    style: TextStyle(fontSize: 12),
-                  ),
                 Expanded(
-                  child: _drafts.isEmpty
+                  child: visibleDrafts.isEmpty
                       ? const Center(
                           child: Padding(
                             padding: EdgeInsets.all(16),
                             child: Text(
-                              'कमांड लिखें (जैसे: "लोगो बदलो", "स्वागत स्क्रीन बदलो", "थीम बदलो", या "कैटेगरी जोड़ो: पंजाबी वेज")। मॉडल बदलते ही काम का संदर्भ अपने आप आगे बढ़ेगा।',
+                              'एक के बाद एक कई कमांड भेजें—सभी ड्राफ्ट यहीं इकट्ठे होते जाएंगे और आपके अप्रूवल देने पर ही लागू होंगे।',
                               textAlign: TextAlign.center,
                             ),
                           ),
                         )
                       : ListView.builder(
                           padding: const EdgeInsets.symmetric(horizontal: 10),
-                          itemCount: _drafts.length,
+                          itemCount: visibleDrafts.length,
                           itemBuilder: (ctx, i) {
-                            final d = _drafts[i];
+                            final d = visibleDrafts[i];
                             return Card(
                               color: Colors.white,
                               margin: const EdgeInsets.only(bottom: 10),
@@ -1086,11 +1345,16 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                                           ),
                                           onPressed: () {
                                             applyDraftGlobally(d);
-                                            setState(() {
-                                              _drafts[i] = d.copyWith(
-                                                status: 'स्वीकृत (लागू)',
-                                              );
-                                            });
+                                            final realIdx = _drafts.indexWhere(
+                                              (x) => x.id == d.id,
+                                            );
+                                            if (realIdx != -1) {
+                                              setState(() {
+                                                _drafts[realIdx] = d.copyWith(
+                                                  status: 'स्वीकृत (लागू)',
+                                                );
+                                              });
+                                            }
                                             ScaffoldMessenger.of(ctx)
                                                 .showSnackBar(
                                               SnackBar(
@@ -1115,12 +1379,12 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                                         ),
                                         OutlinedButton(
                                           onPressed: () {
-                                            final idx = _drafts.indexWhere(
+                                            final realIdx = _drafts.indexWhere(
                                               (x) => x.id == d.id,
                                             );
-                                            if (idx != -1) {
+                                            if (realIdx != -1) {
                                               setState(
-                                                () => _drafts[idx] =
+                                                () => _drafts[realIdx] =
                                                     d.nextVariant(),
                                               );
                                             }
@@ -1144,7 +1408,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                         child: TextField(
                           controller: _cmd,
                           decoration: const InputDecoration(
-                            hintText: 'कमांड लिखें...',
+                            hintText: 'कमांड लिखें (ड्राफ्ट पूल में जमा होगा)...',
                             filled: true,
                             fillColor: Colors.white,
                             border: OutlineInputBorder(),
@@ -1158,7 +1422,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.all(14),
                         ),
-                        onPressed: _busy ? null : _runCmd,
+                        onPressed: _runCmd,
                         child: const Icon(Icons.send),
                       ),
                     ],
@@ -1172,5 +1436,4 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     );
   }
 }
-
 
