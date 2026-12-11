@@ -4,191 +4,173 @@ import 'package:http/http.dart' as http;
 
 void main() => runApp(const SwadKaJaduApp());
 
-const List<String> _openSourcePool = [
-  'meta-llama/llama-3.3-70b-instruct:free',
-  'google/gemma-3-27b-it:free',
-  'deepseek/deepseek-r1-0528:free',
-  'qwen/qwen3-235b-a22b:free',
-  'mistralai/mistral-small-3.1-24b-instruct:free',
-];
+class SwadKaJaduApp extends StatelessWidget {
+  const SwadKaJaduApp({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<AppStyleState>(
+      valueListenable: appStyleNotifier,
+      builder: (context, st, _) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: st.isHindi ? 'स्वाद का जादू' : 'Swad Ka Jadu',
+        theme: ThemeData(
+          useMaterial3: true,
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: st.accent,
+            primary: st.accent,
+            secondary: st.secondary,
+            surface: st.bg,
+          ),
+        ),
+        home: const WelcomeScreen(),
+      ),
+    );
+  }
+}
 
-const Map<String, String> _enCategoryNames = {
-  'इंडियन खाना': 'Indian Meals',
-  'इंडियन नाश्ता': 'Indian Breakfast',
-  'इंडियन स्नेक्स': 'Indian Snacks',
-  'सभी प्रकार की चाय': 'All Teas',
-  'सभी प्रकार की कॉफी': 'All Coffees',
-  'इंडियन सभी प्रकार का चाट': 'Indian Chaat',
-  'चाइनीज़ फास्ट फूड': 'Chinese Fast Food',
-  'साउथ इंडियन फास्ट फूड': 'South Indian Fast Food',
-  'साउथ इंडियन फूड': 'South Indian Meals',
-  'चाइनीज़ वेज': 'Chinese Veg',
-  'फास्ट फूड वेज': 'Veg Fast Food',
-  'रोटी, पराठा और नान': 'Roti, Paratha & Naan',
-  'दाल और सब्ज़ी': 'Dal & Sabzi',
-  'चावल और पुलाव': 'Rice & Pulao',
-  'रायता, सलाद और अचार': 'Raita, Salad & Pickle',
-  'मिठाई और डेज़र्ट': 'Sweets & Desserts',
-  'व्रत और उपवास फूड': 'Vrat & Fasting Food',
-  'ठंडे पेय, जूस और शेक': 'Cold Drinks, Juices & Shakes',
-};
+class VegCat {
+  final String hi, en;
+  final IconData icon;
+  const VegCat(this.hi, this.en, this.icon);
+  String titleForLang(String lang) => lang == 'en' ? en : hi;
+}
 
-const List<FoodCategoryItem> _defaultCategories = [
-  FoodCategoryItem(hiTitle: 'इंडियन खाना', enTitle: 'Indian Meals', icon: Icons.dinner_dining),
-  FoodCategoryItem(hiTitle: 'इंडियन नाश्ता', enTitle: 'Indian Breakfast', icon: Icons.breakfast_dining),
-  FoodCategoryItem(hiTitle: 'इंडियन स्नेक्स', enTitle: 'Indian Snacks', icon: Icons.fastfood),
-  FoodCategoryItem(hiTitle: 'सभी प्रकार की चाय', enTitle: 'All Teas', icon: Icons.emoji_food_beverage),
-  FoodCategoryItem(hiTitle: 'सभी प्रकार की कॉफी', enTitle: 'All Coffees', icon: Icons.coffee),
-  FoodCategoryItem(hiTitle: 'इंडियन सभी प्रकार का चाट', enTitle: 'Indian Chaat', icon: Icons.tapas),
-  FoodCategoryItem(hiTitle: 'चाइनीज़ फास्ट फूड', enTitle: 'Chinese Fast Food', icon: Icons.takeout_dining),
-  FoodCategoryItem(hiTitle: 'साउथ इंडियन फास्ट फूड', enTitle: 'South Indian Fast Food', icon: Icons.flatware),
-  FoodCategoryItem(hiTitle: 'साउथ इंडियन फूड', enTitle: 'South Indian Meals', icon: Icons.ramen_dining),
-  FoodCategoryItem(hiTitle: 'चाइनीज़ वेज', enTitle: 'Chinese Veg', icon: Icons.rice_bowl),
-  FoodCategoryItem(hiTitle: 'फास्ट फूड वेज', enTitle: 'Veg Fast Food', icon: Icons.lunch_dining),
-  FoodCategoryItem(hiTitle: 'रोटी, पराठा और नान', enTitle: 'Roti, Paratha & Naan', icon: Icons.bakery_dining),
-  FoodCategoryItem(hiTitle: 'दाल और सब्ज़ी', enTitle: 'Dal & Sabzi', icon: Icons.soup_kitchen),
-  FoodCategoryItem(hiTitle: 'चावल और पुलाव', enTitle: 'Rice & Pulao', icon: Icons.rice_bowl_outlined),
-  FoodCategoryItem(hiTitle: 'रायता, सलाद और अचार', enTitle: 'Raita, Salad & Pickle', icon: Icons.eco),
-  FoodCategoryItem(hiTitle: 'मिठाई और डेज़र्ट', enTitle: 'Sweets & Desserts', icon: Icons.cake),
-  FoodCategoryItem(hiTitle: 'व्रत और उपवास फूड', enTitle: 'Vrat & Fasting Food', icon: Icons.spa),
-  FoodCategoryItem(hiTitle: 'ठंडे पेय, जूस और शेक', enTitle: 'Cold Drinks, Juices & Shakes', icon: Icons.local_drink),
-];
-
-class SharedTeamMemory {
-  final String lastCommand, lastCompletedSummary, nextStepHint;
-  final List<String> recentEvents;
-  const SharedTeamMemory({
-    required this.lastCommand,
-    required this.lastCompletedSummary,
-    required this.nextStepHint,
-    required this.recentEvents,
+class AppMemory {
+  final String lastCompletedSummary;
+  final List<String> notes;
+  const AppMemory({
+    this.lastCompletedSummary = 'वेलकम भाषा स्विच, एडमिन पैनल और API ऑटो-चेक तैयार',
+    this.notes = const [
+      'सभी AI जवाब और ड्राफ्ट केवल हिंदी में रहेंगे',
+      'ड्राफ्ट, मॉडल स्लॉट और चैट एडमिन पैनल के भीतर सुरक्षित रहेंगे',
+    ],
   });
-  SharedTeamMemory record(String cmd, String done, String next) => SharedTeamMemory(
-        lastCommand: cmd,
-        lastCompletedSummary: done,
-        nextStepHint: next,
-        recentEvents: ['$cmd → $done', ...recentEvents].take(8).toList(),
+  AppMemory copyWith({String? lastCompletedSummary, List<String>? notes}) => AppMemory(
+        lastCompletedSummary: lastCompletedSummary ?? this.lastCompletedSummary,
+        notes: notes ?? this.notes,
       );
 }
 
 class AppStyleState {
-  final String lang, brandTitle, hiTagline, enTagline, hiWelcomeTitle, enWelcomeTitle, hiWelcomeSubtitle, enWelcomeSubtitle, apiKey;
+  final String lang;
+  final String brandName, tagline, apiKey;
+  final Color accent, secondary, bg;
   final IconData brandIcon;
-  final Color accent, secondary;
-  final List<FoodCategoryItem> cats;
+  final List<VegCat> cats;
   final List<String> openSourceSlots;
   final int activeSlotIndex;
-  final SharedTeamMemory memory;
+  final AppMemory memory;
 
   const AppStyleState({
-    required this.lang,
-    required this.brandTitle,
-    required this.hiTagline,
-    required this.enTagline,
-    required this.brandIcon,
-    required this.accent,
-    required this.secondary,
-    required this.hiWelcomeTitle,
-    required this.enWelcomeTitle,
-    required this.hiWelcomeSubtitle,
-    required this.enWelcomeSubtitle,
-    required this.cats,
-    required this.openSourceSlots,
-    required this.activeSlotIndex,
-    required this.apiKey,
-    required this.memory,
+    this.lang = 'hi',
+    this.brandName = 'SWAD KA JADU',
+    this.tagline = '100% शुद्ध शाकाहारी • स्वाद का जादू',
+    this.apiKey = '',
+    this.accent = const Color(0xFFD84315),
+    this.secondary = const Color(0xFF2E7D32),
+    this.bg = const Color(0xFFFFF8F2),
+    this.brandIcon = Icons.eco,
+    this.cats = const [
+      VegCat('पनीर स्पेशल', 'Paneer Special', Icons.restaurant),
+      VegCat('दाल व कड़ी', 'Dal & Kadhi', Icons.soup_kitchen),
+      VegCat('व्रत व सात्विक', 'Vrat & Satvik', Icons.spa),
+      VegCat('चाट व स्नैक्स', 'Chaat & Snacks', Icons.fastfood),
+      VegCat('चावल व बिरयानी', 'Rice & Pulao', Icons.rice_bowl),
+      VegCat('मिठाई व डेज़र्ट', 'Sweets & Dessert', Icons.icecream),
+    ],
+    this.openSourceSlots = const [
+      'google/gemma-3-27b-it:free',
+      'meta-llama/llama-3.3-70b-instruct:free',
+      'deepseek/deepseek-r1-0528:free',
+      'qwen/qwen3-235b-a22b:free',
+      'mistralai/mistral-small-3.1-24b-instruct:free',
+    ],
+    this.activeSlotIndex = 0,
+    this.memory = const AppMemory(),
   });
 
   bool get isHindi => lang == 'hi';
-  String get tagline => isHindi ? hiTagline : enTagline;
-  String get welcomeTitle => isHindi ? hiWelcomeTitle : enWelcomeTitle;
-  String get welcomeSubtitle => isHindi ? hiWelcomeSubtitle : enWelcomeSubtitle;
+  String get activeModel => openSourceSlots[activeSlotIndex.clamp(0, openSourceSlots.length - 1)];
 
   AppStyleState copyWith({
     String? lang,
-    String? brandTitle,
-    String? hiTagline,
-    String? enTagline,
-    IconData? brandIcon,
+    String? brandName,
+    String? tagline,
+    String? apiKey,
     Color? accent,
     Color? secondary,
-    String? hiWelcomeTitle,
-    String? enWelcomeTitle,
-    String? hiWelcomeSubtitle,
-    String? enWelcomeSubtitle,
-    List<FoodCategoryItem>? cats,
+    Color? bg,
+    IconData? brandIcon,
+    List<VegCat>? cats,
     List<String>? openSourceSlots,
     int? activeSlotIndex,
-    String? apiKey,
-    SharedTeamMemory? memory,
+    AppMemory? memory,
   }) =>
       AppStyleState(
         lang: lang ?? this.lang,
-        brandTitle: brandTitle ?? this.brandTitle,
-        hiTagline: hiTagline ?? this.hiTagline,
-        enTagline: enTagline ?? this.enTagline,
-        brandIcon: brandIcon ?? this.brandIcon,
+        brandName: brandName ?? this.brandName,
+        tagline: tagline ?? this.tagline,
+        apiKey: apiKey ?? this.apiKey,
         accent: accent ?? this.accent,
         secondary: secondary ?? this.secondary,
-        hiWelcomeTitle: hiWelcomeTitle ?? this.hiWelcomeTitle,
-        enWelcomeTitle: enWelcomeTitle ?? this.enWelcomeTitle,
-        hiWelcomeSubtitle: hiWelcomeSubtitle ?? this.hiWelcomeSubtitle,
-        enWelcomeSubtitle: enWelcomeSubtitle ?? this.enWelcomeSubtitle,
+        bg: bg ?? this.bg,
+        brandIcon: brandIcon ?? this.brandIcon,
         cats: cats ?? this.cats,
         openSourceSlots: openSourceSlots ?? this.openSourceSlots,
         activeSlotIndex: activeSlotIndex ?? this.activeSlotIndex,
-        apiKey: apiKey ?? this.apiKey,
         memory: memory ?? this.memory,
       );
 }
 
-final ValueNotifier<AppStyleState> appStyleNotifier = ValueNotifier<AppStyleState>(
-  const AppStyleState(
-    lang: 'hi',
-    brandTitle: 'SWAD KA JADU',
-    hiTagline: '100% शुद्ध शाकाहारी • स्वाद का जादू',
-    enTagline: '100% Pure Vegetarian • Swad Ka Jadu',
-    brandIcon: Icons.eco,
-    accent: Color(0xFFD84315),
-    secondary: Color(0xFF2E7D32),
-    hiWelcomeTitle: 'स्वाद का जादू में आपका स्वागत है',
-    enWelcomeTitle: 'Welcome to Swad Ka Jadu',
-    hiWelcomeSubtitle: 'ताज़ा शाकाहारी व्यंजन, पारंपरिक स्वाद और आसान रेसिपीज़ की एक पूरी दुनिया—हर दिन नए अंदाज़ में।',
-    enWelcomeSubtitle: 'Fresh vegetarian dishes, classic flavors, and easy recipes crafted for every day.',
-    cats: _defaultCategories,
-    openSourceSlots: _openSourcePool,
-    activeSlotIndex: 0,
-    apiKey: '',
-    memory: SharedTeamMemory(
-      lastCommand: 'भाषा चयन व हिंदी AI नियम सक्रिय',
-      lastCompletedSummary: 'वेलकम स्क्रीन पर हिंदी/इंग्लिश चयन और सभी AI उत्तर व ड्राफ्ट हिंदी में तय।',
-      nextStepHint: 'भाषा चुनें या चैट/ड्राफ्ट बॉक्स में काम करें।',
-      recentEvents: ['सभी AI जवाब व ड्राफ्ट केवल हिंदी में'],
-    ),
-  ),
-);
+final appStyleNotifier = ValueNotifier<AppStyleState>(const AppStyleState());
 
-class SwadKaJaduApp extends StatelessWidget {
-  const SwadKaJaduApp({super.key});
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<AppStyleState>(
-        valueListenable: appStyleNotifier,
-        builder: (_, st, __) => MaterialApp(
-          title: st.brandTitle,
-          debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            colorScheme: ColorScheme.fromSeed(seedColor: st.accent, surface: const Color(0xFFFFF8F2)),
-            useMaterial3: true,
-          ),
-          home: const WelcomeScreen(),
-        ),
+class DraftTask {
+  final String id, kind, title, summary, advice, status, teamSync;
+  final int variant;
+  final Color? accent;
+  final IconData? icon;
+  final List<VegCat>? cats;
+  const DraftTask({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.summary,
+    required this.advice,
+    required this.status,
+    this.teamSync = 'केवल एडमिन पैनल • सभी AI जवाब व ड्राफ्ट केवल हिंदी में',
+    this.variant = 0,
+    this.accent,
+    this.icon,
+    this.cats,
+  });
+  DraftTask copyWith({String? status, int? variant, String? title, String? summary, String? advice, Color? accent, IconData? icon, List<VegCat>? cats}) =>
+      DraftTask(
+        id: id,
+        kind: kind,
+        title: title ?? this.title,
+        summary: summary ?? this.summary,
+        advice: advice ?? this.advice,
+        status: status ?? this.status,
+        teamSync: teamSync,
+        variant: variant ?? this.variant,
+        accent: accent ?? this.accent,
+        icon: icon ?? this.icon,
+        cats: cats ?? this.cats,
       );
-}
-class FoodCategoryItem {
-  final String hiTitle, enTitle;
-  final IconData icon;
-  const FoodCategoryItem({required this.hiTitle, required this.enTitle, required this.icon});
-  String titleForLang(String lang) => lang == 'en' ? enTitle : hiTitle;
+  DraftTask nextVariant() {
+    final n = variant + 1;
+    if (kind == 'theme') {
+      final p = [(const Color(0xFFD84315), const Color(0xFF2E7D32), 'केसरिया व हरा'), (const Color(0xFF1B5E20), const Color(0xFFEF6C00), 'ताज़ा हरा व नारंगी'), (const Color(0xFF6A1B9A), const Color(0xFF00838F), 'रॉयल बैंगनी व फ़िरोज़ी')];
+      final item = p[n % p.length];
+      return copyWith(variant: n, accent: item.$1, summary: 'नया रंग विकल्प: ${item.$3}', advice: 'एक्सेप्ट दबाने पर ऐप की थीम तुरंत बदल जाएगी।');
+    }
+    if (kind == 'cats') {
+      final extra = n.isOdd ? const VegCat('जैन व सात्विक', 'Jain & Satvik', Icons.volunteer_activism) : const VegCat('ठंडाई व शेक', 'Drinks & Shake', Icons.local_drink);
+      final base = cats ?? appStyleNotifier.value.cats;
+      return copyWith(variant: n, cats: [...base, extra], summary: 'कैटेगरी लिस्ट में "${extra.hi}" जोड़ने का विकल्प तैयार है।', advice: 'एक्सेप्ट दबाने पर नई कैटेगरी जुड़ जाएगी।');
+    }
+    return copyWith(variant: n, summary: '$summary (विकल्प #${n + 1})', advice: 'हिंदी ड्राफ्ट विकल्प #${n + 1} तैयार है।');
+  }
 }
 
 class ChatMessageItem {
@@ -198,277 +180,167 @@ class ChatMessageItem {
   const ChatMessageItem({required this.isUser, required this.text, this.tag});
 }
 
-class DraftTask {
-  final String id, title, summary, advice, teamSync, action, value, status;
-  final IconData? icon;
-  final Color? color, badgeColor;
-  final int v;
-  const DraftTask({
-    required this.id,
-    required this.title,
-    required this.summary,
-    required this.advice,
-    required this.teamSync,
-    required this.action,
-    required this.value,
-    this.status = 'पेंडिंग (जमा)',
-    this.icon,
-    this.color,
-    this.badgeColor,
-    this.v = 0,
-  });
+void applyDraftGlobally(DraftTask d) {
+  final cur = appStyleNotifier.value;
+  var next = cur;
+  if (d.kind == 'theme' && d.accent != null) next = next.copyWith(accent: d.accent);
+  if (d.kind == 'cats' && d.cats != null) next = next.copyWith(cats: d.cats);
+  if (d.kind == 'logo' && d.icon != null) next = next.copyWith(brandIcon: d.icon);
+  appStyleNotifier.value = next.copyWith(memory: cur.memory.copyWith(lastCompletedSummary: 'स्वीकृत ड्राफ्ट: ${d.title}'));
+}
 
-  DraftTask copyWith({String? status}) => DraftTask(
-        id: id, title: title, summary: summary, advice: advice, teamSync: teamSync,
-        action: action, value: value, status: status ?? this.status, icon: icon,
-        color: color, badgeColor: badgeColor, v: v,
-      );
+Widget _brandLogoBadge(AppStyleState st, {double size = 64}) => Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: st.accent.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(size * 0.28),
+        border: Border.all(color: st.secondary, width: 2),
+      ),
+      child: Stack(children: [
+        Center(child: Icon(st.brandIcon, size: size * 0.52, color: st.accent)),
+        Positioned(
+          top: size * 0.08,
+          right: size * 0.08,
+          child: Container(
+            width: size * 0.22,
+            height: size * 0.22,
+            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: st.secondary, width: 1.5), borderRadius: BorderRadius.circular(4)),
+            child: Center(child: Container(width: size * 0.1, height: size * 0.1, decoration: BoxDecoration(color: st.secondary, shape: BoxShape.circle))),
+          ),
+        ),
+      ]),
+    );
 
-  DraftTask nextVariant() {
-    const icons = [Icons.eco, Icons.verified, Icons.restaurant_menu, Icons.spa, Icons.local_dining];
-    const pColors = [Color(0xFF2E7D32), Color(0xFFD84315), Color(0xFF1B5E20), Color(0xFFE65100), Color(0xFF33691E)];
-    const bColors = [Color(0xFFD84315), Color(0xFF2E7D32), Color(0xFFEF6C00), Color(0xFF388E3C), Color(0xFFFF6D00)];
-    const taglines = ['100% शुद्ध वेज • स्वाद का जादू', 'रॉयल वेज किचन • स्वाद का जादू', 'घर जैसा स्वाद • स्वाद का जादू', 'ताज़ा शाकाहारी • स्वाद का जादू', 'प्रीमियम वेज • स्वाद का जादू'];
-    const headings = ['शुद्ध शाकाहारी स्वाद की नई शुरुआत', 'घर के स्वाद का असली जादू', 'ताज़ा वेज व्यंजन, एक ही जगह', 'सात्विक और स्वादिष्ट वेज दुनिया', 'स्वाद का जादू — हर दिन खास'];
-    final n = v + 1;
-    final nextVal = action == 'logo' ? taglines[n % taglines.length] : (action == 'welcome' ? headings[n % headings.length] : value);
-    return DraftTask(
-      id: id, title: '$title (विकल्प #${n + 1})',
-      summary: 'नया तैयार विकल्प #${n + 1} हिंदी में जमा है—पसंद हो तो एक्सेप्ट करें।',
-      advice: 'सुधार राय: विकल्प #${n + 1} में रंग व संतुलन और बेहतर किया गया है।',
-      teamSync: '$teamSync • विकल्प #${n + 1}', action: action, value: nextVal,
-      status: 'पेंडिंग (जमा)', icon: icons[n % icons.length],
-      color: pColors[n % pColors.length], badgeColor: bColors[n % bColors.length], v: n,
+class WelcomeScreen extends StatelessWidget {
+  const WelcomeScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<AppStyleState>(
+      valueListenable: appStyleNotifier,
+      builder: (context, st, _) {
+        final hi = st.isHindi;
+        return Scaffold(
+          backgroundColor: st.bg,
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(colors: [st.accent, st.secondary]),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                      Row(children: [
+                        Icon(st.brandIcon, color: Colors.white, size: 22),
+                        const SizedBox(width: 8),
+                        Text(st.brandName, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16, letterSpacing: 0.8)),
+                      ]),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), borderRadius: BorderRadius.circular(20)),
+                        child: Text(hi ? 'शुद्ध शाकाहारी' : 'PURE VEG', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                      ),
+                    ]),
+                  ),
+                  const SizedBox(height: 18),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(22),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: st.accent.withOpacity(0.18)),
+                      boxShadow: [BoxShadow(color: st.accent.withOpacity(0.08), blurRadius: 16, offset: const Offset(0, 6))],
+                    ),
+                    child: Column(children: [
+                      _brandLogoBadge(st, size: 74),
+                      const SizedBox(height: 14),
+                      Text(st.tagline, style: TextStyle(color: st.secondary, fontWeight: FontWeight.w700, fontSize: 13)),
+                      const SizedBox(height: 8),
+                      Text(
+                        hi ? 'स्वाद का जादू में आपका स्वागत है' : 'Welcome to Swad Ka Jadu',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        hi
+                            ? 'ताज़ा शाकाहारी व्यंजन, पारंपरिक स्वाद और आसान रेसिपीज़ की एक पूरी दुनिया—हर दिन नए अंदाज़ में।'
+                            : 'Fresh vegetarian dishes, traditional flavors, and easy recipes—crafted fresh every day.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.grey[700], fontSize: 14, height: 1.4),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(hi ? 'भाषा चुनें / Language' : 'Select Language / भाषा चुनें', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey[700])),
+                      const SizedBox(height: 8),
+                      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        ChoiceChip(
+                          label: const Text('हिंदी'),
+                          selected: st.lang == 'hi',
+                          onSelected: (_) => appStyleNotifier.value = appStyleNotifier.value.copyWith(lang: 'hi'),
+                        ),
+                        const SizedBox(width: 10),
+                        ChoiceChip(
+                          label: const Text('English'),
+                          selected: st.lang == 'en',
+                          onSelected: (_) => appStyleNotifier.value = appStyleNotifier.value.copyWith(lang: 'en'),
+                        ),
+                      ]),
+                    ]),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(children: [
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.grey.shade200)),
+                        child: Column(children: [
+                          Icon(Icons.restaurant_menu, color: st.accent, size: 22),
+                          const SizedBox(height: 4),
+                          Text(hi ? '${st.cats.length}+ कैटेगरी' : '${st.cats.length}+ Categories', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                          Text(hi ? 'पनीर, व्रत, स्नैक्स व मिठाई' : 'Paneer, Vrat, Snacks & Sweets', style: TextStyle(fontSize: 11, color: Colors.grey[600])),
+                        ]),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.grey.shade200)),
+                        child: Column(children: [
+                          Icon(Icons.admin_panel_settings, color: st.secondary, size: 22),
+                          const SizedBox(height: 4),
+                          Text(hi ? 'एडमिन पैनल' : 'Admin Panel', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                          Text(hi ? 'ड्राफ्ट व AI केवल एडमिन के लिए' : 'Admin-only drafts & AI', style: TextStyle(fontSize: 11, color: Colors.grey[600])),
+                        ]),
+                      ),
+                    ),
+                  ]),
+                  const SizedBox(height: 22),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(backgroundColor: st.accent, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 15), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                      onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const HomeScreen(user: 'Guest'))),
+                      child: Text(hi ? 'आगे बढ़ें' : 'Continue', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
 
-String _toEnglishLabel(String hiLabel) => _enCategoryNames[hiLabel.trim()] ?? hiLabel.trim();
-
-void applyDraftGlobally(DraftTask d) {
-  final st = appStyleNotifier.value;
-  final nextCats = List<FoodCategoryItem>.from(st.cats);
-  String nextHiTagline = st.hiTagline;
-  IconData nextIcon = st.brandIcon;
-  Color nextAccent = st.accent;
-  Color nextSecondary = st.secondary;
-  String nextHiWelcome = st.hiWelcomeTitle;
-
-  if (d.action == 'add_cat' && d.value.isNotEmpty) {
-    nextCats.add(FoodCategoryItem(hiTitle: d.value, enTitle: _toEnglishLabel(d.value), icon: d.icon ?? Icons.restaurant));
-  } else if (d.action == 'rem_cat' && d.value.isNotEmpty) {
-    nextCats.removeWhere((c) => c.hiTitle.toLowerCase() == d.value.toLowerCase() || c.enTitle.toLowerCase() == d.value.toLowerCase());
-  } else if (d.action == 'logo') {
-    nextIcon = d.icon ?? Icons.eco;
-    if (d.color != null) nextAccent = d.color!;
-    if (d.badgeColor != null) nextSecondary = d.badgeColor!;
-    if (d.value.isNotEmpty) nextHiTagline = d.value;
-  } else if (d.action == 'theme') {
-    if (d.color != null) nextAccent = d.color!;
-    if (d.badgeColor != null) nextSecondary = d.badgeColor!;
-  } else if (d.action == 'welcome' && d.value.isNotEmpty) {
-    nextHiWelcome = d.value;
-  }
-
-  appStyleNotifier.value = st.copyWith(
-    hiTagline: nextHiTagline, brandIcon: nextIcon, accent: nextAccent,
-    secondary: nextSecondary, hiWelcomeTitle: nextHiWelcome, cats: nextCats,
-    memory: st.memory.record(d.title, 'एडमिन ने स्वीकृत किया', 'बाक़ी जमा ड्राफ्ट्स भी रिव्यू के लिए उपलब्ध हैं।'),
-  );
-}
-
-Widget _brandLogoBadge(AppStyleState st, {double size = 96, IconData? overrideIcon, Color? overridePrimary, Color? overrideSecondary}) {
-  final pColor = overridePrimary ?? st.accent;
-  final sColor = overrideSecondary ?? st.secondary;
-  final pIcon = overrideIcon ?? st.brandIcon;
-  return Container(
-    width: size, height: size,
-    decoration: BoxDecoration(
-      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [pColor.withOpacity(0.18), sColor.withOpacity(0.14)]),
-      borderRadius: BorderRadius.circular(size * 0.30),
-      border: Border.all(color: sColor, width: 2.5),
-      boxShadow: [BoxShadow(color: pColor.withOpacity(0.16), blurRadius: 12, offset: const Offset(0, 4))],
-    ),
-    child: Stack(
-      alignment: Alignment.center,
-      children: [
-        Icon(pIcon, size: size * 0.48, color: pColor),
-        Positioned(
-          top: 6, right: 6,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6), border: Border.all(color: sColor, width: 1.5)),
-            child: CircleAvatar(radius: 3.5, backgroundColor: sColor),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-class WelcomeScreen extends StatelessWidget {
-  const WelcomeScreen({super.key});
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<AppStyleState>(
-        valueListenable: appStyleNotifier,
-        builder: (context, st, _) {
-          final hi = st.isHindi;
-          return Scaffold(
-            backgroundColor: Theme.of(context).colorScheme.surface,
-            body: SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      decoration: BoxDecoration(gradient: LinearGradient(colors: [st.accent, st.secondary]), borderRadius: BorderRadius.circular(18)),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(children: [
-                            Container(padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: Colors.white.withOpacity(0.22), borderRadius: BorderRadius.circular(10)), child: Icon(st.brandIcon, color: Colors.white, size: 22)),
-                            const SizedBox(width: 10),
-                            Text(st.brandTitle, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 17, letterSpacing: 0.8)),
-                          ]),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
-                            child: Text(hi ? 'शुद्ध वेज' : 'PURE VEG', style: TextStyle(color: st.secondary, fontWeight: FontWeight.bold, fontSize: 11)),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Card(
-                      color: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(children: [
-                          Text(hi ? 'भाषा चुनें / Select Language' : 'Select Language / भाषा चुनें', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                          const SizedBox(height: 8),
-                          Row(children: [
-                            Expanded(child: ChoiceChip(label: const Center(child: Text('हिंदी')), selected: hi, onSelected: (_) => appStyleNotifier.value = appStyleNotifier.value.copyWith(lang: 'hi'))),
-                            const SizedBox(width: 10),
-                            Expanded(child: ChoiceChip(label: const Center(child: Text('English')), selected: !hi, onSelected: (_) => appStyleNotifier.value = appStyleNotifier.value.copyWith(lang: 'en'))),
-                          ]),
-                        ]),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Card(
-                      elevation: 2, color: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
-                        child: Column(children: [
-                          _brandLogoBadge(st, size: 96),
-                          const SizedBox(height: 12),
-                          Text(st.tagline, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: st.secondary)),
-                          const SizedBox(height: 10),
-                          Text(st.welcomeTitle, textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 8),
-                          Text(st.welcomeSubtitle, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: Colors.grey[700], height: 1.4)),
-                        ]),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(children: [
-                      Expanded(child: _infoTile(st.accent, Icons.restaurant_menu, hi ? '${st.cats.length}+ कैटेगरी' : '${st.cats.length}+ Categories', hi ? 'इंडियन, चाइनीज़ व व्रत' : 'Indian, Chinese & Vrat')),
-                      const SizedBox(width: 10),
-                      Expanded(child: _infoTile(st.secondary, Icons.language, hi ? 'हिंदी + English' : 'Hindi + English', hi ? 'चुनी भाषा में पूरा ऐप' : 'Full app in chosen language')),
-                    ]),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      style: FilledButton.styleFrom(backgroundColor: st.accent, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 15), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginScreen())),
-                      child: Text(hi ? 'आगे बढ़ें' : 'Continue', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      );
-
-  Widget _infoTile(Color c, IconData ic, String title, String sub) => Card(
-        color: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(children: [
-            Icon(ic, color: c, size: 26),
-            const SizedBox(height: 6),
-            Text(title, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-            const SizedBox(height: 2),
-            Text(sub, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.grey[700])),
-          ]),
-        ),
-      );
-}
-
-class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
-  @override
-  State<LoginScreen> createState() => _LoginScreenState();
-}
-
-class _LoginScreenState extends State<LoginScreen> {
-  final _name = TextEditingController(), _contact = TextEditingController();
-  @override
-  void dispose() {
-    _name.dispose();
-    _contact.dispose();
-    super.dispose();
-  }
-
-  void _goHome(String n, bool hi) => Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => HomeScreen(user: n.trim().isEmpty ? (hi ? 'मेहमान' : 'Guest') : n.trim())),
-      );
-
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<AppStyleState>(
-        valueListenable: appStyleNotifier,
-        builder: (context, st, _) {
-          final hi = st.isHindi;
-          return Scaffold(
-            backgroundColor: Theme.of(context).colorScheme.surface,
-            appBar: AppBar(backgroundColor: st.accent, foregroundColor: Colors.white, centerTitle: true, title: Text(hi ? 'लॉगिन' : 'Login')),
-            body: SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(18),
-                child: Card(
-                  elevation: 2, color: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Center(child: _brandLogoBadge(st, size: 78)),
-                      const SizedBox(height: 10),
-                      Text(st.tagline, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: st.secondary)),
-                      const SizedBox(height: 10),
-                      Text(hi ? 'अपनी जानकारी दर्ज करें' : 'Enter Your Details', textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 16),
-                      TextField(controller: _name, decoration: InputDecoration(labelText: hi ? 'आपका नाम' : 'Your Name', border: const OutlineInputBorder())),
-                      const SizedBox(height: 12),
-                      TextField(controller: _contact, decoration: InputDecoration(labelText: hi ? 'मोबाइल नंबर या ईमेल' : 'Mobile Number or Email', border: const OutlineInputBorder())),
-                      const SizedBox(height: 18),
-                      FilledButton(style: FilledButton.styleFrom(backgroundColor: st.accent, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)), onPressed: () => _goHome(_name.text, hi), child: Text(hi ? 'लॉगिन करें' : 'Log In')),
-                      const SizedBox(height: 8),
-                      OutlinedButton(onPressed: () => _goHome('', hi), child: Text(hi ? 'बिना लॉगिन आगे बढ़ें' : 'Continue as Guest')),
-                      TextButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminPanelScreen())), icon: const Icon(Icons.admin_panel_settings_outlined), label: Text(hi ? 'एडमिन पैनल खोलें' : 'Open Admin Panel')),
-                    ]),
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
-      );
-}
 class HomeScreen extends StatelessWidget {
   final String user;
   const HomeScreen({super.key, required this.user});
@@ -480,10 +352,18 @@ class HomeScreen extends StatelessWidget {
           return Scaffold(
             backgroundColor: Theme.of(context).colorScheme.surface,
             appBar: AppBar(
-              backgroundColor: st.accent, foregroundColor: Colors.white, centerTitle: true,
+              backgroundColor: st.accent,
+              foregroundColor: Colors.white,
+              centerTitle: true,
               leading: Padding(padding: const EdgeInsets.all(10), child: Icon(st.brandIcon)),
               title: Text(hi ? 'वेज फूड कैटेगरी' : 'Veg Food Categories'),
-              actions: [IconButton(icon: const Icon(Icons.admin_panel_settings), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminPanelScreen())))],
+              actions: [
+                IconButton(
+                  tooltip: hi ? 'एडमिन पैनल' : 'Admin Panel',
+                  icon: const Icon(Icons.admin_panel_settings),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminPanelScreen())),
+                ),
+              ],
             ),
             body: SafeArea(
               child: Column(children: [
@@ -511,9 +391,15 @@ class HomeScreen extends StatelessWidget {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(16),
-                          onTap: () => ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(hi ? '$catTitle — एडमिन पैनल से चैट या ड्राफ्ट करें' : '$catTitle — Manage via Admin Panel'))),
+                          onTap: () => ScaffoldMessenger.of(ctx).showSnackBar(
+                            SnackBar(content: Text(hi ? '$catTitle — सुधार व ड्राफ्ट के लिए ऊपर एडमिन आइकन दबाएँ' : '$catTitle — Tap Admin icon above for drafts & AI')),
+                          ),
                           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: st.accent.withOpacity(0.12), borderRadius: BorderRadius.circular(14)), child: Icon(st.cats[i].icon, size: 28, color: st.accent)),
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(color: st.accent.withOpacity(0.12), borderRadius: BorderRadius.circular(14)),
+                              child: Icon(st.cats[i].icon, size: 28, color: st.accent),
+                            ),
                             const SizedBox(height: 8),
                             Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: Text(catTitle, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w600))),
                           ]),
@@ -542,19 +428,80 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
   final _input = TextEditingController();
   final List<DraftTask> _drafts = [];
   final List<ChatMessageItem> _chats = [
-    const ChatMessageItem(isUser: false, tag: 'हिंदी चैट व ड्राफ्ट नियम', text: 'नियम लागू है: सभी AI जवाब और ड्राफ्ट हमेशा केवल हिंदी में आएंगे। वेलकम स्क्रीन से यूज़र हिंदी या English चुन सकता है और पूरा ऐप उसी भाषा में दिखेगा।'),
+    const ChatMessageItem(
+      isUser: false,
+      tag: 'एडमिन हिंदी नियम',
+      text: 'यह पैनल केवल एडमिन के लिए है। सभी AI जवाब और ड्राफ्ट हमेशा केवल हिंदी में आएंगे। सेव दबाते ही API Key जुड़ने या न जुड़ने की लाइव जांच होगी।',
+    ),
   ];
-  bool _draftMode = false, _showModelBox = false, _audioPanelOpen = false, _busy = false;
+  bool _draftMode = false, _showModelBox = true, _audioPanelOpen = false, _busy = false, _checkingKey = false;
   String _filter = 'सभी';
+  String _apiStatus = 'API की अभी जुड़ी/जांची नहीं गई है';
 
   @override
   void dispose() {
     for (final c in _slotCtrls) {
       c.dispose();
     }
-    _key.dispose();
+        _key.dispose();
     _input.dispose();
     super.dispose();
+  }
+
+  void _saveSlotsAndSwitch(int newSlot) {
+    final slots = _slotCtrls.map((c) => c.text.trim().isEmpty ? 'google/gemma-3-27b-it:free' : c.text.trim()).toList();
+    appStyleNotifier.value = appStyleNotifier.value.copyWith(
+      openSourceSlots: slots,
+      activeSlotIndex: newSlot,
+      apiKey: _key.text.trim(),
+    );
+    setState(() => _slotIdx = newSlot);
+  }
+
+  Future<void> _verifyApiKeyConnection() async {
+    final k = _key.text.trim();
+    if (k.isEmpty) {
+      setState(() {
+        _checkingKey = false;
+        _apiStatus = 'नहीं जुड़ा: API Key बॉक्स खाली है';
+      });
+      return;
+    }
+    setState(() {
+      _checkingKey = true;
+      _apiStatus = 'OpenRouter से कनेक्शन जांचा जा रहा है...';
+    });
+    try {
+      final res = await http.get(
+        Uri.parse('https://openrouter.ai/api/v1/models'),
+        headers: {'Authorization': 'Bearer $k'},
+      );
+      if (!mounted) return;
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        setState(() {
+          _checkingKey = false;
+          _apiStatus = 'जुड़ गया (OpenRouter सक्रिय • HTTP ${res.statusCode})';
+        });
+      } else {
+        String detail = '';
+        try {
+          final errJson = jsonDecode(res.body) as Map<String, dynamic>;
+          if (errJson['error'] is Map && errJson['error']['message'] != null) {
+            detail = ' • ${errJson['error']['message']}';
+          }
+        } catch (_) {}
+        setState(() {
+          _checkingKey = false;
+          _apiStatus = 'नहीं जुड़ा (HTTP ${res.statusCode}$detail)';
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _checkingKey = false;
+        _apiStatus = 'नहीं जुड़ा (नेटवर्क/कनेक्शन एरर: $e)';
+      });
+    }
   }
 
   String _buildHandoffContext(AppStyleState st) {
@@ -564,134 +511,122 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
 
   String _smartHindiReply(String q) {
     final t = q.trim(), l = t.toLowerCase();
-    if (l.contains('कैसे हो') || l.contains('हालचाल') || l.contains('नमस्ते') || l.contains('हेलो') || l.contains('how are you')) {
-      return 'नमस्ते! हम बिल्कुल ठीक हैं, धन्यवाद। बताइए आज "स्वाद का जादू" ऐप में हम आपकी क्या मदद करें या किस चीज़ पर बात करनी है?';
+    if (l.contains('कैसे हो') || l.contains('कसे हो') || l.contains('हालचाल') || l.contains('नमस्ते') || l.contains('हेलो') || l.contains('how are you')) {
+      return 'नमस्ते! हम बिल्कुल ठीक हैं। एडमिन पैनल तैयार है—बताइए आज "स्वाद का जादू" ऐप में क्या काम या ड्राफ्ट तैयार करना है?';
     }
-    if (l.contains('सुधार') || l.contains('सजेशन') || l.contains('आइडिया') || l.contains('बेहतर') || l.contains('भाषा') || l.contains('कैसे')) {
-      return 'ऐप को और बेहतर बनाने के हिंदी सुझाव:\n1. वेलकम स्क्रीन पर हिंदी या English चुनते ही पूरा ऐप उसी भाषा में दिख रहा है।\n2. हर कैटेगरी पर टैप करने पर अंदर वेज रेसिपी सूची खुलने का ड्राफ्ट बनवा सकते हैं।\n3. "व्रत/सात्विक" और "बिना प्याज़-लहसुन" फ़िल्टर कार्ड जोड़ने का ड्राफ्ट तैयार करवा सकते हैं।';
+    if (l.contains('सुधार') || l.contains('सजेशन') || l.contains('आइडिया') || l.contains('बेहतर') || l.contains('कैसे')) {
+      return 'एडमिन सुधार सुझाव (हिंदी):\n1. कैटेगरी कार्ड पर वेज रेसिपी सूची जोड़ने का ड्राफ्ट बना सकते हैं।\n2. "व्रत/सात्विक" और "जैन" फ़िल्टर का ड्राफ्ट तैयार करवा सकते हैं।\n3. किसी भी बदलाव के लिए "ड्राफ्ट में भेजें" दबाएँ।';
     }
-    if (l.contains('सर्च') || l.contains('खोजो') || l.contains('search')) {
-      return 'किसी भी जानकारी या खोज के लिए यहाँ सवाल पूछ सकते हैं, या बाहर ब्राउज़र में "$t" खोज सकते हैं। ड्राफ्ट बनाना हो तो "ड्राफ्ट बनाओ: ..." लिखें।';
-    }
-    return 'मॉडल #${_slotIdx + 1} (${_slotCtrls[_slotIdx].text.trim()}) हिंदी में जवाब दे रहा है। "$t" पर बात जारी रख सकते हैं—ड्राफ्ट बनाना हो तो "ड्राफ्ट में भेजें" दबाएँ।';
+    return 'मॉडल #${_slotIdx + 1} (${_slotCtrls[_slotIdx].text.trim()}) हिंदी में जवाब दे रहा है। "$t" पर बात आगे बढ़ा सकते हैं या "ड्राफ्ट में भेजें" दबाकर ड्राफ्ट बना सकते हैं।';
   }
 
   Future<String> _askHindiModel(String prompt, AppStyleState st) async {
     final k = _key.text.trim(), m = _slotCtrls[_slotIdx].text.trim();
-    if (k.isNotEmpty && m.isNotEmpty) {
+    if (k.isEmpty) {
+      return 'नोट: OpenRouter API Key खाली है, इसलिए ऑफ़लाइन जवाब दिया जा रहा है।\n\n${_smartHindiReply(prompt)}';
+    }
+    if (m.isEmpty) {
+      return 'त्रुटि: स्लॉट #${_slotIdx + 1} का मॉडल नाम खाली है। कृपया वैध मॉडल आईडी डालें।';
+    }
+    try {
+      final res = await http.post(
+        Uri.parse('https://openrouter.ai/api/v1/chat/completions'),
+        headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $k'},
+        body: jsonEncode({
+          'model': m,
+          'messages': [
+            {
+              'role': 'system',
+              'content': 'तुम Swad Ka Jadu ऐप के एडमिन सहायक हो। नियम: तुम हर उत्तर और हर ड्राफ्ट केवल शुद्ध और स्पष्ट हिंदी में दोगे। हिंदी के अलावा किसी अन्य भाषा का प्रयोग न करो। संदर्भ: ${_buildHandoffContext(st)}',
+            },
+            {'role': 'user', 'content': '$prompt (उत्तर केवल हिंदी में दें)'},
+          ],
+        }),
+      );
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        final d = jsonDecode(res.body) as Map<String, dynamic>;
+        final content = (((d['choices'] as List?)?.first?['message']?['content']))?.toString().trim();
+        if (content != null && content.isNotEmpty) return content;
+        return 'OpenRouter से खाली जवाब आया (HTTP ${res.statusCode})। दूसरा मॉडल चुनकर देखें।';
+      }
+      String errMsg = res.body;
       try {
-        final res = await http.post(
-          Uri.parse('https://openrouter.ai/api/v1/chat/completions'),
-          headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $k'},
-          body: jsonEncode({
-            'model': m,
-            'messages': [
-              {'role': 'system', 'content': 'तुम Swad Ka Jadu ऐप के सहायक हो। नियम: तुम हर उत्तर और हर ड्राफ्ट केवल शुद्ध और स्पष्ट हिंदी में दोगे। हिंदी के अलावा किसी अन्य भाषा का प्रयोग न करो। संदर्भ: ${_buildHandoffContext(st)}'},
-              {'role': 'user', 'content': '$prompt (उत्तर केवल हिंदी में दें)'},
-            ],
-          }),
-        );
-        if (res.statusCode >= 200 && res.statusCode < 300) {
-          final d = jsonDecode(res.body) as Map<String, dynamic>;
-          final content = (((d['choices'] as List?)?.first?['message']?['content']))?.toString().trim();
-          if (content != null && content.isNotEmpty) return content;
+        final errJson = jsonDecode(res.body) as Map<String, dynamic>;
+        if (errJson['error'] is Map && errJson['error']['message'] != null) {
+          errMsg = errJson['error']['message'].toString();
         }
       } catch (_) {}
+      return 'OpenRouter API एरर (HTTP ${res.statusCode}): $errMsg';
+    } catch (e) {
+      return 'OpenRouter कनेक्शन एरर: $e';
     }
-    return _smartHindiReply(prompt);
   }
-    DraftTask _makeDraft(String raw, AppStyleState st) {
-    final cleaned = raw.replaceFirst(RegExp(r'^(ड्राफ्ट बनाओ\s*:|ड्राफ्ट\s*:|draft\s*:)', caseSensitive: false), '').trim();
-    final t = cleaned.isEmpty ? raw.trim() : cleaned;
-    final l = t.toLowerCase();
-    final id = DateTime.now().microsecondsSinceEpoch.toString();
-    final syncNote = 'ड्राफ्ट पूल (केवल हिंदी) • स्लॉट #${_slotIdx + 1} • ${_buildHandoffContext(st)}';
 
-    if (l.startsWith('कैटेगरी जोड़ो:') || l.startsWith('add category:')) {
-      final fn = t.split(':').skip(1).join(':').trim().isEmpty ? 'नई वेज कैटेगरी' : t.split(':').skip(1).join(':').trim();
-      return DraftTask(id: id, title: 'ड्राफ्ट: नई कैटेगरी "$fn"', summary: 'नया वेज कार्ड "$fn" ड्राफ्ट पूल में जमा है—एक्सेप्ट पर जुड़ेगा।', advice: 'सुधार राय (हिंदी): स्पष्ट नाम और वेज आइकन के साथ ड्राफ्ट तैयार है।', teamSync: syncNote, action: 'add_cat', value: fn, icon: Icons.restaurant, color: st.accent, badgeColor: st.secondary);
+  DraftTask _makeDraft(String raw, AppStyleState st, {String? aiAdvice}) {
+    final l = raw.toLowerCase(), id = DateTime.now().microsecondsSinceEpoch.toString();
+    final adviceText = aiAdvice ?? 'सभी ड्राफ्ट केवल हिंदी में तैयार किए गए हैं। एक्सेप्ट दबाते ही बदलाव लागू होगा।';
+    if (l.contains('रंग') || l.contains('थीम') || l.contains('कलर') || l.contains('color') || l.contains('theme')) {
+      return DraftTask(id: id, kind: 'theme', title: 'थीम रंग बदलाव ड्राफ्ट', summary: 'ऐप का मुख्य रंग बदलकर हरा शाकाहारी टोन करने का ड्राफ्ट।', advice: adviceText, status: 'पेंडिंग अप्रूवल', accent: const Color(0xFF2E7D32));
     }
-    if (l.startsWith('कैटेगरी हटाओ:') || l.startsWith('remove category:')) {
-      final name = t.split(':').skip(1).join(':').trim();
-      return DraftTask(id: id, title: 'ड्राफ्ट: कैटेगरी हटाएँ "$name"', summary: 'एक्सेप्ट दबाने पर "$name" सूची से हटेगी।', advice: 'सुधार राय (हिंदी): हटाने से पहले पुष्टि कर लें।', teamSync: syncNote, action: 'rem_cat', value: name, icon: Icons.delete_outline, color: Colors.redAccent, badgeColor: Colors.red);
+    if (l.contains('कैटेगरी') || l.contains('कैटगरी') || l.contains('category') || l.contains('आइटम') || l.contains('रेसिपी')) {
+      return DraftTask(id: id, kind: 'cats', title: 'नई वेज कैटेगरी ड्राफ्ट', summary: 'कैटेगरी लिस्ट में "जैन व सात्विक" जोड़ने का ड्राफ्ट।', advice: adviceText, status: 'पेंडिंग अप्रूवल', cats: [...st.cats, const VegCat('जैन व सात्विक', 'Jain & Satvik', Icons.volunteer_activism)]);
     }
-    if (l.contains('स्वागत') || l.contains('welcome')) {
-      return DraftTask(id: id, title: 'ड्राफ्ट: स्वागत स्क्रीन', summary: 'नया स्वागत शीर्षक व कार्ड लेआउट हिंदी ड्राफ्ट में जमा है।', advice: 'सुधार राय (हिंदी): "दूसरा विकल्प" से अलग-अलग हिंदी शीर्षक देख सकते हैं।', teamSync: syncNote, action: 'welcome', value: 'शुद्ध शाकाहारी स्वाद की नई शुरुआत', icon: Icons.waving_hand, color: st.accent, badgeColor: st.secondary);
+    if (l.contains('लोगो') || l.contains('आइकन') || l.contains('logo')) {
+      return DraftTask(id: id, kind: 'logo', title: 'ब्रांड लोगो आइकन ड्राफ्ट', summary: 'ब्रांड बैज में शेफ/रेस्टोरेंट आइकन लगाने का ड्राफ्ट।', advice: adviceText, status: 'पेंडिंग अप्रूवल', icon: Icons.restaurant_menu);
     }
-    if (l.contains('थीम') || l.contains('रंग') || l.contains('theme')) {
-      return DraftTask(id: id, title: 'ड्राफ्ट: नया थीम व रंग', summary: 'नया हरा + केसरिया थीम पैलेट हिंदी ड्राफ्ट में जमा है।', advice: 'सुधार राय (हिंदी): हल्की क्रीम पृष्ठभूमि पर स्पष्ट रंग संतुलन रखा गया है।', teamSync: syncNote, action: 'theme', value: 'theme', icon: Icons.palette, color: const Color(0xFF2E7D32), badgeColor: const Color(0xFFD84315));
-    }
-    return DraftTask(id: id, title: 'ड्राफ्ट: नया लोगो ($t)', summary: 'SWAD KA JADU का तैयार लोगो ड्राफ्ट पूल में हिंदी में सेव है।', advice: 'सुधार राय (हिंदी): पसंद न आए तो "दूसरा विकल्प" दबाएँ या "रिजेक्ट" करें।', teamSync: syncNote, action: 'logo', value: '100% शुद्ध वेज • स्वाद का जादू', icon: Icons.eco, color: const Color(0xFF2E7D32), badgeColor: const Color(0xFFD84315));
+    return DraftTask(id: id, kind: 'general', title: 'एडमिन हिंदी ड्राफ्ट', summary: raw.trim(), advice: adviceText, status: 'पेंडिंग अप्रूवल');
+  }
+
+  bool _wantsDraft(String text) {
+    final l = text.toLowerCase();
+    return l.contains('ड्राफ्ट') || l.contains('draft') || l.contains('बदलाव') || l.contains('बनाओ') || l.contains('जोड़ो') || l.contains('रंग') || l.contains('लोगो') || l.contains('कैटेगरी');
   }
 
   Future<void> _sendInput({required bool forceDraft}) async {
-    final raw = _input.text.trim();
-    if (raw.isEmpty || _busy) return;
+    final text = _input.text.trim();
+    if (text.isEmpty || _busy) return;
+    final st = appStyleNotifier.value;
     _input.clear();
-    final wantsDraft = forceDraft || _draftMode || raw.toLowerCase().startsWith('ड्राफ्ट') || raw.toLowerCase().startsWith('draft');
-    final st = appStyleNotifier.value;
-
-    if (!wantsDraft) {
-      setState(() {
-        _chats.add(ChatMessageItem(isUser: true, text: raw));
-        _busy = true;
-      });
-      final reply = await _askHindiModel(raw, st);
-      if (!mounted) return;
-      setState(() {
-        _chats.add(ChatMessageItem(isUser: false, tag: 'चैट / सुधार सलाह (केवल हिंदी)', text: reply));
-        _busy = false;
-      });
-      return;
-    }
-
-    final draft = _makeDraft(raw, st);
     setState(() {
-      _drafts.insert(0, draft);
-      _chats.add(ChatMessageItem(isUser: true, text: raw, tag: 'ड्राफ्ट में भेजा गया'));
-      _chats.add(ChatMessageItem(isUser: false, tag: 'ड्राफ्ट तैयार (केवल हिंदी)', text: '"${draft.title}" ड्राफ्ट पूल में हिंदी में सेव कर दिया गया है।'));
+      _busy = true;
+      _chats.add(ChatMessageItem(isUser: true, text: text));
     });
-    appStyleNotifier.value = st.copyWith(memory: st.memory.record(raw, 'ड्राफ्ट सेव: ${draft.title}', 'समय पर एक्सेप्ट या रिजेक्ट करें।'));
-  }
 
-  void _saveSlotsAndSwitch(int newSlot) {
-    final slots = _slotCtrls.asMap().entries.map((e) => e.value.text.trim().isEmpty ? _openSourcePool[e.key] : e.value.text.trim()).toList();
-    final st = appStyleNotifier.value;
-    appStyleNotifier.value = st.copyWith(
-      openSourceSlots: slots, activeSlotIndex: newSlot, apiKey: _key.text.trim(),
-      memory: st.memory.record('मॉडल स्लॉट #${newSlot + 1} पर स्विच', 'साझा संदर्भ व हिंदी नियम स्वतः पास हुआ', 'बिना दोबारा समझाए ${st.memory.nextStepHint}'),
-    );
-    setState(() => _slotIdx = newSlot);
+    final makeAsDraft = forceDraft || _draftMode || _wantsDraft(text);
+    final reply = await _askHindiModel(text, st);
+
+    if (!mounted) return;
+    if (makeAsDraft) {
+      final d = _makeDraft(text, st, aiAdvice: reply);
+      setState(() {
+        _drafts.insert(0, d);
+        _draftMode = true;
+        _busy = false;
+        _chats.add(ChatMessageItem(isUser: false, tag: 'हिंदी ड्राफ्ट तैयार', text: 'ड्राफ्ट "${d.title}" ड्राफ्ट मोड में जोड़ दिया गया है।\n\n$reply'));
+      });
+    } else {
+      setState(() {
+        _busy = false;
+        _chats.add(ChatMessageItem(isUser: false, tag: 'एडमिन AI जवाब (केवल हिंदी)', text: reply));
+      });
+    }
   }
 
   Widget _buildVisualPreview(DraftTask d, AppStyleState st) {
-    final pColor = d.color ?? st.accent, sColor = d.badgeColor ?? st.secondary, pIcon = d.icon ?? Icons.eco;
-    if (d.action == 'add_cat') {
-      return Container(
-        width: double.infinity, padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: const Color(0xFFFFF8F2), borderRadius: BorderRadius.circular(14), border: Border.all(color: pColor.withOpacity(0.45))),
-        child: Column(children: [
-          Icon(pIcon, size: 36, color: pColor),
-          const SizedBox(height: 6),
-          Text(d.value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-          const SizedBox(height: 4),
-          Text('नया वेज कार्ड प्रीव्यू', style: TextStyle(fontSize: 12, color: sColor)),
-        ]),
-      );
-    }
+    final c = d.accent ?? st.accent;
     return Container(
-      width: double.infinity, padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
-      decoration: BoxDecoration(color: const Color(0xFFFFF8F2), borderRadius: BorderRadius.circular(14), border: Border.all(color: pColor.withOpacity(0.45))),
-      child: Column(children: [
-        _brandLogoBadge(st, size: 80, overrideIcon: pIcon, overridePrimary: pColor, overrideSecondary: sColor),
-        const SizedBox(height: 10),
-        Text(st.brandTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, letterSpacing: 1.0)),
-        const SizedBox(height: 3),
-        Text(d.value.isNotEmpty ? d.value : st.hiTagline, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: sColor)),
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: c.withOpacity(0.08), borderRadius: BorderRadius.circular(12), border: Border.all(color: c.withOpacity(0.35))),
+      child: Row(children: [
+        Icon(d.icon ?? Icons.auto_awesome, color: c),
+        const SizedBox(width: 8),
+        Expanded(child: Text(d.title, style: TextStyle(fontWeight: FontWeight.bold, color: c))),
       ]),
     );
   }
-    @override
+
+  @override
   Widget build(BuildContext context) => ValueListenableBuilder<AppStyleState>(
         valueListenable: appStyleNotifier,
         builder: (context, st, _) {
@@ -702,9 +637,11 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
           return Scaffold(
             backgroundColor: Theme.of(context).colorScheme.surface,
             appBar: AppBar(
-              backgroundColor: st.accent, foregroundColor: Colors.white, centerTitle: true,
+              backgroundColor: st.accent,
+              foregroundColor: Colors.white,
+              centerTitle: true,
               leading: Padding(padding: const EdgeInsets.all(10), child: Icon(st.brandIcon)),
-              title: const Text('चैट, सलाह व ड्राफ्ट बॉक्स'),
+              title: const Text('एडमिन पैनल • चैट व ड्राफ्ट'),
               actions: [
                 IconButton(tooltip: 'ऑडियो / वॉइस गाइड', icon: const Icon(Icons.mic), onPressed: () => setState(() => _audioPanelOpen = !_audioPanelOpen)),
                 IconButton(tooltip: '5 मॉडल सेटिंग्स', icon: Icon(_showModelBox ? Icons.expand_less : Icons.tune), onPressed: () => setState(() => _showModelBox = !_showModelBox)),
@@ -713,27 +650,78 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
             body: SafeArea(
               child: Column(children: [
                 if (_audioPanelOpen)
-                  Card(margin: const EdgeInsets.fromLTRB(10, 8, 10, 2), color: const Color(0xFFFFF8E1), child: Padding(padding: const EdgeInsets.all(10), child: Row(children: [Icon(Icons.record_voice_over, color: st.accent), const SizedBox(width: 8), const Expanded(child: Text('लाइव ऑडियो कॉल के लिए फ़ोन में Gemini Live या वॉइस असिस्टेंट खोलें; यहाँ चैट और ड्राफ्ट दोनों हमेशा केवल हिंदी में आएंगे।', style: TextStyle(fontSize: 12)))]))),
-                if (_showModelBox)
                   Card(
-                    margin: const EdgeInsets.fromLTRB(10, 8, 10, 2), color: Colors.white,
+                    margin: const EdgeInsets.fromLTRB(10, 8, 10, 2),
+                    color: const Color(0xFFFFF8E1),
                     child: Padding(
                       padding: const EdgeInsets.all(10),
-                      child: Column(children: [
+                      child: Row(children: [
+                        Icon(Icons.record_voice_over, color: st.accent),
+                        const SizedBox(width: 8),
+                        const Expanded(child: Text('लाइव ऑडियो कॉल के लिए फ़ोन में Gemini Live खोलें; यहाँ चैट और ड्राफ्ट दोनों हमेशा केवल हिंदी में आएंगे।', style: TextStyle(fontSize: 12))),
+                      ]),
+                    ),
+                  ),
+                if (_showModelBox)
+                  Card(
+                    margin: const EdgeInsets.fromLTRB(10, 8, 10, 2),
+                    color: Colors.white,
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         DropdownButtonFormField<int>(
                           value: _slotIdx,
                           decoration: const InputDecoration(labelText: 'सक्रिय ओपन-सोर्स मॉडल (5 में से)', border: OutlineInputBorder(), isDense: true),
                           items: List.generate(5, (i) => DropdownMenuItem<int>(value: i, child: Text('मॉडल #${i + 1} • ${_slotCtrls[i].text}'))),
-                          onChanged: (v) { if (v != null) _saveSlotsAndSwitch(v); },
+                          onChanged: (v) {
+                            if (v != null) _saveSlotsAndSwitch(v);
+                          },
                         ),
                         const SizedBox(height: 6),
-                        TextField(controller: _slotCtrls[_slotIdx], decoration: InputDecoration(labelText: 'स्लॉट #${_slotIdx + 1} मॉडल नाम', border: const OutlineInputBorder(), isDense: true)),
+                        TextField(
+                          controller: _slotCtrls[_slotIdx],
+                          decoration: InputDecoration(labelText: 'स्लॉट #${_slotIdx + 1} मॉडल नाम', border: const OutlineInputBorder(), isDense: true),
+                        ),
                         const SizedBox(height: 6),
                         Row(children: [
-                          Expanded(child: TextField(controller: _key, obscureText: true, decoration: const InputDecoration(labelText: 'OpenRouter API Key (वैकल्पिक)', border: OutlineInputBorder(), isDense: true))),
+                          Expanded(
+                            child: TextField(
+                              controller: _key,
+                              obscureText: true,
+                              decoration: const InputDecoration(labelText: 'OpenRouter API Key', border: OutlineInputBorder(), isDense: true),
+                            ),
+                          ),
                           const SizedBox(width: 8),
-                          FilledButton(style: FilledButton.styleFrom(backgroundColor: st.accent, foregroundColor: Colors.white), onPressed: () { _saveSlotsAndSwitch(_slotIdx); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('सेव हो गया'))); }, child: const Text('सेव')),
+                          FilledButton(
+                            style: FilledButton.styleFrom(backgroundColor: st.accent, foregroundColor: Colors.white),
+                            onPressed: _checkingKey
+                                ? null
+                                : () async {
+                                    _saveSlotsAndSwitch(_slotIdx);
+                                    await _verifyApiKeyConnection();
+                                    if (!mounted) return;
+                                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_apiStatus)));
+                                  },
+                            child: Text(_checkingKey ? 'जांच...' : 'सेव'),
+                          ),
                         ]),
+                        const SizedBox(height: 6),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: _apiStatus.startsWith('जुड़ गया') ? const Color(0xFFE8F5E9) : const Color(0xFFFFF3E0),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            _apiStatus,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: _apiStatus.startsWith('जुड़ गया') ? const Color(0xFF1B5E20) : const Color(0xFFBF360C),
+                            ),
+                          ),
+                        ),
                       ]),
                     ),
                   ),
@@ -754,10 +742,13 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                             child: Card(
                               color: m.isUser ? st.accent.withOpacity(0.14) : Colors.white,
                               margin: const EdgeInsets.only(bottom: 8),
-                              child: Padding(padding: const EdgeInsets.all(10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                if (m.tag != null) Text(m.tag!, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: st.secondary)),
-                                Text(m.text, style: const TextStyle(fontSize: 13)),
-                              ])),
+                              child: Padding(
+                                padding: const EdgeInsets.all(10),
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  if (m.tag != null) Text(m.tag!, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: st.secondary)),
+                                  Text(m.text, style: const TextStyle(fontSize: 13)),
+                                ]),
+                              ),
                             ),
                           )),
                       if (_drafts.isNotEmpty) ...[
@@ -822,12 +813,13 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                   padding: const EdgeInsets.all(10),
                   child: Column(children: [
                     Row(children: [
-                      Expanded(child: TextField(controller: _input, decoration: InputDecoration(hintText: _draftMode ? 'ड्राफ्ट कमांड लिखें (हिंदी में ड्राफ्ट बनेगा)...' : 'बात करें, सुझाव पूछें या सवाल लिखें...', filled: true, fillColor: Colors.white, border: const OutlineInputBorder()))),
-                      const SizedBox(width: 6),
-                      FilledButton(style: FilledButton.styleFrom(backgroundColor: st.accent, foregroundColor: Colors.white, padding: const EdgeInsets.all(14)), onPressed: _busy ? null : () => _sendInput(forceDraft: false), child: const Icon(Icons.send)),
-                    ]),
-                    const SizedBox(height: 6),
-                    Align(alignment: Alignment.centerRight, child: OutlinedButton.icon(onPressed: _busy ? null : () => _sendInput(forceDraft: true), icon: const Icon(Icons.add_box_outlined, size: 18), label: const Text('ड्राफ्ट में भेजें'))),
+                      Expanded(
+                        child: TextField(
+                          controller: _input,
+                          decoration: InputDecoration(
+                            hintText: _draftMode ? 'ड्राफ्ट में भेजें'),
+                      ),
+                    ),
                   ]),
                 ),
               ]),
@@ -835,4 +827,4 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
           );
         },
       );
-}
+                }
