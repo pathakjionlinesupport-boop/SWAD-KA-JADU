@@ -1,466 +1,317 @@
-// ================= भाग 1: IMPORTS & ENTRY POINT =================
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 
 void main() => runApp(const SwadKaJaduApp());
 
-// ================= भाग 2: ROOT WIDGET & THEME =================
 class SwadKaJaduApp extends StatefulWidget {
   const SwadKaJaduApp({super.key});
   @override
   State<SwadKaJaduApp> createState() => _SwadKaJaduAppState();
 }
 
-// ================= भाग 3: STATE, CHAT THREAD, MODEL SLOTS & CONTROLLERS =================
 class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
-  static const defaultGeminiModel = 'gemini-3.5-flash-lite';
-  final _modelSlots = [
-    defaultGeminiModel,
-    defaultGeminiModel,
-    defaultGeminiModel,
-    defaultGeminiModel,
-    defaultGeminiModel,
-  ];
-  var _activeSlot = 0;
-
-  // 0 = Welcome Screen, 1 = Customer Menu, 2 = Admin AI Panel
-  var _screenIndex = 0;
-  // true = Hindi, false = English
+  static const defaultModel = 'gemini-3.5-flash-lite';
+  final _slots = [defaultModel, defaultModel, defaultModel, defaultModel, defaultModel];
+  var _slot = 0, _screen = 0, _sttOn = false, _loading = false;
   var _isHindi = true;
+  var _status = 'Default Model: $defaultModel', _reply = '', _sttNote = 'STT: Ready';
 
   final _keyCtrl = TextEditingController();
   final _chatCtrl = TextEditingController();
   final _adminChatCtrl = TextEditingController();
-  final _dishNameCtrl = TextEditingController();
-  final _dishPriceCtrl = TextEditingController();
-  final _ocrTextCtrl = TextEditingController();
-  final _ttsTextCtrl = TextEditingController();
+  final _dishCtrl = TextEditingController();
+  final _priceCtrl = TextEditingController();
+  final _ocrCtrl = TextEditingController();
+  final _ttsCtrl = TextEditingController();
+  final _urlCtrl = TextEditingController();
 
-  var _status = 'Default Model: $defaultGeminiModel';
-  var _reply = '';
-  var _loading = false;
-  var _sttListening = false;
-  var _sttNote = 'STT: Ready';
-
-  final _chatMessages = [];
-
-  final _menuItems = [
+  final _msgs = [];
+  final _menu = [
     {'name': 'शाही पनीर / Shahi Paneer', 'price': 220, 'available': true},
     {'name': 'मसाला डोसा / Masala Dosa', 'price': 110, 'available': true},
   ];
-
   final _tools = [
-    '1. Gemini चैट',
-    '2. मेन्यू जोड़ें',
-    '3. दाम बदलें',
-    '4. स्टॉक बदलें',
-    '5. OCR स्कैन',
-    '6. TTS बोलें',
-    '7. STT सुनें',
-    '8. ऑफर आइडिया',
-    '9. डिश आइडिया',
-    '10. मॉडल स्लॉट',
+    '1. चैट', '2. जोड़ें', '3. दाम', '4. स्टॉक', '5. OCR',
+    '6. TTS', '7. STT', '8. ऑफर', '9. डिश', '10. स्लॉट',
   ];
 
   String _t(String hi, String en) => _isHindi ? hi : en;
 
-  // ================= भाग 4: LIFECYCLE & LANGUAGE TOGGLE =================
   @override
   void initState() {
     super.initState();
-    _status = _t(
-      'डिफ़ॉल्ट मॉडल: $defaultGeminiModel',
-      'Default Model: $defaultGeminiModel',
-    );
+    _status = _t('डिफ़ॉल्ट मॉडल: $defaultModel', 'Default Model: $defaultModel');
   }
 
-  void _toggleLanguage() {
+  void _toggleLang() => setState(() {
+        _isHindi = !_isHindi;
+        _status = _t('भाषा: हिंदी | ${_slots[_slot]}', 'Language: English | ${_slots[_slot]}');
+        _sttNote = _sttOn ? _t('STT: सुन रहा है...', 'STT: Listening...') : _t('STT: तैयार', 'STT: Ready');
+      });
+
+  Future<void> _loadJson() async {
+    final url = _urlCtrl.text.trim();
+    if (url.isEmpty) {
+      setState(() => _status = _t('JSON URL डालें।', 'Enter JSON URL.'));
+      return;
+    }
     setState(() {
-      _isHindi = !_isHindi;
-      _status = _t(
-        'भाषा हिंदी हुई | मॉडल: ${_modelSlots[_activeSlot]}',
-        'Language: English | Model: ${_modelSlots[_activeSlot]}',
-      );
-      _sttNote = _sttListening
-          ? _t('STT: सुन रहा है...', 'STT: Listening...')
-          : _t('STT: तैयार', 'STT: Ready');
+      _loading = true;
+      _status = _t('लोड हो रहा है...', 'Loading...');
     });
-  }
+    try {
+      final client = HttpClient();
+      final req = await client.getUrl(Uri.parse(url));
+      final res = await req.close();
+      final body = await utf8.decodeStream(res);
+      client.close();
+      if (res.statusCode != 200) throw 'HTTP ${res.statusCode}';
 
-  @override
-  void dispose() {
-    _keyCtrl.dispose();
-    _chatCtrl.dispose();
-    _adminChatCtrl.dispose();
-    _dishNameCtrl.dispose();
-    _dishPriceCtrl.dispose();
-    _ocrTextCtrl.dispose();
-    _ttsTextCtrl.dispose();
-    super.dispose();
-  }
-
-  // ================= भाग 5: GEMINI API ENGINE (NORMAL CHAT) =================
-  Future<void> _callGemini(
-    String promptText, {
-    String? customModel,
-    bool addToAdminThread = false,
-  }) async {
-    final apiKey = _keyCtrl.text.trim();
-    final model = customModel ?? _modelSlots[_activeSlot];
-    final cleanPrompt = promptText.trim();
-
-    if (cleanPrompt.isEmpty) {
-      setState(() {
-        _status = _t('कुछ लिखें।', 'Type a message.');
-      });
-      return;
-    }
-
-    if (addToAdminThread) {
-      setState(() {
-        _chatMessages.add({'role': 'user', 'text': cleanPrompt});
-      });
-    }
-
-    if (apiKey.isEmpty) {
-      final msg = _t(
-        'Gemini API Key डालें ($model)।',
-        'Enter Gemini API Key ($model).',
-      );
-      setState(() {
-        _status = msg;
-        _reply = msg;
-        if (addToAdminThread) {
-          _chatMessages.add({'role': 'ai', 'text': msg});
+      final raw = jsonDecode(body);
+      final list = raw is Map ? (raw['menu'] ?? []) : (raw is List ? raw : []);
+      final nextMenu = [];
+      for (final r in list) {
+        if (r is Map) {
+          final name = (r['name'] ?? '').toString().trim();
+          final price = int.tryParse((r['price'] ?? '0').toString()) ?? 0;
+          if (name.isNotEmpty && price > 0) {
+            nextMenu.add({'name': name, 'price': price, 'available': r['available'] != false});
+          }
         }
+      }
+      if (nextMenu.isNotEmpty) {
+        _menu..clear()..addAll(nextMenu);
+      }
+      if (raw is Map && raw['model'] != null && raw['model'].toString().trim().isNotEmpty) {
+        final m = raw['model'].toString().trim();
+        for (var i = 0; i < _slots.length; i++) _slots[i] = m;
+      }
+      setState(() => _status = _t('अपडेट सफल (${nextMenu.length} आइटम)', 'Updated (${nextMenu.length} items)'));
+    } catch (e) {
+      setState(() => _status = _t('JSON त्रुटि: $e', 'JSON error: $e'));
+    } finally {
+      setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _ask(String text, {bool toChat = false}) async {
+    final q = text.trim();
+    if (q.isEmpty) {
+      setState(() => _status = _t('कुछ लिखें।', 'Type a message.'));
+      return;
+    }
+    if (toChat) setState(() => _msgs.add({'role': 'user', 'text': q}));
+
+    final key = _keyCtrl.text.trim();
+    final model = _slots[_slot];
+    if (key.isEmpty) {
+      final msg = _t('API Key डालें ($model)।', 'Enter API Key ($model).');
+      setState(() {
+        _status = _reply = msg;
+        if (toChat) _msgs.add({'role': 'ai', 'text': msg});
       });
       return;
     }
-
     setState(() {
       _loading = true;
       _status = _t('जवाब आ रहा है ($model)...', 'Replying ($model)...');
     });
-
-    final langHint = _isHindi ? 'हिंदी में जवाब दें:\n' : 'Reply in English:\n';
-
     try {
-      final uri = Uri.parse(
-        'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey',
-      );
+      final uri = Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key');
       final client = HttpClient();
       final req = await client.postUrl(uri);
       req.headers.set('Content-Type', 'application/json; charset=utf-8');
-      req.add(
-        utf8.encode(
-          jsonEncode({
-            'contents': [
-              {
-                'parts': [
-                  {'text': '$langHint$cleanPrompt'},
-                ],
-              },
-            ],
-          }),
-        ),
-      );
+      final prompt = '${_isHindi ? "हिंदी में जवाब दें:\n" : "Reply in English:\n"}$q';
+      req.add(utf8.encode(jsonEncode({'contents': [{'parts': [{'text': prompt}]}]})));
       final res = await req.close();
       final body = await utf8.decodeStream(res);
       client.close();
       if (res.statusCode != 200) throw 'HTTP ${res.statusCode}';
 
       final data = jsonDecode(body) as Map<String, dynamic>;
-      final candidates = data['candidates'] as List<dynamic>;
-      final first = candidates.first as Map<String, dynamic>;
-      final content = first['content'] as Map<String, dynamic>;
-      final parts = content['parts'] as List<dynamic>;
-      final answerText = parts
-          .map((p) => (p as Map<String, dynamic>)['text'] ?? '')
-          .join('\n')
-          .trim();
-
+      final parts = (((data['candidates'] as List).first as Map)['content'] as Map)['parts'] as List;
+      final ans = parts.map((p) => (p as Map)['text'] ?? '').join('\n').trim();
       setState(() {
-        _reply = answerText;
+        _reply = ans;
         _status = _t('तैयार ($model)', 'Done ($model)');
-        if (addToAdminThread) {
-          _chatMessages.add({'role': 'ai', 'text': answerText});
-        }
+        if (toChat) _msgs.add({'role': 'ai', 'text': ans});
       });
     } catch (e) {
-      final errText = _t('त्रुटि: $e', 'Error: $e');
+      final err = _t('त्रुटि: $e', 'Error: $e');
       setState(() {
-        _status = errText;
-        if (addToAdminThread) {
-          _chatMessages.add({'role': 'ai', 'text': errText});
-        }
+        _status = err;
+        if (toChat) _msgs.add({'role': 'ai', 'text': err});
       });
     } finally {
       setState(() => _loading = false);
     }
   }
 
-  void _sendAdminChat() {
-    final text = _adminChatCtrl.text.trim();
-    if (text.isEmpty) return;
-    _adminChatCtrl.clear();
-    _callGemini(text, addToAdminThread: true);
-  }
-
-  // ================= भाग 6: MENU, PRICE & STOCK CONTROLS =================
   void _saveDish() {
-    final name = _dishNameCtrl.text.trim();
-    final price = int.tryParse(_dishPriceCtrl.text.trim()) ?? 0;
+    final name = _dishCtrl.text.trim();
+    final price = int.tryParse(_priceCtrl.text.trim()) ?? 0;
     if (name.isEmpty || price <= 0) {
-      setState(() {
-        _status = _t('डिश नाम और दाम डालें।', 'Enter dish name and price.');
-      });
+      setState(() => _status = _t('नाम और दाम डालें।', 'Enter name and price.'));
       return;
     }
     setState(() {
-      final idx = _menuItems.indexWhere((m) => m['name'] == name);
-      if (idx >= 0) {
-        _menuItems[idx]['price'] = price;
-        _status = _t('$name का दाम ₹$price अपडेट हुआ।', '$name price updated to ₹$price.');
+      final i = _menu.indexWhere((m) => m['name'] == name);
+      if (i >= 0) {
+        _menu[i]['price'] = price;
       } else {
-        _menuItems.add({'name': name, 'price': price, 'available': true});
-        _status = _t('$name (₹$price) मेन्यू में जुड़ा।', '$name (₹$price) added to menu.');
+        _menu.add({'name': name, 'price': price, 'available': true});
       }
-      _dishNameCtrl.clear();
-      _dishPriceCtrl.clear();
+      _dishCtrl.clear();
+      _priceCtrl.clear();
+      _status = _t('$name — ₹$price सेव हुआ।', '$name — ₹$price saved.');
     });
   }
 
-  void _toggleDishStock(int index) {
-    setState(() {
-      final current = _menuItems[index]['available'] == true;
-      _menuItems[index]['available'] = !current;
-      _status = _t(
-        '${_menuItems[index]['name']} स्टॉक: ${!current ? 'उपलब्ध' : 'स्टॉक खत्म'}',
-        '${_menuItems[index]['name']} stock: ${!current ? 'Available' : 'Out of Stock'}',
-      );
-    });
-  }
+  void _toggleStock(int i) => setState(() {
+        final next = !(_menu[i]['available'] == true);
+        _menu[i]['available'] = next;
+        _status = _t('${_menu[i]["name"]}: ${next ? "उपलब्ध" : "खत्म"}', '${_menu[i]["name"]}: ${next ? "Available" : "Out"}');
+      });
 
-  // ================= भाग 7: OCR, TTS & STT MODULES =================
-  void _runOcr() {
-    final raw = _ocrTextCtrl.text.trim();
-    if (raw.isEmpty) {
-      setState(() => _status = _t('OCR टेक्स्ट डालें।', 'Enter OCR text.'));
-      return;
-    }
-    _callGemini(raw, addToAdminThread: true);
-  }
-
-  void _runTts() {
-    final text = _ttsTextCtrl.text.trim();
-    setState(() {
-      _status = text.isEmpty
-          ? _t('TTS टेक्स्ट लिखें।', 'Enter TTS text.')
-          : _t('TTS तैयार: "$text"', 'TTS Ready: "$text"');
-    });
-  }
-
-  void _runStt() {
-    setState(() {
-      _sttListening = !_sttListening;
-      _sttNote = _sttListening
-          ? _t('STT: सुन रहा है...', 'STT: Listening...')
-          : _t('STT: रुका हुआ', 'STT: Stopped');
-      _status = _sttNote;
-    });
-  }
-
-  // ================= भाग 8: ADMIN TOOLS (10 TOOLS) =================
-  void _runTool(int index) {
-    switch (index) {
+  void _runTool(int i) {
+    switch (i) {
       case 0:
-        _callGemini(_adminChatCtrl.text, addToAdminThread: true);
+        _ask(_adminChatCtrl.text, toChat: true);
         break;
       case 1:
       case 2:
         _saveDish();
         break;
       case 3:
-        if (_menuItems.isNotEmpty) _toggleDishStock(0);
+        if (_menu.isNotEmpty) _toggleStock(0);
         break;
       case 4:
-        _runOcr();
+        _ask(_ocrCtrl.text, toChat: true);
         break;
       case 5:
-        _runTts();
+        setState(() => _status = _ttsCtrl.text.trim().isEmpty ? _t('TTS टेक्स्ट लिखें।', 'Enter TTS text.') : 'TTS: ${_ttsCtrl.text.trim()}');
         break;
       case 6:
-        _runStt();
+        setState(() {
+          _sttOn = !_sttOn;
+          _sttNote = _sttOn ? _t('STT: सुन रहा है...', 'STT: Listening...') : _t('STT: रुका', 'STT: Stopped');
+          _status = _sttNote;
+        });
         break;
       case 7:
-        _callGemini(
-          _t('रेस्तरां मेन्यू के लिए ऑफ़र आइडिया दें।', 'Give offer ideas for the restaurant menu.'),
-          addToAdminThread: true,
-        );
+        _ask(_t('मेन्यू के लिए ऑफ़र आइडिया दें।', 'Give offer ideas for menu.'), toChat: true);
         break;
       case 8:
-        _callGemini(
-          _t('नई डिश के आइडिया दें।', 'Suggest new dish ideas.'),
-          addToAdminThread: true,
-        );
+        _ask(_t('नई डिश के आइडिया दें।', 'Suggest new dishes.'), toChat: true);
         break;
       case 9:
         setState(() {
-          _activeSlot = (_activeSlot + 1) % _modelSlots.length;
-          _status = _t(
-            'स्लॉट #${_activeSlot + 1}: ${_modelSlots[_activeSlot]}',
-            'Slot #${_activeSlot + 1}: ${_modelSlots[_activeSlot]}',
-          );
+          _slot = (_slot + 1) % _slots.length;
+          _status = _t('स्लॉट #${_slot + 1}: ${_slots[_slot]}', 'Slot #${_slot + 1}: ${_slots[_slot]}');
         });
         break;
     }
   }
 
-  // ================= भाग 9: WELCOME, CUSTOMER MENU & NORMAL CHAT ADMIN UI =================
-  Widget _buildWelcomeScreen() {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _t('स्वाद का जादू', 'Swad Ka Jadu'),
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: _toggleLanguage,
-                      icon: const Icon(Icons.language),
-                      label: Text(_t('English', 'हिंदी')),
-                    ),
-                    FilledButton(
-                      onPressed: () => setState(() => _screenIndex = 1),
-                      child: Text(_t('ग्राहक मेन्यू', 'Customer Menu')),
-                    ),
-                    FilledButton.tonal(
-                      onPressed: () => setState(() => _screenIndex = 2),
-                      child: Text(_t('एडमिन चैट', 'Admin Chat')),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
+  @override
+  void dispose() {
+    for (final c in [_keyCtrl, _chatCtrl, _adminChatCtrl, _dishCtrl, _priceCtrl, _ocrCtrl, _ttsCtrl, _urlCtrl]) {
+      c.dispose();
+    }
+    super.dispose();
   }
-
-  Widget _buildCustomerScreen() {
-    return ListView(
-      padding: const EdgeInsets.all(12),
-      children: [
-        Text(
-          _t('ग्राहक मेन्यू', 'Customer Menu'),
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 8),
-        ...List.generate(_menuItems.length, (i) {
-          final item = _menuItems[i];
-          final avail = item['available'] == true;
-          return Card(
-            child: ListTile(
-              title: Text('${item['name']} — ₹${item['price']}'),
-              subtitle: Text(avail ? _t('उपलब्ध', 'Available') : _t('स्टॉक खत्म', 'Out of Stock')),
-              trailing: TextButton(
-                onPressed: () => _toggleDishStock(i),
-                child: Text(_t('स्टॉक', 'Stock')),
+    Widget _welcomeView() => ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(_t('स्वाद का जादू', 'Swad Ka Jadu'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(onPressed: _toggleLang, icon: const Icon(Icons.language), label: Text(_t('English', 'हिंदी'))),
+                      FilledButton(onPressed: () => setState(() => _screen = 1), child: Text(_t('ग्राहक मेन्यू', 'Customer Menu'))),
+                      FilledButton.tonal(onPressed: () => setState(() => _screen = 2), child: Text(_t('एडमिन चैट', 'Admin Chat'))),
+                    ],
+                  ),
+                ],
               ),
             ),
-          );
-        }),
-        const SizedBox(height: 10),
-        TextField(
-          controller: _chatCtrl,
-          decoration: InputDecoration(
-            labelText: _t('सवाल लिखें', 'Ask a question'),
-            border: const OutlineInputBorder(),
           ),
-        ),
-        const SizedBox(height: 8),
-        FilledButton(
-          onPressed: _loading ? null : () => _callGemini(_chatCtrl.text),
-          child: Text(_t('भेजें', 'Send')),
-        ),
-      ],
-    );
-  }
+        ],
+      );
 
-  Widget _buildAdminScreen() {
+  Widget _customerView() => ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(_t('ग्राहक मेन्यू', 'Customer Menu'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              TextButton.icon(onPressed: _loading ? null : _loadJson, icon: const Icon(Icons.sync), label: Text(_t('अपडेट', 'Sync'))),
+            ],
+          ),
+          ...List.generate(
+            _menu.length,
+            (i) => Card(
+              child: ListTile(
+                title: Text('${_menu[i]["name"]} — ₹${_menu[i]["price"]}'),
+                subtitle: Text(_menu[i]['available'] == true ? _t('उपलब्ध', 'Available') : _t('खत्म', 'Out')),
+                trailing: TextButton(onPressed: () => _toggleStock(i), child: Text(_t('स्टॉक', 'Stock'))),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(controller: _chatCtrl, decoration: InputDecoration(labelText: _t('सवाल लिखें', 'Ask'), border: const OutlineInputBorder())),
+          const SizedBox(height: 8),
+          FilledButton(onPressed: _loading ? null : () => _ask(_chatCtrl.text), child: Text(_t('भेजें', 'Send'))),
+        ],
+      );
+
+  Widget _adminView() {
     final scheme = Theme.of(context).colorScheme;
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
         DropdownButtonFormField<int>(
-          value: _activeSlot,
-          items: [
-            for (var i = 0; i < 5; i++)
-              DropdownMenuItem(
-                value: i,
-                child: Text('Slot #${i + 1}: ${_modelSlots[i]}'),
-              ),
-          ],
+          value: _slot,
+          items: [for (var i = 0; i < 5; i++) DropdownMenuItem(value: i, child: Text('Slot #${i + 1}: ${_slots[i]}'))],
           onChanged: (v) {
-            if (v != null) {
-              setState(() {
-                _activeSlot = v;
-                _status = _t('मॉडल: ${_modelSlots[v]}', 'Model: ${_modelSlots[v]}');
-              });
-            }
+            if (v != null) setState(() => _slot = v);
           },
         ),
         const SizedBox(height: 8),
-        TextField(
-          controller: _keyCtrl,
-          obscureText: true,
-          decoration: InputDecoration(
-            labelText: _t('Gemini API Key', 'Gemini API Key'),
-            border: const OutlineInputBorder(),
-          ),
-        ),
+        TextField(controller: _keyCtrl, obscureText: true, decoration: InputDecoration(labelText: _t('Gemini API Key', 'Gemini API Key'), border: const OutlineInputBorder())),
+        const SizedBox(height: 8),
+        TextField(controller: _urlCtrl, decoration: InputDecoration(labelText: _t('ऑनलाइन JSON URL', 'Remote JSON URL'), border: const OutlineInputBorder())),
+        const SizedBox(height: 8),
+        FilledButton.tonal(onPressed: _loading ? null : _loadJson, child: Text(_t('JSON से अपडेट करें', 'Load from JSON'))),
         const SizedBox(height: 10),
-        ..._chatMessages.map((m) {
+        ..._msgs.map((m) {
           final isUser = m['role'] == 'user';
           return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            padding: const EdgeInsets.symmetric(vertical: 5),
             child: Column(
-              crossAxisAlignment: isUser
-                  ? CrossAxisAlignment.end
-                  : CrossAxisAlignment.start,
+              crossAxisAlignment: isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
               children: [
-                Text(
-                  isUser ? _t('आप', 'You') : 'Gemini',
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 3),
+                Text(isUser ? _t('आप', 'You') : 'Gemini', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
                 Container(
                   width: double.infinity,
+                  margin: const EdgeInsets.only(top: 3),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: isUser
-                        ? scheme.primaryContainer.withOpacity(0.55)
-                        : scheme.surfaceVariant,
+                    color: isUser ? scheme.primaryContainer.withOpacity(0.55) : scheme.surfaceVariant,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: scheme.outlineVariant),
                   ),
-                  child: SelectableText(
-                    m['text'] ?? '',
-                    style: const TextStyle(fontSize: 14, height: 1.45),
-                  ),
+                  child: SelectableText(m['text'] ?? '', style: const TextStyle(fontSize: 14, height: 1.45)),
                 ),
               ],
             ),
@@ -470,101 +321,46 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Expanded(
-              child: TextField(
-                controller: _adminChatCtrl,
-                minLines: 1,
-                maxLines: 5,
-                decoration: InputDecoration(
-                  hintText: _t('यहाँ मैसेज लिखें...', 'Write a message...'),
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-            ),
+            Expanded(child: TextField(controller: _adminChatCtrl, minLines: 1, maxLines: 5, decoration: InputDecoration(hintText: _t('मैसेज लिखें...', 'Write message...'), border: const OutlineInputBorder()))),
             const SizedBox(width: 8),
-            FilledButton(
-              onPressed: _loading ? null : _sendAdminChat,
-              child: Text(_t('भेजें', 'Send')),
-            ),
+            FilledButton(onPressed: _loading ? null : () {
+              final t = _adminChatCtrl.text.trim();
+              if (t.isNotEmpty) {
+                _adminChatCtrl.clear();
+                _ask(t, toChat: true);
+              }
+            }, child: Text(_t('भेजें', 'Send'))),
           ],
         ),
         const SizedBox(height: 12),
         Row(
           children: [
-            Expanded(
-              child: TextField(
-                controller: _dishNameCtrl,
-                decoration: InputDecoration(
-                  labelText: _t('डिश नाम', 'Dish Name'),
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-            ),
+            Expanded(child: TextField(controller: _dishCtrl, decoration: InputDecoration(labelText: _t('डिश', 'Dish'), border: const OutlineInputBorder()))),
             const SizedBox(width: 8),
-            SizedBox(
-              width: 95,
-              child: TextField(
-                controller: _dishPriceCtrl,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: _t('दाम ₹', 'Price ₹'),
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-            ),
+            SizedBox(width: 90, child: TextField(controller: _priceCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: _t('दाम ₹', 'Price ₹'), border: const OutlineInputBorder()))),
           ],
         ),
         const SizedBox(height: 8),
-        FilledButton(
-          onPressed: _saveDish,
-          child: Text(_t('मेन्यू सेव करें', 'Save Menu')),
-        ),
+        FilledButton(onPressed: _saveDish, child: Text(_t('सेव करें', 'Save'))),
         const SizedBox(height: 8),
-        TextField(
-          controller: _ocrTextCtrl,
-          decoration: InputDecoration(
-            labelText: _t('OCR टेक्स्ट', 'OCR Text'),
-            border: const OutlineInputBorder(),
-          ),
-        ),
+        TextField(controller: _ocrCtrl, decoration: InputDecoration(labelText: _t('OCR टेक्स्ट', 'OCR Text'), border: const OutlineInputBorder())),
         const SizedBox(height: 8),
-        TextField(
-          controller: _ttsTextCtrl,
-          decoration: InputDecoration(
-            labelText: _t('TTS टेक्स्ट', 'TTS Text'),
-            border: const OutlineInputBorder(),
-          ),
-        ),
+        TextField(controller: _ttsCtrl, decoration: InputDecoration(labelText: _t('TTS टेक्स्ट', 'TTS Text'), border: const OutlineInputBorder())),
         const SizedBox(height: 6),
         Text(_sttNote),
         const SizedBox(height: 8),
         Wrap(
           spacing: 6,
           runSpacing: 6,
-          children: [
-            for (var i = 0; i < _tools.length; i++)
-              ActionChip(
-                label: Text(_tools[i]),
-                onPressed: _loading ? null : () => _runTool(i),
-              ),
-          ],
+          children: [for (var i = 0; i < _tools.length; i++) ActionChip(label: Text(_tools[i]), onPressed: _loading ? null : () => _runTool(i))],
         ),
       ],
     );
   }
 
-  // ================= भाग 10: SCAFFOLD, TOP LANGUAGE BAR & STATUS =================
   @override
   Widget build(BuildContext context) {
-    Widget currentBody;
-    if (_screenIndex == 0) {
-      currentBody = _buildWelcomeScreen();
-    } else if (_screenIndex == 1) {
-      currentBody = _buildCustomerScreen();
-    } else {
-      currentBody = _buildAdminScreen();
-    }
-
+    final body = _screen == 0 ? _welcomeView() : (_screen == 1 ? _customerView() : _adminView());
     return MaterialApp(
       title: 'स्वाद का जादू',
       debugShowCheckedModeBanner: false,
@@ -572,46 +368,26 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
       home: Scaffold(
         appBar: AppBar(
           title: Text(_t('स्वाद का जादू', 'Swad Ka Jadu')),
-          actions: [
-            TextButton.icon(
-              onPressed: _toggleLanguage,
-              icon: const Icon(Icons.translate),
-              label: Text(_isHindi ? 'EN' : 'हिं'),
-            ),
-          ],
+          actions: [TextButton.icon(onPressed: _toggleLang, icon: const Icon(Icons.translate), label: Text(_isHindi ? 'EN' : 'हिं'))],
         ),
         body: Column(
           children: [
-            Expanded(child: currentBody),
+            Expanded(child: body),
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               color: Colors.black12,
-              child: Text(
-                _reply.isNotEmpty ? '$_status | $_reply' : _status,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12),
-              ),
+              child: Text(_reply.isNotEmpty ? '$_status | $_reply' : _status, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
             ),
           ],
         ),
         bottomNavigationBar: NavigationBar(
-          selectedIndex: _screenIndex,
-          onDestinationSelected: (i) => setState(() => _screenIndex = i),
+          selectedIndex: _screen,
+          onDestinationSelected: (i) => setState(() => _screen = i),
           destinations: [
-            NavigationDestination(
-              icon: const Icon(Icons.home),
-              label: _t('वेलकम', 'Welcome'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.restaurant_menu),
-              label: _t('ग्राहक मेन्यू', 'Menu'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.admin_panel_settings),
-              label: _t('एडमिन चैट', 'Admin Chat'),
-            ),
+            NavigationDestination(icon: const Icon(Icons.home), label: _t('वेलकम', 'Welcome')),
+            NavigationDestination(icon: const Icon(Icons.restaurant_menu), label: _t('मेन्यू', 'Menu')),
+            NavigationDestination(icon: const Icon(Icons.admin_panel_settings), label: _t('एडमिन', 'Admin')),
           ],
         ),
       ),
