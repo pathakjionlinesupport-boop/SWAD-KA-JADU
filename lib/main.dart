@@ -14,16 +14,17 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   static const defModel = 'gemini-3.5-flash-lite', draftId = '271903';
   final _slots = [defModel, defModel, defModel, defModel, defModel];
   var _slot = 0, _screen = 0, _loading = false, _dishIdx = 0, _varNo = 1, _useSearch = false;
-  var _sec = 'tools', _isHindi = true, _status = 'Default Model: $defModel', _reply = '';
+  var _openSettings = false, _isHindi = true, _status = 'Default Model: $defModel', _reply = '';
   var _sttNote = 'Mic/STT: Not connected', _logoLabel = 'स्वाद का जादू (डिफ़ॉल्ट)';
+  var _offerText = 'आज का विशेष ऑफ़र: ताज़ा गरमा-गरम स्वाद';
 
   final _keyCtrl = TextEditingController(), _chatCtrl = TextEditingController();
   final _adminCtrl = TextEditingController(), _dishCtrl = TextEditingController();
-  final _priceCtrl = TextEditingController(), _ocrCtrl = TextEditingController();
+  final _priceCtrl = TextEditingController(), _photoCtrl = TextEditingController();
+  final _offerCtrl = TextEditingController(), _ocrCtrl = TextEditingController();
   final _ttsCtrl = TextEditingController(), _urlCtrl = TextEditingController();
 
-  final _msgs = [];
-  final _drafts = [];
+  final _msgs = [], _drafts = [];
   final _palettes = [
     [Color(0xFFFF6D00), Color(0xFFFFF3E0)],
     [Color(0xFF1565C0), Color(0xFFE3F2FD)],
@@ -32,8 +33,8 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
     [Color(0xFF4A148C), Color(0xFFF3E5F5)],
   ];
   final _menu = [
-    {'name': 'शाही पनीर / Shahi Paneer', 'price': 220, 'available': true},
-    {'name': 'मसाला डोसा / Masala Dosa', 'price': 110, 'available': true},
+    {'name': 'शाही पनीर / Shahi Paneer', 'price': 220, 'available': true, 'photo': 'पनीर / Paneer'},
+    {'name': 'मसाला डोसा / Masala Dosa', 'price': 110, 'available': true, 'photo': 'डोसा / Dosa'},
   ];
   final _tools = ['1. चैट', '2. जोड़ें', '3. दाम', '4. स्टॉक', '5. OCR', '6. TTS', '7. माइक', '8. ऑफर', '9. डिश', '10. स्लॉट'];
 
@@ -42,6 +43,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   @override
   void initState() {
     super.initState();
+    _offerCtrl.text = _offerText;
     _status = _t('डिफ़ॉल्ट मॉडल: $defModel', 'Default Model: $defModel');
     _sttNote = _t('माइक/STT: जुड़ा नहीं है', 'Mic/STT: Not connected');
   }
@@ -171,6 +173,71 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
         _status = _t('सुझाव अप्लाई हुआ।', 'Suggestion applied.');
       });
 
+  void _saveDish() {
+    final name = _dishCtrl.text.trim(), pr = int.tryParse(_priceCtrl.text.trim()) ?? 0;
+    final ph = _photoCtrl.text.trim().isEmpty ? name : _photoCtrl.text.trim();
+    if (name.isEmpty || pr <= 0) {
+      setState(() => _status = _t('डिश नाम और सही दाम डालें।', 'Enter dish name and valid price.'));
+      return;
+    }
+    setState(() {
+      final i = _menu.indexWhere((m) => m['name'] == name);
+      if (i >= 0) {
+        _menu[i]['price'] = pr;
+        _menu[i]['photo'] = ph;
+        _dishIdx = i;
+      } else {
+        _menu.add({'name': name, 'price': pr, 'available': true, 'photo': ph});
+        _dishIdx = _menu.length - 1;
+      }
+      _dishCtrl.clear();
+      _priceCtrl.clear();
+      _photoCtrl.clear();
+      _status = _t('$name — ₹$pr सेव हुआ।', '$name — ₹$pr saved.');
+    });
+  }
+
+  void _updateSelectedDish() {
+    if (_menu.isEmpty) return;
+    final idx = _dishIdx.clamp(0, _menu.length - 1);
+    final pr = int.tryParse(_priceCtrl.text.trim()) ?? (_menu[idx]['price'] as int);
+    final ph = _photoCtrl.text.trim();
+    setState(() {
+      if (pr > 0) _menu[idx]['price'] = pr;
+      if (ph.isNotEmpty) _menu[idx]['photo'] = ph;
+      _priceCtrl.clear();
+      _photoCtrl.clear();
+      _status = _t('${_menu[idx]["name"]} अपडेट हुआ।', '${_menu[idx]["name"]} updated.');
+    });
+  }
+
+  void _deleteDish(int i) {
+    if (i < 0 || i >= _menu.length) return;
+    final removed = _menu[i]['name'];
+    setState(() {
+      _menu.removeAt(i);
+      _dishIdx = _menu.isEmpty ? 0 : _dishIdx.clamp(0, _menu.length - 1);
+      _status = _t('$removed हटाया गया।', '$removed deleted.');
+    });
+  }
+
+  void _toggleStock(int i) {
+    if (i < 0 || i >= _menu.length) return;
+    setState(() {
+      final next = !(_menu[i]['available'] == true);
+      _menu[i]['available'] = next;
+      _status = _t('${_menu[i]["name"]}: ${next ? "उपलब्ध" : "खत्म"}', '${_menu[i]["name"]}: ${next ? "Available" : "Out"}');
+    });
+  }
+
+  void _saveOffer() => setState(() {
+        final txt = _offerCtrl.text.trim();
+        if (txt.isNotEmpty) {
+          _offerText = txt;
+          _status = _t('ऑफ़र अपडेट हुआ: $_offerText', 'Offer updated: $_offerText');
+        }
+      });
+
   Future<void> _loadJson() async {
     final url = _urlCtrl.text.trim();
     if (url.isEmpty) {
@@ -196,7 +263,12 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
           final name = (r['name'] ?? '').toString().trim(), pr = int.tryParse('${r["price"] ?? 0}') ?? 0;
           if (name.isNotEmpty && pr > 0) {
             if (n == 0) _menu.clear();
-            _menu.add({'name': name, 'price': pr, 'available': r['available'] != false});
+            _menu.add({
+              'name': name,
+              'price': pr,
+              'available': r['available'] != false,
+              'photo': (r['photo'] ?? name).toString(),
+            });
             n++;
           }
         }
@@ -204,7 +276,14 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
       if (raw is Map && '${raw["model"] ?? ""}'.trim().isNotEmpty) {
         for (var i = 0; i < _slots.length; i++) _slots[i] = '${raw["model"]}'.trim();
       }
-      setState(() => _status = _t('अपडेट सफल ($n आइटम)', 'Updated ($n items)'));
+      if (raw is Map && '${raw["offer"] ?? ""}'.trim().isNotEmpty) {
+        _offerText = '${raw["offer"]}'.trim();
+        _offerCtrl.text = _offerText;
+      }
+      setState(() {
+        _dishIdx = 0;
+        _status = _t('अपडेट सफल ($n आइटम)', 'Updated ($n items)');
+      });
     } catch (e) {
       setState(() => _status = _t('JSON त्रुटि: $e', 'JSON error: $e'));
     } finally {
@@ -242,7 +321,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
       final cli = HttpClient();
       final req = await cli.postUrl(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$key'));
       req.headers.set('Content-Type', 'application/json; charset=utf-8');
-      final sys = 'App: Swad Ka Jadu (Flutter, $_sttNote, Logo: $_logoLabel). '
+      final sys = 'App: Swad Ka Jadu (Flutter, $_sttNote, Logo: $_logoLabel, Offer: $_offerText). '
           'Strict rule: NEVER output code, tags, or backticks; give clean plain text only; never say "I am an AI". '
           '${_isHindi ? "Reply in Hindi." : "Reply in English."}';
       final pay = <String, dynamic>{
@@ -274,24 +353,6 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
     }
   }
 
-  void _saveDish() {
-    final name = _dishCtrl.text.trim(), pr = int.tryParse(_priceCtrl.text.trim()) ?? 0;
-    if (name.isEmpty || pr <= 0) return;
-    setState(() {
-      final i = _menu.indexWhere((m) => m['name'] == name);
-      if (i >= 0) _menu[i]['price'] = pr; else _menu.add({'name': name, 'price': pr, 'available': true});
-      _dishCtrl.clear();
-      _priceCtrl.clear();
-      _status = _t('$name — ₹$pr सेव हुआ।', '$name — ₹$pr saved.');
-    });
-  }
-
-  void _toggleStock(int i) => setState(() {
-        final next = !(_menu[i]['available'] == true);
-        _menu[i]['available'] = next;
-        _status = _t('${_menu[i]["name"]}: ${next ? "उपलब्ध" : "खत्म"}', '${_menu[i]["name"]}: ${next ? "Available" : "Out"}');
-      });
-
   void _runTool(int i) {
     switch (i) {
       case 0: _ask(_adminCtrl.text, toChat: true); break;
@@ -308,7 +369,9 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
 
   @override
   void dispose() {
-    for (final c in [_keyCtrl, _chatCtrl, _adminCtrl, _dishCtrl, _priceCtrl, _ocrCtrl, _ttsCtrl, _urlCtrl]) c.dispose();
+    for (final c in [_keyCtrl, _chatCtrl, _adminCtrl, _dishCtrl, _priceCtrl, _photoCtrl, _offerCtrl, _ocrCtrl, _ttsCtrl, _urlCtrl]) {
+      c.dispose();
+    }
     super.dispose();
   }
     Widget _welcomeView() => ListView(
@@ -343,6 +406,11 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   Widget _customerView() => ListView(
         padding: const EdgeInsets.all(12),
         children: [
+          Card(
+            color: Theme.of(context).colorScheme.secondaryContainer,
+            child: Padding(padding: const EdgeInsets.all(10), child: Text(_offerText, style: const TextStyle(fontWeight: FontWeight.w600))),
+          ),
+          const SizedBox(height: 6),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -350,17 +418,124 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
               TextButton.icon(onPressed: _loading ? null : _loadJson, icon: const Icon(Icons.sync), label: Text(_t('अपडेट', 'Sync'))),
             ],
           ),
-          ...List.generate(_menu.length, (i) => Card(child: ListTile(
-            title: Text('${_menu[i]["name"]} — ₹${_menu[i]["price"]}'),
-            subtitle: Text(_menu[i]['available'] == true ? _t('उपलब्ध', 'Available') : _t('खत्म', 'Out')),
-            trailing: TextButton(onPressed: () => _toggleStock(i), child: Text(_t('स्टॉक', 'Stock'))),
-          ))),
+          ...List.generate(_menu.length, (i) {
+            final avail = _menu[i]['available'] == true;
+            return Card(
+              child: ListTile(
+                leading: const Icon(Icons.fastfood),
+                title: Text('${_menu[i]["name"]} — ₹${_menu[i]["price"]}'),
+                subtitle: Text('${_menu[i]["photo"] ?? ""} • ${avail ? _t("चालू / उपलब्ध", "Active / Available") : _t("बंद / खत्म", "Off / Out")}'),
+                trailing: TextButton(onPressed: () => _toggleStock(i), child: Text(avail ? _t('बंद करें', 'Turn Off') : _t('चालू करें', 'Turn On'))),
+              ),
+            );
+          }),
           const SizedBox(height: 8),
           TextField(controller: _chatCtrl, decoration: InputDecoration(labelText: _t('सवाल लिखें', 'Ask'), border: const OutlineInputBorder())),
           const SizedBox(height: 8),
           FilledButton(onPressed: _loading ? null : () => _ask(_chatCtrl.text), child: Text(_t('भेजें', 'Send'))),
         ],
       );
+
+  Widget _settingsScreen() {
+    final safeIdx = _menu.isEmpty ? 0 : _dishIdx.clamp(0, _menu.length - 1);
+    return ListView(
+      padding: const EdgeInsets.all(12),
+      children: [
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.settings),
+            title: Text(_t('सेटिंग्स (कस्टमर व सिस्टम कंट्रोल)', 'Settings (Customer & System Control)')),
+            trailing: TextButton(onPressed: () => setState(() => _openSettings = false), child: Text(_t('वापस', 'Back'))),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(_t('कस्टमर आइटम कंट्रोल', 'Customer Item Controls'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                TextField(controller: _dishCtrl, decoration: InputDecoration(labelText: _t('नया/बदलने वाला आइटम नाम', 'Item Name'), border: const OutlineInputBorder())),
+                const SizedBox(height: 8),
+                Row(children: [
+                  Expanded(child: TextField(controller: _priceCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: _t('दाम ₹', 'Price ₹'), border: const OutlineInputBorder()))),
+                  const SizedBox(width: 8),
+                  Expanded(child: TextField(controller: _photoCtrl, decoration: InputDecoration(labelText: _t('प्रोडक्ट फोटो/टैग', 'Product Photo/Tag'), border: const OutlineInputBorder()))),
+                ]),
+                const SizedBox(height: 8),
+                FilledButton(onPressed: _saveDish, child: Text(_t('नया आइटम जोड़ें / सेव करें', 'Add / Save Item'))),
+                if (_menu.isNotEmpty) ...[
+                  const Divider(height: 20),
+                  DropdownButtonFormField<int>(
+                    value: safeIdx,
+                    decoration: InputDecoration(labelText: _t('आइटम चुनें', 'Select Item'), border: const OutlineInputBorder()),
+                    items: [for (var i = 0; i < _menu.length; i++) DropdownMenuItem(value: i, child: Text('${_menu[i]["name"]} (₹${_menu[i]["price"]})'))],
+                    onChanged: (v) { if (v != null) setState(() => _dishIdx = v); },
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    FilledButton.tonal(onPressed: _updateSelectedDish, child: Text(_t('रेट / फोटो अपडेट', 'Update Rate / Photo'))),
+                    OutlinedButton(onPressed: () => _toggleStock(safeIdx), child: Text(_menu[safeIdx]['available'] == true ? _t('बंद करें', 'Turn Off') : _t('चालू करें', 'Turn On'))),
+                    TextButton(onPressed: () => _deleteDish(safeIdx), child: Text(_t('हटाएं', 'Delete'))),
+                  ]),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(_t('ऑफ़र व कस्टमर अपडेट', 'Offer & Customer Banner'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                TextField(controller: _offerCtrl, decoration: InputDecoration(labelText: _t('ऑफ़र संदेश', 'Offer Message'), border: const OutlineInputBorder())),
+                const SizedBox(height: 8),
+                FilledButton.tonal(onPressed: _saveOffer, child: Text(_t('ऑफ़र सेव करें', 'Save Offer'))),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(_t('मॉडल, API, JSON व टूल्स', 'Model, API, JSON & Tools'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<int>(
+                  value: _slot,
+                  items: [for (var i = 0; i < 5; i++) DropdownMenuItem(value: i, child: Text('Slot #${i + 1}: ${_slots[i]}'))],
+                  onChanged: (v) { if (v != null) setState(() => _slot = v); },
+                ),
+                const SizedBox(height: 8),
+                TextField(controller: _keyCtrl, obscureText: true, decoration: InputDecoration(labelText: 'Gemini API Key', border: const OutlineInputBorder())),
+                const SizedBox(height: 8),
+                TextField(controller: _urlCtrl, decoration: InputDecoration(labelText: _t('ऑनलाइन JSON URL', 'Online JSON URL'), border: const OutlineInputBorder())),
+                const SizedBox(height: 8),
+                FilledButton.tonal(onPressed: _loading ? null : _loadJson, child: Text(_t('JSON से अपडेट करें', 'Sync JSON'))),
+                SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(_t('लाइव सर्च', 'Live Search')), value: _useSearch, onChanged: (v) => setState(() => _useSearch = v)),
+                TextField(controller: _ocrCtrl, decoration: InputDecoration(labelText: 'OCR', border: const OutlineInputBorder())),
+                const SizedBox(height: 8),
+                TextField(controller: _ttsCtrl, decoration: InputDecoration(labelText: 'TTS', border: const OutlineInputBorder())),
+                const SizedBox(height: 6),
+                Text(_sttNote),
+                const SizedBox(height: 8),
+                Wrap(spacing: 6, runSpacing: 6, children: [for (var i = 0; i < _tools.length; i++) ActionChip(label: Text(_tools[i]), onPressed: _loading ? null : () => _runTool(i))]),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   Widget _draftBox() => Card(
         child: Padding(
@@ -402,68 +577,8 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
         ),
       );
 
-  Widget _adminPanel() => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              DropdownButtonFormField<String>(
-                value: _sec,
-                decoration: InputDecoration(labelText: _t('एडमिन ड्रॉपडाउन', 'Admin Dropdown'), border: const OutlineInputBorder()),
-                items: [
-                  DropdownMenuItem(value: 'tools', child: Text(_t('1. 10 टूल्स व स्लॉट', '1. 10 Tools & Slot'))),
-                  DropdownMenuItem(value: 'menu', child: Text(_t('2. मेन्यू व स्टॉक', '2. Menu & Stock'))),
-                  DropdownMenuItem(value: 'cfg', child: Text(_t('3. API Key व JSON', '3. API Key & JSON'))),
-                  DropdownMenuItem(value: 'io', child: Text(_t('4. OCR / TTS / माइक', '4. OCR / TTS / Mic'))),
-                ],
-                onChanged: (v) { if (v != null) setState(() => _sec = v); },
-              ),
-              const SizedBox(height: 8),
-              if (_sec == 'tools') ...[
-                DropdownButtonFormField<int>(
-                  value: _slot,
-                  items: [for (var i = 0; i < 5; i++) DropdownMenuItem(value: i, child: Text('Slot #${i + 1}: ${_slots[i]}'))],
-                  onChanged: (v) { if (v != null) setState(() => _slot = v); },
-                ),
-                SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(_t('लाइव सर्च', 'Live Search')), value: _useSearch, onChanged: (v) => setState(() => _useSearch = v)),
-                Wrap(spacing: 6, runSpacing: 6, children: [for (var i = 0; i < _tools.length; i++) ActionChip(label: Text(_tools[i]), onPressed: _loading ? null : () => _runTool(i))]),
-              ] else if (_sec == 'menu') ...[
-                Row(children: [
-                  Expanded(child: TextField(controller: _dishCtrl, decoration: InputDecoration(labelText: _t('डिश', 'Dish'), border: const OutlineInputBorder()))),
-                  const SizedBox(width: 8),
-                  SizedBox(width: 90, child: TextField(controller: _priceCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: _t('दाम ₹', 'Price ₹'), border: const OutlineInputBorder()))),
-                ]),
-                const SizedBox(height: 8),
-                FilledButton(onPressed: _saveDish, child: Text(_t('सेव करें', 'Save'))),
-                if (_menu.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<int>(
-                    value: _dishIdx.clamp(0, _menu.length - 1),
-                    items: [for (var i = 0; i < _menu.length; i++) DropdownMenuItem(value: i, child: Text('${_menu[i]["name"]}'))],
-                    onChanged: (v) { if (v != null) setState(() => _dishIdx = v); },
-                  ),
-                  OutlinedButton(onPressed: () => _toggleStock(_dishIdx.clamp(0, _menu.length - 1)), child: Text(_t('स्टॉक बदलें', 'Toggle Stock'))),
-                ],
-              ] else if (_sec == 'cfg') ...[
-                TextField(controller: _keyCtrl, obscureText: true, decoration: InputDecoration(labelText: 'Gemini API Key', border: const OutlineInputBorder())),
-                const SizedBox(height: 8),
-                TextField(controller: _urlCtrl, decoration: InputDecoration(labelText: _t('JSON URL', 'JSON URL'), border: const OutlineInputBorder())),
-                const SizedBox(height: 8),
-                FilledButton.tonal(onPressed: _loading ? null : _loadJson, child: Text(_t('JSON अपडेट', 'Sync JSON'))),
-              ] else ...[
-                TextField(controller: _ocrCtrl, decoration: InputDecoration(labelText: 'OCR', border: const OutlineInputBorder())),
-                const SizedBox(height: 8),
-                TextField(controller: _ttsCtrl, decoration: InputDecoration(labelText: 'TTS', border: const OutlineInputBorder())),
-                const SizedBox(height: 6),
-                Text(_sttNote),
-              ],
-            ],
-          ),
-        ),
-      );
-
   Widget _adminView() {
+    if (_openSettings) return _settingsScreen();
     final sc = Theme.of(context).colorScheme;
     return Column(
       children: [
@@ -471,7 +586,15 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
           child: ListView(
             padding: const EdgeInsets.all(12),
             children: [
-              _adminPanel(),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.settings),
+                  title: Text(_t('सेटिंग्स खोलें', 'Open Settings')),
+                  subtitle: Text(_t('आइटम चालू/बंद, रेट, फोटो, हटाना, ऑफ़र व टूल्स', 'Item toggle, rate, photo, delete, offers & tools')),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => setState(() => _openSettings = true),
+                ),
+              ),
               const SizedBox(height: 8),
               _draftBox(),
               const SizedBox(height: 10),
@@ -531,7 +654,15 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
       home: Scaffold(
         appBar: AppBar(
           title: Text(_t('स्वाद का जादू', 'Swad Ka Jadu')),
-          actions: [TextButton.icon(onPressed: _toggleLang, icon: const Icon(Icons.translate), label: Text(_isHindi ? 'EN' : 'हिं'))],
+          actions: [
+            if (_screen == 2)
+              IconButton(
+                onPressed: () => setState(() => _openSettings = !_openSettings),
+                icon: const Icon(Icons.settings),
+                tooltip: _t('सेटिंग्स', 'Settings'),
+              ),
+            TextButton.icon(onPressed: _toggleLang, icon: const Icon(Icons.translate), label: Text(_isHindi ? 'EN' : 'हिं')),
+          ],
         ),
         body: Column(
           children: [
@@ -546,7 +677,10 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _screen,
-          onDestinationSelected: (i) => setState(() => _screen = i),
+          onDestinationSelected: (i) => setState(() {
+            _screen = i;
+            if (i != 2) _openSettings = false;
+          }),
           destinations: [
             NavigationDestination(icon: const Icon(Icons.home), label: _t('वेलकम', 'Welcome')),
             NavigationDestination(icon: const Icon(Icons.restaurant_menu), label: _t('मेन्यू', 'Menu')),
@@ -556,4 +690,57 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
       ),
     );
   }
+}
+// 1. चैट से सीधे मेन्यू दाम या ऑफ़र अपडेट करने वाला स्मार्ट फ़ंक्शन
+bool _tryDirectChatCommand(String input) {
+  final text = input.trim();
+  final lower = text.toLowerCase();
+
+  // ऑफ़र बदलने की कमांड: "ऑफ़र: ..." या "offer: ..."
+  if (lower.startsWith('ऑफ़र:') || lower.startsWith('ऑफर:') || lower.startsWith('offer:')) {
+    final val = text.split(':').skip(1).join(':').trim();
+    if (val.isNotEmpty) {
+      setState(() {
+        _offerText = val;
+        _offerCtrl.text = val;
+        _status = _t('चैट से ऑफ़र अपडेट हुआ', 'Offer updated from chat');
+      });
+      return true;
+    }
+  }
+
+  // दाम बदलने की कमांड: "<डिश का हिस्सा> <दाम> करो / price"
+  final priceMatch = RegExp(r'^(.+?)\s+(\d+)\s*(?:करो|रुपये|rupees|price)?$', caseSensitive: false).firstMatch(text);
+  if (priceMatch != null) {
+    final targetName = priceMatch.group(1)!.trim().toLowerCase();
+    final newPrice = int.tryParse(priceMatch.group(2)!) ?? 0;
+    if (newPrice > 0) {
+      final idx = _menu.indexWhere((m) => '${m["name"]}'.toLowerCase().contains(targetName));
+      if (idx >= 0) {
+        setState(() {
+          _menu[idx]['price'] = newPrice;
+          _status = _t('${_menu[idx]["name"]} का दाम ₹$newPrice हुआ', '${_menu[idx]["name"]} price set to ₹$newPrice');
+        });
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// 2. पिछली चैट हिस्ट्री (आखिरी 6 मैसेज) को टेक्स्ट में बदलने वाला फ़ंक्शन
+String _recentChatContext() {
+  if (_msgs.isEmpty) return '';
+  final start = _msgs.length > 6 ? _msgs.length - 6 : 0;
+  final slice = _msgs.sublist(start);
+  return slice.map((m) => '${m["role"] == "user" ? "User" : "Assistant"}: ${m["text"]}').join('\n');
+}
+
+// 3. चैट हिस्ट्री साफ़ करने वाला फ़ंक्शन
+void _clearChatHistory() {
+  setState(() {
+    _msgs.clear();
+    _reply = '';
+    _status = _t('चैट साफ़ कर दी गई', 'Chat cleared');
+  });
 }
