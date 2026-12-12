@@ -14,36 +14,36 @@ class SwadKaJaduApp extends StatefulWidget {
 
 // ================= भाग 3: STATE, MODEL SLOTS & CONTROLLERS =================
 class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
-  static const String defaultGeminiModel = 'gemini-3.5-flash-lite';
-  final List<String> _modelSlots = [
+  static const defaultGeminiModel = 'gemini-3.5-flash-lite';
+  final _modelSlots = [
     defaultGeminiModel,
     defaultGeminiModel,
     defaultGeminiModel,
     defaultGeminiModel,
     defaultGeminiModel,
   ];
-  int _activeSlot = 0;
-  int _tabIndex = 0;
+  var _activeSlot = 0;
+  var _tabIndex = 0;
 
-  final TextEditingController _keyCtrl = TextEditingController();
-  final TextEditingController _chatCtrl = TextEditingController();
-  final TextEditingController _dishNameCtrl = TextEditingController();
-  final TextEditingController _dishPriceCtrl = TextEditingController();
-  final TextEditingController _ocrTextCtrl = TextEditingController();
-  final TextEditingController _ttsTextCtrl = TextEditingController();
+  final _keyCtrl = TextEditingController();
+  final _chatCtrl = TextEditingController();
+  final _dishNameCtrl = TextEditingController();
+  final _dishPriceCtrl = TextEditingController();
+  final _ocrTextCtrl = TextEditingController();
+  final _ttsTextCtrl = TextEditingController();
 
-  String _status = 'डिफ़ॉल्ट मॉडल: $defaultGeminiModel';
-  String _reply = 'यहाँ Gemini का उत्तर दिखेगा।';
-  bool _loading = false;
-  bool _sttListening = false;
-  String _sttNote = 'STT स्टेटस: तैयार';
+  var _status = 'डिफ़ॉल्ट मॉडल: $defaultGeminiModel';
+  var _reply = 'यहाँ Gemini का उत्तर दिखेगा।';
+  var _loading = false;
+  var _sttListening = false;
+  var _sttNote = 'STT स्टेटस: तैयार';
 
-  final List> _menuItems = [
+  final _menuItems = [
     {'name': 'शाही पनीर', 'price': 220, 'available': true},
     {'name': 'मसाला डोसा', 'price': 110, 'available': true},
   ];
 
-  final List<String> _tools = [
+  final _tools = [
     '1. Gemini चैट',
     '2. मेन्यू मैनेजर',
     '3. प्राइस सेटिंग',
@@ -70,8 +70,8 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
 
   // ================= भाग 5: GEMINI API ENGINE (DEFAULT: gemini-3.5-flash-lite) =================
   Future<void> _callGemini(String promptText, {String? customModel}) async {
-    final String apiKey = _keyCtrl.text.trim();
-    final String model = customModel ?? _modelSlots[_activeSlot];
+    final apiKey = _keyCtrl.text.trim();
+    final model = customModel ?? _modelSlots[_activeSlot];
     if (apiKey.isEmpty || promptText.trim().isEmpty) {
       setState(() => _status = 'API Key और टेक्स्ट दर्ज करें ($model)');
       return;
@@ -81,11 +81,11 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
       _status = 'भेजा जा रहा है ($model)...';
     });
     try {
-      final Uri uri = Uri.parse(
+      final uri = Uri.parse(
         'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey',
       );
-      final HttpClient client = HttpClient();
-      final HttpClientRequest req = await client.postUrl(uri);
+      final client = HttpClient();
+      final req = await client.postUrl(uri);
       req.headers.set('Content-Type', 'application/json; charset=utf-8');
       req.add(
         utf8.encode(
@@ -100,20 +100,18 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
           }),
         ),
       );
-      final HttpClientResponse res = await req.close();
-      final String body = await utf8.decodeStream(res);
+      final res = await req.close();
+      final body = await utf8.decodeStream(res);
       client.close();
       if (res.statusCode != 200) throw 'HTTP ${res.statusCode}';
-      final Map<String, dynamic> data = jsonDecode(body) as Map<String, dynamic>;
-      final List<dynamic> candidates = data['candidates'] as List<dynamic>;
-      final Map<String, dynamic> firstCandidate =
-          candidates.first as Map<String, dynamic>;
-      final Map<String, dynamic> content =
-          firstCandidate['content'] as Map<String, dynamic>;
-      final List<dynamic> parts = content['parts'] as List<dynamic>;
+      final data = jsonDecode(body) as Map<String, dynamic>;
+      final candidates = data['candidates'] as List<dynamic>;
+      final first = candidates.first as Map<String, dynamic>;
+      final content = first['content'] as Map<String, dynamic>;
+      final parts = content['parts'] as List<dynamic>;
       setState(() {
         _reply = parts
-            .map((dynamic p) => (p as Map<String, dynamic>)['text'] ?? '')
+            .map((p) => (p as Map<String, dynamic>)['text'] ?? '')
             .join('\n')
             .trim();
         _status = 'सफल ($model)';
@@ -127,23 +125,19 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
 
   // ================= भाग 6: MENU, PRICE & STOCK ACTIONS =================
   void _addOrUpdateDish() {
-    final String name = _dishNameCtrl.text.trim();
-    final int price = int.tryParse(_dishPriceCtrl.text.trim()) ?? 0;
+    final name = _dishNameCtrl.text.trim();
+    final price = int.tryParse(_dishPriceCtrl.text.trim()) ?? 0;
     if (name.isEmpty || price <= 0) {
       setState(() => _status = 'सही डिश नाम और दाम डालें।');
       return;
     }
     setState(() {
-      final int idx = _menuItems.indexWhere((m) => m['name'] == name);
+      final idx = _menuItems.indexWhere((m) => m['name'] == name);
       if (idx >= 0) {
         _menuItems[idx]['price'] = price;
         _status = '$name का दाम ₹$price अपडेट हुआ।';
       } else {
-        _menuItems.add(<String, dynamic>{
-          'name': name,
-          'price': price,
-          'available': true,
-        });
+        _menuItems.add({'name': name, 'price': price, 'available': true});
         _status = '$name (₹$price) मेन्यू में जोड़ा गया।';
       }
       _dishNameCtrl.clear();
@@ -153,7 +147,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
 
   // ================= भाग 7: OCR, TTS & STT MODULES =================
   void _runOcrSummary() {
-    final String raw = _ocrTextCtrl.text.trim();
+    final raw = _ocrTextCtrl.text.trim();
     if (raw.isEmpty) {
       setState(() => _status = 'OCR के लिए मेन्यू/बिल टेक्स्ट डालें।');
       return;
@@ -162,7 +156,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   }
 
   void _runTtsPreview() {
-    final String text = _ttsTextCtrl.text.trim();
+    final text = _ttsTextCtrl.text.trim();
     setState(() {
       _status = text.isEmpty
           ? 'TTS के लिए टेक्स्ट लिखें।'
@@ -181,10 +175,10 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
 
   // ================= भाग 8: AI ADMIN ORCHESTRATOR (10 TOOLS) =================
   void _runOrchestratorTool(int index) {
-    final String menuSummary = _menuItems
+    final menuSummary = _menuItems
         .map((m) {
-          final bool avail = (m['available'] as bool?) ?? false;
-          final String stateText = avail ? 'उपलब्ध' : 'स्टॉक खत्म';
+          final avail = m['available'] == true;
+          final stateText = avail ? 'उपलब्ध' : 'स्टॉक खत्म';
           return '${m['name']} (₹${m['price']}, $stateText)';
         })
         .join(', ');
@@ -232,7 +226,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
         ),
         const SizedBox(height: 8),
         ..._menuItems.map((item) {
-          final bool avail = (item['available'] as bool?) ?? false;
+          final avail = item['available'] == true;
           return Card(
             child: ListTile(
               title: Text('${item['name']} — ₹${item['price']}'),
@@ -263,14 +257,14 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
       children: [
         DropdownButtonFormField<int>(
           value: _activeSlot,
-          items: List.generate(
-            5,
-            (int i) => DropdownMenuItem<int>(
-              value: i,
-              child: Text('स्लॉट #${i + 1}: ${_modelSlots[i]}'),
-            ),
-          ),
-          onChanged: (int? v) {
+          items: [
+            for (var i = 0; i < 5; i++)
+              DropdownMenuItem(
+                value: i,
+                child: Text('स्लॉट #${i + 1}: ${_modelSlots[i]}'),
+              ),
+          ],
+          onChanged: (v) {
             if (v != null) {
               setState(() {
                 _activeSlot = v;
@@ -341,13 +335,13 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
         Wrap(
           spacing: 6,
           runSpacing: 6,
-          children: List.generate(
-            _tools.length,
-            (int i) => ActionChip(
-              label: Text(_tools[i]),
-              onPressed: _loading ? null : () => _runOrchestratorTool(i),
-            ),
-          ),
+          children: [
+            for (var i = 0; i < _tools.length; i++)
+              ActionChip(
+                label: Text(_tools[i]),
+                onPressed: _loading ? null : () => _runOrchestratorTool(i),
+              ),
+          ],
         ),
       ],
     );
@@ -390,7 +384,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tabIndex,
-          onDestinationSelected: (int i) => setState(() => _tabIndex = i),
+          onDestinationSelected: (i) => setState(() => _tabIndex = i),
           destinations: const [
             NavigationDestination(
               icon: Icon(Icons.restaurant_menu),
