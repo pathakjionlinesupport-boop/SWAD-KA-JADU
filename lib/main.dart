@@ -13,11 +13,12 @@ class SwadKaJaduApp extends StatefulWidget {
 class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   static const defaultModel = 'gemini-3.5-flash-lite';
   final _slots = [defaultModel, defaultModel, defaultModel, defaultModel, defaultModel];
-  var _slot = 0, _screen = 0, _sttOn = false, _loading = false, _selectedDishIdx = 0;
+  var _slot = 0, _screen = 0, _loading = false, _selectedDishIdx = 0;
   var _useSearch = false;
   var _adminSection = 'tools';
   var _isHindi = true;
-  var _status = 'Default Model: $defaultModel', _reply = '', _sttNote = 'STT: Ready';
+  var _status = 'Default Model: $defaultModel', _reply = '';
+  var _sttNote = 'Mic / STT: Not connected';
 
   final _keyCtrl = TextEditingController();
   final _chatCtrl = TextEditingController();
@@ -35,7 +36,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   ];
   final _tools = [
     '1. चैट', '2. जोड़ें', '3. दाम', '4. स्टॉक', '5. OCR',
-    '6. TTS', '7. STT', '8. ऑफर', '9. डिश', '10. स्लॉट',
+    '6. TTS', '7. माइक', '8. ऑफर', '9. डिश', '10. स्लॉट',
   ];
 
   String _t(String hi, String en) => _isHindi ? hi : en;
@@ -43,14 +44,34 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   @override
   void initState() {
     super.initState();
-    _status = _t('डिफ़ॉल्ट मॉडल: $defaultModel', 'Default Model: $defaultModel');
+    _status = _t('डिफ़ॉल्ट मॉडल: $defaultModel', 'Default Model:$defaultModel');
+    _sttNote = _t('माइक/STT: जुड़ा नहीं है', 'Mic/STT: Not connected');
   }
 
   void _toggleLang() => setState(() {
         _isHindi = !_isHindi;
-        _status = _t('भाषा: हिंदी | ${_slots[_slot]}', 'Language: English | ${_slots[_slot]}');
-        _sttNote = _sttOn ? _t('STT: सुन रहा है...', 'STT: Listening...') : _t('STT: तैयार', 'STT: Ready');
+        _status = _t('भाषा: हिंदी | ${_slots[_slot]}', 'Language: English \vert{}${_slots[_slot]}');
+        _sttNote = _t('माइक/STT: जुड़ा नहीं है', 'Mic/STT: Not connected');
       });
+
+  void _onMicPressed() {
+    setState(() {
+      _sttNote = _t(
+        'माइक/STT अभी एक्टिव नहीं है — कृपया टेक्स्ट लिखें।',
+        'Mic/STT is not connected — please type your message.',
+      );
+      _status = _sttNote;
+    });
+  }
+
+  String _cleanPlainText(String raw) {
+    var out = raw.replaceAll(RegExp(r'```[\s\S]*?```'), ' ');
+    out = out.replaceAll('```', '');
+    out = out.replaceAll('`', '');
+    out = out.replaceAll(RegExp(r'<[^>]+>'), ' ');
+    out = out.replaceAll(RegExp(r'\n{3,}'), '\n\n');
+    return out.trim();
+  }
 
   String _appSnapshot() {
     final menuSummary = _menu
@@ -58,22 +79,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
         .join(', ');
     return 'App: Swad Ka Jadu (स्वाद का जादू) | Tech: Flutter, Dart, REST API, Remote JSON Sync | '
         'Active Model: ${_slots[_slot]} | Tools (1-10): ${_tools.join(", ")} | '
-        'STT: $_sttNote | Current Menu: [$menuSummary]';
-  }
-
-  void _autoTriggerToolFromPrompt(String q) {
-    final lower = q.toLowerCase();
-    if (lower.contains('ऑफर') || lower.contains('offer')) {
-      setState(() => _status = _t('टूल 8 सक्रिय: ऑफर जनरेशन', 'Tool 8 active: Offers'));
-    } else if (lower.contains('नई डिश') || lower.contains('dish idea') || lower.contains('डिश')) {
-      setState(() => _status = _t('टूल 9 सक्रिय: डिश आइडिया', 'Tool 9 active: Dish ideas'));
-    } else if (lower.contains('ocr')) {
-      setState(() => _status = _t('टूल 5 सक्रिय: OCR', 'Tool 5 active: OCR'));
-    } else if (lower.contains('tts') || lower.contains('बोल')) {
-      setState(() => _status = _t('टूल 6 सक्रिय: TTS', 'Tool 6 active: TTS'));
-    } else if (lower.contains('stt') || lower.contains('सुन')) {
-      setState(() => _status = _t('टूल 7 सक्रिय: STT', 'Tool 7 active: STT'));
-    }
+        'Mic/STT status: $_sttNote | Current Menu: [$menuSummary]';
   }
 
   Future<void> _loadJson() async {
@@ -131,7 +137,6 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
       return;
     }
     if (toChat) setState(() => _msgs.add({'role': 'user', 'text': q}));
-    _autoTriggerToolFromPrompt(q);
 
     final key = _keyCtrl.text.trim();
     final model = _slots[_slot];
@@ -145,7 +150,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
     }
     setState(() {
       _loading = true;
-      _status = _t('काम हो रहा है ($model)...', 'Working ($model)...');
+      _status = _t('जवाब तैयार हो रहा है ($model)...', 'Preparing response ($model)...');
     });
     try {
       final uri = Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key');
@@ -154,12 +159,13 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
       req.headers.set('Content-Type', 'application/json; charset=utf-8');
 
       final sysInstruction =
-          'You are the operator engine inside the Flutter app "Swad Ka Jadu" (स्वाद का जादू). '
-          'App Context: ${_appSnapshot()}. '
-          'Strict Rules: Never say "I am an AI", "I cannot send images", or refuse tasks. '
-          'Always execute or provide direct, practical work using the 10 built-in app tools (Chat, Add Dish, Price, Stock, OCR, TTS, STT, Offers, New Dishes, Model Slot), '
-          'remote JSON sync, or open-source/free tools. If an image/asset is requested, give ready-to-use SVG/ASCII/open-source/Canva/Flutter code & exact steps immediately. '
-          '${_isHindi ? "Respond clearly in Hindi." : "Respond clearly in English."}';
+          'You are the assistant inside the app "Swad Ka Jadu" (स्वाद का जादू). '
+          'App Info: ${_appSnapshot()}. '
+          'STRICT OUTPUT RULE: Never output ANY code, programming syntax, markup, tags, XML, SVG, HTML, Dart, JSON, or backticks in your response. '
+          'Write ONLY clean, normal, conversational plain text just like a helpful human assistant on screen. '
+          'Never say "I am an AI" or pretend audio is being heard when Mic/STT is not connected. '
+          'Never refuse helpfully; explain clearly how to use the app tools or steps in normal words. '
+          '${_isHindi ? "Reply naturally in Hindi." : "Reply naturally in English."}';
 
       final payload = <String, dynamic>{
         'systemInstruction': {
@@ -188,7 +194,8 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
 
       final data = jsonDecode(body) as Map<String, dynamic>;
       final parts = (((data['candidates'] as List).first as Map)['content'] as Map)['parts'] as List;
-      final ans = parts.map((p) => (p as Map)['text'] ?? '').join('\n').trim();
+      final rawAns = parts.map((p) => (p as Map)['text'] ?? '').join('\n').trim();
+      final ans = _cleanPlainText(rawAns);
       setState(() {
         _reply = ans;
         _status = _t('तैयार ($model)', 'Done ($model)');
@@ -249,25 +256,20 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
         if (_menu.isNotEmpty) _toggleStock(_selectedDishIdx);
         break;
       case 4:
-        _ask(_ocrCtrl.text.trim().isEmpty ? _t('OCR कार्य चलाएँ', 'Run OCR task') : _ocrCtrl.text, toChat: true);
+        _ask(_ocrCtrl.text.trim().isEmpty ? _t('OCR कैसे काम करता है, सामान्य भाषा में बताएं।', 'Explain OCR in plain words.') : _ocrCtrl.text, toChat: true);
         break;
       case 5:
         final t = _ttsCtrl.text.trim();
         setState(() => _status = t.isEmpty ? _t('TTS टेक्स्ट लिखें।', 'Enter TTS text.') : 'TTS: $t');
-        if (t.isNotEmpty) _ask('TTS Script: $t', toChat: true);
         break;
       case 6:
-        setState(() {
-          _sttOn = !_sttOn;
-          _sttNote = _sttOn ? _t('STT: सुन रहा है...', 'STT: Listening...') : _t('STT: रुका', 'STT: Stopped');
-          _status = _sttNote;
-        });
+        _onMicPressed();
         break;
       case 7:
-        _ask(_t('मेन्यू के लिए तुरंत लागू होने वाले ऑफ़र दें।', 'Provide actionable menu offers.'), toChat: true);
+        _ask(_t('मेन्यू के लिए अच्छे ऑफ़र आइडिया बताएं।', 'Suggest good menu offers.'), toChat: true);
         break;
       case 8:
-        _ask(_t('नई डिश के आइडिया और दाम दें।', 'Suggest new dishes with prices.'), toChat: true);
+        _ask(_t('नई डिश के आइडिया बताएं।', 'Suggest new dish ideas.'), toChat: true);
         break;
       case 9:
         setState(() {
@@ -364,7 +366,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
                 DropdownMenuItem(value: 'tools', child: Text(_t('1. 10 टूल्स व मॉडल स्लॉट', '1. 10 Tools & Model Slot'))),
                 DropdownMenuItem(value: 'menu', child: Text(_t('2. मेन्यू, दाम व स्टॉक', '2. Menu, Price & Stock'))),
                 DropdownMenuItem(value: 'config', child: Text(_t('3. API Key व ऑनलाइन JSON', '3. API Key & Online JSON'))),
-                DropdownMenuItem(value: 'media', child: Text(_t('4. OCR / TTS / STT', '4. OCR / TTS / STT'))),
+                DropdownMenuItem(value: 'media', child: Text(_t('4. OCR / TTS / माइक', '4. OCR / TTS / Mic'))),
               ],
               onChanged: (v) {
                 if (v != null) setState(() => _adminSection = v);
@@ -505,12 +507,18 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
                   minLines: 2,
                   maxLines: 5,
                   decoration: InputDecoration(
-                    hintText: _t('यहाँ पूछें (Gemini / ChatGPT स्टाइल)...', 'Ask anything here...'),
+                    hintText: _t('यहाँ पूछें...', 'Ask anything here...'),
                     border: const OutlineInputBorder(),
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
+              IconButton.filledTonal(
+                onPressed: _onMicPressed,
+                tooltip: _t('माइक', 'Mic'),
+                icon: const Icon(Icons.mic_off),
+              ),
+              const SizedBox(width: 6),
               FilledButton(
                 onPressed: _loading ? null : _sendAdminMessage,
                 child: Text(_t('भेजें', 'Send')),
