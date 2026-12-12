@@ -13,7 +13,9 @@ class SwadKaJaduApp extends StatefulWidget {
 class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   static const defaultModel = 'gemini-3.5-flash-lite';
   final _slots = [defaultModel, defaultModel, defaultModel, defaultModel, defaultModel];
-  var _slot = 0, _screen = 0, _sttOn = false, _loading = false;
+  var _slot = 0, _screen = 0, _sttOn = false, _loading = false, _selectedDishIdx = 0;
+  var _useSearch = false;
+  var _adminSection = 'tools';
   var _isHindi = true;
   var _status = 'Default Model: $defaultModel', _reply = '', _sttNote = 'STT: Ready';
 
@@ -87,7 +89,10 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
         final m = raw['model'].toString().trim();
         for (var i = 0; i < _slots.length; i++) _slots[i] = m;
       }
-      setState(() => _status = _t('अपडेट सफल ($added आइटम)', 'Updated ($added items)'));
+      setState(() {
+        _selectedDishIdx = 0;
+        _status = _t('अपडेट सफल ($added आइटम)', 'Updated ($added items)');
+      });
     } catch (e) {
       setState(() => _status = _t('JSON त्रुटि: $e', 'JSON error: $e'));
     } finally {
@@ -123,7 +128,21 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
       final req = await client.postUrl(uri);
       req.headers.set('Content-Type', 'application/json; charset=utf-8');
       final prompt = '${_isHindi ? "हिंदी में जवाब दें:\n" : "Reply in English:\n"}$q';
-      req.add(utf8.encode(jsonEncode({'contents': [{'parts': [{'text': prompt}]}]})));
+      final payload = <String, dynamic>{
+        'contents': [
+          {
+            'parts': [
+              {'text': prompt},
+            ],
+          },
+        ],
+      };
+      if (_useSearch) {
+        payload['tools'] = [
+          {'google_search': {}},
+        ];
+      }
+      req.add(utf8.encode(jsonEncode(payload)));
       final res = await req.close();
       final body = await utf8.decodeStream(res);
       client.close();
@@ -159,8 +178,10 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
       final i = _menu.indexWhere((m) => m['name'] == name);
       if (i >= 0) {
         _menu[i]['price'] = price;
+        _selectedDishIdx = i;
       } else {
         _menu.add({'name': name, 'price': price, 'available': true});
+        _selectedDishIdx = _menu.length - 1;
       }
       _dishCtrl.clear();
       _priceCtrl.clear();
@@ -168,11 +189,14 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
     });
   }
 
-  void _toggleStock(int i) => setState(() {
-        final next = !(_menu[i]['available'] == true);
-        _menu[i]['available'] = next;
-        _status = _t('${_menu[i]["name"]}: ${next ? "उपलब्ध" : "खत्म"}', '${_menu[i]["name"]}: ${next ? "Available" : "Out"}');
-      });
+  void _toggleStock(int i) {
+    if (i < 0 || i >= _menu.length) return;
+    setState(() {
+      final next = !(_menu[i]['available'] == true);
+      _menu[i]['available'] = next;
+      _status = _t('${_menu[i]["name"]}: ${next ? "उपलब्ध" : "खत्म"}', '${_menu[i]["name"]}: ${next ? "Available" : "Out"}');
+    });
+  }
 
   void _runTool(int i) {
     switch (i) {
@@ -184,7 +208,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
         _saveDish();
         break;
       case 3:
-        if (_menu.isNotEmpty) _toggleStock(0);
+        if (_menu.isNotEmpty) _toggleStock(_selectedDishIdx);
         break;
       case 4:
         _ask(_ocrCtrl.text, toChat: true);
@@ -212,6 +236,13 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
         });
         break;
     }
+  }
+
+  void _sendAdminMessage() {
+    final t = _adminChatCtrl.text.trim();
+    if (t.isEmpty) return;
+    _adminChatCtrl.clear();
+    _ask(t, toChat: true);
   }
 
   @override
@@ -275,84 +306,177 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
         ],
       );
 
-  Widget _adminView() {
+  Widget _adminDropdownPanel() {
     final scheme = Theme.of(context).colorScheme;
-    return ListView(
-      padding: const EdgeInsets.all(12),
-      children: [
-        DropdownButtonFormField<int>(
-          value: _slot,
-          items: [for (var i = 0; i < 5; i++) DropdownMenuItem(value: i, child: Text('Slot #${i + 1}: ${_slots[i]}'))],
-          onChanged: (v) {
-            if (v != null) setState(() => _slot = v);
-          },
-        ),
-        const SizedBox(height: 8),
-        TextField(controller: _keyCtrl, obscureText: true, decoration: InputDecoration(labelText: _t('Gemini API Key', 'Gemini API Key'), border: const OutlineInputBorder())),
-        const SizedBox(height: 8),
-        TextField(controller: _urlCtrl, decoration: InputDecoration(labelText: _t('ऑनलाइन JSON URL', 'Remote JSON URL'), border: const OutlineInputBorder())),
-        const SizedBox(height: 8),
-        FilledButton.tonal(onPressed: _loading ? null : _loadJson, child: Text(_t('JSON से अपडेट करें', 'Load from JSON'))),
-        const SizedBox(height: 10),
-        ..._msgs.map((m) {
-          final isUser = m['role'] == 'user';
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
-            child: Column(
-              crossAxisAlignment: isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-              children: [
-                Text(isUser ? _t('आप', 'You') : 'Gemini', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-                Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.only(top: 3),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: isUser ? scheme.primaryContainer.withOpacity(0.55) : scheme.surfaceVariant,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: scheme.outlineVariant),
-                  ),
-                  child: SelectableText(m['text'] ?? '', style: const TextStyle(fontSize: 14, height: 1.45)),
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DropdownButtonFormField<String>(
+              value: _adminSection,
+              decoration: InputDecoration(
+                labelText: _t('एडमिन कंट्रोल ड्रॉपडाउन', 'Admin Control Dropdown'),
+                border: const OutlineInputBorder(),
+              ),
+              items: [
+                DropdownMenuItem(value: 'tools', child: Text(_t('1. 10 टूल्स व मॉडल स्लॉट', '1. 10 Tools & Model Slot'))),
+                DropdownMenuItem(value: 'menu', child: Text(_t('2. मेन्यू, दाम व स्टॉक', '2. Menu, Price & Stock'))),
+                DropdownMenuItem(value: 'config', child: Text(_t('3. API Key व ऑनलाइन JSON', '3. API Key & Online JSON'))),
+                DropdownMenuItem(value: 'media', child: Text(_t('4. OCR / TTS / STT', '4. OCR / TTS / STT'))),
+              ],
+              onChanged: (v) {
+                if (v != null) setState(() => _adminSection = v);
+              },
+            ),
+            const SizedBox(height: 10),
+            if (_adminSection == 'tools') ...[
+              DropdownButtonFormField<int>(
+                value: _slot,
+                decoration: InputDecoration(labelText: _t('मॉडल स्लॉट', 'Model Slot'), border: const OutlineInputBorder()),
+                items: [for (var i = 0; i < 5; i++) DropdownMenuItem(value: i, child: Text('Slot #${i + 1}: ${_slots[i]}'))],
+                onChanged: (v) {
+                  if (v != null) setState(() => _slot = v);
+                },
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(_t('लाइव सर्च (Google Search)', 'Live Search (Google Search)')),
+                value: _useSearch,
+                onChanged: (v) => setState(() => _useSearch = v),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (var i = 0; i < _tools.length; i++)
+                    ActionChip(label: Text(_tools[i]), onPressed: _loading ? null : () => _runTool(i)),
+                ],
+              ),
+            ] else if (_adminSection == 'menu') ...[
+              Row(
+                children: [
+                  Expanded(child: TextField(controller: _dishCtrl, decoration: InputDecoration(labelText: _t('डिश नाम', 'Dish Name'), border: const OutlineInputBorder()))),
+                  const SizedBox(width: 8),
+                  SizedBox(width: 90, child: TextField(controller: _priceCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: _t('दाम ₹', 'Price ₹'), border: const OutlineInputBorder()))),
+                ],
+              ),
+              const SizedBox(height: 8),
+              FilledButton(onPressed: _saveDish, child: Text(_t('सेव / दाम अपडेट करें', 'Save / Update Price'))),
+              if (_menu.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                DropdownButtonFormField<int>(
+                  value: _selectedDishIdx.clamp(0, _menu.length - 1),
+                  decoration: InputDecoration(labelText: _t('स्टॉक के लिए डिश चुनें', 'Select Dish for Stock'), border: const OutlineInputBorder()),
+                  items: [
+                    for (var i = 0; i < _menu.length; i++)
+                      DropdownMenuItem(value: i, child: Text('${_menu[i]["name"]} — ₹${_menu[i]["price"]}')),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setState(() => _selectedDishIdx = v);
+                  },
+                ),
+                const SizedBox(height: 6),
+                OutlinedButton(
+                  onPressed: () => _toggleStock(_selectedDishIdx.clamp(0, _menu.length - 1)),
+                  child: Text(_t('स्टॉक बदलें', 'Toggle Stock')),
                 ),
               ],
-            ),
-          );
-        }),
-        const SizedBox(height: 8),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(child: TextField(controller: _adminChatCtrl, minLines: 1, maxLines: 5, decoration: InputDecoration(hintText: _t('मैसेज लिखें...', 'Write message...'), border: const OutlineInputBorder()))),
-            const SizedBox(width: 8),
-            FilledButton(onPressed: _loading ? null : () {
-              final t = _adminChatCtrl.text.trim();
-              if (t.isNotEmpty) {
-                _adminChatCtrl.clear();
-                _ask(t, toChat: true);
-              }
-            }, child: Text(_t('भेजें', 'Send'))),
+            ] else if (_adminSection == 'config') ...[
+              TextField(controller: _keyCtrl, obscureText: true, decoration: InputDecoration(labelText: _t('Gemini API Key', 'Gemini API Key'), border: const OutlineInputBorder())),
+              const SizedBox(height: 8),
+              TextField(controller: _urlCtrl, decoration: InputDecoration(labelText: _t('ऑनलाइन JSON URL', 'Remote JSON URL'), border: const OutlineInputBorder())),
+              const SizedBox(height: 8),
+              FilledButton.tonal(onPressed: _loading ? null : _loadJson, child: Text(_t('JSON से अपडेट करें', 'Load from JSON'))),
+            ] else ...[
+              TextField(controller: _ocrCtrl, decoration: InputDecoration(labelText: _t('OCR टेक्स्ट', 'OCR Text'), border: const OutlineInputBorder())),
+              const SizedBox(height: 8),
+              TextField(controller: _ttsCtrl, decoration: InputDecoration(labelText: _t('TTS टेक्स्ट', 'TTS Text'), border: const OutlineInputBorder())),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(color: scheme.surfaceVariant, borderRadius: BorderRadius.circular(8)),
+                child: Text(_sttNote),
+              ),
+            ],
           ],
         ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(child: TextField(controller: _dishCtrl, decoration: InputDecoration(labelText: _t('डिश', 'Dish'), border: const OutlineInputBorder()))),
-            const SizedBox(width: 8),
-            SizedBox(width: 90, child: TextField(controller: _priceCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: _t('दाम ₹', 'Price ₹'), border: const OutlineInputBorder()))),
-          ],
+      ),
+    );
+  }
+
+  Widget _adminView() {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(12),
+            children: [
+              _adminDropdownPanel(),
+              const SizedBox(height: 12),
+              Text(_t('चैट', 'Chat'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
+              if (_msgs.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Text(_t('नीचे अपना सवाल लिखें...', 'Ask anything below...'), style: TextStyle(color: scheme.onSurfaceVariant)),
+                ),
+              ..._msgs.map((m) {
+                final isUser = m['role'] == 'user';
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(
+                    crossAxisAlignment: isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                    children: [
+                      Text(isUser ? _t('आप', 'You') : 'Gemini', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(top: 3),
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: isUser ? scheme.primaryContainer.withOpacity(0.55) : scheme.surfaceVariant,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: scheme.outlineVariant),
+                        ),
+                        child: SelectableText(m['text'] ?? '', style: const TextStyle(fontSize: 15, height: 1.5)),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ],
+          ),
         ),
-        const SizedBox(height: 8),
-        FilledButton(onPressed: _saveDish, child: Text(_t('सेव करें', 'Save'))),
-        const SizedBox(height: 8),
-        TextField(controller: _ocrCtrl, decoration: InputDecoration(labelText: _t('OCR टेक्स्ट', 'OCR Text'), border: const OutlineInputBorder())),
-        const SizedBox(height: 8),
-        TextField(controller: _ttsCtrl, decoration: InputDecoration(labelText: _t('TTS टेक्स्ट', 'TTS Text'), border: const OutlineInputBorder())),
-        const SizedBox(height: 6),
-        Text(_sttNote),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [for (var i = 0; i < _tools.length; i++) ActionChip(label: Text(_tools[i]), onPressed: _loading ? null : () => _runTool(i))],
+        Container(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+          decoration: BoxDecoration(
+            color: scheme.surface,
+            border: Border(top: BorderSide(color: scheme.outlineVariant)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _adminChatCtrl,
+                  minLines: 2,
+                  maxLines: 5,
+                  decoration: InputDecoration(
+                    hintText: _t('यहाँ पूछें (Gemini / ChatGPT स्टाइल)...', 'Ask anything here...'),
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                onPressed: _loading ? null : _sendAdminMessage,
+                child: Text(_t('भेजें', 'Send')),
+              ),
+            ],
+          ),
         ),
       ],
     );
