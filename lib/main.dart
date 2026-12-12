@@ -402,6 +402,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   }
 
   Widget _buildAdminScreen() {
+    final scheme = Theme.of(context).colorScheme;
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
@@ -433,7 +434,6 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
           ),
         ),
         const SizedBox(height: 10),
-        // Clean Chat Stream Layout (like a normal chat conversation)
         ..._chatMessages.map((m) {
           final isUser = m['role'] == 'user';
           return Padding(
@@ -453,12 +453,10 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: isUser
-                        ? Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.55)
-                        : Theme.of(context).colorScheme.surfaceContainerLow,
+                        ? scheme.primaryContainer.withOpacity(0.55)
+                        : scheme.surfaceVariant,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.outlineVariant,
-                    ),
+                    border: Border.all(color: scheme.outlineVariant),
                   ),
                   child: SelectableText(
                     m['text'] ?? '',
