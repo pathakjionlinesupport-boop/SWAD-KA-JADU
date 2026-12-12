@@ -1,122 +1,22 @@
-import 'dart:convert';
-import 'dart:io';
-import 'package:flutter/material.dart';
+name: Build APK
 
-void main() => runApp(const SwadKaJaduApp());
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
 
-class SwadKaJaduApp extends StatefulWidget {
-  const SwadKaJaduApp({super.key});
-  @override
-  State<SwadKaJaduApp> createState() => _SwadKaJaduAppState();
-}
-
-class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
-  final List<String> _modelSlots = List.filled(5, 'gemini-3.5-flash-lite');
-  int _activeSlot = 0;
-  final _keyCtrl = TextEditingController();
-  final _promptCtrl = TextEditingController();
-  String _status = 'डिफ़ॉल्ट मॉडल: gemini-3.5-flash-lite';
-  String _reply = 'यहाँ Gemini का उत्तर दिखेगा।';
-  bool _loading = false;
-
-  Future<void> _askGemini() async {
-    final key = _keyCtrl.text.trim();
-    final model = _modelSlots[_activeSlot];
-    final prompt = _promptCtrl.text.trim();
-    if (key.isEmpty || prompt.isEmpty) {
-      setState(() => _status = 'API Key और संदेश दोनों लिखें।');
-      return;
-    }
-    setState(() {
-      _loading = true;
-      _status = 'भेजा जा रहा है ($model)...';
-    });
-    try {
-      final uri = Uri.parse(
-        'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key',
-      );
-      final client = HttpClient();
-      final req = await client.postUrl(uri);
-      req.headers.set('Content-Type', 'application/json; charset=utf-8');
-      req.add(utf8.encode(jsonEncode({
-        'contents': [{'parts': [{'text': 'केवल हिंदी में उत्तर दें:\n$prompt'}]}],
-      })));
-      final res = await req.close();
-      final body = await utf8.decodeStream(res);
-      client.close();
-      if (res.statusCode != 200) throw 'HTTP ${res.statusCode}';
-      final data = jsonDecode(body) as Map<String, dynamic>;
-      final parts = (data['candidates'] as List).first['content']['parts'] as List;
-      setState(() {
-        _reply = parts.map((p) => p['text'] ?? '').join('\n').trim();
-        _status = 'सफल ($model)';
-      });
-    } catch (e) {
-      setState(() => _status = 'त्रुटि: $e');
-    } finally {
-      setState(() => _loading = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'स्वाद का जादू',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(useMaterial3: true, colorSchemeSeed: Colors.green),
-      home: Scaffold(
-        appBar: AppBar(title: const Text('स्वाद का जादू — Gemini बेस')),
-        body: ListView(
-          padding: const EdgeInsets.all(14),
-          children: [
-            DropdownButtonFormField<int>(
-              value: _activeSlot,
-              items: List.generate(
-                5,
-                (i) => DropdownMenuItem(
-                  value: i,
-                  child: Text('स्लॉट #${i + 1}: ${_modelSlots[i]}'),
-                ),
-              ),
-              onChanged: (v) {
-                if (v != null) setState(() => _activeSlot = v);
-              },
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _keyCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'Gemini API Key',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _promptCtrl,
-              decoration: const InputDecoration(
-                labelText: 'संदेश या कमांड लिखें',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 10),
-            FilledButton(
-              onPressed: _loading ? null : _askGemini,
-              child: Text(_loading ? 'प्रतीक्षा करें...' : 'Gemini को भेजें'),
-            ),
-            const SizedBox(height: 8),
-            Text(_status, style: const TextStyle(fontSize: 12)),
-            const SizedBox(height: 12),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Text(_reply),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: swad-ka-jadu-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          
