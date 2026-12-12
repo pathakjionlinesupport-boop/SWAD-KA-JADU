@@ -1,401 +1,617 @@
-// ================= भाग 1: IMPORTS & ENTRY POINT =================
+
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 
 void main() => runApp(const SwadKaJaduApp());
 
-// ================= भाग 2: ROOT WIDGET & THEME =================
-class SwadKaJaduApp extends StatefulWidget {
+class SwadKaJaduApp extends StatelessWidget {
   const SwadKaJaduApp({super.key});
-  @override
-  State<SwadKaJaduApp> createState() => _SwadKaJaduAppState();
-}
 
-// ================= भाग 3: STATE, MODEL SLOTS & CONTROLLERS =================
-class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
-  static const defaultGeminiModel = 'gemini-3.5-flash-lite';
-  final _modelSlots = [
-    defaultGeminiModel,
-    defaultGeminiModel,
-    defaultGeminiModel,
-    defaultGeminiModel,
-    defaultGeminiModel,
-  ];
-  var _activeSlot = 0;
-  var _tabIndex = 0;
-
-  final _keyCtrl = TextEditingController();
-  final _chatCtrl = TextEditingController();
-  final _dishNameCtrl = TextEditingController();
-  final _dishPriceCtrl = TextEditingController();
-  final _ocrTextCtrl = TextEditingController();
-  final _ttsTextCtrl = TextEditingController();
-
-  var _status = 'डिफ़ॉल्ट मॉडल: $defaultGeminiModel';
-  var _reply = 'यहाँ Gemini का उत्तर दिखेगा।';
-  var _loading = false;
-  var _sttListening = false;
-  var _sttNote = 'STT स्टेटस: तैयार';
-
-  final _menuItems = [
-    {'name': 'शाही पनीर', 'price': 220, 'available': true},
-    {'name': 'मसाला डोसा', 'price': 110, 'available': true},
-  ];
-
-  final _tools = [
-    '1. Gemini चैट',
-    '2. मेन्यू मैनेजर',
-    '3. प्राइस सेटिंग',
-    '4. स्टॉक टॉगल',
-    '5. OCR स्कैन (टेक्स्ट)',
-    '6. TTS बोलें',
-    '7. STT सुनें',
-    '8. ऑफर जनरेटर',
-    '9. डिश आइडिया',
-    '10. मॉडल स्लॉट्स',
-  ];
-
-  // ================= भाग 4: LIFECYCLE & CLEANUP =================
-  @override
-  void dispose() {
-    _keyCtrl.dispose();
-    _chatCtrl.dispose();
-    _dishNameCtrl.dispose();
-    _dishPriceCtrl.dispose();
-    _ocrTextCtrl.dispose();
-    _ttsTextCtrl.dispose();
-    super.dispose();
-  }
-
-  // ================= भाग 5: GEMINI API ENGINE (DEFAULT: gemini-3.5-flash-lite) =================
-  Future<void> _callGemini(String promptText, {String? customModel}) async {
-    final apiKey = _keyCtrl.text.trim();
-    final model = customModel ?? _modelSlots[_activeSlot];
-    if (apiKey.isEmpty || promptText.trim().isEmpty) {
-      setState(() => _status = 'API Key और टेक्स्ट दर्ज करें ($model)');
-      return;
-    }
-    setState(() {
-      _loading = true;
-      _status = 'भेजा जा रहा है ($model)...';
-    });
-    try {
-      final uri = Uri.parse(
-        'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey',
-      );
-      final client = HttpClient();
-      final req = await client.postUrl(uri);
-      req.headers.set('Content-Type', 'application/json; charset=utf-8');
-      req.add(
-        utf8.encode(
-          jsonEncode({
-            'contents': [
-              {
-                'parts': [
-                  {'text': 'केवल हिंदी में उत्तर दें:\n$promptText'},
-                ],
-              },
-            ],
-          }),
-        ),
-      );
-      final res = await req.close();
-      final body = await utf8.decodeStream(res);
-      client.close();
-      if (res.statusCode != 200) throw 'HTTP ${res.statusCode}';
-      final data = jsonDecode(body) as Map<String, dynamic>;
-      final candidates = data['candidates'] as List<dynamic>;
-      final first = candidates.first as Map<String, dynamic>;
-      final content = first['content'] as Map<String, dynamic>;
-      final parts = content['parts'] as List<dynamic>;
-      setState(() {
-        _reply = parts
-            .map((p) => (p as Map<String, dynamic>)['text'] ?? '')
-            .join('\n')
-            .trim();
-        _status = 'सफल ($model)';
-      });
-    } catch (e) {
-      setState(() => _status = 'त्रुटि ($model): $e');
-    } finally {
-      setState(() => _loading = false);
-    }
-  }
-
-  // ================= भाग 6: MENU, PRICE & STOCK ACTIONS =================
-  void _addOrUpdateDish() {
-    final name = _dishNameCtrl.text.trim();
-    final price = int.tryParse(_dishPriceCtrl.text.trim()) ?? 0;
-    if (name.isEmpty || price <= 0) {
-      setState(() => _status = 'सही डिश नाम और दाम डालें।');
-      return;
-    }
-    setState(() {
-      final idx = _menuItems.indexWhere((m) => m['name'] == name);
-      if (idx >= 0) {
-        _menuItems[idx]['price'] = price;
-        _status = '$name का दाम ₹$price अपडेट हुआ।';
-      } else {
-        _menuItems.add({'name': name, 'price': price, 'available': true});
-        _status = '$name (₹$price) मेन्यू में जोड़ा गया।';
-      }
-      _dishNameCtrl.clear();
-      _dishPriceCtrl.clear();
-    });
-  }
-
-  // ================= भाग 7: OCR, TTS & STT MODULES =================
-  void _runOcrSummary() {
-    final raw = _ocrTextCtrl.text.trim();
-    if (raw.isEmpty) {
-      setState(() => _status = 'OCR के लिए मेन्यू/बिल टेक्स्ट डालें।');
-      return;
-    }
-    _callGemini('इस OCR टेक्स्ट को साफ सूची और दाम में बदलें:\n$raw');
-  }
-
-  void _runTtsPreview() {
-    final text = _ttsTextCtrl.text.trim();
-    setState(() {
-      _status = text.isEmpty
-          ? 'TTS के लिए टेक्स्ट लिखें।'
-          : 'TTS तैयार: "$text"';
-    });
-  }
-
-  void _toggleStt() {
-    setState(() {
-      _sttListening = !_sttListening;
-      _sttNote = _sttListening
-          ? 'STT स्टेटस: सुन रहा है...'
-          : 'STT स्टेटस: रुका हुआ';
-    });
-  }
-
-  // ================= भाग 8: AI ADMIN ORCHESTRATOR (10 TOOLS) =================
-  void _runOrchestratorTool(int index) {
-    final menuSummary = _menuItems
-        .map((m) {
-          final avail = m['available'] == true;
-          final stateText = avail ? 'उपलब्ध' : 'स्टॉक खत्म';
-          return '${m['name']} (₹${m['price']}, $stateText)';
-        })
-        .join(', ');
-    switch (index) {
-      case 0:
-      case 1:
-      case 2:
-      case 3:
-        _callGemini(
-          'एडमिन ऑर्केस्ट्रेटर (${_tools[index]}): वर्तमान मेन्यू -> $menuSummary',
-        );
-        break;
-      case 4:
-        _runOcrSummary();
-        break;
-      case 5:
-        _runTtsPreview();
-        break;
-      case 6:
-        _toggleStt();
-        break;
-      case 7:
-        _callGemini('इन डिश के लिए छोटा आकर्षक ऑफर लिखें: $menuSummary');
-        break;
-      case 8:
-        _callGemini('रेस्तरां मेन्यू के लिए 3 नई लोकप्रिय डिश और दाम सुझाएँ।');
-        break;
-      case 9:
-        setState(() {
-          _status =
-              'सक्रिय स्लॉट #${_activeSlot + 1}: ${_modelSlots[_activeSlot]}';
-        });
-        break;
-    }
-  }
-
-  // ================= भाग 9: CUSTOMER MENU & ADMIN UI =================
-  Widget _buildCustomerTab() {
-    return ListView(
-      padding: const EdgeInsets.all(12),
-      children: [
-        const Text(
-          'ग्राहक मेन्यू',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 8),
-        ..._menuItems.map((item) {
-          final avail = item['available'] == true;
-          return Card(
-            child: ListTile(
-              title: Text('${item['name']} — ₹${item['price']}'),
-              subtitle: Text(avail ? 'उपलब्ध' : 'स्टॉक खत्म'),
-            ),
-          );
-        }),
-        const SizedBox(height: 10),
-        TextField(
-          controller: _chatCtrl,
-          decoration: const InputDecoration(
-            labelText: 'ग्राहक प्रश्न / ऑर्डर सुझाव',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: 8),
-        FilledButton(
-          onPressed: _loading ? null : () => _callGemini(_chatCtrl.text),
-          child: const Text('Gemini से पूछें'),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildAdminTab() {
-    return ListView(
-      padding: const EdgeInsets.all(12),
-      children: [
-        DropdownButtonFormField<int>(
-          value: _activeSlot,
-          items: [
-            for (var i = 0; i < 5; i++)
-              DropdownMenuItem(
-                value: i,
-                child: Text('स्लॉट #${i + 1}: ${_modelSlots[i]}'),
-              ),
-          ],
-          onChanged: (v) {
-            if (v != null) {
-              setState(() {
-                _activeSlot = v;
-                _status = 'मॉडल: ${_modelSlots[v]}';
-              });
-            }
-          },
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: _keyCtrl,
-          obscureText: true,
-          decoration: const InputDecoration(
-            labelText: 'Gemini API Key',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _dishNameCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'डिश नाम',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            SizedBox(
-              width: 95,
-              child: TextField(
-                controller: _dishPriceCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'दाम ₹',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        FilledButton(
-          onPressed: _addOrUpdateDish,
-          child: const Text('मेन्यू सेव/अपडेट करें'),
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: _ocrTextCtrl,
-          decoration: const InputDecoration(
-            labelText: 'OCR टेक्स्ट',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: _ttsTextCtrl,
-          decoration: const InputDecoration(
-            labelText: 'TTS टेक्स्ट',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(_sttNote),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (var i = 0; i < _tools.length; i++)
-              ActionChip(
-                label: Text(_tools[i]),
-                onPressed: _loading ? null : () => _runOrchestratorTool(i),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  // ================= भाग 10: SCAFFOLD, NAVIGATION & OUTPUT CARD =================
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'स्वाद का जादू',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(useMaterial3: true, colorSchemeSeed: Colors.orange),
-      home: Scaffold(
-        appBar: AppBar(title: const Text('स्वाद का जादू')),
-        body: Column(
-          children: [
-            Expanded(
-              child: _tabIndex == 0 ? _buildCustomerTab() : _buildAdminTab(),
-            ),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              color: Colors.black12,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _status,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorSchemeSeed: Colors.deepOrange,
+        brightness: Brightness.light,
+      ),
+      home: const HomeScreen(),
+    );
+  }
+}
+
+class ChatMessage {
+  final String text;
+  final bool isUser;
+
+  ChatMessage({required this.text, required this.isUser});
+}
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  // मौजूदा Gemini Model ID सुरक्षित रखा गया है।
+  static const String defaultGeminiModel = 'gemini-3.5-flash-lite';
+
+  static const String geminiEndpoint =
+      'https://generativelanguage.googleapis.com/v1beta/models/';
+
+  final TextEditingController _keyCtrl = TextEditingController();
+  final TextEditingController _chatCtrl = TextEditingController();
+  final ScrollController _scrollCtrl = ScrollController();
+
+  final List<ChatMessage> _messages = [];
+
+  final List<Map<String, dynamic>> _menuItems = [
+    {'name': 'शाही पनीर', 'price': 220, 'available': true},
+    {'name': 'मसाला डोसा', 'price': 110, 'available': true},
+  ];
+
+  String _selectedProvider = 'Gemini';
+  String _status = 'Gemini तैयार है';
+  bool _loading = false;
+  bool _showKey = false;
+
+  int _tabIndex = 0;
+
+  @override
+  void dispose() {
+    _keyCtrl.dispose();
+    _chatCtrl.dispose();
+    _scrollCtrl.dispose();
+    super.dispose();
+  }
+
+  // Gemini API कनेक्शन
+  // मौजूदा Model ID और Endpoint सुरक्षित रखे गए हैं।
+
+  Future<void> _callGemini() async {
+    final prompt = _chatCtrl.text.trim();
+    final apiKey = _keyCtrl.text.trim();
+
+    if (prompt.isEmpty || _loading) return;
+
+    if (_selectedProvider != 'Gemini') {
+      setState(() {
+        _status = 'ChatGPT का API कनेक्शन अभी जोड़ा नहीं गया है।';
+      });
+      return;
+    }
+
+    if (apiKey.isEmpty) {
+      _showApiSettings();
+      return;
+    }
+
+    setState(() {
+      _messages.add(ChatMessage(text: prompt, isUser: true));
+      _chatCtrl.clear();
+      _loading = true;
+      _status = 'Gemini जवाब तैयार कर रहा है...';
+    });
+
+    _scrollToBottom();
+
+    final List<Map<String, dynamic>> contents = [];
+
+    // बातचीत का पिछला संदर्भ भेजना।
+    for (final message in _messages) {
+      contents.add({
+        'role': message.isUser ? 'user' : 'model',
+        'parts': [
+          {'text': message.text}
+        ]
+      });
+    }
+
+    final client = HttpClient();
+
+    try {
+      final uri = Uri.parse(
+        '$geminiEndpoint$defaultGeminiModel:generateContent?key=$apiKey',
+      );
+
+      final request = await client.postUrl(uri);
+
+      request.headers.set(
+        'Content-Type',
+        'application/json; charset=utf-8',
+      );
+
+      request.add(
+        utf8.encode(
+          jsonEncode({
+            'contents': contents,
+          }),
+        ),
+      );
+
+      final response = await request.close();
+      final responseBody = await utf8.decodeStream(response);
+
+      if (response.statusCode != 200) {
+        throw Exception(
+          'Gemini API Error ${response.statusCode}: $responseBody',
+        );
+      }
+
+      final data = jsonDecode(responseBody) as Map<String, dynamic>;
+
+      final candidates = data['candidates'] as List<dynamic>?;
+
+      if (candidates == null || candidates.isEmpty) {
+        throw Exception('Gemini से कोई उत्तर प्राप्त नहीं हुआ।');
+      }
+
+      final first = candidates.first as Map<String, dynamic>;
+      final content = first['content'] as Map<String, dynamic>;
+      final parts = content['parts'] as List<dynamic>;
+
+      final answer = parts
+          .where((part) => part['text'] != null)
+          .map((part) => part['text'].toString())
+          .join('\n')
+          .trim();
+
+      if (answer.isEmpty) {
+        throw Exception('Gemini का उत्तर खाली है।');
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        _messages.add(
+          ChatMessage(text: answer, isUser: false),
+        );
+        _status = 'Gemini ऑनलाइन है';
+        _loading = false;
+      });
+
+      _scrollToBottom();
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _messages.add(
+          ChatMessage(
+            text: 'उत्तर प्राप्त करने में समस्या हुई:\n$e',
+            isUser: false,
+          ),
+        );
+        _status = 'कनेक्शन में समस्या';
+        _loading = false;
+      });
+
+      _scrollToBottom();
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollCtrl.hasClients) {
+        _scrollCtrl.animateTo(
+          _scrollCtrl.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  // API Key सेटिंग
+  void _showApiSettings() {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text('Gemini API Settings'),
+              content: TextField(
+                controller: _keyCtrl,
+                obscureText: !_showKey,
+                decoration: InputDecoration(
+                  labelText: 'Gemini API Key',
+                  border: const OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _showKey
+                          ? Icons.visibility_off
+                          : Icons.visibility,
+                    ),
+                    onPressed: () {
+                      setDialogState(() {
+                        _showKey = !_showKey;
+                      });
+                    },
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('रद्द करें'),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    setState(() {
+                      _status = _keyCtrl.text.trim().isEmpty
+                          ? 'API Key दर्ज नहीं है'
+                          : 'API Key इस सत्र के लिए दर्ज है';
+                    });
+                    Navigator.pop(context);
+                  },
+                  child: const Text('सेव करें'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // AI Provider Dropdown
+  Widget _buildProviderSelector() {
+    return DropdownButtonFormField<String>(
+      value: _selectedProvider,
+      decoration: InputDecoration(
+        labelText: 'AI Assistant',
+        prefixIcon: const Icon(Icons.smart_toy_outlined),
+        filled: true,
+        fillColor: Theme.of(context).colorScheme.surface,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide.none,
+        ),
+      ),
+      items: const [
+        DropdownMenuItem(
+          value: 'Gemini',
+          child: Row(
+            children: [
+              Icon(Icons.auto_awesome, color: Colors.blue),
+              SizedBox(width: 10),
+              Text('Gemini'),
+            ],
+          ),
+        ),
+        DropdownMenuItem(
+          value: 'ChatGPT',
+          child: Row(
+            children: [
+              Icon(Icons.chat, color: Colors.green),
+              SizedBox(width: 10),
+              Text('ChatGPT'),
+            ],
+          ),
+        ),
+      ],
+      onChanged: (value) {
+        if (value == null) return;
+
+        setState(() {
+          _selectedProvider = value;
+
+          _status = value == 'Gemini'
+              ? 'Gemini तैयार है'
+              : 'ChatGPT का कनेक्शन भविष्य में जोड़ा जाएगा';
+        });
+      },
+    );
+  }
+
+  // Chat Message Bubble
+  Widget _buildMessage(ChatMessage message) {
+    final isUser = message.isUser;
+
+    return Align(
+      alignment:
+          isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.84,
+        ),
+        margin: const EdgeInsets.symmetric(
+          vertical: 7,
+          horizontal: 12,
+        ),
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          color: isUser
+              ? Theme.of(context).colorScheme.primary
+              : Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(20),
+            topRight: const Radius.circular(20),
+            bottomLeft: Radius.circular(isUser ? 20 : 5),
+            bottomRight: Radius.circular(isUser ? 5 : 20),
+          ),
+        ),
+        child: SelectableText(
+          message.text,
+          style: TextStyle(
+            fontSize: 15,
+            height: 1.5,
+            color: isUser
+                ? Colors.white
+                : Theme.of(context).colorScheme.onSurface,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // नया Admin Chat Interface
+  Widget _buildAdminTab() {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
+          child: Row(
+            children: [
+              Expanded(child: _buildProviderSelector()),
+              const SizedBox(width: 8),
+              IconButton.filledTonal(
+                tooltip: 'API Settings',
+                onPressed: _showApiSettings,
+                icon: const Icon(Icons.settings),
+              ),
+            ],
+          ),
+        ),
+
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+          child: Row(
+            children: [
+              Icon(
+                Icons.circle,
+                size: 9,
+                color: _selectedProvider == 'Gemini'
+                    ? Colors.green
+                    : Colors.orange,
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  _status,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _messages.isEmpty || _loading
+                    ? null
+                    : () {
+                        setState(() {
+                          _messages.clear();
+                          _status = 'नई बातचीत शुरू हुई';
+                        });
+                      },
+                icon: const Icon(Icons.add, size: 17),
+                label: const Text('नई चैट'),
+              ),
+            ],
+          ),
+        ),
+
+        const Divider(height: 1),
+
+        Expanded(
+          child: _messages.isEmpty
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(25),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.auto_awesome,
+                          size: 65,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        const SizedBox(height: 20),
+                        const Text(
+                          'नमस्ते! 👋',
+                          style: TextStyle(
+                            fontSize: 25,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'मैं आपका AI Assistant हूँ।\n'
+                          'मुझसे कुछ भी पूछिए।',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 15,
+                            height: 1.6,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(_reply, maxLines: 4, overflow: TextOverflow.ellipsis),
-                ],
+                )
+              : ListView.builder(
+                  controller: _scrollCtrl,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  itemCount: _messages.length,
+                  itemBuilder: (context, index) {
+                    return _buildMessage(_messages[index]);
+                  },
+                ),
+        ),
+
+        if (_loading)
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+            child: Row(
+              children: [
+                SizedBox(
+                  height: 18,
+                  width: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                SizedBox(width: 12),
+                Text('जवाब तैयार हो रहा है...'),
+              ],
+            ),
+          ),
+
+        SafeArea(
+          top: false,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              boxShadow: const [
+                BoxShadow(
+                  color: Colors.black12,
+                  blurRadius: 8,
+                  offset: Offset(0, -2),
+                ),
+              ],
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _chatCtrl,
+                    minLines: 1,
+                    maxLines: 5,
+                    textCapitalization: TextCapitalization.sentences,
+                    onSubmitted: (_) {
+                      if (!_loading &&
+                          _selectedProvider == 'Gemini') {
+                        _callGemini();
+                      }
+                    },
+                    decoration: InputDecoration(
+                      hintText: 'यहाँ अपना संदेश लिखें...',
+                      filled: true,
+                      fillColor: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerHighest,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 17,
+                        vertical: 13,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(25),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  onPressed: _loading
+                      ? null
+                      : _selectedProvider == 'Gemini'
+                          ? _callGemini
+                          : () {
+                              setState(() {
+                                _status =
+                                    'ChatGPT कनेक्शन अभी उपलब्ध नहीं है।';
+                              });
+                            },
+                  icon: const Icon(Icons.send_rounded),
+                  tooltip: 'Send',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ग्राहक मेन्यू सुरक्षित रखा गया है।
+  Widget _buildCustomerTab() {
+    return ListView(
+      padding: const EdgeInsets.all(12),
+      children: [
+        const Text(
+          'स्वाद का जादू',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 5),
+        const Text('हमारा स्वादिष्ट शाकाहारी मेन्यू'),
+        const SizedBox(height: 15),
+
+        ..._menuItems.map((item) {
+          final available = item['available'] == true;
+
+          return Card(
+            child: ListTile(
+              leading: const Icon(Icons.restaurant),
+              title: Text(item['name'].toString()),
+              subtitle: Text(
+                available ? 'उपलब्ध' : 'स्टॉक खत्म',
+              ),
+              trailing: Text(
+                '₹${item['price']}',
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
-          ],
+          );
+        }),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'स्वाद का जादू',
+          style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _tabIndex,
-          onDestinationSelected: (i) => setState(() => _tabIndex = i),
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.restaurant_menu),
-              label: 'ग्राहक मेन्यू',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.admin_panel_settings),
-              label: 'एडमिन AI',
-            ),
-          ],
-        ),
+        centerTitle: false,
+      ),
+      body: _tabIndex == 0
+          ? _buildCustomerTab()
+          : _buildAdminTab(),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tabIndex,
+        onDestinationSelected: (index) {
+          setState(() {
+            _tabIndex = index;
+          });
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.restaurant_menu),
+            selectedIcon: Icon(Icons.restaurant),
+            label: 'ग्राहक मेन्यू',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.smart_toy_outlined),
+            selectedIcon: Icon(Icons.smart_toy),
+            label: 'Admin AI',
+          ),
+        ],
       ),
     );
   }
