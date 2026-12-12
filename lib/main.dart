@@ -43,8 +43,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   var _sttListening = false;
   var _sttNote = 'STT: Ready';
 
-  // {'role': 'user' | 'ai', 'text': '...'}
-  final _chatMessages = >[];
+  final _chatMessages = [];
 
   final _menuItems = [
     {'name': 'शाही पनीर / Shahi Paneer', 'price': 220, 'available': true},
