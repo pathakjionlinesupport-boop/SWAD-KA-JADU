@@ -22,7 +22,8 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   final _priceCtrl = TextEditingController(), _ocrCtrl = TextEditingController();
   final _ttsCtrl = TextEditingController(), _urlCtrl = TextEditingController();
 
-  final _msgs = [], _drafts = >[];
+  final _msgs = [];
+  final _drafts = [];
   final _palettes = [
     [Color(0xFFFF6D00), Color(0xFFFFF3E0)],
     [Color(0xFF1565C0), Color(0xFFE3F2FD)],
