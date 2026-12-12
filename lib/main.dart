@@ -70,24 +70,24 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
 
       final raw = jsonDecode(body);
       final list = raw is Map ? (raw['menu'] ?? []) : (raw is List ? raw : []);
-      final nextMenu = [];
+      var added = 0;
       for (final r in list) {
         if (r is Map) {
           final name = (r['name'] ?? '').toString().trim();
           final price = int.tryParse((r['price'] ?? '0').toString()) ?? 0;
+          final avail = r['available'] != false;
           if (name.isNotEmpty && price > 0) {
-            nextMenu.add({'name': name, 'price': price, 'available': r['available'] != false});
+            if (added == 0) _menu.clear();
+            _menu.add({'name': name, 'price': price, 'available': avail});
+            added++;
           }
         }
-      }
-      if (nextMenu.isNotEmpty) {
-        _menu..clear()..addAll(nextMenu);
       }
       if (raw is Map && raw['model'] != null && raw['model'].toString().trim().isNotEmpty) {
         final m = raw['model'].toString().trim();
         for (var i = 0; i < _slots.length; i++) _slots[i] = m;
       }
-      setState(() => _status = _t('अपडेट सफल (${nextMenu.length} आइटम)', 'Updated (${nextMenu.length} items)'));
+      setState(() => _status = _t('अपडेट सफल ($added आइटम)', 'Updated ($added items)'));
     } catch (e) {
       setState(() => _status = _t('JSON त्रुटि: $e', 'JSON error: $e'));
     } finally {
