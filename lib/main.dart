@@ -16,15 +16,19 @@ class Food {
 
   Food(this.id, this.name, this.price, {this.available = true});
 
-  Map toMap() => {
-    'id': id, 'name': name,
-    'price': price, 'available': available
-  };
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'name': name,
+        'price': price,
+        'available': available,
+      };
 
-  factory Food.fromMap(Map m) => Food(
-    m['id'], m['name'], (m['price'] as num).toDouble(),
-    available: m['available'] ?? true
-  );
+  factory Food.fromMap(Map<String, dynamic> m) => Food(
+        '${m['id'] ?? ''}',
+        '${m['name'] ?? ''}',
+        ((m['price'] as num?) ?? 0).toDouble(),
+        available: m['available'] ?? true,
+      );
 }
 
 class Draft {
@@ -32,26 +36,38 @@ class Draft {
   double price;
   bool available;
 
-  Draft(this.id, this.title, this.body, {
-    this.op = 'note', this.item = '',
-    this.price = 0, this.available = true,
+  Draft(
+    this.id,
+    this.title,
+    this.body, {
+    this.op = 'note',
+    this.item = '',
+    this.price = 0,
+    this.available = true,
     this.status = 'Pending',
   });
 
-  Map toMap() => {
-    'id': id, 'title': title, 'body': body,
-    'op': op, 'item': item, 'price': price,
-    'available': available, 'status': status
-  };
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'title': title,
+        'body': body,
+        'op': op,
+        'item': item,
+        'price': price,
+        'available': available,
+        'status': status,
+      };
 
-  factory Draft.fromMap(Map m) => Draft(
-    m['id'], m['title'], m['body'],
-    op: m['op'] ?? 'note',
-    item: m['item'] ?? '',
-    price: (m['price'] ?? 0).toDouble(),
-    available: m['available'] ?? true,
-    status: m['status'] ?? 'Pending'
-  );
+  factory Draft.fromMap(Map<String, dynamic> m) => Draft(
+        '${m['id'] ?? ''}',
+        '${m['title'] ?? ''}',
+        '${m['body'] ?? ''}',
+        op: '${m['op'] ?? 'note'}',
+        item: '${m['item'] ?? ''}',
+        price: ((m['price'] as num?) ?? 0).toDouble(),
+        available: m['available'] ?? true,
+        status: '${m['status'] ?? 'Pending'}',
+      );
 }
 
 class ChatMsg {
@@ -79,9 +95,11 @@ class Store extends ChangeNotifier {
     final p = await SharedPreferences.getInstance();
     try {
       final f = jsonDecode(p.getString('foods') ?? '[]') as List;
-      if (f.isNotEmpty) foods = f.map((e) => Food.fromMap(e)).toList();
+      if (f.isNotEmpty) {
+        foods = f.map((e) => Food.fromMap(Map<String, dynamic>.from(e as Map))).toList();
+      }
       final d = jsonDecode(p.getString('drafts') ?? '[]') as List;
-      drafts = d.map((e) => Draft.fromMap(e)).toList();
+      drafts = d.map((e) => Draft.fromMap(Map<String, dynamic>.from(e as Map))).toList();
       apiKey = p.getString('apiKey') ?? '';
       pin = p.getString('ownerPin') ?? '';
     } catch (_) {}
@@ -89,17 +107,14 @@ class Store extends ChangeNotifier {
 
   Future<void> save() async {
     final p = await SharedPreferences.getInstance();
-    await p.setString('foods',
-      jsonEncode(foods.map((e) => e.toMap()).toList()));
-    await p.setString('drafts',
-      jsonEncode(drafts.map((e) => e.toMap()).toList()));
+    await p.setString('foods', jsonEncode(foods.map((e) => e.toMap()).toList()));
+    await p.setString('drafts', jsonEncode(drafts.map((e) => e.toMap()).toList()));
     await p.setString('apiKey', apiKey);
     await p.setString('ownerPin', pin);
     notifyListeners();
   }
 
-  double get total => foods.fold(0, (s, f) =>
-      s + f.price * (cart[f.id] ?? 0));
+  double get total => foods.fold(0, (s, f) => s + f.price * (cart[f.id] ?? 0));
 
   void addCart(String id) {
     cart[id] = (cart[id] ?? 0) + 1;
@@ -119,9 +134,7 @@ class Store extends ChangeNotifier {
     final f = foods.where((x) => x.name == d.item).toList();
 
     if (d.op == 'add' && d.item.isNotEmpty && d.price > 0) {
-      foods.add(Food(
-        DateTime.now().microsecondsSinceEpoch.toString(),
-        d.item, d.price));
+      foods.add(Food(DateTime.now().microsecondsSinceEpoch.toString(), d.item, d.price));
     } else if (d.op == 'price' && f.isNotEmpty && d.price > 0) {
       f.first.price = d.price;
     } else if (d.op == 'availability' && f.isNotEmpty) {
@@ -142,6 +155,60 @@ class Store extends ChangeNotifier {
   }
 }
 
+class GeminiService {
+  static const String model = 'gemini-3.5-flash-lite';
+
+  static Future<String> ask(String prompt) async {
+    final key = Store.instance.apiKey.trim();
+    if (key.isEmpty) {
+      return 'पहले Settings में जाकर अपनी Gemini API Key सेव करें।';
+    }
+    final menuSummary = Store.instance.foods
+        .map((f) => '${f.name}: ₹${f.price.toStringAsFixed(0)} (${f.available ? "उपलब्ध" : "बंद"})')
+        .join(', ');
+    final systemPrompt =
+        'आप "SWAD KA JADU (स्वाद का जादू)" ऐप के Admin AI सहायक हैं। '
+        'आप सीधे ऐप में कोई बदलाव लागू नहीं करते—सिर्फ स्पष्ट, उपयोगी सुझाव और Draft आइडिया देते हैं। '
+        'वर्तमान मेन्यू: $menuSummary। साफ़ हिंदी में जवाब दें।';
+
+    try {
+      final client = HttpClient();
+      final uri = Uri.parse(
+          'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key');
+      final req = await client.postUrl(uri);
+      req.headers.set('Content-Type', 'application/json; charset=utf-8');
+      req.add(utf8.encode(jsonEncode({
+        'systemInstruction': {
+          'parts': [
+            {'text': systemPrompt}
+          ]
+        },
+        'contents': [
+          {
+            'parts': [
+              {'text': prompt}
+            ]
+          }
+        ]
+      })));
+      final res = await req.close();
+      final body = await utf8.decodeStream(res);
+      client.close();
+      if (res.statusCode == 429) {
+        return 'अभी API लिमिट (HTTP 429) आ गई है। कृपया थोड़ी देर बाद दोबारा कोशिश करें।';
+      }
+      if (res.statusCode != 200) {
+        return 'AI सर्वर से त्रुटि आई (HTTP ${res.statusCode})।';
+      }
+      final data = jsonDecode(body) as Map<String, dynamic>;
+      final parts = (((data['candidates'] as List).first as Map)['content'] as Map)['parts'] as List;
+      final text = parts.map((p) => (p as Map)['text'] ?? '').join('\n').trim();
+      return text.isEmpty ? 'कोई जवाब प्राप्त नहीं हुआ।' : text;
+    } catch (e) {
+      return 'नेटवर्क या API त्रुटि: $e';
+    }
+  }
+}
 class SwadApp extends StatelessWidget {
   const SwadApp({super.key});
 
@@ -151,14 +218,14 @@ class SwadApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'SWAD KA JADU',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF9C351C)),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF9C351C)),
         useMaterial3: true,
       ),
       home: const CustomerPage(),
     );
   }
 }
+
 class CustomerPage extends StatefulWidget {
   const CustomerPage({super.key});
 
@@ -174,8 +241,7 @@ class _CustomerPageState extends State<CustomerPage> {
     logoTaps++;
     if (logoTaps >= 7) {
       logoTaps = 0;
-      Navigator.push(context,
-          MaterialPageRoute(builder: (_) => const AdminPage()));
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminPage()));
     }
   }
 
@@ -195,10 +261,8 @@ class _CustomerPageState extends State<CustomerPage> {
           child: const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('SWAD KA JADU',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
-              Text('स्वाद का जादू',
-                  style: TextStyle(fontSize: 12)),
+              Text('SWAD KA JADU', style: TextStyle(fontWeight: FontWeight.bold)),
+              Text('स्वाद का जादू', style: TextStyle(fontSize: 12)),
             ],
           ),
         ),
@@ -209,14 +273,10 @@ class _CustomerPageState extends State<CustomerPage> {
         selectedIndex: page,
         onDestinationSelected: (v) => setState(() => page = v),
         destinations: const [
-          NavigationDestination(
-              icon: Icon(Icons.home_outlined), label: 'होम'),
-          NavigationDestination(
-              icon: Icon(Icons.restaurant_menu), label: 'मेन्यू'),
-          NavigationDestination(
-              icon: Icon(Icons.shopping_cart_outlined), label: 'कार्ट'),
-          NavigationDestination(
-              icon: Icon(Icons.person_outline), label: 'प्रोफाइल'),
+          NavigationDestination(icon: Icon(Icons.home_outlined), label: 'होम'),
+          NavigationDestination(icon: Icon(Icons.restaurant_menu), label: 'मेन्यू'),
+          NavigationDestination(icon: Icon(Icons.shopping_cart_outlined), label: 'कार्ट'),
+          NavigationDestination(icon: Icon(Icons.person_outline), label: 'प्रोफाइल'),
         ],
       ),
     );
@@ -231,8 +291,7 @@ class HomePage extends StatelessWidget {
     return AnimatedBuilder(
       animation: Store.instance,
       builder: (context, _) {
-        final foods = Store.instance.foods
-            .where((f) => f.available).toList();
+        final foods = Store.instance.foods.where((f) => f.available).toList();
 
         return ListView(
           padding: const EdgeInsets.all(18),
@@ -247,17 +306,14 @@ class HomePage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('हर ज़ुबान पर करें काबू',
-                      style: TextStyle(
-                          fontSize: 23, fontWeight: FontWeight.bold)),
+                      style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),
                   SizedBox(height: 8),
                   Text('स्वाद जो दिल जीत ले!'),
                 ],
               ),
             ),
             const SizedBox(height: 22),
-            const Text('आज का स्वाद',
-                style: TextStyle(fontSize: 21,
-                    fontWeight: FontWeight.bold)),
+            const Text('आज का स्वाद', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
             ...foods.take(4).map((f) => FoodTile(food: f)),
           ],
         );
@@ -274,18 +330,14 @@ class MenuPage extends StatelessWidget {
     return AnimatedBuilder(
       animation: Store.instance,
       builder: (context, _) {
-        final foods = Store.instance.foods
-            .where((f) => f.available).toList();
+        final foods = Store.instance.foods.where((f) => f.available).toList();
 
         return ListView(
           padding: const EdgeInsets.all(14),
           children: [
-            const Text('हमारा मेन्यू',
-                style: TextStyle(fontSize: 23,
-                    fontWeight: FontWeight.bold)),
+            const Text('हमारा मेन्यू', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
-            if (foods.isEmpty)
-              const Text('अभी कोई आइटम उपलब्ध नहीं है।'),
+            if (foods.isEmpty) const Text('अभी कोई आइटम उपलब्ध नहीं है।'),
             ...foods.map((f) => FoodTile(food: f)),
           ],
         );
@@ -303,12 +355,9 @@ class FoodTile extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
-        leading: const CircleAvatar(
-          child: Icon(Icons.fastfood),
-        ),
-        title: Text(food.name,
-            style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text('₹${food.price}'),
+        leading: const CircleAvatar(child: Icon(Icons.fastfood)),
+        title: Text(food.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: Text('₹${food.price.toStringAsFixed(0)}'),
         trailing: IconButton(
           icon: const Icon(Icons.add_shopping_cart),
           onPressed: () {
@@ -337,25 +386,20 @@ class CartPage extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const Text('आपका कार्ट',
-                style: TextStyle(fontSize: 23,
-                    fontWeight: FontWeight.bold)),
+            const Text('आपका कार्ट', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),
             if (items.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(25),
                 child: Text('आपका कार्ट अभी खाली है।'),
               ),
             ...items.map((entry) {
-              final food = store.foods
-                  .where((f) => f.id == entry.key)
-                  .firstOrNull;
+              final food = store.foods.where((f) => f.id == entry.key).firstOrNull;
               if (food == null) return const SizedBox.shrink();
 
               return Card(
                 child: ListTile(
                   title: Text(food.name),
-                  subtitle: Text(
-                      '₹${food.price} × ${entry.value}'),
+                  subtitle: Text('₹${food.price.toStringAsFixed(0)} × ${entry.value}'),
                   trailing: IconButton(
                     icon: const Icon(Icons.remove_circle_outline),
                     onPressed: () => store.removeCart(entry.key),
@@ -364,9 +408,8 @@ class CartPage extends StatelessWidget {
               );
             }),
             const SizedBox(height: 18),
-            Text('कुल राशि: ₹${store.total}',
-                style: const TextStyle(fontSize: 22,
-                    fontWeight: FontWeight.bold)),
+            Text('कुल राशि: ₹${store.total.toStringAsFixed(0)}',
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
           ],
         );
       },
@@ -383,21 +426,15 @@ class ProfilePage extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CircleAvatar(
-            radius: 38,
-            child: Icon(Icons.person, size: 42),
-          ),
+          CircleAvatar(radius: 38, child: Icon(Icons.person, size: 42)),
           SizedBox(height: 12),
-          Text('SWAD KA JADU',
-              style: TextStyle(fontSize: 21,
-                  fontWeight: FontWeight.bold)),
+          Text('SWAD KA JADU', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
           Text('आपका स्वागत है!'),
         ],
       ),
     );
   }
 }
-
 class AdminPage extends StatefulWidget {
   const AdminPage({super.key});
 
@@ -453,65 +490,51 @@ class _AdminPageState extends State<AdminPage> {
               children: [
                 TextField(
                   controller: title,
-                  decoration: const InputDecoration(
-                      labelText: 'Draft का नाम'),
+                  decoration: const InputDecoration(labelText: 'Draft का नाम'),
                 ),
                 TextField(
                   controller: body,
                   maxLines: 3,
-                  decoration: const InputDecoration(
-                      labelText: 'क्या बदलाव करना है?'),
+                  decoration: const InputDecoration(labelText: 'क्या बदलाव करना है?'),
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
                   value: op,
-                  decoration: const InputDecoration(
-                      labelText: 'बदलाव का प्रकार'),
+                  decoration: const InputDecoration(labelText: 'बदलाव का प्रकार'),
                   items: const [
-                    DropdownMenuItem(
-                        value: 'note', child: Text('सिर्फ सुझाव')),
-                    DropdownMenuItem(
-                        value: 'add', child: Text('मेन्यू में आइटम जोड़ें')),
-                    DropdownMenuItem(
-                        value: 'price', child: Text('कीमत बदलें')),
-                    DropdownMenuItem(
-                        value: 'availability',
-                        child: Text('उपलब्धता बदलें')),
-                    DropdownMenuItem(
-                        value: 'delete', child: Text('आइटम हटाएँ')),
+                    DropdownMenuItem(value: 'note', child: Text('सिर्फ सुझाव')),
+                    DropdownMenuItem(value: 'add', child: Text('मेन्यू में आइटम जोड़ें')),
+                    DropdownMenuItem(value: 'price', child: Text('कीमत बदलें')),
+                    DropdownMenuItem(value: 'availability', child: Text('उपलब्धता बदलें')),
+                    DropdownMenuItem(value: 'delete', child: Text('आइटम हटाएँ')),
                   ],
                   onChanged: (v) {
                     if (v != null) setDialog(() => op = v);
                   },
                 ),
-                if (op != 'note') ...[
+                if (op != 'note')
                   TextField(
                     controller: item,
-                    decoration: const InputDecoration(
-                        labelText: 'आइटम का नाम'),
+                    decoration: const InputDecoration(labelText: 'आइटम का नाम'),
                   ),
-                ],
                 if (op == 'add' || op == 'price')
                   TextField(
                     controller: price,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                        labelText: 'कीमत रुपये में'),
+                    decoration: const InputDecoration(labelText: 'कीमत रुपये में'),
                   ),
                 if (op == 'availability')
                   SwitchListTile(
                     title: const Text('उपलब्ध है'),
                     value: available,
-                    onChanged: (v) =>
-                        setDialog(() => available = v),
+                    onChanged: (v) => setDialog(() => available = v),
                   ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: pin,
                   obscureText: true,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                      labelText: 'Owner PIN'),
+                  decoration: const InputDecoration(labelText: 'Owner PIN'),
                 ),
               ],
             ),
@@ -526,8 +549,7 @@ class _AdminPageState extends State<AdminPage> {
                 final store = Store.instance;
                 if (store.pin.isEmpty || pin.text != store.pin) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                        content: Text('गलत Owner PIN या PIN सेट नहीं है।')),
+                    const SnackBar(content: Text('गलत Owner PIN या PIN सेट नहीं है।')),
                   );
                   return;
                 }
@@ -537,8 +559,7 @@ class _AdminPageState extends State<AdminPage> {
                     (op != 'note' && item.text.trim().isEmpty) ||
                     ((op == 'add' || op == 'price') && amount <= 0)) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                        content: Text('कृपया जरूरी जानकारी सही भरें।')),
+                    const SnackBar(content: Text('कृपया जरूरी जानकारी सही भरें।')),
                   );
                   return;
                 }
@@ -557,8 +578,7 @@ class _AdminPageState extends State<AdminPage> {
                 store.save();
                 Navigator.pop(dialogContext);
                 ScaffoldMessenger.of(this.context).showSnackBar(
-                  const SnackBar(
-                      content: Text('Draft सेव हो गया। मंजूरी बाकी है।')),
+                  const SnackBar(content: Text('Draft सेव हो गया। मंजूरी बाकी है।')),
                 );
               },
               child: const Text('Draft सेव करें'),
@@ -584,20 +604,20 @@ class _AdminPageState extends State<AdminPage> {
           IconButton(
             tooltip: 'Drafts',
             icon: const Icon(Icons.description_outlined),
-            onPressed: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const DraftPage())),
+            onPressed: () =>
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const DraftPage())),
           ),
           IconButton(
             tooltip: 'Settings',
             icon: const Icon(Icons.settings_outlined),
-            onPressed: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const SettingsPage())),
+            onPressed: () =>
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsPage())),
           ),
           IconButton(
             tooltip: 'AI Handover',
             icon: const Icon(Icons.psychology_outlined),
-            onPressed: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const HandoverPage())),
+            onPressed: () =>
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const HandoverPage())),
           ),
         ],
       ),
@@ -611,13 +631,12 @@ class _AdminPageState extends State<AdminPage> {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(12),
-            color: Colors.deepPurple.withValues(alpha: 0.08),
+            color: Colors.deepPurple.withOpacity(0.08),
             child: const Row(
               children: [
                 Icon(Icons.smart_toy_outlined),
                 SizedBox(width: 8),
-                Text('Gemini 3.5 Flash-Lite',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
+                Text('Gemini 3.5 Flash-Lite', style: TextStyle(fontWeight: FontWeight.bold)),
                 Spacer(),
                 Text('AI सहायक'),
               ],
@@ -635,17 +654,13 @@ class _AdminPageState extends State<AdminPage> {
                     final msg = messages[index];
                     final isUser = msg.role == 'user';
                     return Align(
-                      alignment: isUser
-                          ? Alignment.centerRight
-                          : Alignment.centerLeft,
+                      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
                       child: Container(
                         constraints: const BoxConstraints(maxWidth: 310),
                         margin: const EdgeInsets.symmetric(vertical: 5),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: isUser
-                              ? Colors.orange.shade100
-                              : Colors.grey.shade200,
+                          color: isUser ? Colors.orange.shade100 : Colors.grey.shade200,
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Text(msg.text),
@@ -690,7 +705,6 @@ class _AdminPageState extends State<AdminPage> {
     );
   }
 }
-
 class DraftPage extends StatelessWidget {
   const DraftPage({super.key});
 
@@ -722,17 +736,14 @@ class DraftPage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(d.title,
-                          style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold)),
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 6),
                       Text(d.body),
                       const SizedBox(height: 8),
                       Text('प्रकार: ${d.op}'),
-                      if (d.item.isNotEmpty)
-                        Text('आइटम: ${d.item}'),
+                      if (d.item.isNotEmpty) Text('आइटम: ${d.item}'),
                       if (d.op == 'add' || d.op == 'price')
-                        Text('कीमत: ₹${d.price}'),
+                        Text('कीमत: ₹${d.price.toStringAsFixed(0)}'),
                       const SizedBox(height: 8),
                       Text('स्थिति: ${d.status}',
                           style: TextStyle(
@@ -750,8 +761,9 @@ class DraftPage extends StatelessWidget {
                             ElevatedButton.icon(
                               icon: const Icon(Icons.check),
                               label: const Text('मंजूर करें'),
-                              onPressed: () {
-                                final ok = Store.instance.applyDraft(d);
+                              onPressed: () async {
+                                final ok = await Store.instance.applyDraft(d);
+                                if (!context.mounted) return;
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(ok
@@ -776,8 +788,8 @@ class DraftPage extends StatelessWidget {
                                     'सिर्फ सुझाव दो, कोई बदलाव लागू मत करो। '
                                     'मूल Draft: ${d.title}. विवरण: ${d.body}';
 
-                                final answer =
-                                    await GeminiService.ask(prompt);
+                                final answer = await GeminiService.ask(prompt);
+                                if (!context.mounted) return;
 
                                 if (answer.startsWith('पहले Settings')) {
                                   ScaffoldMessenger.of(context).showSnackBar(
@@ -787,9 +799,7 @@ class DraftPage extends StatelessWidget {
                                 }
 
                                 Store.instance.drafts.add(Draft.fromMap({
-                                  'id': DateTime.now()
-                                      .microsecondsSinceEpoch
-                                      .toString(),
+                                  'id': DateTime.now().microsecondsSinceEpoch.toString(),
                                   'title': '${d.title} - विकल्प',
                                   'body': answer,
                                   'op': d.op,
@@ -860,8 +870,7 @@ class _SettingsPageState extends State<SettingsPage> {
         padding: const EdgeInsets.all(18),
         children: [
           const Text('AI मॉडल सेटिंग',
-              style: TextStyle(
-                  fontSize: 20, fontWeight: FontWeight.bold)),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           const ListTile(
             leading: Icon(Icons.smart_toy),
@@ -879,8 +888,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           const SizedBox(height: 24),
           const Text('Owner Security',
-              style: TextStyle(
-                  fontSize: 20, fontWeight: FontWeight.bold)),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           TextField(
             controller: pin,
@@ -907,8 +915,7 @@ class _SettingsPageState extends State<SettingsPage> {
           const SizedBox(height: 20),
           const Divider(),
           const Text('Owner Approval Rule',
-              style: TextStyle(
-                  fontSize: 18, fontWeight: FontWeight.bold)),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           const ListTile(
             leading: Icon(Icons.verified_user_outlined),
             title: Text('Owner की मंजूरी अनिवार्य'),
@@ -923,3 +930,45 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 }
 
+class HandoverPage extends StatelessWidget {
+  const HandoverPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final store = Store.instance;
+    return Scaffold(
+      appBar: AppBar(title: const Text('AI Handover & Status')),
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.smart_toy),
+              title: const Text('AI मॉडल: Gemini 3.5 Flash-Lite'),
+              subtitle: Text(store.apiKey.isEmpty ? 'API Key सेट नहीं है' : 'API Key सक्रिय है'),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.lock_outline),
+              title: const Text('Owner PIN सुरक्षा'),
+              subtitle: Text(store.pin.isEmpty ? 'PIN सेट नहीं है' : 'PIN सक्रिय है'),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.restaurant_menu),
+              title: Text('कुल मेन्यू आइटम: ${store.foods.length}'),
+              subtitle: Text('कुल Drafts: ${store.drafts.length}'),
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'नोट: होम स्क्रीन पर "SWAD KA JADU" शीर्षक पर 7 बार टैप करने से Admin Control Center खुलता है।',
+            style: TextStyle(color: Colors.grey),
+          ),
+        ],
+      ),
+    );
+  }
+}
