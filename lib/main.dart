@@ -15,32 +15,27 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   final _slots = [defModel, defModel, defModel, defModel, defModel];
   var _slot = 0, _screen = 0, _loading = false, _dishIdx = 0, _varNo = 1, _useSearch = false;
   var _openSettings = false, _isHindi = true, _status = 'Default Model: $defModel', _reply = '';
-  var _sttNote = 'Mic/STT: Not connected', _logoLabel = 'स्वाद का जादू (डिफ़ॉल्ट)';
+  var _sttNote = 'Mic/STT: Not connected', _logoLabel = 'स्वाद का जादू';
   var _offerText = 'आज का विशेष ऑफ़र: ताज़ा गरमा-गरम स्वाद';
-
   var _slogan = 'पारंपरिक स्वाद, शाही अंदाज़ में', _welcomeBtn = 'शुरू करें';
   var _loginHeader = 'स्वागत है!', _loginBtn = 'लॉगइन करें / साइन अप';
   var _searchHint = 'अपनी पसंद का खाना खोजें', _searchQuery = '', _selectedCat = 'सभी';
-  var _deliveryFee = 40, _discountAmt = 0;
-  var _addressText = 'मकान नं., लैंडमार्क, शहर, पिनकोड';
-  var _paymentMode = 'UPI', _checkoutBtn = 'ऑर्डर प्लेस करें';
+  var _deliveryFee = 40, _discountAmt = 0, _addressText = '';
+  var _paymentMode = 'UPI', _checkoutBtn = 'ऑर्डर प्लेस करें', _lastReceipt = '';
 
   final _keyCtrl = TextEditingController(), _chatCtrl = TextEditingController();
   final _adminCtrl = TextEditingController(), _dishCtrl = TextEditingController();
   final _priceCtrl = TextEditingController(), _photoCtrl = TextEditingController();
   final _offerCtrl = TextEditingController(), _ocrCtrl = TextEditingController();
   final _ttsCtrl = TextEditingController(), _urlCtrl = TextEditingController();
-  final _userIdCtrl = TextEditingController(), _passCtrl = TextEditingController(), _addrCtrl = TextEditingController();
+  final _userIdCtrl = TextEditingController(), _passCtrl = TextEditingController();
+  final _addrCtrl = TextEditingController(), _searchCtrl = TextEditingController();
 
-  final _msgs = [], _drafts = [], _traceLogs = [], _undoStack = [];
-  final _permHistory = [];
-  final _cart = [];
+  final _msgs = [], _drafts = [], _traceLogs = [], _undoStack = [], _permHistory = [], _cart = [];
   final _categories = ['सभी', 'शाही थाली', 'स्टार्टर्स', 'मुख्य भोजन', 'मिठाइयां'];
   final _palettes = [
-    [Color(0xFFFF6D00), Color(0xFFFFF3E0)],
-    [Color(0xFF1565C0), Color(0xFFE3F2FD)],
-    [Color(0xFF2E7D32), Color(0xFFE8F5E9)],
-    [Color(0xFFAD1457), Color(0xFFFCE4EC)],
+    [Color(0xFFFF6D00), Color(0xFFFFF3E0)], [Color(0xFF1565C0), Color(0xFFE3F2FD)],
+    [Color(0xFF2E7D32), Color(0xFFE8F5E9)], [Color(0xFFAD1457), Color(0xFFFCE4EC)],
     [Color(0xFF4A148C), Color(0xFFF3E5F5)],
   ];
   final _menu = [
@@ -52,18 +47,14 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   final _tools = ['1. चैट', '2. जोड़ें', '3. दाम', '4. स्टॉक', '5. OCR', '6. TTS', '7. माइक', '8. ऑफर', '9. डिश', '10. स्लॉट'];
 
   String _t(String hi, String en) => _isHindi ? hi : en;
-
   File _keyFile() => File('${Directory.systemTemp.path}/swad_api_key.txt');
 
   Future<void> _saveApiKeyLocal(String val) async {
     final k = val.trim();
     try {
       final f = _keyFile();
-      if (k.isEmpty) {
-        if (await f.exists()) await f.delete();
-      } else {
-        await f.writeAsString(k, flush: true);
-      }
+      if (k.isEmpty) { if (await f.exists()) await f.delete(); }
+      else { await f.writeAsString(k, flush: true); }
     } catch (_) {}
   }
 
@@ -72,28 +63,27 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
       final f = _keyFile();
       if (await f.exists()) {
         final saved = (await f.readAsString()).trim();
-        if (saved.isNotEmpty && mounted) {
-          setState(() => _keyCtrl.text = saved);
-        }
+        if (saved.isNotEmpty && mounted) setState(() => _keyCtrl.text = saved);
       }
     } catch (_) {}
   }
-
-  @override
+    @override
   void initState() {
     super.initState();
-    _offerCtrl.text = _offerText;
-    _addrCtrl.text = _addressText;
+    _offerCtrl.text = _offerText; _addrCtrl.text = _addressText;
     _status = _t('डिफ़ॉल्ट मॉडल: $defModel', 'Default Model: $defModel');
     _sttNote = _t('माइक/STT: जुड़ा नहीं है', 'Mic/STT: Not connected');
     _keyCtrl.addListener(() => _saveApiKeyLocal(_keyCtrl.text));
     _loadSavedApiKey();
   }
 
-  void _savePermLog(String entry) {
+  String _nowTs() {
     final n = DateTime.now();
-    final ts = '${n.hour.toString().padLeft(2, '0')}:${n.minute.toString().padLeft(2, '0')}:${n.second.toString().padLeft(2, '0')}';
-    _permHistory.insert(0, '[$ts] $entry');
+    return '${n.hour.toString().padLeft(2, '0')}:${n.minute.toString().padLeft(2, '0')}:${n.second.toString().padLeft(2, '0')}';
+  }
+
+  void _savePermLog(String entry) {
+    _permHistory.insert(0, '[${_nowTs()}] $entry');
     if (_permHistory.length > 100) _permHistory.removeLast();
   }
 
@@ -103,9 +93,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
       });
 
   void _recordTrace(String tag, String info) {
-    final n = DateTime.now();
-    final ts = '${n.hour.toString().padLeft(2, '0')}:${n.minute.toString().padLeft(2, '0')}:${n.second.toString().padLeft(2, '0')}';
-    _traceLogs.insert(0, '[$ts] [$tag] $info');
+    _traceLogs.insert(0, '[${_nowTs()}] [$tag] $info');
     if (_traceLogs.length > 50) _traceLogs.removeLast();
   }
 
@@ -157,8 +145,8 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   String _cleanText(String s) => s.replaceAll(RegExp(r'```[\s\S]*?```'), ' ').replaceAll(RegExp(r'[*_`#<>]+'), '').replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
 
   String _draftTitle(String raw) {
-    final c = raw.replaceAll(draftId, '').replaceAll(RegExp(r'\b(और|बनाएं|बनाओ|करें|करो)\b', caseSensitive: false), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
-    return c.isEmpty ? _t('स्वाद का जादू लोगो', 'Swad Ka Jadu Logo') : c;
+    final c = raw.replaceAll(draftId, '').replaceAll(RegExp(r'\b(का|की|के|नया|बनाएं|बनाओ|करें|करो|और|logo|create|make)\b', caseSensitive: false), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+    return c.isEmpty ? 'स्वाद का जादू' : c;
   }
 
   String _draftType(String c) {
@@ -185,17 +173,12 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   String _apiErr(int code) => code == 429
       ? _t('लिमिट (HTTP 429): कुछ देर रुकें या स्लॉट बदलें।', 'Rate limit (HTTP 429): wait or switch slot.')
       : _t('त्रुटि: HTTP $code', 'Error: HTTP $code');
-
-  void _addToCart(Map<String, Object> item) {
+    void _addToCart(Map<String, Object> item) {
     _saveUndo('Cart + ${item["name"]}');
     setState(() {
       final idx = _cart.indexWhere((c) => (c as Map)['name'] == item['name']);
-      if (idx >= 0) {
-        final m = _cart[idx] as Map;
-        m['qty'] = ((m['qty'] as int?) ?? 1) + 1;
-      } else {
-        _cart.add({'name': item['name'], 'price': item['price'], 'qty': 1});
-      }
+      if (idx >= 0) { final m = _cart[idx] as Map; m['qty'] = ((m['qty'] as int?) ?? 1) + 1; }
+      else { _cart.add({'name': item['name'], 'price': item['price'], 'qty': 1}); }
     });
     _recordTrace('CART_ADD', '${item["name"]}');
     _savePermLog('CART + ${item["name"]}');
@@ -205,99 +188,67 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
     if (i < 0 || i >= _cart.length) return;
     _saveUndo('Cart Qty');
     setState(() {
-      final m = _cart[i] as Map;
-      final next = ((m['qty'] as int?) ?? 1) + delta;
-      if (next <= 0) _cart.removeAt(i);
-      else m['qty'] = next;
+      final m = _cart[i] as Map, next = ((m['qty'] as int?) ?? 1) + delta;
+      if (next <= 0) _cart.removeAt(i); else m['qty'] = next;
     });
     _savePermLog('CART QTY $delta');
+  }
+
+  void _placeOrder() {
+    final sub = _cart.fold<int>(0, (sum, x) { final m = x as Map; return sum + (((m['price'] as int?) ?? 0) * ((m['qty'] as int?) ?? 1)); });
+    final total = (_cart.isEmpty ? 0 : sub + _deliveryFee - _discountAmt).clamp(0, 999999);
+    final addr = _addressText.trim().isEmpty ? _t('पता दर्ज नहीं किया गया', 'No address entered') : _addressText.trim();
+    _saveUndo('Order');
+    setState(() {
+      _lastReceipt = '${_t("ऑर्डर कन्फ़र्म", "Order Confirmed")} • $_paymentMode • ₹$total\n${_t("पता", "Address")}: $addr';
+      _cart.clear();
+      _status = _t('ऑर्डर प्लेस हुआ ($_paymentMode)', 'Order placed ($_paymentMode)');
+    });
+    _savePermLog('ORDER: $_paymentMode ₹$total');
   }
 
   String? _trySmartChatEngine(String input) {
     final t = input.trim(), l = t.toLowerCase();
     if (l == 'अंडू' || l == 'undo') return _undoLast();
     if (l == 'ट्रेस' || l == 'trace') return _traceSummary();
-    if (l == 'की डिलीट' || l == 'delete key') {
-      setState(() => _keyCtrl.clear());
-      _saveApiKeyLocal('');
-      _savePermLog('API KEY DELETED');
-      return _t('सेव्ड API Key हटा दी गई।', 'Saved API Key deleted.');
-    }
+    if (l == 'की डिलीट' || l == 'delete key') { setState(() => _keyCtrl.clear()); _saveApiKeyLocal(''); _savePermLog('API KEY DELETED'); return _t('सेव्ड API Key हटा दी गई।', 'Saved API Key deleted.'); }
     if (l.startsWith('एपीआई की:') || l.startsWith('api key:')) {
       final kv = t.split(':').skip(1).join(':').trim();
-      if (kv.isNotEmpty) {
-        setState(() => _keyCtrl.text = kv);
-        _saveApiKeyLocal(kv);
-        _savePermLog('API KEY SAVED');
-        return _t('API Key सेव हो गई — अब बार-बार डालने की ज़रूरत नहीं।', 'API Key saved permanently.');
-      }
+      if (kv.isNotEmpty) { setState(() => _keyCtrl.text = kv); _saveApiKeyLocal(kv); _savePermLog('API KEY SAVED'); return _t('API Key सेव हो गई — अब बार-बार डालने की ज़रूरत नहीं।', 'API Key saved permanently.'); }
     }
-    if (l == 'चैट साफ़' || l == 'चैट साफ' || l == 'clear chat') {
-      setState(() { _msgs.clear(); _reply = ''; });
-      _recordTrace('CHAT', 'Cleared');
-      _savePermLog('CHAT CLEARED (Perm kept)');
-      return _t('चैट साफ़ हुई (परमानेंट हिस्ट्री सुरक्षित है)।', 'Chat cleared (permanent history kept).');
-    }
+    if (l == 'चैट साफ़' || l == 'चैट साफ' || l == 'clear chat') { setState(() { _msgs.clear(); _reply = ''; }); _recordTrace('CHAT', 'Cleared'); _savePermLog('CHAT CLEARED (Perm kept)'); return _t('चैट साफ़ हुई (परमानेंट हिस्ट्री सुरक्षित है)।', 'Chat cleared (permanent history kept).'); }
     if (l.contains('वेलकम') || l == 'welcome') { setState(() { _screen = 0; _openSettings = false; }); _savePermLog('CMD: Welcome'); return _t('वेलकम स्क्रीन खोली गई।', 'Opened Welcome screen.'); }
     if (l.contains('लॉगइन') || l == 'login') { setState(() { _screen = 1; _openSettings = false; }); _savePermLog('CMD: Login'); return _t('लॉगइन स्क्रीन खोली गई।', 'Opened Login screen.'); }
-    if (l == 'मुख्य मेनू' || l == 'मेनू' || l == 'मेन्यू' || l == 'menu' || l == 'home') { setState(() { _screen = 2; _openSettings = false; }); _savePermLog('CMD: Menu'); return _t('मुख्य मेनू खोला गया।', 'Opened Main Menu.'); }
+    if (l == 'मुख्य मेनू' || l == 'मेनू' || l == 'मेन्यू' || l == 'menu' || l == 'home') { setState(() { _screen = 2; _searchQuery = ''; _searchCtrl.clear(); _openSettings = false; }); _savePermLog('CMD: Menu'); return _t('मुख्य मेनू खोला गया।', 'Opened Main Menu.'); }
     if (l.contains('कार्ट') || l == 'cart') { setState(() { _screen = 3; _openSettings = false; }); _savePermLog('CMD: Cart'); return _t('कार्ट स्क्रीन खोली गई।', 'Opened Cart screen.'); }
     if (l.contains('पता') || l.contains('पेमेंट') || l.contains('address') || l.contains('payment')) { setState(() { _screen = 4; _openSettings = false; }); _savePermLog('CMD: Address/Pay'); return _t('पता और पेमेंट स्क्रीन खोली गई।', 'Opened Address & Payment screen.'); }
     if (l.contains('एडमिन') || l == 'admin') { setState(() { _screen = 5; _openSettings = false; }); _savePermLog('CMD: Admin'); return _t('एडमिन स्क्रीन खोली गई।', 'Opened Admin screen.'); }
-
-    if (l.startsWith('स्लोगन:') || l.startsWith('slogan:')) {
-      final v = t.split(':').skip(1).join(':').trim();
-      if (v.isNotEmpty) { _saveUndo('Slogan'); setState(() => _slogan = v); _savePermLog('SLOGAN: $v'); return _t('स्लोगन बदला गया: $v', 'Slogan updated: $v'); }
-    }
+    if (l.startsWith('स्लोगन:') || l.startsWith('slogan:')) { final v = t.split(':').skip(1).join(':').trim(); if (v.isNotEmpty) { _saveUndo('Slogan'); setState(() => _slogan = v); _savePermLog('SLOGAN: $v'); return _t('स्लोगन बदला गया: $v', 'Slogan updated: $v'); } }
     if (l.startsWith('वेलकम बटन:') || l.startsWith('लॉगइन हेडर:') || l.startsWith('पेमेंट:')) {
       final parts = t.split(':'), k = parts.first.trim().toLowerCase(), v = parts.skip(1).join(':').trim();
-      if (v.isNotEmpty) {
-        _saveUndo('Screen Text');
-        setState(() {
-          if (k.contains('वेलकम')) _welcomeBtn = v;
-          else if (k.contains('लॉगइन')) _loginHeader = v;
-          else if (k.contains('पेमेंट')) _paymentMode = v;
-        });
-        _savePermLog('EDIT $k: $v');
-        return _t('अपडेट हुआ: $v', 'Updated: $v');
-      }
+      if (v.isNotEmpty) { _saveUndo('Screen Text'); setState(() { if (k.contains('वेलकम')) _welcomeBtn = v; else if (k.contains('लॉगइन')) _loginHeader = v; else if (k.contains('पेमेंट')) _paymentMode = v; }); _savePermLog('EDIT $k: $v'); return _t('अपडेट हुआ: $v', 'Updated: $v'); }
     }
-    if (l.startsWith('डिलीट पता') || l == 'कार्ट खाली करो' || l == 'clear cart') {
-      _saveUndo('Clear/Delete');
-      setState(() { if (l.startsWith('डिलीट पता')) { _addressText = ''; _addrCtrl.clear(); } else _cart.clear(); });
-      _savePermLog('DEL: $t');
-      return _t('कार्रवाई पूरी हुई।', 'Action completed.');
-    }
+    if (l.startsWith('डिलीट पता') || l == 'कार्ट खाली करो' || l == 'clear cart') { _saveUndo('Clear/Delete'); setState(() { if (l.startsWith('डिलीट पता')) { _addressText = ''; _addrCtrl.clear(); } else _cart.clear(); }); _savePermLog('DEL: $t'); return _t('कार्रवाई पूरी हुई।', 'Action completed.'); }
     if (l.startsWith('कार्ट में डालें:') || l.startsWith('add to cart:')) {
       final namePart = t.split(':').skip(1).join(':').trim().toLowerCase();
       final hit = _menu.firstWhere((m) => '${m["name"]}'.toLowerCase().contains(namePart), orElse: () => {});
       if (hit.isNotEmpty) { _addToCart(hit); return _t('${hit["name"]} कार्ट में डाला गया।', '${hit["name"]} added to cart.'); }
     }
     final feeM = RegExp(r'^(?:डिलीवरी|छूट|delivery|discount)\s*[:\-]?\s*(\d+)$', caseSensitive: false).firstMatch(t);
-    if (feeM != null) {
-      final val = int.tryParse(feeM.group(1)!) ?? 0;
-      _saveUndo('Billing');
-      setState(() { if (l.contains('छूट') || l.contains('discount')) _discountAmt = val; else _deliveryFee = val; });
-      _savePermLog('BILL: $t');
-      return _t('बिल अपडेट: ₹$val', 'Billing updated: ₹$val');
-    }
+    if (feeM != null) { final val = int.tryParse(feeM.group(1)!) ?? 0; _saveUndo('Billing'); setState(() { if (l.contains('छूट') || l.contains('discount')) _discountAmt = val; else _deliveryFee = val; }); _savePermLog('BILL: $t'); return _t('बिल अपडेट: ₹$val', 'Billing updated: ₹$val'); }
     if (l == 'हिंदी करो' || l == 'hindi') { _saveUndo('Language HI'); setState(() => _isHindi = true); _savePermLog('LANG: HI'); return 'भाषा हिंदी कर दी गई है।'; }
     if (l == 'english' || l == 'अंग्रेजी करो') { _saveUndo('Language EN'); setState(() => _isHindi = false); _savePermLog('LANG: EN'); return 'Language set to English.'; }
     if (l == 'सर्च चालू' || l == 'search on') { _saveUndo('Search ON'); setState(() => _useSearch = true); _savePermLog('SEARCH: ON'); return _t('लाइव सर्च चालू किया गया।', 'Live search on.'); }
     if (l == 'सर्च बंद' || l == 'search off') { _saveUndo('Search OFF'); setState(() => _useSearch = false); _savePermLog('SEARCH: OFF'); return _t('लाइव सर्च बंद किया गया।', 'Live search off.'); }
-    if (l.startsWith('ऑफ़र:') || l.startsWith('ऑफर:') || l.startsWith('offer:')) {
-      final v = t.split(':').skip(1).join(':').trim();
-      if (v.isNotEmpty) { _saveUndo('Offer'); setState(() { _offerText = v; _offerCtrl.text = v; }); _savePermLog('OFFER: $v'); return _t('ऑफ़र अपडेट हुआ: $v', 'Offer updated: $v'); }
-    }
+    if (l.startsWith('ऑफ़र:') || l.startsWith('ऑफर:') || l.startsWith('offer:')) { final v = t.split(':').skip(1).join(':').trim(); if (v.isNotEmpty) { _saveUndo('Offer'); setState(() { _offerText = v; _offerCtrl.text = v; }); _savePermLog('OFFER: $v'); return _t('ऑफ़र अपडेट हुआ: $v', 'Offer updated: $v'); } }
     if (l == 'सब चालू करो' || l == 'all on') { _saveUndo('All ON'); setState(() { for (final x in _menu) x['available'] = true; }); _savePermLog('ALL ON'); return _t('सभी आइटम चालू किए गए।', 'All items on.'); }
     if (l == 'सब बंद करो' || l == 'all off') { _saveUndo('All OFF'); setState(() { for (final x in _menu) x['available'] = false; }); _savePermLog('ALL OFF'); return _t('सभी आइटम बंद किए गए।', 'All items off.'); }
-
     final addM = RegExp(r'^(?:नई\s*डिश|जोड़ो|add\s*dish)\s*[:\-]?\s*(.+?)\s+(\d+)$', caseSensitive: false).firstMatch(t);
     if (addM != null) {
       final name = addM.group(1)!.trim(), pr = int.tryParse(addM.group(2)!) ?? 0;
       if (name.isNotEmpty && pr > 0) {
         _saveUndo('Add $name');
-        setState(() { _menu.add({'name': name, 'price': pr, 'available': true, 'photo': name, 'cat': 'मुख्य भोजन'}); _dishIdx = _menu.length - 1; });
+        setState(() { _menu.add({'name': name, 'price': pr, 'available': true, 'photo': name, 'cat': 'मुख्य भोजन'}); _dishIdx = _menu.length - 1; _searchQuery = ''; _searchCtrl.clear(); _selectedCat = 'सभी'; });
         _savePermLog('ADD: $name ₹$pr');
         return _t('नई डिश जुड़ी: $name (₹$pr)', 'Added: $name (₹$pr)');
       }
@@ -305,82 +256,51 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
     final delM = RegExp(r'^(?:हटाओ|डिलीट|delete|remove)\s*[:\-]?\s*(.+)$', caseSensitive: false).firstMatch(t);
     if (delM != null) {
       final target = delM.group(1)!.trim().toLowerCase(), idx = _menu.indexWhere((x) => '${x["name"]}'.toLowerCase().contains(target));
-      if (idx >= 0) {
-        final rem = '${_menu[idx]["name"]}';
-        _saveUndo('Delete $rem');
-        setState(() { _menu.removeAt(idx); _dishIdx = _menu.isEmpty ? 0 : _dishIdx.clamp(0, _menu.length - 1); });
-        _savePermLog('DEL: $rem');
-        return _t('$rem हटाया गया।', '$rem removed.');
-      }
+      if (idx >= 0) { final rem = '${_menu[idx]["name"]}'; _saveUndo('Delete $rem'); setState(() { _menu.removeAt(idx); _dishIdx = _menu.isEmpty ? 0 : _dishIdx.clamp(0, _menu.length - 1); }); _savePermLog('DEL: $rem'); return _t('$rem हटाया गया।', '$rem removed.'); }
     }
     final stM = RegExp(r'^(.+?)\s+(बंद\s*करो|चालू\s*करो|off|on)$', caseSensitive: false).firstMatch(t);
     if (stM != null) {
-      final target = stM.group(1)!.trim().toLowerCase(), act = stM.group(2)!.toLowerCase();
-      final idx = _menu.indexWhere((x) => '${x["name"]}'.toLowerCase().contains(target));
-      if (idx >= 0) {
-        final on = act.contains('चालू') || act == 'on';
-        _saveUndo('Stock ${_menu[idx]["name"]}');
-        setState(() => _menu[idx]['available'] = on);
-        _savePermLog('STOCK: ${_menu[idx]["name"]} -> $on');
-        return _t('${_menu[idx]["name"]} ${on ? "चालू" : "बंद"} हुआ।', '${_menu[idx]["name"]} ${on ? "ON" : "OFF"}.');
-      }
+      final target = stM.group(1)!.trim().toLowerCase(), act = stM.group(2)!.toLowerCase(), idx = _menu.indexWhere((x) => '${x["name"]}'.toLowerCase().contains(target));
+      if (idx >= 0) { final on = act.contains('चालू') || act == 'on'; _saveUndo('Stock ${_menu[idx]["name"]}'); setState(() => _menu[idx]['available'] = on); _savePermLog('STOCK: ${_menu[idx]["name"]} -> $on'); return _t('${_menu[idx]["name"]} ${on ? "चालू" : "बंद"} हुआ।', '${_menu[idx]["name"]} ${on ? "ON" : "OFF"}.'); }
     }
     final pctM = RegExp(r'^(?:दाम|रेट|price)\s*(\d+)\s*%\s*(बढ़ाओ|घटाओ|increase|decrease)$', caseSensitive: false).firstMatch(t);
     if (pctM != null && _menu.isNotEmpty) {
       final pct = int.tryParse(pctM.group(1)!) ?? 0, up = pctM.group(2)!.toLowerCase().contains('बढ़ा') || pctM.group(2)!.toLowerCase().contains('inc');
       if (pct > 0) {
         _saveUndo('Bulk $pct%');
-        setState(() {
-          for (final x in _menu) {
-            final cur = (x['price'] as int?) ?? 0, nxt = up ? (cur * (100 + pct) / 100).round() : (cur * (100 - pct) / 100).round();
-            x['price'] = nxt < 1 ? 1 : nxt;
-          }
-        });
+        setState(() { for (final x in _menu) { final cur = (x['price'] as int?) ?? 0, nxt = up ? (cur * (100 + pct) / 100).round() : (cur * (100 - pct) / 100).round(); x['price'] = nxt < 1 ? 1 : nxt; } });
         _savePermLog('BULK: $pct% up=$up');
         return _t('सभी दाम $pct% ${up ? "बढ़ाए" : "घटाए"} गए।', 'All prices ${up ? "increased" : "decreased"} by $pct%.');
       }
     }
     final prM = RegExp(r'^(.+?)\s+(\d+)\s*(?:करो|रुपये|rupees|price)?$', caseSensitive: false).firstMatch(t);
     if (prM != null) {
-      final target = prM.group(1)!.trim().toLowerCase(), pr = int.tryParse(prM.group(2)!) ?? 0;
-      final idx = _menu.indexWhere((x) => '${x["name"]}'.toLowerCase().contains(target));
-      if (pr > 0 && idx >= 0) {
-        _saveUndo('Price ${_menu[idx]["name"]}');
-        setState(() => _menu[idx]['price'] = pr);
-        _savePermLog('PRICE: ${_menu[idx]["name"]} -> ₹$pr');
-        return _t('${_menu[idx]["name"]} का दाम ₹$pr हुआ।', '${_menu[idx]["name"]} set to ₹$pr.');
-      }
+      final target = prM.group(1)!.trim().toLowerCase(), pr = int.tryParse(prM.group(2)!) ?? 0, idx = _menu.indexWhere((x) => '${x["name"]}'.toLowerCase().contains(target));
+      if (pr > 0 && idx >= 0) { _saveUndo('Price ${_menu[idx]["name"]}'); setState(() => _menu[idx]['price'] = pr); _savePermLog('PRICE: ${_menu[idx]["name"]} -> ₹$pr'); return _t('${_menu[idx]["name"]} का दाम ₹$pr हुआ।', '${_menu[idx]["name"]} set to ₹$pr.'); }
     }
     return null;
   }
-
-  String _recentChatContext() {
+    String _recentChatContext() {
     if (_msgs.isEmpty) return '';
     final s = _msgs.length > 6 ? _msgs.length - 6 : 0;
     return _msgs.sublist(s).map((x) => '${(x as Map)["role"] == "user" ? "User" : "Assistant"}: ${x["text"]}').join('\n');
   }
-    Future<String> _makeDraftBody(String cmd, String type, String st) async {
+
+  Future<String> _makeDraftBody(String cmd, String type, String st) async {
     final title = _draftTitle(cmd), key = _keyCtrl.text.trim(), m = _slots[_slot];
     final fb = _t('लोगो: $title\nशैली: $st\nडिज़ाइन तैयार है।', 'Logo: $title\nStyle: $st\nDesign ready.');
     if (key.isEmpty) return fb;
     try {
-      final cli = HttpClient();
-      final req = await cli.postUrl(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$key'));
+      final cli = HttpClient(), req = await cli.postUrl(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$key'));
       req.headers.set('Content-Type', 'application/json; charset=utf-8');
-      req.add(utf8.encode(jsonEncode({
-        'contents': [{'parts': [{'text': 'Short clean plain text (max 2 lines, no code/markdown) for $type "$title" ($st). ${_isHindi ? "Hindi" : "English"}.'}]}]
-      })));
-      final res = await req.close();
-      final body = await utf8.decodeStream(res);
+      req.add(utf8.encode(jsonEncode({'contents': [{'parts': [{'text': 'Short clean plain text (max 2 lines, no code/markdown) for $type "$title" ($st). ${_isHindi ? "Hindi" : "English"}.'}]}]})));
+      final res = await req.close(), body = await utf8.decodeStream(res);
       cli.close();
       if (res.statusCode == 200) {
-        final d = jsonDecode(body) as Map<String, dynamic>;
-        final parts = (((d['candidates'] as List).first as Map)['content'] as Map)['parts'] as List;
+        final d = jsonDecode(body) as Map<String, dynamic>, parts = (((d['candidates'] as List).first as Map)['content'] as Map)['parts'] as List;
         final txt = _cleanText(parts.map((p) => (p as Map)['text'] ?? '').join('\n'));
         if (txt.isNotEmpty) return txt;
-      } else if (res.statusCode == 429) {
-        return '$fb (${_t("लिमिट के कारण डिफ़ॉल्ट टेक्स्ट", "Default text due to limit")})';
-      }
+      } else if (res.statusCode == 429) return '$fb (${_t("लिमिट के कारण डिफ़ॉल्ट टेक्स्ट", "Default text due to limit")})';
     } catch (_) {}
     return fb;
   }
@@ -403,11 +323,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   void _acceptDraft(int i) {
     _saveUndo('Accept Draft');
     final d = _drafts[i] as Map;
-    setState(() {
-      d['state'] = 'ACCEPTED';
-      if (d['type'] == 'LOGO') _logoLabel = '${d["cmd"]} (${d["style"]})';
-      _status = _t('एक्सेप्ट हुआ।', 'Accepted.');
-    });
+    setState(() { d['state'] = 'ACCEPTED'; if (d['type'] == 'LOGO') _logoLabel = '${d["cmd"]}'; _status = _t('एक्सेप्ट हुआ।', 'Accepted.'); });
     _savePermLog('DRAFT ACCEPTED: ${d["cmd"]}');
   }
 
@@ -433,11 +349,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   void _applyTip(int i) {
     _saveUndo('Apply Tip');
     final d = _drafts[i] as Map;
-    setState(() {
-      d['body'] = '${d["body"]}\n${d["tip"]}';
-      d['state'] = 'TIP_APPLIED';
-      _status = _t('सुझाव अप्लाई हुआ।', 'Applied.');
-    });
+    setState(() { d['body'] = '${d["body"]}\n${d["tip"]}'; d['state'] = 'TIP_APPLIED'; _status = _t('सुझाव अप्लाई हुआ।', 'Applied.'); });
     _savePermLog('TIP APPLIED: ${d["cmd"]}');
   }
 
@@ -450,6 +362,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
       if (i >= 0) { _menu[i]['price'] = pr; _menu[i]['photo'] = ph; _dishIdx = i; }
       else { _menu.add({'name': name, 'price': pr, 'available': true, 'photo': ph, 'cat': 'मुख्य भोजन'}); _dishIdx = _menu.length - 1; }
       _dishCtrl.clear(); _priceCtrl.clear(); _photoCtrl.clear();
+      _searchQuery = ''; _searchCtrl.clear(); _selectedCat = 'सभी';
       _status = _t('$name — ₹$pr सेव', '$name — ₹$pr saved');
     });
   }
@@ -514,20 +427,14 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
       if (raw is Map && '${raw["model"] ?? ""}'.trim().isNotEmpty) { for (var i = 0; i < _slots.length; i++) _slots[i] = '${raw["model"]}'.trim(); }
       if (raw is Map && '${raw["offer"] ?? ""}'.trim().isNotEmpty) { _offerText = '${raw["offer"]}'.trim(); _offerCtrl.text = _offerText; }
       setState(() { _dishIdx = 0; _status = _t('अपडेट ($n)', 'Updated ($n)'); });
-    } catch (e) {
-      setState(() => _status = _t('JSON त्रुटि: $e', 'JSON error: $e'));
-    } finally {
-      setState(() => _loading = false);
-    }
+    } catch (e) { setState(() => _status = _t('JSON त्रुटि: $e', 'JSON error: $e')); }
+    finally { setState(() => _loading = false); }
   }
 
   Future<void> _ask(String text, {bool toChat = false}) async {
     final q = text.trim();
     if (q.isEmpty) return;
-    if (toChat) {
-      setState(() => _msgs.add({'role': 'user', 'text': q}));
-      _savePermLog('YOU: $q');
-    }
+    if (toChat) { setState(() => _msgs.add({'role': 'user', 'text': q})); _savePermLog('YOU: $q'); }
     if (q.contains(draftId)) {
       await _runDraftCommands(q);
       final msg = _t('ड्राफ्ट बॉक्स में सेव हुआ।', 'Saved in Draft Box.');
@@ -553,7 +460,8 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
       final cli = HttpClient(), req = await cli.postUrl(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$key'));
       req.headers.set('Content-Type', 'application/json; charset=utf-8');
       final h = _recentChatContext();
-      final sys = 'App: Swad Ka Jadu (Logo: $_logoLabel, Offer: $_offerText, Slogan: $_slogan). Plain text only, no code/markdown. ${_isHindi ? "Reply in Hindi." : "Reply in English."}';
+      final menuSnap = _menu.map((x) => '${x["name"]} (₹${x["price"]}, ${x["available"] == true ? "Available" : "Unavailable"})').join(', ');
+      final sys = 'App: Swad Ka Jadu (Logo: $_logoLabel, Offer: $_offerText, Slogan: $_slogan, Menu: $menuSnap). Plain text only, no code/markdown. ${_isHindi ? "Reply in Hindi." : "Reply in English."}';
       final pay = <String, dynamic>{'systemInstruction': {'parts': [{'text': sys}]}, 'contents': [{'parts': [{'text': h.isEmpty ? q : 'Chat:\n$h\n\nNow:\n$q'}]}]};
       if (_useSearch) pay['tools'] = [{'google_search': {}}];
       req.add(utf8.encode(jsonEncode(pay)));
@@ -567,9 +475,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
     } catch (e) {
       setState(() { _reply = ''; _status = '$e'; if (toChat) _msgs.add({'role': 'ai', 'text': '$e'}); });
       if (toChat) _savePermLog('ERR: $e');
-    } finally {
-      setState(() => _loading = false);
-    }
+    } finally { setState(() => _loading = false); }
   }
 
   void _runTool(int i) {
@@ -588,7 +494,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
 
   @override
   void dispose() {
-    for (final c in [_keyCtrl, _chatCtrl, _adminCtrl, _dishCtrl, _priceCtrl, _photoCtrl, _offerCtrl, _ocrCtrl, _ttsCtrl, _urlCtrl, _userIdCtrl, _passCtrl, _addrCtrl]) c.dispose();
+    for (final c in [_keyCtrl, _chatCtrl, _adminCtrl, _dishCtrl, _priceCtrl, _photoCtrl, _offerCtrl, _ocrCtrl, _ttsCtrl, _urlCtrl, _userIdCtrl, _passCtrl, _addrCtrl, _searchCtrl]) c.dispose();
     super.dispose();
   }
     Widget _logoBadge(String title, Color accent) => Container(
@@ -641,7 +547,16 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
     return ListView(padding: const EdgeInsets.all(12), children: [
       Card(color: Theme.of(context).colorScheme.secondaryContainer, child: Padding(padding: const EdgeInsets.all(10), child: Text(_offerText))),
       const SizedBox(height: 8),
-      TextField(onChanged: (v) => setState(() => _searchQuery = v), decoration: InputDecoration(prefixIcon: const Icon(Icons.search), labelText: _searchHint, border: const OutlineInputBorder())),
+      TextField(
+        controller: _searchCtrl,
+        onChanged: (v) => setState(() => _searchQuery = v),
+        decoration: InputDecoration(
+          prefixIcon: const Icon(Icons.search),
+          suffixIcon: _searchQuery.isEmpty ? null : IconButton(icon: const Icon(Icons.clear), onPressed: () => setState(() { _searchQuery = ''; _searchCtrl.clear(); })),
+          labelText: _searchHint,
+          border: const OutlineInputBorder(),
+        ),
+      ),
       const SizedBox(height: 8),
       Wrap(spacing: 6, runSpacing: 6, children: _categories.map((c) => ChoiceChip(label: Text(c), selected: _selectedCat == c, onSelected: (_) => setState(() => _selectedCat = c))).toList()),
       const SizedBox(height: 8),
@@ -657,15 +572,12 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
       const SizedBox(height: 8),
       TextField(controller: _chatCtrl, decoration: InputDecoration(labelText: _t('सवाल लिखें', 'Ask'), border: const OutlineInputBorder())),
       const SizedBox(height: 8),
-      FilledButton(onPressed: _loading ? null : () => _ask(_chatCtrl.text), child: Text(_t('भेजें', 'Send'))),
+      FilledButton(onPressed: _loading ? null : () { final t = _chatCtrl.text.trim(); if (t.isNotEmpty) { _chatCtrl.clear(); _ask(t, toChat: true); } }, child: Text(_t('भेजें', 'Send'))),
     ]);
   }
 
   Widget _cartView() {
-    final sub = _cart.fold<int>(0, (sum, x) {
-      final m = x as Map;
-      return sum + (((m['price'] as int?) ?? 0) * ((m['qty'] as int?) ?? 1));
-    });
+    final sub = _cart.fold<int>(0, (sum, x) { final m = x as Map; return sum + (((m['price'] as int?) ?? 0) * ((m['qty'] as int?) ?? 1)); });
     final total = (_cart.isEmpty ? 0 : sub + _deliveryFee - _discountAmt).clamp(0, 999999);
     return ListView(padding: const EdgeInsets.all(12), children: [
       Text(_t('ऐड टू कार्ट', 'Cart'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
@@ -700,7 +612,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
         Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(_t('पता दर्ज करें', 'Delivery Address'), style: const TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          TextField(controller: _addrCtrl, maxLines: 2, onChanged: (v) => _addressText = v, decoration: InputDecoration(labelText: _t('पता, मकान नं., लैंडमार्क व पिनकोड', 'Address & Pincode'), border: const OutlineInputBorder())),
+          TextField(controller: _addrCtrl, maxLines: 2, onChanged: (v) => _addressText = v, decoration: InputDecoration(labelText: _t('पता, मकान नं., लैंडमार्क व पिनकोड', 'Address & Pincode'), hintText: _t('मकान नं., लैंडमार्क, शहर, पिनकोड', 'House no., landmark, city, pincode'), border: const OutlineInputBorder())),
         ]))),
         const SizedBox(height: 8),
         Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -708,8 +620,12 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
           const SizedBox(height: 8),
           Wrap(spacing: 6, runSpacing: 6, children: ['UPI', 'क्रेडिट/डेबिट कार्ड', 'नेट बैंकिंग', 'कैश ऑन डिलीवरी'].map((m) => ChoiceChip(label: Text(m), selected: _paymentMode == m, onSelected: (_) => setState(() => _paymentMode = m))).toList()),
           const SizedBox(height: 12),
-          FilledButton(onPressed: () { _saveUndo('Order'); setState(() { _cart.clear(); _status = _t('ऑर्डर प्लेस हुआ ($_paymentMode)', 'Order placed ($_paymentMode)'); }); }, child: Text(_checkoutBtn)),
+          FilledButton(onPressed: _placeOrder, child: Text(_checkoutBtn)),
         ]))),
+        if (_lastReceipt.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Card(color: Theme.of(context).colorScheme.primaryContainer, child: Padding(padding: const EdgeInsets.all(12), child: SelectableText(_lastReceipt, style: const TextStyle(fontWeight: FontWeight.w600)))),
+        ],
       ]);
 
   Widget _settingsScreen() {
@@ -805,25 +721,9 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
         icon: const Icon(Icons.arrow_drop_down_circle_outlined),
         onSelected: (v) { if (v == 'DEL_PERM') _clearPermHistory(); },
         itemBuilder: (_) => [
-          PopupMenuItem<String>(
-            enabled: false,
-            child: SizedBox(
-              width: 280,
-              child: Text(
-                _permHistory.isEmpty ? _t('हिस्ट्री खाली है।', 'History is empty.') : _permHistory.take(25).join('\n'),
-                style: const TextStyle(fontSize: 12, color: Colors.black87),
-              ),
-            ),
-          ),
+          PopupMenuItem<String>(enabled: false, child: SizedBox(width: 280, child: Text(_permHistory.isEmpty ? _t('हिस्ट्री खाली है।', 'History is empty.') : _permHistory.take(25).join('\n'), style: const TextStyle(fontSize: 12, color: Colors.black87)))),
           const PopupMenuDivider(),
-          PopupMenuItem<String>(
-            value: 'DEL_PERM',
-            child: Row(children: [
-              const Icon(Icons.delete_forever, color: Colors.red, size: 18),
-              const SizedBox(width: 6),
-              Text(_t('हिस्ट्री डिलीट', 'Delete History'), style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
-            ]),
-          ),
+          PopupMenuItem<String>(value: 'DEL_PERM', child: Row(children: [const Icon(Icons.delete_forever, color: Colors.red, size: 18), const SizedBox(width: 6), Text(_t('हिस्ट्री डिलीट', 'Delete History'), style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold))])),
         ],
       );
 
