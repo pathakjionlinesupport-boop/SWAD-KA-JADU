@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 void main() => runApp(const SwadApp());
@@ -33,18 +36,21 @@ class Dish {
 }
 
 class ChatEntry {
-  final String sender, text, model, timeLabel;
+  final String sender, text, model, badge;
+  final bool isError;
   const ChatEntry({
     required this.sender,
     required this.text,
     required this.model,
-    required this.timeLabel,
+    required this.badge,
+    this.isError = false,
   });
 }
 
 class DraftItem {
   final String id, titleHi, titleEn, summaryHi, summaryEn, targetArea;
-  final String impactHi, impactEn, costType, estCost, riskHi, riskEn, previewHi, previewEn;
+  final String reasonBenefitHi, reasonBenefitEn, impactHi, impactEn;
+  final String costType, estCost, riskHi, riskEn, previewHi, previewEn;
   final DraftStatus status;
 
   const DraftItem({
@@ -54,6 +60,8 @@ class DraftItem {
     required this.summaryHi,
     required this.summaryEn,
     required this.targetArea,
+    required this.reasonBenefitHi,
+    required this.reasonBenefitEn,
     required this.impactHi,
     required this.impactEn,
     required this.costType,
@@ -65,13 +73,20 @@ class DraftItem {
     this.status = DraftStatus.pending,
   });
 
-  DraftItem copyWith({DraftStatus? status, String? previewHi, String? previewEn}) => DraftItem(
+  DraftItem copyWith({
+    DraftStatus? status,
+    String? previewHi,
+    String? previewEn,
+  }) =>
+      DraftItem(
         id: id,
         titleHi: titleHi,
         titleEn: titleEn,
         summaryHi: summaryHi,
         summaryEn: summaryEn,
         targetArea: targetArea,
+        reasonBenefitHi: reasonBenefitHi,
+        reasonBenefitEn: reasonBenefitEn,
         impactHi: impactHi,
         impactEn: impactEn,
         costType: costType,
@@ -99,26 +114,27 @@ class _SwadAppState extends State<SwadApp> {
   static const _muted = Color(0xFF635952);
   static const _line = Color(0xFFE5DDD2);
 
-  static const List<String> _availableAiModels = ['Gemini 3.5'];
+  static const String _defaultModel = 'gemini-3.5-flash-lite';
+  static const List<String> _models = [_defaultModel];
 
   bool _hi = true;
   Screen _scr = Screen.welcome;
   String _cat = 'all', _dishId = '1', _q = '';
-  String _selectedModel = 'Gemini 3.5';
+  String _selectedModel = _defaultModel;
   int _secretTapCount = 0;
+
+  String _savedApiKey = '';
+  bool _obscureApiKey = true;
+  bool _isSendingAi = false;
+  String _apiStatusText = 'API Key not saved';
+  int _draftCounter = 2;
 
   final Map<String, int> _cart = {'1': 1, '5': 1};
   final TextEditingController _ctrl = TextEditingController();
   final TextEditingController _chatCtrl = TextEditingController();
+  final TextEditingController _apiKeyCtrl = TextEditingController();
 
-  final List<ChatEntry> _chatLog = [
-    const ChatEntry(
-      sender: 'Owner',
-      text: 'नमस्ते, मेन्यू की तैयारी का UI ड्राफ्ट तैयार रखें।',
-      model: 'Gemini 3.5',
-      timeLabel: 'Local UI Log',
-    ),
-  ];
+  final List<ChatEntry> _chatLog = [];
 
   final List<DraftItem> _drafts = [
     const DraftItem(
@@ -128,30 +144,16 @@ class _SwadAppState extends State<SwadApp> {
       summaryHi: 'होम स्क्रीन पर ताज़ा शाकाहारी व्यंजन हाइलाइट कार्ड का लेआउट प्रस्ताव।',
       summaryEn: 'Proposed layout note for seasonal vegetarian dish highlight on Home.',
       targetArea: 'Home Screen / UI Layout',
+      reasonBenefitHi: 'ग्राहक को मुख्य शाकाहारी विकल्प जल्दी दिखेंगे।',
+      reasonBenefitEn: 'Helps customers spot featured veg dishes quickly.',
       impactHi: 'होम स्क्रीन पर दृश्य स्पष्टता बढ़ सकती है।',
       impactEn: 'May improve visual clarity on Home screen.',
       costType: 'Free / Open Source',
-      estCost: '₹0 (Local UI)',
+      estCost: '₹0',
       riskHi: 'बिना Owner मंजूरी के कोई बदलाव लागू नहीं होगा।',
       riskEn: 'No change applies without explicit Owner approval.',
       previewHi: 'Preview: स्वागत बैनर के नीचे मौसमी शाकाहारी कार्ड का स्थान।',
       previewEn: 'Preview: Reserved seasonal veg card slot below hero card.',
-    ),
-    const DraftItem(
-      id: 'DRF-02',
-      titleHi: 'साउथ इंडियन श्रेणी विवरण अपडेट',
-      titleEn: 'South Indian Category Caption Refinement',
-      summaryHi: 'साउथ इंडियन श्रेणी के संक्षिप्त विवरण को और स्पष्ट करने का प्रस्ताव।',
-      summaryEn: 'Proposal to refine short caption for South Indian category.',
-      targetArea: 'Categories & Menu Filter',
-      impactHi: 'श्रेणी चुनने में ग्राहक को स्पष्ट संकेत मिलेगा।',
-      impactEn: 'Clearer category context when browsing.',
-      costType: 'Free / Open Source',
-      estCost: '₹0 (Local UI)',
-      riskHi: 'केवल स्थानीय ड्राफ्ट स्थिति बदलेगी; लाइव डेटा नहीं है।',
-      riskEn: 'Updates local draft state only; no live backend.',
-      previewHi: 'Preview: करारे डोसे, सांबर व नारियल चटनी का स्पष्ट विवरण।',
-      previewEn: 'Preview: Crisp dosas, sambar, and coconut chutney caption.',
     ),
   ];
 
@@ -185,31 +187,92 @@ class _SwadAppState extends State<SwadApp> {
         'करारा डोसा, सांबर व चटनी।', 'Crisp dosa with sambar.',
         Icons.restaurant, Color(0xFFCBE8E2)),
   ];
-
-  static const List<List<String>> _settingsSections = [
-    ['1', 'Home Screen Settings', 'होम स्क्रीन सेटिंग्स'],
-    ['2', 'Menu Management', 'मेन्यू प्रबंधन'],
-    ['3', 'Food Items Management', 'फ़ूड आइटम प्रबंधन'],
-    ['4', 'Categories Management', 'श्रेणी प्रबंधन'],
-    ['5', 'Price Management', 'मूल्य प्रबंधन'],
-    ['6', 'Stock और Availability', 'स्टॉक और उपलब्धता'],
-    ['7', 'Offers और Discounts', 'ऑफ़र और छूट'],
-    ['8', 'Orders Management', 'ऑर्डर प्रबंधन'],
-    ['9', 'Customer Settings', 'ग्राहक सेटिंग्स'],
-    ['10', 'Language Settings', 'भाषा सेटिंग्स'],
-    ['11', 'App Design और Appearance', 'ऐप डिज़ाइन और दिखावट'],
-    ['12', 'AI Models Management', 'AI मॉडल प्रबंधन'],
-    ['13', 'AI Permissions और Roles', 'AI अनुमतियाँ और भूमिकाएँ'],
-    ['14', 'Application Configuration', 'एप्लिकेशन कॉन्फ़िगरेशन'],
-    ['15', 'Activity Logs और History', 'गतिविधि लॉग और हिस्ट्री'],
-    ['16', 'Backup और Restore', 'बैकअप और रिस्टोर'],
-    ['17', 'Future Integrations', 'भविष्य के एकीकरण'],
-  ];
     @override
+  void initState() {
+    super.initState();
+    _loadSavedApiKey();
+  }
+
+  @override
   void dispose() {
     _ctrl.dispose();
     _chatCtrl.dispose();
+    _apiKeyCtrl.dispose();
     super.dispose();
+  }
+
+  File get _keyFile =>
+      File('${Directory.systemTemp.path}/skj_gemini_api_key.txt');
+
+  Future<void> _loadSavedApiKey() async {
+    try {
+      if (await _keyFile.exists()) {
+        final raw = (await _keyFile.readAsString()).trim();
+        if (!mounted) return;
+        setState(() {
+          _savedApiKey = raw;
+          _apiKeyCtrl.text = raw;
+          _apiStatusText = raw.isEmpty
+              ? _t('API Key सेव नहीं है', 'API Key not saved')
+              : _t('API Key सेव है (तैयार)', 'API Key saved (Ready)');
+        });
+      } else if (mounted) {
+        setState(() {
+          _apiStatusText = _t('API Key सेव नहीं है', 'API Key not saved');
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _apiStatusText = '${_t("स्टोरेज त्रुटि", "Storage error")}: $e';
+      });
+    }
+  }
+
+  Future<void> _saveApiKey() async {
+    final key = _apiKeyCtrl.text.trim();
+    if (key.isEmpty) {
+      setState(() {
+        _apiStatusText =
+            _t('कृपया मान्य API Key डालें', 'Please enter a valid API Key');
+      });
+      return;
+    }
+    try {
+      await _keyFile.writeAsString(key, flush: true);
+      if (!mounted) return;
+      setState(() {
+        _savedApiKey = key;
+        _obscureApiKey = true;
+        _apiStatusText =
+            _t('API Key सुरक्षित रूप से सेव हो गई', 'API Key saved locally');
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _apiStatusText = '${_t("सेव करने में त्रुटि", "Save failed")}: $e';
+      });
+    }
+  }
+
+  Future<void> _deleteApiKey() async {
+    try {
+      if (await _keyFile.exists()) {
+        await _keyFile.delete();
+      }
+      if (!mounted) return;
+      setState(() {
+        _savedApiKey = '';
+        _apiKeyCtrl.clear();
+        _apiStatusText =
+            _t('API Key हटा दी गई है', 'API Key deleted');
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _apiStatusText = '${_t("हटाने में त्रुटि", "Delete failed")}: $e';
+      });
+    }
   }
 
   String _t(String h, String e) => _hi ? h : e;
@@ -266,35 +329,224 @@ class _SwadAppState extends State<SwadApp> {
     });
   }
 
-  void _sendChatMessage() {
-    final text = _chatCtrl.text.trim();
-    if (text.isEmpty) return;
+  bool _hasTrailingDraftCode(String rawInput) {
+    final trimmed = rawInput.trim();
+    if (!trimmed.endsWith('271903')) return false;
+    final before = trimmed.substring(0, trimmed.length - '271903'.length).trim();
+    if (before.isEmpty) return false;
+    final lastChar = before[before.length - 1];
+    return !RegExp(r'[0-9A-Za-z\u0966-\u096F]').hasMatch(lastChar);
+  }
+
+  String _stripTrailingDraftCode(String rawInput) {
+    final trimmed = rawInput.trim();
+    if (!_hasTrailingDraftCode(trimmed)) return trimmed;
+    return trimmed
+        .substring(0, trimmed.length - '271903'.length)
+        .replaceFirst(RegExp(r'[\s\-–—:|/]+$'), '')
+        .trim();
+  }
+
+  Future<String> _callGeminiApi({
+    required String apiKey,
+    required String model,
+    required String prompt,
+  }) async {
+    final uri = Uri.parse(
+      'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent',
+    );
+    final client = HttpClient();
+    client.connectionTimeout = const Duration(seconds: 20);
+    try {
+      final req = await client.postUrl(uri);
+      req.headers.contentType = ContentType.json;
+      req.headers.set('x-goog-api-key', apiKey);
+      req.add(utf8.encode(jsonEncode({
+        'contents': [
+          {
+            'parts': [
+              {'text': prompt}
+            ]
+          }
+        ]
+      })));
+      final res = await req.close();
+      final body = await res.transform(utf8.decoder).join();
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        throw HttpException('HTTP ${res.statusCode}: $body');
+      }
+      final decoded = jsonDecode(body);
+      if (decoded is Map<String, dynamic>) {
+        final candidates = decoded['candidates'];
+        if (candidates is List && candidates.isNotEmpty) {
+          final content = candidates.first['content'];
+          if (content is Map<String, dynamic>) {
+            final parts = content['parts'];
+            if (parts is List && parts.isNotEmpty) {
+              final text = parts.first['text'];
+              if (text is String && text.trim().isNotEmpty) {
+                return text.trim();
+              }
+            }
+          }
+        }
+      }
+      throw const FormatException('Empty response from Gemini');
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  String _classifyError(Object err) {
+    if (err is SocketException) {
+      return _t(
+        'इंटरनेट कनेक्शन त्रुटि: कृपया अपना नेटवर्क जांचें।',
+        'Internet error: Please check your network connection.',
+      );
+    }
+    if (err is HttpException) {
+      final msg = err.message;
+      if (msg.contains('400') || msg.contains('401') || msg.contains('403') || msg.contains('API_KEY')) {
+        return _t(
+          'API Key या अनुरोध त्रुटि: Settings में API Key और मॉडल ($ _selectedModel ) जांचें।',
+          'API Key or request error: Check API Key in Settings and model ($_selectedModel).',
+        );
+      }
+      if (msg.contains('404')) {
+        return _t(
+          'मॉडल उपलब्ध नहीं मिला ($_selectedModel): कोई मनगढ़ंत मॉडल नहीं जोड़ा गया है।',
+          'Model not found ($_selectedModel): No unverified model was substituted.',
+        );
+      }
+      return '${_t("API त्रुटि", "API Error")}: $msg';
+    }
+    return '${_t("त्रुटि", "Error")}: $err';
+  }
+
+  Future<void> _sendChatMessage() async {
+    final raw = _chatCtrl.text.trim();
+    if (raw.isEmpty || _isSendingAi) return;
+
+    final shouldCreateDraft = _hasTrailingDraftCode(raw);
+    final cleanCommand = shouldCreateDraft ? _stripTrailingDraftCode(raw) : raw;
+
     setState(() {
       _chatLog.add(ChatEntry(
         sender: 'Owner',
-        text: text,
+        text: raw,
         model: _selectedModel,
-        timeLabel: 'Local UI',
+        badge: shouldCreateDraft ? 'Draft Command' : 'Chat',
       ));
       _chatCtrl.clear();
     });
+
+    if (_savedApiKey.trim().isEmpty) {
+      setState(() {
+        _apiStatusText = _t('API Key सेव नहीं है', 'API Key not saved');
+        _chatLog.add(ChatEntry(
+          sender: 'System',
+          text: _t(
+            'कृपया पहले Settings में जाकर Gemini API Key डालें और Save करें।',
+            'Please open Settings and save your Gemini API Key first.',
+          ),
+          model: _selectedModel,
+          badge: 'Key Missing',
+          isError: true,
+        ));
+      });
+      return;
+    }
+
+    setState(() {
+      _isSendingAi = true;
+      _apiStatusText = _t('कनेक्ट हो रहा है...', 'Connecting...');
+    });
+
+    try {
+      final promptToSend = shouldCreateDraft
+          ? 'Owner requested a draft proposal for SWAD-KA-JADU (Pure Veg app). Summarize this task clearly in concise points: $cleanCommand'
+          : cleanCommand;
+
+      final reply = await _callGeminiApi(
+        apiKey: _savedApiKey,
+        model: _selectedModel,
+        prompt: promptToSend,
+      );
+
+      if (!mounted) return;
+
+      DraftItem? createdDraft;
+      if (shouldCreateDraft) {
+        _draftCounter += 1;
+        createdDraft = DraftItem(
+          id: 'DRF-0$_draftCounter',
+          titleHi: cleanCommand,
+          titleEn: cleanCommand,
+          summaryHi: reply,
+          summaryEn: reply,
+          targetArea: 'SWAD-KA-JADU App (Owner Review)',
+          reasonBenefitHi: 'Owner के आदेश (271903) के अनुसार प्रस्ताव तैयार किया गया।',
+          reasonBenefitEn: 'Draft prepared per Owner command ending with 271903.',
+          impactHi: 'Owner की ACCEPT स्वीकृति मिलने तक कोई बदलाव लागू नहीं होगा।',
+          impactEn: 'No change applies until Owner clicks ACCEPT.',
+          costType: 'Free / Open Source',
+          estCost: '₹0',
+          riskHi: 'बिना Owner अनुमति कोई बदलाव प्रकाशित नहीं होगा।',
+          riskEn: 'Nothing is published without Owner approval.',
+          previewHi: reply,
+          previewEn: reply,
+        );
+      }
+
+      setState(() {
+        _apiStatusText = _t('कनेक्टेड (Live)', 'Connected (Live)');
+        if (createdDraft != null) {
+          _drafts.insert(0, createdDraft);
+        }
+        _chatLog.add(ChatEntry(
+          sender: _selectedModel,
+          text: shouldCreateDraft
+              ? '${_t("Draft Box में नया प्रस्ताव जोड़ा गया", "New proposal added to Draft Box")} (${createdDraft!.id}):\n\n$reply'
+              : reply,
+          model: _selectedModel,
+          badge: shouldCreateDraft ? 'Draft Created' : 'Live Reply',
+        ));
+      });
+    } catch (e) {
+      if (!mounted) return;
+      final friendly = _classifyError(e);
+      setState(() {
+        _apiStatusText = _t('कनेक्शन त्रुटि', 'Connection Error');
+        _chatLog.add(ChatEntry(
+          sender: 'System',
+          text: friendly,
+          model: _selectedModel,
+          badge: 'Error',
+          isError: true,
+        ));
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _isSendingAi = false);
+      }
+    }
   }
 
   void _setDraftStatus(String draftId, DraftStatus nextStatus) {
     setState(() {
-      final idx = _drafts.indexWhere((item) => item.id == draftId);
+      final idx = _drafts.indexWhere((d) => d.id == draftId);
       if (idx == -1) return;
-      final current = _drafts[idx];
+      final item = _drafts[idx];
       if (nextStatus == DraftStatus.optionRequested) {
-        _drafts[idx] = current.copyWith(
+        _drafts[idx] = item.copyWith(
           status: DraftStatus.optionRequested,
           previewHi:
-              '${current.previewHi} [दूसरा विकल्प अनुरोध दर्ज — अगला चरण]',
+              '${item.previewHi}\n[दूसरा विकल्प माँगा गया — Owner समीक्षा हेतु लंबित]',
           previewEn:
-              '${current.previewEn} [Alternative option queued — Next Phase]',
+              '${item.previewEn}\n[Another option requested — Pending Owner review]',
         );
       } else {
-        _drafts[idx] = current.copyWith(status: nextStatus);
+        _drafts[idx] = item.copyWith(status: nextStatus);
       }
     });
   }
@@ -329,8 +581,7 @@ class _SwadAppState extends State<SwadApp> {
       ),
     );
   }
-
-  PreferredSizeWidget _customerAppBar() => AppBar(
+    PreferredSizeWidget _customerAppBar() => AppBar(
         backgroundColor: Colors.white,
         foregroundColor: _ink,
         title: Column(
@@ -363,9 +614,8 @@ class _SwadAppState extends State<SwadApp> {
         foregroundColor: _ink,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => _go(
-            _scr == Screen.adminHub ? Screen.menu : Screen.adminHub,
-          ),
+          onPressed: () =>
+              _go(_scr == Screen.adminHub ? Screen.menu : Screen.adminHub),
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -376,7 +626,7 @@ class _SwadAppState extends State<SwadApp> {
               _scr == Screen.adminDrafts
                   ? _t('ड्राफ्ट बॉक्स', 'Draft Box')
                   : _scr == Screen.adminSettings
-                      ? _t('सेटिंग्स (17 सेक्शन)', 'Settings (17 Sections)')
+                      ? _t('Admin Settings', 'Admin Settings')
                       : _t('Owner Control Center', 'Owner Control Center'),
               style: const TextStyle(fontSize: 11, color: _muted),
             ),
@@ -442,7 +692,8 @@ class _SwadAppState extends State<SwadApp> {
         Screen.adminDrafts => _adminDrafts(),
         Screen.adminSettings => _adminSettings(),
       };
-    Widget _welcome() => ListView(
+
+  Widget _welcome() => ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Container(
@@ -642,8 +893,7 @@ class _SwadAppState extends State<SwadApp> {
               ),
         ],
       );
-
-  Widget _menu() {
+    Widget _menu() {
     final items =
         _dishes.where((d) => _cat == 'all' || d.cat == _cat).toList();
     return ListView(
@@ -799,7 +1049,8 @@ class _SwadAppState extends State<SwadApp> {
       ],
     );
   }
-    Widget _cartView() {
+
+  Widget _cartView() {
     final entries = _cart.entries.where((e) => e.value > 0).toList();
     return ListView(
       padding: const EdgeInsets.all(14),
@@ -954,8 +1205,7 @@ class _SwadAppState extends State<SwadApp> {
           ),
         ],
       );
-
-  Widget _adminHub() {
+    Widget _adminHub() {
     final pendingCount =
         _drafts.where((d) => d.status == DraftStatus.pending).length;
 
@@ -973,8 +1223,8 @@ class _SwadAppState extends State<SwadApp> {
                         style: TextStyle(
                             fontSize: 18, fontWeight: FontWeight.w800)),
                     Text(
-                      _t('Owner Control Center • Owner मंजूरी अनिवार्य',
-                          'Owner Control Center • Owner Approval Required'),
+                      _t('Owner Control Center • $_apiStatusText',
+                          'Owner Control Center • $_apiStatusText'),
                       style: const TextStyle(fontSize: 12, color: _muted),
                     ),
                   ],
@@ -1009,7 +1259,7 @@ class _SwadAppState extends State<SwadApp> {
                       child: DropdownButton<String>(
                         value: _selectedModel,
                         isDense: true,
-                        items: _availableAiModels
+                        items: _models
                             .map((m) => DropdownMenuItem(
                                   value: m,
                                   child: Text(m,
@@ -1028,60 +1278,99 @@ class _SwadAppState extends State<SwadApp> {
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                _t(
-                  'स्थानीय UI लॉग (कोई लाइव AI कनेक्शन नहीं; बदलाव पहले Draft में आते हैं)।',
-                  'Local UI log only (no live AI API; proposals go to Draft Box).',
-                ),
-                style: const TextStyle(fontSize: 11, color: _muted),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => setState(() => _chatLog.clear()),
+                    icon: const Icon(Icons.add_comment_outlined, size: 16),
+                    label: Text(_t('नई चैट / साफ़ करें', 'New / Clear Chat')),
+                  ),
+                  TextButton(
+                    onPressed: () => _go(Screen.adminSettings),
+                    child: Text(_t('API Key सेटिंग्स', 'API Key Settings')),
+                  ),
+                ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               Container(
-                constraints: const BoxConstraints(minHeight: 150, maxHeight: 230),
+                constraints: const BoxConstraints(minHeight: 160, maxHeight: 260),
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: _bg,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: _line),
                 ),
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  itemCount: _chatLog.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
-                  itemBuilder: (_, i) {
-                    final msg = _chatLog[i];
-                    return Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: _line),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${msg.sender} • ${msg.model} (${msg.timeLabel})',
-                            style: const TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: _muted),
+                child: _chatLog.isEmpty
+                    ? Center(
+                        child: Text(
+                          _t(
+                            'सामान्य सवाल पूछें। अंत में 271903 लिखने पर Draft बनेगा।',
+                            'Ask general questions. End a task command with 271903 for a Draft.',
                           ),
-                          const SizedBox(height: 2),
-                          Text(msg.text, style: const TextStyle(fontSize: 13)),
-                        ],
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 12, color: _muted),
+                        ),
+                      )
+                    : ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: _chatLog.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        itemBuilder: (_, i) {
+                          final msg = _chatLog[i];
+                          return Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: msg.isError
+                                  ? const Color(0xFFFFEFEA)
+                                  : Colors.white,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                  color: msg.isError ? _crimson : _line),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${msg.sender} • ${msg.model} (${msg.badge})',
+                                  style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: _muted),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(msg.text,
+                                    style: const TextStyle(fontSize: 13)),
+                              ],
+                            ),
+                          );
+                        },
                       ),
-                    );
-                  },
-                ),
               ),
+              if (_isSendingAi) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(_t('Gemini से उत्तर आ रहा है...', 'Waiting for Gemini...'),
+                        style: const TextStyle(fontSize: 12, color: _muted)),
+                  ],
+                ),
+              ],
               const SizedBox(height: 10),
               Row(
                 children: [
                   Expanded(
                     child: TextField(
                       controller: _chatCtrl,
+                      enabled: !_isSendingAi,
                       decoration: InputDecoration(
                         isDense: true,
                         filled: true,
@@ -1098,7 +1387,7 @@ class _SwadAppState extends State<SwadApp> {
                     style: FilledButton.styleFrom(
                         backgroundColor: _crimson,
                         foregroundColor: Colors.white),
-                    onPressed: _sendChatMessage,
+                    onPressed: _isSendingAi ? null : _sendChatMessage,
                     child: Text(_t('भेजें', 'Send')),
                   ),
                 ],
@@ -1115,11 +1404,11 @@ class _SwadAppState extends State<SwadApp> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_t('Draft Box (अलग सेक्शन)', 'Draft Box (Separate)'),
+                    Text(_t('Draft Box (अलग)', 'Draft Box (Separate)'),
                         style: const TextStyle(
                             fontSize: 16, fontWeight: FontWeight.w800)),
                     Text(
-                      '${_t("लंबित ड्राफ्ट", "Pending Drafts")}: $pendingCount / ${_drafts.length}',
+                      '${_t("लंबित ड्राफ्ट", "Pending")}: $pendingCount / ${_drafts.length}',
                       style: const TextStyle(fontSize: 12, color: _muted),
                     ),
                   ],
@@ -1135,13 +1424,16 @@ class _SwadAppState extends State<SwadApp> {
       ],
     );
   }
-    String _statusText(DraftStatus s) => switch (s) {
+
+  String _statusText(DraftStatus s) => switch (s) {
         DraftStatus.pending => _t('लंबित (Pending)', 'Pending'),
-        DraftStatus.accepted =>
-          _t('स्वीकृत — लागू करना अगला चरण', 'Accepted — Apply Next Phase'),
+        DraftStatus.accepted => _t(
+            'स्वीकृत — Owner मंजूरी दर्ज; लाइव बदलाव लागू नहीं',
+            'Accepted — Owner approved; live apply pending'),
         DraftStatus.rejected => _t('अस्वीकृत (Rejected)', 'Rejected'),
-        DraftStatus.optionRequested =>
-          _t('दूसरा विकल्प माँगा गया — अगला चरण', 'Another Option — Next Phase'),
+        DraftStatus.optionRequested => _t(
+            'दूसरा विकल्प माँगा गया',
+            'Another Option Requested'),
       };
 
   Widget _adminDrafts() => ListView(
@@ -1150,8 +1442,8 @@ class _SwadAppState extends State<SwadApp> {
           _box(
             Text(
               _t(
-                'Draft Box Chat Box से अलग है। यहाँ वास्तविक कोड/ऐप अप्लाय अगले चरण में जुड़ेगा।',
-                'Draft Box is separate from Chat Box. Live apply connects in the next phase.',
+                'Owner Approval अनिवार्य है। बिना Owner अनुमति कोई बदलाव लागू नहीं होता।',
+                'Owner approval is mandatory. No changes apply without Owner approval.',
               ),
               style: const TextStyle(fontSize: 12, color: _muted),
             ),
@@ -1172,9 +1464,14 @@ class _SwadAppState extends State<SwadApp> {
                                 fontSize: 12,
                                 fontWeight: FontWeight.w800,
                                 color: _crimson)),
-                        Text(_statusText(d.status),
+                        Flexible(
+                          child: Text(
+                            _statusText(d.status),
+                            textAlign: TextAlign.end,
                             style: const TextStyle(
-                                fontSize: 11, fontWeight: FontWeight.w700)),
+                                fontSize: 11, fontWeight: FontWeight.w700),
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 4),
@@ -1186,18 +1483,26 @@ class _SwadAppState extends State<SwadApp> {
                         style: const TextStyle(fontSize: 13)),
                     const Divider(height: 14),
                     Text(
-                        '${_t("क्या/कहाँ बदलेगा", "Target")}: ${d.targetArea}',
-                        style: const TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w600)),
+                      '${_t("हिस्सा", "Target")}: ${d.targetArea}',
+                      style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
                     Text(
-                        '${_t("प्रभाव", "Impact")}: ${_hi ? d.impactHi : d.impactEn}',
-                        style: const TextStyle(fontSize: 12, color: _muted)),
+                      '${_t("कारण व लाभ", "Reason & Benefit")}: ${_hi ? d.reasonBenefitHi : d.reasonBenefitEn}',
+                      style: const TextStyle(fontSize: 12, color: _muted),
+                    ),
                     Text(
-                        '${_t("लागत/प्रकार", "Cost/Type")}: ${d.costType} • ${d.estCost}',
-                        style: const TextStyle(fontSize: 12, color: _muted)),
+                      '${_t("प्रभाव", "Impact")}: ${_hi ? d.impactHi : d.impactEn}',
+                      style: const TextStyle(fontSize: 12, color: _muted),
+                    ),
                     Text(
-                        '${_t("जोखिम/सावधानी", "Risk")}: ${_hi ? d.riskHi : d.riskEn}',
-                        style: const TextStyle(fontSize: 12, color: _muted)),
+                      '${_t("लागत/प्रकार", "Cost/Type")}: ${d.costType} • ${d.estCost}',
+                      style: const TextStyle(fontSize: 12, color: _muted),
+                    ),
+                    Text(
+                      '${_t("जोखिम व सावधानी", "Risk & Caution")}: ${_hi ? d.riskHi : d.riskEn}',
+                      style: const TextStyle(fontSize: 12, color: _muted),
+                    ),
                     const SizedBox(height: 6),
                     Container(
                       width: double.infinity,
@@ -1247,40 +1552,58 @@ class _SwadAppState extends State<SwadApp> {
         padding: const EdgeInsets.all(14),
         children: [
           _box(
-            Text(
-              _t(
-                'सभी 17 नियंत्रण सेक्शन का UI ढाँचा यहाँ उपलब्ध है। वास्तविक नियंत्रण अगले चरणों में जुड़ेंगे।',
-                'UI layout for all 17 control sections. Live controls connect in later phases.',
-              ),
-              style: const TextStyle(fontSize: 12, color: _muted),
-            ),
-          ),
-          const SizedBox(height: 10),
-          ..._settingsSections.map(
-            (s) => Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: _box(
-                ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  leading: CircleAvatar(
-                    radius: 14,
-                    backgroundColor: const Color(0xFFFBE7DF),
-                    child: Text(s[0],
-                        style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: _crimson)),
-                  ),
-                  title: Text(_hi ? '${s[2]} (${s[1]})' : s[1],
-                      style: const TextStyle(
-                          fontSize: 14, fontWeight: FontWeight.w700)),
-                  subtitle: Text(
-                    _t('UI तैयार • आगामी चरण', 'UI Ready • Next Phase'),
-                    style: const TextStyle(fontSize: 11, color: _muted),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _t('Gemini API Key सेटिंग्स', 'Gemini API Key Settings'),
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${_t("स्थिति", "Status")}: $_apiStatusText • ${_t("मॉडल", "Model")}: $_selectedModel',
+                  style: const TextStyle(fontSize: 12, color: _muted),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _apiKeyCtrl,
+                  obscureText: _obscureApiKey,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    filled: true,
+                    fillColor: Colors.white,
+                    labelText: _t('Gemini API Key', 'Gemini API Key'),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                    suffixIcon: IconButton(
+                      icon: Icon(_obscureApiKey
+                          ? Icons.visibility
+                          : Icons.visibility_off),
+                      onPressed: () =>
+                          setState(() => _obscureApiKey = !_obscureApiKey),
+                    ),
                   ),
                 ),
-              ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                          backgroundColor: _crimson,
+                          foregroundColor: Colors.white),
+                      onPressed: _saveApiKey,
+                      child: Text(_t('Save / Update', 'Save / Update')),
+                    ),
+                    OutlinedButton(
+                      onPressed: _deleteApiKey,
+                      child: Text(_t('Delete Key', 'Delete Key')),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         ],
