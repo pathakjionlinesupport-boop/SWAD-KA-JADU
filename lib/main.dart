@@ -529,7 +529,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
 
   Widget _loginView() => ListView(padding: const EdgeInsets.all(16), children: [
         Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(_loginHeader, style: const TextStyle(fontSize: 20, fontWeight: boldOrNormal())),
+          Text(_loginHeader, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
           const SizedBox(height: 10),
           TextField(controller: _userIdCtrl, decoration: InputDecoration(labelText: _t('मोबाइल नंबर या ईमेल दर्ज करें', 'Mobile or Email'), border: const OutlineInputBorder())),
           const SizedBox(height: 8),
