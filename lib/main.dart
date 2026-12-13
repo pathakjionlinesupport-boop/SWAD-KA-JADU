@@ -1,1577 +1,319 @@
 import 'package:flutter/material.dart';
 
-void main() {
-  runApp(const SwadKaJaduUiApp());
-}
+void main() => runApp(const SwadApp());
 
-enum AppUiScreen {
-  splashWelcome,
-  home,
-  categories,
-  menu,
-  searchFilter,
-  foodDetails,
-  cart,
-  quantityControls,
-  orderSummary,
-  profile,
-  orderHistory,
-  support,
-}
+enum Screen { welcome, home, cats, menu, search, details, cart, summary, profile, history, support }
 
-class FoodCategory {
-  final String id;
-  final String hi;
-  final String en;
+class Dish {
+  final String id, cat, hi, en, descHi, descEn;
+  final int price;
   final IconData icon;
-  final Color tint;
-
-  const FoodCategory({
-    required this.id,
-    required this.hi,
-    required this.en,
-    required this.icon,
-    required this.tint,
-  });
+  final Color bg;
+  const Dish(this.id, this.cat, this.hi, this.en, this.price, this.descHi, this.descEn, this.icon, this.bg);
+  String name(bool h) => h ? hi : en;
+  String desc(bool h) => h ? descHi : descEn;
 }
 
-class FoodItem {
-  final String id;
-  final String nameHi;
-  final String nameEn;
-  final String categoryId;
-  final int priceInr;
-  final String prepTime;
-  final String servesText;
-  final String descHi;
-  final String descEn;
-  final IconData visualIcon;
-  final Color bannerColor;
-
-  const FoodItem({
-    required this.id,
-    required this.nameHi,
-    required this.nameEn,
-    required this.categoryId,
-    required this.priceInr,
-    required this.prepTime,
-    required this.servesText,
-    required this.descHi,
-    required this.descEn,
-    required this.visualIcon,
-    required this.bannerColor,
-  });
-
-  String title(bool isHindi) => isHindi ? nameHi : nameEn;
-  String description(bool isHindi) => isHindi ? descHi : descEn;
-}
-
-class SampleOrderPreview {
-  final String refCode;
-  final String dateLabel;
-  final String itemsSummaryHi;
-  final String itemsSummaryEn;
-  final int totalInr;
-  final String uiStateLabelHi;
-  final String uiStateLabelEn;
-
-  const SampleOrderPreview({
-    required this.refCode,
-    required this.dateLabel,
-    required this.itemsSummaryHi,
-    required this.itemsSummaryEn,
-    required this.totalInr,
-    required this.uiStateLabelHi,
-    required this.uiStateLabelEn,
-  });
-}
-
-/// Future extension hook for upcoming Owner/Admin architecture.
-/// No admin button or admin label is exposed in the customer interface.
-class FutureOwnerModuleAnchor {
-  final bool readyForExtension;
-  const FutureOwnerModuleAnchor({this.readyForExtension = true});
-}
-
-class SwadKaJaduUiApp extends StatefulWidget {
-  const SwadKaJaduUiApp({super.key});
-
+class SwadApp extends StatefulWidget {
+  const SwadApp({super.key});
   @override
-  State<SwadKaJaduUiApp> createState() => _SwadKaJaduUiAppState();
+  State<SwadApp> createState() => _SwadAppState();
 }
 
-class _SwadKaJaduUiAppState extends State<SwadKaJaduUiApp> {
-  static const Color _primarySaffron = Color(0xFFC84B11);
-  static const Color _surfaceIvory = Color(0xFFFFFBF5);
-  static const Color _vegGreen = Color(0xFF2E7D32);
+class _SwadAppState extends State<SwadApp> {
+  static const _bg = Color(0xFFFAF7F2), _crimson = Color(0xFFB83B14), _gold = Color(0xFFD9822B),
+      _green = Color(0xFF1B5E20), _ink = Color(0xFF1F1A17), _muted = Color(0xFF635952), _line = Color(0xFFE5DDD2);
 
-  final FutureOwnerModuleAnchor _ownerModuleAnchor =
-      const FutureOwnerModuleAnchor();
+  bool _hi = true;
+  Screen _scr = Screen.welcome;
+  String _cat = 'all', _dishId = '1', _q = '';
+  final Map<String, int> _cart = {'1': 1, '5': 1};
+  final TextEditingController _ctrl = TextEditingController();
 
-  bool _isHindi = true;
-  AppUiScreen _currentScreen = AppUiScreen.splashWelcome;
-  String _selectedCategoryId = 'all';
-  String _selectedFoodId = 'f1';
-  String _searchQuery = '';
-  final Map<String, int> _cartQty = <String, int>{
-    'f1': 1,
-    'f5': 1,
-  };
-
-  final TextEditingController _searchController = TextEditingController();
-
-  static const List<FoodCategory> _categories = <FoodCategory>[
-    FoodCategory(
-      id: 'all',
-      hi: 'सभी शाकाहारी',
-      en: 'All Veg',
-      icon: Icons.eco,
-      tint: Color(0xFFE8F5E9),
-    ),
-    FoodCategory(
-      id: 'breakfast',
-      hi: 'भारतीय नाश्ता',
-      en: 'Indian Breakfast',
-      icon: Icons.wb_sunny_outlined,
-      tint: Color(0xFFFFF3E0),
-    ),
-    FoodCategory(
-      id: 'meals',
-      hi: 'भारतीय भोजन',
-      en: 'Indian Meals',
-      icon: Icons.rice_bowl,
-      tint: Color(0xFFFBE9E7),
-    ),
-    FoodCategory(
-      id: 'fast_food',
-      hi: 'फास्ट फूड',
-      en: 'Fast Food',
-      icon: Icons.lunch_dining,
-      tint: Color(0xFFFFF8E1),
-    ),
-    FoodCategory(
-      id: 'snacks',
-      hi: 'स्नैक्स',
-      en: 'Snacks',
-      icon: Icons.bakery_dining,
-      tint: Color(0xFFEFEBE9),
-    ),
-    FoodCategory(
-      id: 'chinese',
-      hi: 'चाइनीज',
-      en: 'Chinese',
-      icon: Icons.ramen_dining,
-      tint: Color(0xFFE8EAF6),
-    ),
-    FoodCategory(
-      id: 'south_indian',
-      hi: 'साउथ इंडियन',
-      en: 'South Indian',
-      icon: Icons.set_meal,
-      tint: Color(0xFFE0F2F1),
-    ),
+  static const _cats = [
+    ['all', 'सभी शाकाहारी', 'All Veg'],
+    ['breakfast', 'भारतीय नाश्ता', 'Indian Breakfast'],
+    ['meals', 'भारतीय भोजन', 'Indian Meals'],
+    ['fast', 'फास्ट फूड', 'Fast Food'],
+    ['snacks', 'स्नैक्स', 'Snacks'],
+    ['chinese', 'चाइनीज', 'Chinese'],
+    ['south', 'साउथ इंडियन', 'South Indian'],
   ];
 
-  static const List<FoodItem> _foods = <FoodItem>[
-    FoodItem(
-      id: 'f1',
-      nameHi: 'शाही पनीर व बटर नान',
-      nameEn: 'Shahi Paneer & Butter Naan',
-      categoryId: 'meals',
-      priceInr: 240,
-      prepTime: '20–25 min',
-      servesText: '1–2',
-      descHi: 'मखमली टमाटर-काजू ग्रेवी में पका नरम पनीर और गरम बटर नान।',
-      descEn: 'Soft cottage cheese simmered in rich tomato-cashew gravy with warm butter naan.',
-      visualIcon: Icons.soup_kitchen,
-      bannerColor: Color(0xFFFFE0B2),
-    ),
-    FoodItem(
-      id: 'f2',
-      nameHi: 'आलू प्याज़ पराठा थाली',
-      nameEn: 'Aloo Pyaz Paratha Platter',
-      categoryId: 'breakfast',
-      priceInr: 120,
-      prepTime: '15–20 min',
-      servesText: '1',
-      descHi: 'तवे पर सिका मसालेदार पराठा, ताज़ा दही, अचार और मक्खन के साथ।',
-      descEn: 'Griddle-roasted spiced paratha served with fresh curd, pickle, and butter.',
-      visualIcon: Icons.breakfast_dining,
-      bannerColor: Color(0xFFFFF3CD),
-    ),
-    FoodItem(
-      id: 'f3',
-      nameHi: 'क्रिस्पी वेज बर्गर कॉम्बो',
-      nameEn: 'Crispy Veg Burger Combo',
-      categoryId: 'fast_food',
-      priceInr: 145,
-      prepTime: '12–18 min',
-      servesText: '1',
-      descHi: 'करारी वेज पैटी, ताज़ा सलाद और खास सॉस के साथ संतुलित बर्गर।',
-      descEn: 'Crispy vegetable patty layered with fresh greens and signature house sauce.',
-      visualIcon: Icons.fastfood,
-      bannerColor: Color(0xFFFFECB3),
-    ),
-    FoodItem(
-      id: 'f4',
-      nameHi: 'खस्ता समोसा व चटनी',
-      nameEn: 'Crispy Samosa & Chutney',
-      categoryId: 'snacks',
-      priceInr: 60,
-      prepTime: '10–15 min',
-      servesText: '2 pcs',
-      descHi: 'चटपटे आलू-मटर मसाले से भरा सुनहरा समोसा, पुदीना व इमली चटनी के साथ।',
-      descEn: 'Golden pastry stuffed with spiced potato-peas, served with mint and tamarind chutney.',
-      visualIcon: Icons.tapas,
-      bannerColor: Color(0xFFD7CCC8),
-    ),
-    FoodItem(
-      id: 'f5',
-      nameHi: 'वेज हक्का नूडल्स',
-      nameEn: 'Veg Hakka Noodles',
-      categoryId: 'chinese',
-      priceInr: 160,
-      prepTime: '15–20 min',
-      servesText: '1–2',
-      descHi: 'तेज़ आँच पर टॉस किए गए नूडल्स और क्रंची शिमला मिर्च, गाजर व पत्तागोभी।',
-      descEn: 'Wok-tossed noodles with crisp bell peppers, carrots, and cabbage.',
-      visualIcon: Icons.ramen_dining,
-      bannerColor: Color(0xFFC5CAE9),
-    ),
-    FoodItem(
-      id: 'f6',
-      nameHi: 'मसाला डोसा व सांबर',
-      nameEn: 'Masala Dosa & Sambar',
-      categoryId: 'south_indian',
-      priceInr: 135,
-      prepTime: '15–20 min',
-      servesText: '1',
-      descHi: 'करारा डोसा, मसालेदार आलू भरावन, गरम सांबर और नारियल चटनी के साथ।',
-      descEn: 'Crisp crepe with spiced potato filling, served with hot sambar and coconut chutney.',
-      visualIcon: Icons.restaurant,
-      bannerColor: Color(0xFFB2DFDB),
-    ),
+  static const _dishes = [
+    Dish('1', 'meals', 'शाही पनीर व बटर नान', 'Shahi Paneer & Butter Naan', 240, 'शाही ग्रेवी में पनीर व नान।', 'Paneer curry with butter naan.', Icons.soup_kitchen, Color(0xFFF8D8B8)),
+    Dish('2', 'breakfast', 'आलू प्याज़ पराठा', 'Aloo Pyaz Paratha', 120, 'दही व अचार के साथ गरम पराठा।', 'Spiced paratha with curd.', Icons.breakfast_dining, Color(0xFFFCE4BE)),
+    Dish('3', 'fast', 'क्रिस्पी वेज बर्गर', 'Crispy Veg Burger', 145, 'करारी वेज पैटी व ताज़ा सलाद।', 'Crisp veg patty & greens.', Icons.lunch_dining, Color(0xFFFAEAAC)),
+    Dish('4', 'snacks', 'खस्ता समोसा (2 pcs)', 'Crispy Samosa (2 pcs)', 60, 'चटनी के साथ सुनहरा समोसा।', 'Golden samosa with chutney.', Icons.bakery_dining, Color(0xFFEBD7C8)),
+    Dish('5', 'chinese', 'वेज हक्का नूडल्स', 'Veg Hakka Noodles', 160, 'ताज़ा सब्ज़ियों संग नूडल्स।', 'Wok-tossed veg noodles.', Icons.ramen_dining, Color(0xFFD5DCF4)),
+    Dish('6', 'south', 'मसाला डोसा व सांबर', 'Masala Dosa & Sambar', 135, 'करारा डोसा, सांबर व चटनी।', 'Crisp dosa with sambar.', Icons.restaurant, Color(0xFFCBE8E2)),
   ];
-
-  static const List<SampleOrderPreview> _sampleOrders = <SampleOrderPreview>[
-    SampleOrderPreview(
-      refCode: 'UI-SAMPLE-101',
-      dateLabel: 'Sample Record • UI Preview',
-      itemsSummaryHi: 'शाही पनीर व बटर नान × 1, वेज हक्का नूडल्स × 1',
-      itemsSummaryEn: 'Shahi Paneer & Butter Naan × 1, Veg Hakka Noodles × 1',
-      totalInr: 400,
-      uiStateLabelHi: 'नमूना रिकॉर्ड (कोई लाइव ऑर्डर नहीं)',
-      uiStateLabelEn: 'Sample UI Record (No Live Order)',
-    ),
-    SampleOrderPreview(
-      refCode: 'UI-SAMPLE-102',
-      dateLabel: 'Sample Record • UI Preview',
-      itemsSummaryHi: 'मसाला डोसा व सांबर × 1, खस्ता समोसा व चटनी × 1',
-      itemsSummaryEn: 'Masala Dosa & Sambar × 1, Crispy Samosa & Chutney × 1',
-      totalInr: 195,
-      uiStateLabelHi: 'नमूना रिकॉर्ड (कोई लाइव ऑर्डर नहीं)',
-      uiStateLabelEn: 'Sample UI Record (No Live Order)',
-    ),
-  ];
-
-  @override
+    @override
   void dispose() {
-    _searchController.dispose();
+    _ctrl.dispose();
     super.dispose();
   }
 
-  String _txt(String hi, String en) => _isHindi ? hi : en;
-
-  FoodCategory _categoryById(String id) {
-    return _categories.firstWhere(
-      (c) => c.id == id,
-      orElse: () => _categories.first,
-    );
+  String _t(String h, String e) => _hi ? h : e;
+  String _catLabel(String id) {
+    final c = _cats.firstWhere((x) => x[0] == id, orElse: () => _cats[0]);
+    return _hi ? c[1] : c[2];
   }
 
-  FoodItem _foodById(String id) {
-    return _foods.firstWhere(
-      (f) => f.id == id,
-      orElse: () => _foods.first,
-    );
-  }
+  Dish _d(String id) => _dishes.firstWhere((x) => x.id == id, orElse: () => _dishes[0]);
+  int get _cnt => _cart.values.fold(0, (a, b) => a + (b > 0 ? b : 0));
+  int get _sub => _cart.entries.fold(0, (s, e) => s + (e.value > 0 ? _d(e.key).price * e.value : 0));
 
-  int get _cartItemCount {
-    int sum = 0;
-    for (final qty in _cartQty.values) {
-      if (qty > 0) sum += qty;
-    }
-    return sum;
-  }
+  void _qty(String id, int v) => setState(() => v <= 0 ? _cart.remove(id) : _cart[id] = v);
+  void _go(Screen s) => setState(() => _scr = s);
+  void _openCat(String id) => setState(() { _cat = id; _scr = Screen.menu; });
+  void _openDish(String id) => setState(() { _dishId = id; _scr = Screen.details; });
 
-  int get _cartSubtotal {
-    int sum = 0;
-    _cartQty.forEach((id, qty) {
-      if (qty > 0) {
-        sum += _foodById(id).priceInr * qty;
-      }
-    });
-    return sum;
-  }
-
-  void _setQty(String foodId, int newQty) {
-    setState(() {
-      if (newQty <= 0) {
-        _cartQty.remove(foodId);
-      } else {
-        _cartQty[foodId] = newQty;
-      }
-    });
-  }
-
-  void _addOne(String foodId) {
-    final current = _cartQty[foodId] ?? 0;
-    _setQty(foodId, current + 1);
-  }
-
-  void _removeOne(String foodId) {
-    final current = _cartQty[foodId] ?? 0;
-    if (current > 0) {
-      _setQty(foodId, current - 1);
-    }
-  }
-
-  void _openScreen(AppUiScreen screen) {
-    setState(() {
-      _currentScreen = screen;
-    });
-  }
-
-  void _openCategoryMenu(String categoryId) {
-    setState(() {
-      _selectedCategoryId = categoryId;
-      _currentScreen = AppUiScreen.menu;
-    });
-  }
-
-  void _openFoodDetails(String foodId) {
-    setState(() {
-      _selectedFoodId = foodId;
-      _currentScreen = AppUiScreen.foodDetails;
-    });
-  }
-
-  int _bottomNavIndex() {
-    switch (_currentScreen) {
-      case AppUiScreen.categories:
-        return 1;
-      case AppUiScreen.menu:
-      case AppUiScreen.searchFilter:
-      case AppUiScreen.foodDetails:
-        return 2;
-      case AppUiScreen.cart:
-      case AppUiScreen.quantityControls:
-      case AppUiScreen.orderSummary:
-        return 3;
-      case AppUiScreen.profile:
-      case AppUiScreen.orderHistory:
-      case AppUiScreen.support:
-        return 4;
-      case AppUiScreen.splashWelcome:
-      case AppUiScreen.home:
-        return 0;
-    }
-  }
-
-  void _onBottomNavTap(int index) {
-    if (index == 0) {
-      _openScreen(AppUiScreen.home);
-    } else if (index == 1) {
-      _openScreen(AppUiScreen.categories);
-    } else if (index == 2) {
-      _openScreen(AppUiScreen.menu);
-    } else if (index == 3) {
-      _openScreen(AppUiScreen.cart);
-    } else {
-      _openScreen(AppUiScreen.profile);
-    }
-  }
-
-  String _screenTitle() {
-    switch (_currentScreen) {
-      case AppUiScreen.splashWelcome:
-        return _txt('स्वागत है', 'Welcome');
-      case AppUiScreen.home:
-        return _txt('स्वाद का जादू', 'SWAD KA JADU');
-      case AppUiScreen.categories:
-        return _txt('भोजन श्रेणियाँ', 'Food Categories');
-      case AppUiScreen.menu:
-        return _txt('हमारा मेन्यू', 'Our Menu');
-      case AppUiScreen.searchFilter:
-        return _txt('खोज व फ़िल्टर', 'Search & Filter');
-      case AppUiScreen.foodDetails:
-        return _txt('डिश विवरण', 'Food Details');
-      case AppUiScreen.cart:
-        return _txt('आपका कार्ट', 'Your Cart');
-      case AppUiScreen.quantityControls:
-        return _txt('मात्रा नियंत्रण', 'Quantity Controls');
-      case AppUiScreen.orderSummary:
-        return _txt('ऑर्डर सारांश (UI)', 'Order Summary (UI)');
-      case AppUiScreen.profile:
-        return _txt('ग्राहक प्रोफाइल', 'Customer Profile');
-      case AppUiScreen.orderHistory:
-        return _txt('ऑर्डर हिस्ट्री (UI)', 'Order History (UI)');
-      case AppUiScreen.support:
-        return _txt('ग्राहक सहायता', 'Customer Support');
-    }
-  }
+  int _tab() => _scr == Screen.cats ? 1 : (_scr == Screen.menu || _scr == Screen.search || _scr == Screen.details) ? 2 : (_scr == Screen.cart || _scr == Screen.summary) ? 3 : (_scr == Screen.profile || _scr == Screen.history || _scr == Screen.support) ? 4 : 0;
 
   @override
   Widget build(BuildContext context) {
-    final bool anchorReady = _ownerModuleAnchor.readyForExtension;
-
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'SWAD KA JADU — स्वाद का जादू',
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: _primarySaffron,
-          surface: _surfaceIvory,
-        ),
-        scaffoldBackgroundColor: _surfaceIvory,
-      ),
+      title: 'SWAD KA JADU',
+      theme: ThemeData(useMaterial3: true, scaffoldBackgroundColor: _bg, colorScheme: ColorScheme.fromSeed(seedColor: _crimson, primary: _crimson)),
       home: Scaffold(
         appBar: AppBar(
-          backgroundColor: _primarySaffron,
-          foregroundColor: Colors.white,
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                _screenTitle(),
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-              ),
-              Text(
-                'SWAD KA JADU • ${_txt("स्वाद का जादू", "Pure Veg Kitchen")}',
-                style: const TextStyle(fontSize: 11, color: Color(0xFFFFF3E0)),
-              ),
-            ],
-          ),
+          backgroundColor: Colors.white,
+          foregroundColor: _ink,
+          title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('SWAD KA JADU', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            Text(_t('स्वाद का जादू • शुद्ध शाकाहारी', 'स्वाद का जादू • Pure Veg'), style: const TextStyle(fontSize: 11, color: _muted)),
+          ]),
           actions: [
-            IconButton(
-              tooltip: _txt('खोजें', 'Search'),
-              icon: const Icon(Icons.search),
-              onPressed: () => _openScreen(AppUiScreen.searchFilter),
-            ),
-            TextButton(
-              onPressed: () => setState(() => _isHindi = !_isHindi),
-              style: TextButton.styleFrom(foregroundColor: Colors.white),
-              child: Text(
-                _isHindi ? 'EN' : 'हिंदी',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ),
+            IconButton(icon: const Icon(Icons.search), onPressed: () => _go(Screen.search)),
+            TextButton(onPressed: () => setState(() => _hi = !_hi), child: Text(_hi ? 'EN' : 'हिंदी', style: const TextStyle(fontWeight: FontWeight.bold, color: _crimson))),
           ],
         ),
-        body: SafeArea(
-          child: anchorReady ? _buildCurrentScreen() : const SizedBox.shrink(),
-        ),
+        body: SafeArea(child: _body()),
         bottomNavigationBar: NavigationBar(
-          selectedIndex: _bottomNavIndex(),
-          onDestinationSelected: _onBottomNavTap,
+          selectedIndex: _tab(),
+          backgroundColor: Colors.white,
+          indicatorColor: const Color(0xFFFBE7DF),
+          onDestinationSelected: (i) => _go([Screen.home, Screen.cats, Screen.menu, Screen.cart, Screen.profile][i]),
           destinations: [
-            NavigationDestination(
-              icon: const Icon(Icons.home_outlined),
-              selectedIcon: const Icon(Icons.home),
-              label: _txt('होम', 'Home'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.grid_view_outlined),
-              selectedIcon: const Icon(Icons.grid_view),
-              label: _txt('श्रेणियाँ', 'Categories'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.restaurant_menu_outlined),
-              selectedIcon: const Icon(Icons.restaurant_menu),
-              label: _txt('मेन्यू', 'Menu'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.shopping_bag_outlined),
-              selectedIcon: const Icon(Icons.shopping_bag),
-              label: '${_txt("कार्ट", "Cart")} ($_cartItemCount)',
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.person_outline),
-              selectedIcon: const Icon(Icons.person),
-              label: _txt('प्रोफाइल', 'Profile'),
-            ),
+            NavigationDestination(icon: const Icon(Icons.home_outlined), label: _t('होम', 'Home')),
+            NavigationDestination(icon: const Icon(Icons.grid_view), label: _t('श्रेणी', 'Cats')),
+            NavigationDestination(icon: const Icon(Icons.restaurant_menu), label: _t('मेन्यू', 'Menu')),
+            NavigationDestination(icon: const Icon(Icons.shopping_bag_outlined), label: '${_t("कार्ट", "Cart")} ($_cnt)'),
+            NavigationDestination(icon: const Icon(Icons.person_outline), label: _t('प्रोफाइल', 'Profile')),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildCurrentScreen() {
-    switch (_currentScreen) {
-      case AppUiScreen.splashWelcome:
-        return _buildSplashWelcomeScreen();
-      case AppUiScreen.home:
-        return _buildHomeScreen();
-      case AppUiScreen.categories:
-        return _buildCategoriesScreen();
-      case AppUiScreen.menu:
-        return _buildMenuScreen();
-      case AppUiScreen.searchFilter:
-        return _buildSearchFilterScreen();
-      case AppUiScreen.foodDetails:
-        return _buildFoodDetailsScreen();
-      case AppUiScreen.cart:
-        return _buildCartScreen(quantityFocus: false);
-      case AppUiScreen.quantityControls:
-        return _buildCartScreen(quantityFocus: true);
-      case AppUiScreen.orderSummary:
-        return _buildOrderSummaryScreen();
-      case AppUiScreen.profile:
-        return _buildProfileScreen();
-      case AppUiScreen.orderHistory:
-        return _buildOrderHistoryScreen();
-      case AppUiScreen.support:
-        return _buildSupportScreen();
-    }
-  }
-    Widget _buildSplashWelcomeScreen() {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
+  Widget _body() => switch (_scr) {
+        Screen.welcome => _welcome(),
+        Screen.home => _home(),
+        Screen.cats => _categories(),
+        Screen.menu => _menu(),
+        Screen.search => _search(),
+        Screen.details => _details(),
+        Screen.cart => _cartView(),
+        Screen.summary => _summary(),
+        Screen.profile => _profile(),
+        Screen.history => _history(),
+        Screen.support => _support(),
+      };
+    Widget _welcome() => ListView(padding: const EdgeInsets.all(16), children: [
         Container(
           padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFE0B2),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: _primarySaffron.withOpacity(0.35)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 28,
-                    backgroundColor: _primarySaffron,
-                    child: const Icon(Icons.restaurant, color: Colors.white, size: 30),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'SWAD KA JADU',
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF4E1A06),
-                          ),
-                        ),
-                        Text(
-                          _txt('स्वाद का जादू', 'Swad Ka Jadu'),
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: _primarySaffron,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  _vegBadge(),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text(
-                _isHindi ? 'हर जुबान पर करें काबू' : 'Har zubaan par karein kaabu',
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF2B140A),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                _isHindi ? 'Har zubaan par karein kaabu' : 'हर जुबान पर करें काबू',
-                style: const TextStyle(fontSize: 13, color: Colors.black54),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                _txt(
-                  'भारतीय नाश्ता, भारतीय भोजन, फास्ट फूड, स्नैक्स, चाइनीज और साउथ इंडियन शाकाहारी व्यंजनों का अनुभव।',
-                  'Vegetarian Indian breakfast, meals, fast food, snacks, Chinese, and South Indian dishes.',
-                ),
-                style: const TextStyle(fontSize: 14, height: 1.4),
-              ),
-              const SizedBox(height: 18),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  FilledButton.icon(
-                    onPressed: () => _openScreen(AppUiScreen.home),
-                    icon: const Icon(Icons.arrow_forward),
-                    label: Text(_txt('आगे बढ़ें', 'Continue to Home')),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => _openScreen(AppUiScreen.menu),
-                    icon: const Icon(Icons.restaurant_menu),
-                    label: Text(_txt('मेन्यू देखें', 'Explore Menu')),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => setState(() => _isHindi = !_isHindi),
-                    icon: const Icon(Icons.translate),
-                    label: Text(_txt('English में देखें', 'हिंदी में देखें')),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        _sectionHeading(_txt('हमारी प्रमुख श्रेणियाँ', 'Signature Categories')),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: _categories
-              .where((c) => c.id != 'all')
-              .map(
-                (cat) => ActionChip(
-                  avatar: Icon(cat.icon, size: 18, color: _primarySaffron),
-                  label: Text(_isHindi ? cat.hi : cat.en),
-                  onPressed: () => _openCategoryMenu(cat.id),
-                ),
-              )
-              .toList(),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildHomeScreen() {
-    return ListView(
-      padding: const EdgeInsets.all(14),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFECB3),
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  _vegBadge(),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      _txt('हर जुबान पर करें काबू', 'Har zubaan par karein kaabu'),
-                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _txt(
-                  'ताज़ा शाकाहारी व्यंजन — नाश्ते से लेकर रात के भोजन तक।',
-                  'Fresh vegetarian dishes — from morning breakfast to hearty meals.',
-                ),
-                style: const TextStyle(fontSize: 13),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  FilledButton(
-                    onPressed: () => _openScreen(AppUiScreen.menu),
-                    child: Text(_txt('पूरा मेन्यू', 'Full Menu')),
-                  ),
-                  FilledButton.tonal(
-                    onPressed: () => _openScreen(AppUiScreen.searchFilter),
-                    child: Text(_txt('डिश खोजें', 'Search Dishes')),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            _sectionHeading(_txt('श्रेणियाँ', 'Categories')),
-            TextButton(
-              onPressed: () => _openScreen(AppUiScreen.categories),
-              child: Text(_txt('सभी देखें', 'See All')),
-            ),
-          ],
-        ),
-        SizedBox(
-          height: 92,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: _categories.length - 1,
-            separatorBuilder: (_, __) => const SizedBox(width: 10),
-            itemBuilder: (context, index) {
-              final cat = _categories[index + 1];
-              return InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () => _openCategoryMenu(cat.id),
-                child: Container(
-                  width: 118,
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: cat.tint,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.black12),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(cat.icon, color: _primarySaffron),
-                      const SizedBox(height: 6),
-                      Text(
-                        _isHindi ? cat.hi : cat.en,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 16),
-        _sectionHeading(_txt('आज की खास डिशेज', 'Featured Veg Dishes')),
-        const SizedBox(height: 8),
-        ..._foods.take(4).map(_buildFoodCard),
-      ],
-    );
-  }
-
-  Widget _buildCategoriesScreen() {
-    final visibleCats = _categories.where((c) => c.id != 'all').toList();
-    return ListView(
-      padding: const EdgeInsets.all(14),
-      children: [
-        _sectionHeading(_txt('शाकाहारी भोजन श्रेणियाँ', 'Vegetarian Food Categories')),
-        const SizedBox(height: 4),
-        Text(
-          _txt(
-            'किसी श्रेणी पर टैप करके उस श्रेणी के व्यंजन देखें।',
-            'Tap any category to filter dishes in that section.',
-          ),
-          style: const TextStyle(fontSize: 13, color: Colors.black54),
+          decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF2B140A), _crimson]), borderRadius: BorderRadius.circular(22)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            _veg(),
+            const SizedBox(height: 12),
+            const Text('SWAD KA JADU', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Colors.white)),
+            Text(_t('स्वाद का जादू', 'स्वाद का जादू'), style: const TextStyle(fontSize: 15, color: Color(0xFFFFDFB0))),
+            const SizedBox(height: 8),
+            Text(_t('हर जुबान पर करें काबू', 'Har zubaan par karein kaabu'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+            Text(_hi ? 'Har zubaan par karein kaabu' : 'हर जुबान पर करें काबू', style: const TextStyle(fontSize: 12, color: Color(0xFFF7E4C6))),
+            const SizedBox(height: 14),
+            Wrap(spacing: 10, runSpacing: 8, children: [
+              FilledButton(style: FilledButton.styleFrom(backgroundColor: _gold, foregroundColor: _ink), onPressed: () => _go(Screen.home), child: Text(_t('आगे बढ़ें', 'Continue'), style: const TextStyle(fontWeight: FontWeight.bold))),
+              OutlinedButton(style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54)), onPressed: () => _go(Screen.menu), child: Text(_t('मेन्यू देखें', 'Menu'))),
+            ]),
+          ]),
         ),
         const SizedBox(height: 12),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final isWide = constraints.maxWidth >= 520;
-            final cardWidth = isWide
-                ? (constraints.maxWidth - 12) / 2
-                : constraints.maxWidth;
-            return Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: visibleCats.map((cat) {
-                final count = _foods.where((f) => f.categoryId == cat.id).length;
-                return SizedBox(
-                  width: cardWidth,
-                  child: Card(
-                    color: cat.tint,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () => _openCategoryMenu(cat.id),
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Row(
-                          children: [
-                            CircleAvatar(
-                              backgroundColor: Colors.white,
-                              child: Icon(cat.icon, color: _primarySaffron),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _isHindi ? cat.hi : cat.en,
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    '$count ${_txt("आइटम उपलब्ध", "dishes")}',
-                                    style: const TextStyle(fontSize: 12, color: Colors.black54),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Icon(Icons.chevron_right),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            );
+        Wrap(spacing: 8, runSpacing: 8, children: _cats.skip(1).map((c) => ActionChip(label: Text(_hi ? c[1] : c[2]), onPressed: () => _openCat(c[0]))).toList()),
+      ]);
+
+  Widget _home() {
+    final hero = _dishes.first;
+    return ListView(padding: const EdgeInsets.all(14), children: [
+      Text(_t('हर जुबान पर करें काबू', 'Har zubaan par karein kaabu'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _muted)),
+      const SizedBox(height: 8),
+      _box(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _img(hero, 140),
+        const SizedBox(height: 10),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Expanded(child: Text(hero.name(_hi), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+          Text('₹${hero.price}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _crimson)),
+        ]),
+        const SizedBox(height: 4),
+        Text(hero.desc(_hi), style: const TextStyle(fontSize: 13, color: _muted)),
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, children: [_addBtn(hero), OutlinedButton(onPressed: () => _openDish(hero.id), child: Text(_t('विवरण', 'Details')))]),
+      ])),
+      const SizedBox(height: 14),
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        Text(_t('श्रेणियाँ', 'Categories'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+        TextButton(onPressed: () => _go(Screen.cats), child: Text(_t('सभी', 'All'))),
+      ]),
+      SizedBox(
+        height: 68,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: _cats.length - 1,
+          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          itemBuilder: (_, i) {
+            final c = _cats[i + 1];
+            return InkWell(onTap: () => _openCat(c[0]), child: Container(width: 114, padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: _line)), child: Center(child: Text(_hi ? c[1] : c[2], textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)))));
           },
         ),
-      ],
-    );
+      ),
+      const SizedBox(height: 14),
+      Text(_t('खास व्यंजन', 'Featured'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      ..._dishes.take(4).map(_tile),
+    ]);
   }
-    Widget _buildMenuScreen() {
-    final filtered = _foods.where((f) {
-      return _selectedCategoryId == 'all' || f.categoryId == _selectedCategoryId;
-    }).toList();
-
-    return ListView(
-      padding: const EdgeInsets.all(14),
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            _sectionHeading(_txt('मेन्यू सूची', 'Menu Catalog')),
-            TextButton.icon(
-              onPressed: () => _openScreen(AppUiScreen.searchFilter),
-              icon: const Icon(Icons.filter_list, size: 18),
-              label: Text(_txt('खोज / फ़िल्टर', 'Search / Filter')),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: _categories.map((cat) {
-              final selected = _selectedCategoryId == cat.id;
-              return Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text(_isHindi ? cat.hi : cat.en),
-                  selected: selected,
-                  onSelected: (_) => setState(() => _selectedCategoryId = cat.id),
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (filtered.isEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(_txt('इस श्रेणी में अभी कोई आइटम नहीं है।', 'No dishes in this category.')),
-            ),
-          )
-        else
-          ...filtered.map(_buildFoodCard),
-      ],
-    );
-  }
-
-  Widget _buildSearchFilterScreen() {
-    final q = _searchQuery.trim().toLowerCase();
-    final matches = _foods.where((f) {
-      final catOk = _selectedCategoryId == 'all' || f.categoryId == _selectedCategoryId;
-      final nameMatch = f.nameHi.toLowerCase().contains(q) || f.nameEn.toLowerCase().contains(q);
-      final descMatch = f.descHi.toLowerCase().contains(q) || f.descEn.toLowerCase().contains(q);
-      return catOk && (q.isEmpty || nameMatch || descMatch);
-    }).toList();
-
-    return ListView(
-      padding: const EdgeInsets.all(14),
-      children: [
-        TextField(
-          controller: _searchController,
-          onChanged: (value) => setState(() => _searchQuery = value),
-          decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search),
-            suffixIcon: _searchQuery.isEmpty
-                ? null
-                : IconButton(
-                    icon: const Icon(Icons.clear),
-                    onPressed: () {
-                      _searchController.clear();
-                      setState(() => _searchQuery = '');
-                    },
-                  ),
-            labelText: _txt('डिश का नाम खोजें', 'Search dish name'),
-            hintText: _txt('जैसे: पनीर, डोसा, नूडल्स, समोसा', 'e.g. Paneer, Dosa, Noodles, Samosa'),
-            border: const OutlineInputBorder(),
-          ),
-        ),
+    Widget _categories() => ListView(padding: const EdgeInsets.all(14), children: [
+        Text(_t('भोजन श्रेणियाँ', 'Food Categories'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: _categories.map((cat) {
-            return FilterChip(
-              label: Text(_isHindi ? cat.hi : cat.en),
-              selected: _selectedCategoryId == cat.id,
-              onSelected: (_) => setState(() => _selectedCategoryId = cat.id),
-            );
-          }).toList(),
+        ..._cats.skip(1).map((c) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _box(InkWell(
+                onTap: () => _openCat(c[0]),
+                child: Row(children: [_veg(), const SizedBox(width: 12), Expanded(child: Text(_hi ? c[1] : c[2], style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))), const Icon(Icons.chevron_right, color: _muted)]),
+              )),
+            )),
+      ]);
+
+  Widget _menu() {
+    final items = _dishes.where((d) => _cat == 'all' || d.cat == _cat).toList();
+    return ListView(padding: const EdgeInsets.all(14), children: [
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: _cats.map((c) => Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(label: Text(_hi ? c[1] : c[2]), selected: _cat == c[0], selectedColor: const Color(0xFFFBE7DF), onSelected: (_) => setState(() => _cat = c[0])))).toList()),
+      ),
+      const SizedBox(height: 12),
+      ...items.map(_tile),
+    ]);
+  }
+    Widget _search() {
+    final q = _q.trim().toLowerCase();
+    final list = _dishes.where((d) => (_cat == 'all' || d.cat == _cat) && (q.isEmpty || d.hi.toLowerCase().contains(q) || d.en.toLowerCase().contains(q) || d.descHi.toLowerCase().contains(q) || d.descEn.toLowerCase().contains(q))).toList();
+    return ListView(padding: const EdgeInsets.all(14), children: [
+      TextField(
+        controller: _ctrl,
+        onChanged: (v) => setState(() => _q = v),
+        decoration: InputDecoration(
+          filled: true,
+          fillColor: Colors.white,
+          prefixIcon: const Icon(Icons.search),
+          suffixIcon: _q.isEmpty ? null : IconButton(icon: const Icon(Icons.clear), onPressed: () { _ctrl.clear(); setState(() => _q = ''); }),
+          hintText: _t('डिश खोजें...', 'Search dishes...'),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
         ),
+      ),
+      const SizedBox(height: 10),
+      Wrap(spacing: 8, runSpacing: 8, children: _cats.map((c) => FilterChip(label: Text(_hi ? c[1] : c[2]), selected: _cat == c[0], selectedColor: const Color(0xFFFBE7DF), onSelected: (_) => setState(() => _cat = c[0]))).toList()),
+      const SizedBox(height: 12),
+      ...list.map(_tile),
+    ]);
+  }
+
+  Widget _details() {
+    final d = _d(_dishId);
+    final q = _cart[d.id] ?? 0;
+    return ListView(padding: const EdgeInsets.all(14), children: [
+      _box(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _img(d, 170),
         const SizedBox(height: 12),
-        Text(
-          '${_txt("परिणाम", "Results")}: ${matches.length}',
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 8),
-        if (matches.isEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                _txt(
-                  'खोज या श्रेणी से मेल खाने वाली कोई डिश नहीं मिली।',
-                  'No matching dishes found for this search and filter.',
-                ),
-              ),
-            ),
-          )
-        else
-          ...matches.map(_buildFoodCard),
-      ],
-    );
-  }
-
-  Widget _buildFoodDetailsScreen() {
-    final food = _foodById(_selectedFoodId);
-    final cat = _categoryById(food.categoryId);
-    final qty = _cartQty[food.id] ?? 0;
-
-    return ListView(
-      padding: const EdgeInsets.all(14),
-      children: [
-        Container(
-          height: 150,
-          decoration: BoxDecoration(
-            color: food.bannerColor,
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: Center(
-            child: Icon(food.visualIcon, size: 68, color: _primarySaffron),
-          ),
-        ),
-        const SizedBox(height: 14),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    _vegBadge(),
-                    const SizedBox(width: 8),
-                    Chip(label: Text(_isHindi ? cat.hi : cat.en)),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  food.title(_isHindi),
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '₹${food.priceInr}',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: _primarySaffron,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  food.description(_isHindi),
-                  style: const TextStyle(fontSize: 14, height: 1.4),
-                ),
-                const Divider(height: 22),
-                Text('${_txt("तैयारी का अनुमानित समय", "Estimated Prep")}: ${food.prepTime}'),
-                Text('${_txt("सर्विंग", "Serves")}: ${food.servesText}'),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Text(
-                      _txt('मात्रा:', 'Quantity:'),
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(width: 12),
-                    _quantityStepper(food.id, qty),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: () {
-                        if (qty == 0) _addOne(food.id);
-                        _openScreen(AppUiScreen.cart);
-                      },
-                      icon: const Icon(Icons.shopping_bag),
-                      label: Text(_txt('कार्ट में जोड़ें व देखें', 'Add & View Cart')),
-                    ),
-                    OutlinedButton(
-                      onPressed: () => _openScreen(AppUiScreen.menu),
-                      child: Text(_txt('मेन्यू पर वापस', 'Back to Menu')),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildCartScreen({required bool quantityFocus}) {
-    final entries = _cartQty.entries.where((e) => e.value > 0).toList();
-
-    return ListView(
-      padding: const EdgeInsets.all(14),
-      children: [
-        _sectionHeading(
-          quantityFocus
-              ? _txt('मात्रा नियंत्रण (Quantity Controls)', 'Quantity Controls')
-              : _txt('कार्ट आइटम्स', 'Cart Items'),
-        ),
+        Row(children: [_veg(), const SizedBox(width: 8), Text(_catLabel(d.cat), style: const TextStyle(fontSize: 12, color: _muted))]),
         const SizedBox(height: 6),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            ChoiceChip(
-              label: Text(_txt('कार्ट सूची', 'Cart List')),
-              selected: !quantityFocus,
-              onSelected: (_) => _openScreen(AppUiScreen.cart),
-            ),
-            ChoiceChip(
-              label: Text(_txt('मात्रा नियंत्रण', 'Quantity Controls')),
-              selected: quantityFocus,
-              onSelected: (_) => _openScreen(AppUiScreen.quantityControls),
-            ),
-            ActionChip(
-              label: Text(_txt('ऑर्डर सारांश (UI)', 'Order Summary (UI)')),
-              onPressed: () => _openScreen(AppUiScreen.orderSummary),
-            ),
-          ],
-        ),
+        Text(d.name(_hi), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        Text('₹${d.price}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _crimson)),
+        const SizedBox(height: 8),
+        Text(d.desc(_hi), style: const TextStyle(fontSize: 14, color: _muted)),
         const SizedBox(height: 12),
-        if (entries.isEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _txt('आपका कार्ट अभी खाली है।', 'Your cart is currently empty.'),
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 10),
-                  FilledButton(
-                    onPressed: () => _openScreen(AppUiScreen.menu),
-                    child: Text(_txt('मेन्यू से डिश चुनें', 'Browse Menu')),
-                  ),
-                ],
-              ),
-            ),
-          )
-        else ...[
-          ...entries.map((entry) {
-            final food = _foodById(entry.key);
-            final lineTotal = food.priceInr * entry.value;
-            return Card(
-              margin: const EdgeInsets.only(bottom: 10),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            food.title(_isHindi),
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                        Text(
-                          '₹$lineTotal',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '₹${food.priceInr} × ${entry.value}',
-                      style: const TextStyle(fontSize: 12, color: Colors.black54),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        _quantityStepper(food.id, entry.value),
-                        TextButton(
-                          onPressed: () => _setQty(food.id, 0),
-                          child: Text(_txt('हटाएँ', 'Remove')),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(_t('मात्रा:', 'Qty:'), style: const TextStyle(fontWeight: FontWeight.bold)), _step(d.id, q)]),
+        const SizedBox(height: 12),
+        FilledButton(style: FilledButton.styleFrom(backgroundColor: _crimson, foregroundColor: Colors.white), onPressed: () { if (q == 0) _qty(d.id, 1); _go(Screen.cart); }, child: Text(_t('कार्ट देखें', 'Go to Cart'))),
+      ])),
+    ]);
+  }
+    Widget _cartView() {
+    final entries = _cart.entries.where((e) => e.value > 0).toList();
+    return ListView(padding: const EdgeInsets.all(14), children: [
+      Text(_t('आपका कार्ट', 'Your Cart'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 10),
+      if (entries.isEmpty)
+        _box(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(_t('कार्ट खाली है।', 'Cart is empty.')), const SizedBox(height: 8), FilledButton(onPressed: () => _go(Screen.menu), child: Text(_t('मेन्यू', 'Menu')))]))
+      else ...[
+        ...entries.map((e) {
+          final d = _d(e.key);
+          return Padding(padding: const EdgeInsets.only(bottom: 10), child: _box(Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(d.name(_hi), style: const TextStyle(fontWeight: FontWeight.bold)), Text('₹${d.price * e.value}', style: const TextStyle(color: _muted))])), _step(d.id, e.value)])));
+        }),
+        _box(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('${_t("कुल राशि", "Subtotal")}: ₹$_sub', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _crimson)),
+          const SizedBox(height: 10),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: _crimson, foregroundColor: Colors.white), onPressed: () => _go(Screen.summary), child: Text(_t('ऑर्डर सारांश (UI)', 'Order Summary (UI)'))),
+        ])),
+      ],
+    ]);
+  }
+
+  Widget _summary() => ListView(padding: const EdgeInsets.all(14), children: [
+        _box(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(_t('ऑर्डर सारांश (केवल UI)', 'Order Summary (UI)'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          Card(
-            color: const Color(0xFFFFF3E0),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        _txt('उप-योग (Subtotal)', 'Subtotal'),
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                      ),
-                      Text(
-                        '₹$_cartSubtotal',
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: _primarySaffron,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: () => _openScreen(AppUiScreen.orderSummary),
-                    child: Text(_txt('ऑर्डर सारांश देखें (UI)', 'View Order Summary (UI)')),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-    Widget _buildOrderSummaryScreen() {
-    final entries = _cartQty.entries.where((e) => e.value > 0).toList();
-    final subtotal = _cartSubtotal;
+          ..._cart.entries.where((e) => e.value > 0).map((e) => Text('${_d(e.key).name(_hi)} × ${e.value} — ₹${_d(e.key).price * e.value}')),
+          const Divider(height: 16),
+          Text('${_t("कुल", "Total")}: ₹$_sub', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: _crimson)),
+        ])),
+      ]);
 
-    return ListView(
-      padding: const EdgeInsets.all(14),
-      children: [
-        _sectionHeading(_txt('ऑर्डर सारांश (केवल UI पूर्वावलोकन)', 'Order Summary (UI Preview)')),
-        const SizedBox(height: 6),
-        Card(
-          color: const Color(0xFFFFF8E1),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Text(
-              _txt(
-                'यह केवल इंटरफेस सारांश है। इस चरण में कोई वास्तविक ऑर्डर या भुगतान प्रोसेस नहीं होता।',
-                'This is an interface summary only. No live order or payment is processed in this stage.',
-              ),
-              style: const TextStyle(fontSize: 12),
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: entries.isEmpty
-                ? Text(_txt('सारांश के लिए कार्ट में कोई आइटम नहीं है।', 'No items in cart for summary.'))
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ...entries.map((e) {
-                        final item = _foodById(e.key);
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(
-                                child: Text('${item.title(_isHindi)} × ${e.value}'),
-                              ),
-                              Text('₹${item.priceInr * e.value}'),
-                            ],
-                          ),
-                        );
-                      }),
-                      const Divider(height: 20),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            _txt('कुल आइटम राशि', 'Items Total'),
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                          ),
-                          Text(
-                            '₹$subtotal',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: _primarySaffron,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            OutlinedButton(
-              onPressed: () => _openScreen(AppUiScreen.cart),
-              child: Text(_txt('कार्ट बदलें', 'Edit Cart')),
-            ),
-            FilledButton.tonal(
-              onPressed: () => _openScreen(AppUiScreen.orderHistory),
-              child: Text(_txt('नमूना ऑर्डर हिस्ट्री', 'Sample Order History')),
-            ),
-          ],
-        ),
-      ],
-    );
+  Widget _profile() => ListView(padding: const EdgeInsets.all(14), children: [
+        _box(Column(children: [
+          ListTile(title: Text(_t('भाषा', 'Language')), trailing: Switch(value: _hi, onChanged: (v) => setState(() => _hi = v))),
+          ListTile(title: Text(_t('ऑर्डर हिस्ट्री (UI)', 'Order History (UI)')), trailing: const Icon(Icons.chevron_right), onTap: () => _go(Screen.history)),
+          ListTile(title: Text(_t('सहायता (UI)', 'Support (UI)')), trailing: const Icon(Icons.chevron_right), onTap: () => _go(Screen.support)),
+        ])),
+      ]);
+
+  Widget _history() => ListView(padding: const EdgeInsets.all(14), children: [_box(Text(_t('नमूना ऑर्डर हिस्ट्री (UI Preview): कोई लाइव ऑर्डर नहीं।', 'Sample Order History (UI Preview): No live orders.')))]);
+  Widget _support() => ListView(padding: const EdgeInsets.all(14), children: [_box(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('SWAD KA JADU', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)), Text(_t('हर जुबान पर करें काबू', 'Har zubaan par karein kaabu'), style: const TextStyle(color: _crimson)), Text(_t('सहायता सेक्शन (केवल UI)।', 'Support section (UI only).'), style: const TextStyle(color: _muted))]))]);
+
+  Widget _tile(Dish d) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: _box(Row(children: [
+          InkWell(onTap: () => _openDish(d.id), child: _img(d, 64, w: 64)),
+          const SizedBox(width: 10),
+          Expanded(child: InkWell(onTap: () => _openDish(d.id), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(d.name(_hi), style: const TextStyle(fontWeight: FontWeight.w700)), Text(d.desc(_hi), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: _muted)), Text('₹${d.price}', style: const TextStyle(fontWeight: FontWeight.w800, color: _crimson))]))),
+          _addBtn(d),
+        ])),
+      );
+
+  Widget _addBtn(Dish d) {
+    final q = _cart[d.id] ?? 0;
+    return q == 0 ? FilledButton.tonal(onPressed: () => _qty(d.id, 1), child: Text(_t('जोड़ें', 'Add'))) : _step(d.id, q);
   }
 
-  Widget _buildProfileScreen() {
-    return ListView(
-      padding: const EdgeInsets.all(14),
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                const CircleAvatar(
-                  radius: 30,
-                  backgroundColor: Color(0xFFFFE0B2),
-                  child: Icon(Icons.person, size: 32, color: _primarySaffron),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _txt('शाकाहारी अतिथि (UI डेमो)', 'Vegetarian Guest (UI Demo)'),
-                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'SWAD KA JADU • ${_txt("स्वाद का जादू", "Swad Ka Jadu")}',
-                        style: const TextStyle(fontSize: 13, color: Colors.black54),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: Column(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.translate),
-                title: Text(_txt('भाषा / Language', 'Language / भाषा')),
-                subtitle: Text(_isHindi ? 'हिंदी (Hindi)' : 'English'),
-                trailing: Switch(
-                  value: _isHindi,
-                  onChanged: (v) => setState(() => _isHindi = v),
-                ),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.history),
-                title: Text(_txt('ऑर्डर हिस्ट्री (UI)', 'Order History (UI)')),
-                subtitle: Text(_txt('नमूना रिकॉर्ड देखें', 'View sample UI records')),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _openScreen(AppUiScreen.orderHistory),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.support_agent),
-                title: Text(_txt('ग्राहक सहायता (UI)', 'Customer Support (UI)')),
-                subtitle: Text(_txt('सहायता जानकारी देखें', 'View support UI section')),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _openScreen(AppUiScreen.support),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
+  Widget _step(String id, int q) => Row(mainAxisSize: MainAxisSize.min, children: [
+        IconButton.filledTonal(visualDensity: VisualDensity.compact, onPressed: () => _qty(id, q - 1), icon: const Icon(Icons.remove, size: 16)),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text('$q')),
+        IconButton.filledTonal(visualDensity: VisualDensity.compact, onPressed: () => _qty(id, q + 1), icon: const Icon(Icons.add, size: 16)),
+      ]);
 
-  Widget _buildOrderHistoryScreen() {
-    return ListView(
-      padding: const EdgeInsets.all(14),
-      children: [
-        _sectionHeading(_txt('ऑर्डर हिस्ट्री (नमूना UI)', 'Order History (Sample UI)')),
-        const SizedBox(height: 6),
-        Text(
-          _txt(
-            'यह केवल नमूना UI सूची है; वास्तविक ग्राहक ऑर्डर इतिहास बाद में जोड़ा जाएगा।',
-            'Sample UI list only; live customer order history will be connected later.',
-          ),
-          style: const TextStyle(fontSize: 12, color: Colors.black54),
-        ),
-        const SizedBox(height: 10),
-        ..._sampleOrders.map(
-          (o) => Card(
-            margin: const EdgeInsets.only(bottom: 10),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(o.refCode, style: const TextStyle(fontWeight: FontWeight.bold)),
-                      Text('₹${o.totalInr}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(o.dateLabel, style: const TextStyle(fontSize: 12, color: Colors.black54)),
-                  const SizedBox(height: 6),
-                  Text(_isHindi ? o.itemsSummaryHi : o.itemsSummaryEn),
-                  const SizedBox(height: 8),
-                  Chip(
-                    label: Text(
-                      _isHindi ? o.uiStateLabelHi : o.uiStateLabelEn,
-                      style: const TextStyle(fontSize: 11),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSupportScreen() {
-    return ListView(
-      padding: const EdgeInsets.all(14),
-      children: [
-        _sectionHeading(_txt('ग्राहक सहायता (UI)', 'Customer Support (UI)')),
-        const SizedBox(height: 8),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'SWAD KA JADU • ${_txt("स्वाद का जादू", "Swad Ka Jadu")}',
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  _isHindi ? 'हर जुबान पर करें काबू' : 'Har zubaan par karein kaabu',
-                  style: const TextStyle(color: _primarySaffron, fontWeight: FontWeight.w600),
-                ),
-                const Divider(height: 20),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.chat_bubble_outline, color: _primarySaffron),
-                  title: Text(_txt('सहायता डेस्क (UI)', 'Support Desk (UI)')),
-                  subtitle: Text(
-                    _txt(
-                      'लाइव चैट या कॉल एक्शन इस UI चरण में सक्रिय नहीं हैं।',
-                      'Live chat or call actions are not active in this UI stage.',
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    FilledButton.tonal(
-                      onPressed: () => _openScreen(AppUiScreen.home),
-                      child: Text(_txt('होम पर जाएँ', 'Go to Home')),
-                    ),
-                    OutlinedButton(
-                      onPressed: () => _openScreen(AppUiScreen.menu),
-                      child: Text(_txt('मेन्यू देखें', 'View Menu')),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildFoodCard(FoodItem food) {
-    final cat = _categoryById(food.categoryId);
-    final qty = _cartQty[food.id] ?? 0;
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => _openFoodDetails(food.id),
-              child: Container(
-                width: 74,
-                height: 74,
-                decoration: BoxDecoration(
-                  color: food.bannerColor,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(food.visualIcon, size: 36, color: _primarySaffron),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      _vegBadge(),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          _isHindi ? cat.hi : cat.en,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11, color: Colors.black54),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  InkWell(
-                    onTap: () => _openFoodDetails(food.id),
-                    child: Text(
-                      food.title(_isHindi),
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    food.description(_isHindi),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: Colors.black87),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        '₹${food.priceInr}',
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: _primarySaffron,
-                        ),
-                      ),
-                      qty == 0
-                          ? FilledButton.tonal(
-                              onPressed: () => _addOne(food.id),
-                              child: Text(_txt('जोड़ें', 'Add')),
-                            )
-                          : _quantityStepper(food.id, qty),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _quantityStepper(String foodId, int qty) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton.filledTonal(
-          visualDensity: VisualDensity.compact,
-          onPressed: () => _removeOne(foodId),
-          icon: const Icon(Icons.remove, size: 18),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Text(
-            '$qty',
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-          ),
-        ),
-        IconButton.filledTonal(
-          visualDensity: VisualDensity.compact,
-          onPressed: () => _addOne(foodId),
-          icon: const Icon(Icons.add, size: 18),
-        ),
-      ],
-    );
-  }
-
-  Widget _vegBadge() {
-    return Container(
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: _vegGreen, width: 1.5),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: const Icon(Icons.circle, size: 9, color: _vegGreen),
-    );
-  }
-
-  Widget _sectionHeading(String text) {
-    return Text(
-      text,
-      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-    );
-  }
+  Widget _img(Dish d, double h, {double? w}) => Container(width: w ?? double.infinity, height: h, decoration: BoxDecoration(color: d.bg, borderRadius: BorderRadius.circular(12)), child: Center(child: Icon(d.icon, size: w == null ? 42 : 26, color: _crimson)));
+  Widget _veg() => Container(padding: const EdgeInsets.all(2), decoration: BoxDecoration(color: Colors.white, border: Border.all(color: _green, width: 1.5), borderRadius: BorderRadius.circular(4)), child: const Icon(Icons.circle, size: 8, color: _green));
+  Widget _box(Widget child) => Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: _line)), child: child);
 }
-
