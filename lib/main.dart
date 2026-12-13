@@ -89,7 +89,53 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   String _tipInfo(String type) => type == 'LOGO'
       ? _t('सुझाव: आइकॉन व नाम का स्पष्ट संतुलन रखें।', 'Tip: Keep clear icon-to-title balance.')
       : _t('सुझाव: मुख्य संदेश साफ व छोटा रखें।', 'Tip: Keep main message clear & concise.');
-    Future<String> _makeDraftBody(String cmd, String type, String st) async {
+    bool _tryDirectChatCommand(String input) {
+    final text = input.trim();
+    final lower = text.toLowerCase();
+
+    if (lower.startsWith('ऑफ़र:') || lower.startsWith('ऑफर:') || lower.startsWith('offer:')) {
+      final val = text.split(':').skip(1).join(':').trim();
+      if (val.isNotEmpty) {
+        setState(() {
+          _offerText = val;
+          _offerCtrl.text = val;
+          _status = _t('चैट से ऑफ़र अपडेट हुआ', 'Offer updated from chat');
+        });
+        return true;
+      }
+    }
+
+    final priceMatch = RegExp(r'^(.+?)\s+(\d+)\s*(?:करो|रुपये|rupees|price)?$', caseSensitive: false).firstMatch(text);
+    if (priceMatch != null) {
+      final targetName = priceMatch.group(1)!.trim().toLowerCase();
+      final newPrice = int.tryParse(priceMatch.group(2)!) ?? 0;
+      if (newPrice > 0) {
+        final idx = _menu.indexWhere((m) => '${m["name"]}'.toLowerCase().contains(targetName));
+        if (idx >= 0) {
+          setState(() {
+            _menu[idx]['price'] = newPrice;
+            _status = _t('${_menu[idx]["name"]} का दाम ₹$newPrice हुआ', '${_menu[idx]["name"]} price set to ₹$newPrice');
+          });
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  String _recentChatContext() {
+    if (_msgs.isEmpty) return '';
+    final start = _msgs.length > 6 ? _msgs.length - 6 : 0;
+    return _msgs.sublist(start).map((m) => '${m["role"] == "user" ? "User" : "Assistant"}: ${m["text"]}').join('\n');
+  }
+
+  void _clearChatHistory() => setState(() {
+        _msgs.clear();
+        _reply = '';
+        _status = _t('चैट साफ़ कर दी गई', 'Chat cleared');
+      });
+
+  Future<String> _makeDraftBody(String cmd, String type, String st) async {
     final key = _keyCtrl.text.trim(), m = _slots[_slot];
     if (key.isEmpty) return _t('सहायक ड्राफ्ट ($st): "$cmd" तैयार है।', 'Assistant draft ($st): "$cmd" ready.');
     try {
@@ -263,12 +309,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
           final name = (r['name'] ?? '').toString().trim(), pr = int.tryParse('${r["price"] ?? 0}') ?? 0;
           if (name.isNotEmpty && pr > 0) {
             if (n == 0) _menu.clear();
-            _menu.add({
-              'name': name,
-              'price': pr,
-              'available': r['available'] != false,
-              'photo': (r['photo'] ?? name).toString(),
-            });
+            _menu.add({'name': name, 'price': pr, 'available': r['available'] != false, 'photo': (r['photo'] ?? name).toString()});
             n++;
           }
         }
@@ -304,6 +345,14 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
       });
       return;
     }
+    if (_tryDirectChatCommand(q)) {
+      final doneMsg = _t('कमांड के अनुसार अपडेट पूरा कर दिया गया है।', 'Updated as requested by command.');
+      setState(() {
+        _reply = doneMsg;
+        if (toChat) _msgs.add({'role': 'ai', 'text': doneMsg});
+      });
+      return;
+    }
     final key = _keyCtrl.text.trim(), m = _slots[_slot];
     if (key.isEmpty) {
       final msg = _t('API Key डालें ($m)।', 'Enter API Key ($m).');
@@ -321,12 +370,14 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
       final cli = HttpClient();
       final req = await cli.postUrl(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$key'));
       req.headers.set('Content-Type', 'application/json; charset=utf-8');
+      final history = _recentChatContext();
       final sys = 'App: Swad Ka Jadu (Flutter, $_sttNote, Logo: $_logoLabel, Offer: $_offerText). '
           'Strict rule: NEVER output code, tags, or backticks; give clean plain text only; never say "I am an AI". '
           '${_isHindi ? "Reply in Hindi." : "Reply in English."}';
+      final fullPrompt = history.isEmpty ? q : 'Recent Chat:\n$history\n\nCurrent Message:\n$q';
       final pay = <String, dynamic>{
         'systemInstruction': {'parts': [{'text': sys}]},
-        'contents': [{'parts': [{'text': q}]}],
+        'contents': [{'parts': [{'text': fullPrompt}]}],
       };
       if (_useSearch) pay['tools'] = [{'google_search': {}}];
       req.add(utf8.encode(jsonEncode(pay)));
@@ -529,6 +580,12 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
                 Text(_sttNote),
                 const SizedBox(height: 8),
                 Wrap(spacing: 6, runSpacing: 6, children: [for (var i = 0; i < _tools.length; i++) ActionChip(label: Text(_tools[i]), onPressed: _loading ? null : () => _runTool(i))]),
+                const Divider(height: 20),
+                OutlinedButton.icon(
+                  onPressed: _clearChatHistory,
+                  icon: const Icon(Icons.delete_sweep),
+                  label: Text(_t('चैट हिस्ट्री साफ़ करें', 'Clear Chat History')),
+                ),
               ],
             ),
           ),
@@ -586,16 +643,6 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
           child: ListView(
             padding: const EdgeInsets.all(12),
             children: [
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.settings),
-                  title: Text(_t('सेटिंग्स खोलें', 'Open Settings')),
-                  subtitle: Text(_t('आइटम चालू/बंद, रेट, फोटो, हटाना, ऑफ़र व टूल्स', 'Item toggle, rate, photo, delete, offers & tools')),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => setState(() => _openSettings = true),
-                ),
-              ),
-              const SizedBox(height: 8),
               _draftBox(),
               const SizedBox(height: 10),
               ..._msgs.map((m) {
@@ -690,57 +737,4 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
       ),
     );
   }
-}
-// 1. चैट से सीधे मेन्यू दाम या ऑफ़र अपडेट करने वाला स्मार्ट फ़ंक्शन
-bool _tryDirectChatCommand(String input) {
-  final text = input.trim();
-  final lower = text.toLowerCase();
-
-  // ऑफ़र बदलने की कमांड: "ऑफ़र: ..." या "offer: ..."
-  if (lower.startsWith('ऑफ़र:') || lower.startsWith('ऑफर:') || lower.startsWith('offer:')) {
-    final val = text.split(':').skip(1).join(':').trim();
-    if (val.isNotEmpty) {
-      setState(() {
-        _offerText = val;
-        _offerCtrl.text = val;
-        _status = _t('चैट से ऑफ़र अपडेट हुआ', 'Offer updated from chat');
-      });
-      return true;
-    }
-  }
-
-  // दाम बदलने की कमांड: "<डिश का हिस्सा> <दाम> करो / price"
-  final priceMatch = RegExp(r'^(.+?)\s+(\d+)\s*(?:करो|रुपये|rupees|price)?$', caseSensitive: false).firstMatch(text);
-  if (priceMatch != null) {
-    final targetName = priceMatch.group(1)!.trim().toLowerCase();
-    final newPrice = int.tryParse(priceMatch.group(2)!) ?? 0;
-    if (newPrice > 0) {
-      final idx = _menu.indexWhere((m) => '${m["name"]}'.toLowerCase().contains(targetName));
-      if (idx >= 0) {
-        setState(() {
-          _menu[idx]['price'] = newPrice;
-          _status = _t('${_menu[idx]["name"]} का दाम ₹$newPrice हुआ', '${_menu[idx]["name"]} price set to ₹$newPrice');
-        });
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
-// 2. पिछली चैट हिस्ट्री (आखिरी 6 मैसेज) को टेक्स्ट में बदलने वाला फ़ंक्शन
-String _recentChatContext() {
-  if (_msgs.isEmpty) return '';
-  final start = _msgs.length > 6 ? _msgs.length - 6 : 0;
-  final slice = _msgs.sublist(start);
-  return slice.map((m) => '${m["role"] == "user" ? "User" : "Assistant"}: ${m["text"]}').join('\n');
-}
-
-// 3. चैट हिस्ट्री साफ़ करने वाला फ़ंक्शन
-void _clearChatHistory() {
-  setState(() {
-    _msgs.clear();
-    _reply = '';
-    _status = _t('चैट साफ़ कर दी गई', 'Chat cleared');
-  });
 }
