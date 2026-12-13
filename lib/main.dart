@@ -24,7 +24,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   final _offerCtrl = TextEditingController(), _ocrCtrl = TextEditingController();
   final _ttsCtrl = TextEditingController(), _urlCtrl = TextEditingController();
 
-  final _msgs = [], _drafts = [];
+  final _msgs = [], _drafts = [], _traceLogs = [], _undoStack = [];
   final _palettes = [
     [Color(0xFFFF6D00), Color(0xFFFFF3E0)],
     [Color(0xFF1565C0), Color(0xFFE3F2FD)],
@@ -48,7 +48,44 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
     _sttNote = _t('माइक/STT: जुड़ा नहीं है', 'Mic/STT: Not connected');
   }
 
-  void _toggleLang() => setState(() {
+  void _recordTrace(String tag, String info) {
+    final n = DateTime.now();
+    final ts = '${n.hour.toString().padLeft(2, '0')}:${n.minute.toString().padLeft(2, '0')}:${n.second.toString().padLeft(2, '0')}';
+    _traceLogs.insert(0, '[$ts] [$tag] $info');
+    if (_traceLogs.length > 40) _traceLogs.removeLast();
+  }
+
+  void _saveUndo(String label) {
+    _undoStack.add({
+      'label': label,
+      'menu': _menu.map((x) => Map<String, dynamic>.from(x)).toList(),
+      'offer': _offerText,
+      'logo': _logoLabel,
+      'isHindi': _isHindi,
+      'search': _useSearch,
+    });
+    if (_undoStack.length > 20) _undoStack.removeAt(0);
+    _recordTrace('SNAP', label);
+  }
+
+  String _undoLast() {
+    if (_undoStack.isEmpty) return _t('अंडू के लिए कोई बदलाव नहीं है।', 'Nothing to undo.');
+    final s = Map<String, dynamic>.from(_undoStack.removeLast() as Map);
+    setState(() {
+      _menu..clear()..addAll(((s['menu'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e as Map)));
+      _offerText = '${s['offer'] ?? _offerText}';
+      _offerCtrl.text = _offerText;
+      _logoLabel = '${s['logo'] ?? _logoLabel}';
+      _isHindi = s['isHindi'] == true;
+      _useSearch = s['search'] == true;
+      _dishIdx = _menu.isEmpty ? 0 : _dishIdx.clamp(0, _menu.length - 1);
+    });
+    _recordTrace('UNDO', '${s['label']}');
+    return _t('अंडू पूरा: "${s['label']}" वापस बदला गया।', 'Undo done: "${s['label']}" reverted.');
+  }
+
+  String _traceSummary() => _traceLogs.isEmpty ? _t('अभी कोई ट्रेस लॉग नहीं है।', 'No trace logs yet.') : _traceLogs.take(12).join('\n');
+    void _toggleLang() => setState(() {
         _isHindi = !_isHindi;
         _status = _t('भाषा: हिंदी | ${_slots[_slot]}', 'Language: English | ${_slots[_slot]}');
       });
@@ -89,32 +126,115 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   String _apiErr(int code) => code == 429
       ? _t('लिमिट (HTTP 429): कुछ देर रुकें या स्लॉट बदलें।', 'Rate limit (HTTP 429): wait or switch slot.')
       : _t('त्रुटि: HTTP $code', 'Error: HTTP $code');
-    bool _tryDirectChatCommand(String input) {
-    final text = input.trim(), lower = text.toLowerCase();
-    if (lower.startsWith('ऑफ़र:') || lower.startsWith('ऑफर:') || lower.startsWith('offer:')) {
-      final val = text.split(':').skip(1).join(':').trim();
-      if (val.isNotEmpty) {
-        setState(() {
-          _offerText = val;
-          _offerCtrl.text = val;
-          _status = _t('ऑफ़र अपडेट हुआ', 'Offer updated');
-        });
-        return true;
+
+  String? _trySmartChatEngine(String input) {
+    final t = input.trim(), l = t.toLowerCase();
+    if (l == 'अंडू' || l == 'undo') return _undoLast();
+    if (l == 'ट्रेस' || l == 'trace') return _traceSummary();
+    if (l == 'चैट साफ़' || l == 'चैट साफ' || l == 'clear chat') {
+      setState(() { _msgs.clear(); _reply = ''; });
+      _recordTrace('CHAT', 'Cleared');
+      return _t('चैट साफ़ कर दी गई है।', 'Chat cleared.');
+    }
+    if (l == 'हिंदी करो' || l == 'hindi') {
+      _saveUndo('Language HI');
+      setState(() => _isHindi = true);
+      return 'भाषा हिंदी कर दी गई है।';
+    }
+    if (l == 'english' || l == 'अंग्रेजी करो') {
+      _saveUndo('Language EN');
+      setState(() => _isHindi = false);
+      return 'Language set to English.';
+    }
+    if (l == 'सर्च चालू' || l == 'search on') {
+      _saveUndo('Search ON');
+      setState(() => _useSearch = true);
+      return _t('लाइव सर्च चालू कर दिया गया है।', 'Live search enabled.');
+    }
+    if (l == 'सर्च बंद' || l == 'search off') {
+      _saveUndo('Search OFF');
+      setState(() => _useSearch = false);
+      return _t('लाइव सर्च बंद कर दिया गया है।', 'Live search disabled.');
+    }
+    if (l.startsWith('ऑफ़र:') || l.startsWith('ऑफर:') || l.startsWith('offer:')) {
+      final v = t.split(':').skip(1).join(':').trim();
+      if (v.isNotEmpty) {
+        _saveUndo('Offer');
+        setState(() { _offerText = v; _offerCtrl.text = v; });
+        _recordTrace('OFFER', v);
+        return _t('ऑफ़र अपडेट हुआ: $v', 'Offer updated: $v');
       }
     }
-    final m = RegExp(r'^(.+?)\s+(\d+)\s*(?:करो|रुपये|rupees|price)?$', caseSensitive: false).firstMatch(text);
-    if (m != null) {
-      final target = m.group(1)!.trim().toLowerCase(), pr = int.tryParse(m.group(2)!) ?? 0;
+    if (l == 'सब चालू करो' || l == 'all on') {
+      _saveUndo('All ON');
+      setState(() { for (final x in _menu) x['available'] = true; });
+      return _t('सभी आइटम चालू किए गए।', 'All items turned on.');
+    }
+    if (l == 'सब बंद करो' || l == 'all off') {
+      _saveUndo('All OFF');
+      setState(() { for (final x in _menu) x['available'] = false; });
+      return _t('सभी आइटम बंद किए गए।', 'All items turned off.');
+    }
+    final addM = RegExp(r'^(?:नई\s*डिश|जोड़ो|add\s*dish)\s*[:\-]?\s*(.+?)\s+(\d+)$', caseSensitive: false).firstMatch(t);
+    if (addM != null) {
+      final name = addM.group(1)!.trim(), pr = int.tryParse(addM.group(2)!) ?? 0;
+      if (name.isNotEmpty && pr > 0) {
+        _saveUndo('Add $name');
+        setState(() { _menu.add({'name': name, 'price': pr, 'available': true, 'photo': name}); _dishIdx = _menu.length - 1; });
+        _recordTrace('DISH_ADD', '$name ₹$pr');
+        return _t('नई डिश जुड़ी: $name (₹$pr)', 'Added: $name (₹$pr)');
+      }
+    }
+    final delM = RegExp(r'^(?:हटाओ|डिलीट|delete|remove)\s*[:\-]?\s*(.+)$', caseSensitive: false).firstMatch(t);
+    if (delM != null) {
+      final target = delM.group(1)!.trim().toLowerCase(), idx = _menu.indexWhere((x) => '${x["name"]}'.toLowerCase().contains(target));
+      if (idx >= 0) {
+        final rem = '${_menu[idx]["name"]}';
+        _saveUndo('Delete $rem');
+        setState(() { _menu.removeAt(idx); _dishIdx = _menu.isEmpty ? 0 : _dishIdx.clamp(0, _menu.length - 1); });
+        _recordTrace('DISH_DEL', rem);
+        return _t('$rem हटाया गया।', '$rem removed.');
+      }
+    }
+    final stM = RegExp(r'^(.+?)\s+(बंद\s*करो|चालू\s*करो|off|on)$', caseSensitive: false).firstMatch(t);
+    if (stM != null) {
+      final target = stM.group(1)!.trim().toLowerCase(), act = stM.group(2)!.toLowerCase();
+      final idx = _menu.indexWhere((x) => '${x["name"]}'.toLowerCase().contains(target));
+      if (idx >= 0) {
+        final on = act.contains('चालू') || act == 'on';
+        _saveUndo('Stock ${_menu[idx]["name"]}');
+        setState(() => _menu[idx]['available'] = on);
+        _recordTrace('STOCK', '${_menu[idx]["name"]} -> $on');
+        return _t('${_menu[idx]["name"]} ${on ? "चालू" : "बंद"} हुआ।', '${_menu[idx]["name"]} ${on ? "ON" : "OFF"}.');
+      }
+    }
+    final pctM = RegExp(r'^(?:दाम|रेट|price)\s*(\d+)\s*%\s*(बढ़ाओ|घटाओ|increase|decrease)$', caseSensitive: false).firstMatch(t);
+    if (pctM != null && _menu.isNotEmpty) {
+      final pct = int.tryParse(pctM.group(1)!) ?? 0, up = pctM.group(2)!.toLowerCase().contains('बढ़ा') || pctM.group(2)!.toLowerCase().contains('inc');
+      if (pct > 0) {
+        _saveUndo('Bulk $pct%');
+        setState(() {
+          for (final x in _menu) {
+            final cur = (x['price'] as int?) ?? 0, nxt = up ? (cur * (100 + pct) / 100).round() : (cur * (100 - pct) / 100).round();
+            x['price'] = nxt < 1 ? 1 : nxt;
+          }
+        });
+        _recordTrace('BULK_PRICE', '$pct% up=$up');
+        return _t('सभी दाम $pct% ${up ? "बढ़ाए" : "घटाए"} गए।', 'All prices ${up ? "increased" : "decreased"} by $pct%.');
+      }
+    }
+    final prM = RegExp(r'^(.+?)\s+(\d+)\s*(?:करो|रुपये|rupees|price)?$', caseSensitive: false).firstMatch(t);
+    if (prM != null) {
+      final target = prM.group(1)!.trim().toLowerCase(), pr = int.tryParse(prM.group(2)!) ?? 0;
       final idx = _menu.indexWhere((x) => '${x["name"]}'.toLowerCase().contains(target));
       if (pr > 0 && idx >= 0) {
-        setState(() {
-          _menu[idx]['price'] = pr;
-          _status = _t('${_menu[idx]["name"]} दाम ₹$pr', '${_menu[idx]["name"]} ₹$pr');
-        });
-        return true;
+        _saveUndo('Price ${_menu[idx]["name"]}');
+        setState(() => _menu[idx]['price'] = pr);
+        _recordTrace('PRICE', '${_menu[idx]["name"]} -> ₹$pr');
+        return _t('${_menu[idx]["name"]} का दाम ₹$pr हुआ।', '${_menu[idx]["name"]} set to ₹$pr.');
       }
     }
-    return false;
+    return null;
   }
 
   String _recentChatContext() {
@@ -122,14 +242,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
     final s = _msgs.length > 6 ? _msgs.length - 6 : 0;
     return _msgs.sublist(s).map((x) => '${x["role"] == "user" ? "User" : "Assistant"}: ${x["text"]}').join('\n');
   }
-
-  void _clearChatHistory() => setState(() {
-        _msgs.clear();
-        _reply = '';
-        _status = _t('चैट साफ़ हुई', 'Chat cleared');
-      });
-
-  Future<String> _makeDraftBody(String cmd, String type, String st) async {
+    Future<String> _makeDraftBody(String cmd, String type, String st) async {
     final title = _draftTitle(cmd), key = _keyCtrl.text.trim(), m = _slots[_slot];
     final fb = _t('लोगो: $title\nशैली: $st\nडिज़ाइन तैयार है।', 'Logo: $title\nStyle: $st\nDesign ready.');
     if (key.isEmpty) return fb;
@@ -158,72 +271,65 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   Future<void> _runDraftCommands(String raw) async {
     final items = raw.split(RegExp(r'[\n;,]+')).map((e) => e.trim()).where((e) => e.contains(draftId)).toList();
     if (items.isEmpty) return;
-    setState(() {
-      _loading = true;
-      _status = _t('ड्राफ्ट बन रहा है...', 'Creating draft...');
-    });
+    _saveUndo('Draft 271903');
+    setState(() { _loading = true; _status = _t('ड्राफ्ट बन रहा है...', 'Creating draft...'); });
     for (final line in items) {
       final title = _draftTitle(line), type = _draftType(line), p = _varNo % _palettes.length, st = _styleInfo(_varNo, p);
       final body = await _makeDraftBody(title, type, st);
       _drafts.insert(0, {'cmd': title, 'type': type, 'body': body, 'style': st, 'tip': _tipInfo(type), 'state': 'PENDING', 'var': _varNo, 'pal': p});
       _varNo++;
     }
-    setState(() {
-      _loading = false;
-      _status = _t('ड्राफ्ट सेव हुआ।', 'Draft saved.');
-    });
+    _recordTrace('DRAFT', '${items.length} created');
+    setState(() { _loading = false; _status = _t('ड्राफ्ट सेव हुआ।', 'Draft saved.'); });
   }
 
-  void _acceptDraft(int i) => setState(() {
-        _drafts[i]['state'] = 'ACCEPTED';
-        if (_drafts[i]['type'] == 'LOGO') _logoLabel = '${_drafts[i]["cmd"]} (${_drafts[i]["style"]})';
-        _status = _t('एक्सेप्ट हुआ।', 'Accepted.');
-      });
+  void _acceptDraft(int i) {
+    _saveUndo('Accept Draft');
+    setState(() {
+      _drafts[i]['state'] = 'ACCEPTED';
+      if (_drafts[i]['type'] == 'LOGO') _logoLabel = '${_drafts[i]["cmd"]} (${_drafts[i]["style"]})';
+      _status = _t('एक्सेप्ट हुआ।', 'Accepted.');
+    });
+    _recordTrace('ACCEPT', '${_drafts[i]["cmd"]}');
+  }
 
-  void _rejectDraft(int i) => setState(() {
-        _drafts[i]['state'] = 'REJECTED';
-        _status = _t('रिजेक्ट हुआ।', 'Rejected.');
-      });
+  void _rejectDraft(int i) {
+    _saveUndo('Reject Draft');
+    setState(() { _drafts[i]['state'] = 'REJECTED'; _status = _t('रिजेक्ट हुआ।', 'Rejected.'); });
+    _recordTrace('REJECT', '${_drafts[i]["cmd"]}');
+  }
 
   Future<void> _anotherDraft(int i) async {
     final d = _drafts[i], nv = (d['var'] as int) + 1, np = ((d['pal'] as int) + 1) % _palettes.length, st = _styleInfo(nv, np);
-    setState(() {
-      _loading = true;
-      _status = _t('विकल्प #$nv...', 'Option #$nv...');
-    });
+    setState(() { _loading = true; _status = _t('विकल्प #$nv...', 'Option #$nv...'); });
     final body = await _makeDraftBody(d['cmd'], d['type'], st);
     setState(() {
       d..['var'] = nv..['pal'] = np..['style'] = st..['body'] = body..['tip'] = _tipInfo(d['type'])..['state'] = 'PENDING';
       _loading = false;
       _status = _t('विकल्प #$nv सेव हुआ।', 'Option #$nv saved.');
     });
+    _recordTrace('VARIANT', '#$nv ${d["cmd"]}');
   }
 
-  void _applyTip(int i) => setState(() {
-        _drafts[i]['body'] = '${_drafts[i]["body"]}\n${_drafts[i]["tip"]}';
-        _drafts[i]['state'] = 'TIP_APPLIED';
-        _status = _t('सुझाव अप्लाई हुआ।', 'Applied.');
-      });
-    void _saveDish() {
-    final name = _dishCtrl.text.trim(), pr = int.tryParse(_priceCtrl.text.trim()) ?? 0;
-    final ph = _photoCtrl.text.trim().isEmpty ? name : _photoCtrl.text.trim();
-    if (name.isEmpty || pr <= 0) {
-      setState(() => _status = _t('नाम व सही दाम डालें।', 'Enter name & valid price.'));
-      return;
-    }
+  void _applyTip(int i) {
+    _saveUndo('Apply Tip');
+    setState(() {
+      _drafts[i]['body'] = '${_drafts[i]["body"]}\n${_drafts[i]["tip"]}';
+      _drafts[i]['state'] = 'TIP_APPLIED';
+      _status = _t('सुझाव अप्लाई हुआ।', 'Applied.');
+    });
+    _recordTrace('TIP', '${_drafts[i]["cmd"]}');
+  }
+
+  void _saveDish() {
+    final name = _dishCtrl.text.trim(), pr = int.tryParse(_priceCtrl.text.trim()) ?? 0, ph = _photoCtrl.text.trim().isEmpty ? name : _photoCtrl.text.trim();
+    if (name.isEmpty || pr <= 0) { setState(() => _status = _t('नाम व सही दाम डालें।', 'Enter name & valid price.')); return; }
+    _saveUndo('Save $name');
     setState(() {
       final i = _menu.indexWhere((m) => m['name'] == name);
-      if (i >= 0) {
-        _menu[i]['price'] = pr;
-        _menu[i]['photo'] = ph;
-        _dishIdx = i;
-      } else {
-        _menu.add({'name': name, 'price': pr, 'available': true, 'photo': ph});
-        _dishIdx = _menu.length - 1;
-      }
-      _dishCtrl.clear();
-      _priceCtrl.clear();
-      _photoCtrl.clear();
+      if (i >= 0) { _menu[i]['price'] = pr; _menu[i]['photo'] = ph; _dishIdx = i; }
+      else { _menu.add({'name': name, 'price': pr, 'available': true, 'photo': ph}); _dishIdx = _menu.length - 1; }
+      _dishCtrl.clear(); _priceCtrl.clear(); _photoCtrl.clear();
       _status = _t('$name — ₹$pr सेव', '$name — ₹$pr saved');
     });
   }
@@ -231,11 +337,11 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   void _updateSelectedDish() {
     if (_menu.isEmpty) return;
     final idx = _dishIdx.clamp(0, _menu.length - 1), pr = int.tryParse(_priceCtrl.text.trim()) ?? (_menu[idx]['price'] as int), ph = _photoCtrl.text.trim();
+    _saveUndo('Update ${_menu[idx]["name"]}');
     setState(() {
       if (pr > 0) _menu[idx]['price'] = pr;
       if (ph.isNotEmpty) _menu[idx]['photo'] = ph;
-      _priceCtrl.clear();
-      _photoCtrl.clear();
+      _priceCtrl.clear(); _photoCtrl.clear();
       _status = _t('${_menu[idx]["name"]} अपडेट', '${_menu[idx]["name"]} updated');
     });
   }
@@ -243,15 +349,13 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   void _deleteDish(int i) {
     if (i < 0 || i >= _menu.length) return;
     final r = _menu[i]['name'];
-    setState(() {
-      _menu.removeAt(i);
-      _dishIdx = _menu.isEmpty ? 0 : _dishIdx.clamp(0, _menu.length - 1);
-      _status = _t('$r हटाया गया', '$r deleted');
-    });
+    _saveUndo('Delete $r');
+    setState(() { _menu.removeAt(i); _dishIdx = _menu.isEmpty ? 0 : _dishIdx.clamp(0, _menu.length - 1); _status = _t('$r हटाया गया', '$r deleted'); });
   }
 
   void _toggleStock(int i) {
     if (i < 0 || i >= _menu.length) return;
+    _saveUndo('Stock ${_menu[i]["name"]}');
     setState(() {
       final next = !(_menu[i]['available'] == true);
       _menu[i]['available'] = next;
@@ -259,29 +363,20 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
     });
   }
 
-  void _saveOffer() => setState(() {
-        final txt = _offerCtrl.text.trim();
-        if (txt.isNotEmpty) {
-          _offerText = txt;
-          _status = _t('ऑफ़र सेव हुआ', 'Offer saved');
-        }
-      });
+  void _saveOffer() {
+    final txt = _offerCtrl.text.trim();
+    if (txt.isEmpty) return;
+    _saveUndo('Offer');
+    setState(() { _offerText = txt; _status = _t('ऑफ़र सेव हुआ', 'Offer saved'); });
+  }
 
   Future<void> _loadJson() async {
     final url = _urlCtrl.text.trim();
-    if (url.isEmpty) {
-      setState(() => _status = _t('JSON URL डालें।', 'Enter JSON URL.'));
-      return;
-    }
-    setState(() {
-      _loading = true;
-      _status = _t('लोड हो रहा है...', 'Loading...');
-    });
+    if (url.isEmpty) { setState(() => _status = _t('JSON URL डालें।', 'Enter JSON URL.')); return; }
+    _saveUndo('JSON Sync');
+    setState(() { _loading = true; _status = _t('लोड हो रहा है...', 'Loading...'); });
     try {
-      final cli = HttpClient();
-      final req = await cli.getUrl(Uri.parse(url));
-      final res = await req.close();
-      final body = await utf8.decodeStream(res);
+      final cli = HttpClient(), req = await cli.getUrl(Uri.parse(url)), res = await req.close(), body = await utf8.decodeStream(res);
       cli.close();
       if (res.statusCode != 200) throw 'HTTP ${res.statusCode}';
       final raw = jsonDecode(body), list = raw is Map ? (raw['menu'] ?? []) : (raw is List ? raw : []);
@@ -296,17 +391,9 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
           }
         }
       }
-      if (raw is Map && '${raw["model"] ?? ""}'.trim().isNotEmpty) {
-        for (var i = 0; i < _slots.length; i++) _slots[i] = '${raw["model"]}'.trim();
-      }
-      if (raw is Map && '${raw["offer"] ?? ""}'.trim().isNotEmpty) {
-        _offerText = '${raw["offer"]}'.trim();
-        _offerCtrl.text = _offerText;
-      }
-      setState(() {
-        _dishIdx = 0;
-        _status = _t('अपडेट ($n)', 'Updated ($n)');
-      });
+      if (raw is Map && '${raw["model"] ?? ""}'.trim().isNotEmpty) { for (var i = 0; i < _slots.length; i++) _slots[i] = '${raw["model"]}'.trim(); }
+      if (raw is Map && '${raw["offer"] ?? ""}'.trim().isNotEmpty) { _offerText = '${raw["offer"]}'.trim(); _offerCtrl.text = _offerText; }
+      setState(() { _dishIdx = 0; _status = _t('अपडेट ($n)', 'Updated ($n)'); });
     } catch (e) {
       setState(() => _status = _t('JSON त्रुटि: $e', 'JSON error: $e'));
     } finally {
@@ -321,67 +408,37 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
     if (q.contains(draftId)) {
       await _runDraftCommands(q);
       final msg = _t('ड्राफ्ट बॉक्स में सेव हुआ।', 'Saved in Draft Box.');
-      setState(() {
-        _reply = '';
-        _status = msg;
-        if (toChat) _msgs.add({'role': 'ai', 'text': msg});
-      });
+      setState(() { _reply = ''; _status = msg; if (toChat) _msgs.add({'role': 'ai', 'text': msg}); });
       return;
     }
-    if (_tryDirectChatCommand(q)) {
-      final msg = _t('अपडेट पूरा हुआ।', 'Updated.');
-      setState(() {
-        _reply = '';
-        _status = msg;
-        if (toChat) _msgs.add({'role': 'ai', 'text': msg});
-      });
+    final cmdRes = _trySmartChatEngine(q);
+    if (cmdRes != null) {
+      setState(() { _reply = ''; _status = cmdRes; if (toChat) _msgs.add({'role': 'ai', 'text': cmdRes}); });
       return;
     }
     final key = _keyCtrl.text.trim(), m = _slots[_slot];
     if (key.isEmpty) {
       final msg = _t('सेटिंग्स में API Key डालें ($m)।', 'Enter API Key in Settings ($m).');
-      setState(() {
-        _reply = '';
-        _status = msg;
-        if (toChat) _msgs.add({'role': 'ai', 'text': msg});
-      });
+      setState(() { _reply = ''; _status = msg; if (toChat) _msgs.add({'role': 'ai', 'text': msg}); });
       return;
     }
-    setState(() {
-      _loading = true;
-      _reply = '';
-      _status = _t('जवाब आ रहा है...', 'Replying...');
-    });
+    setState(() { _loading = true; _reply = ''; _status = _t('जवाब आ रहा है...', 'Replying...'); });
     try {
-      final cli = HttpClient();
-      final req = await cli.postUrl(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$key'));
+      final cli = HttpClient(), req = await cli.postUrl(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$key'));
       req.headers.set('Content-Type', 'application/json; charset=utf-8');
       final h = _recentChatContext();
       final sys = 'App: Swad Ka Jadu (Logo: $_logoLabel, Offer: $_offerText). Plain text only, no code/markdown. ${_isHindi ? "Reply in Hindi." : "Reply in English."}';
-      final pay = <String, dynamic>{
-        'systemInstruction': {'parts': [{'text': sys}]},
-        'contents': [{'parts': [{'text': h.isEmpty ? q : 'Chat:\n$h\n\nNow:\n$q'}]}],
-      };
+      final pay = <String, dynamic>{'systemInstruction': {'parts': [{'text': sys}]}, 'contents': [{'parts': [{'text': h.isEmpty ? q : 'Chat:\n$h\n\nNow:\n$q'}]}]};
       if (_useSearch) pay['tools'] = [{'google_search': {}}];
       req.add(utf8.encode(jsonEncode(pay)));
-      final res = await req.close();
-      final body = await utf8.decodeStream(res);
+      final res = await req.close(), body = await utf8.decodeStream(res);
       cli.close();
       if (res.statusCode != 200) throw _apiErr(res.statusCode);
-      final d = jsonDecode(body) as Map<String, dynamic>;
-      final parts = (((d['candidates'] as List).first as Map)['content'] as Map)['parts'] as List;
+      final d = jsonDecode(body) as Map<String, dynamic>, parts = (((d['candidates'] as List).first as Map)['content'] as Map)['parts'] as List;
       final ans = _cleanText(parts.map((p) => (p as Map)['text'] ?? '').join('\n'));
-      setState(() {
-        _reply = ans;
-        _status = _t('तैयार ($m)', 'Done ($m)');
-        if (toChat) _msgs.add({'role': 'ai', 'text': ans});
-      });
+      setState(() { _reply = ans; _status = _t('तैयार ($m)', 'Done ($m)'); if (toChat) _msgs.add({'role': 'ai', 'text': ans}); });
     } catch (e) {
-      setState(() {
-        _reply = '';
-        _status = '$e';
-        if (toChat) _msgs.add({'role': 'ai', 'text': '$e'});
-      });
+      setState(() { _reply = ''; _status = '$e'; if (toChat) _msgs.add({'role': 'ai', 'text': '$e'}); });
     } finally {
       setState(() => _loading = false);
     }
@@ -505,7 +562,11 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
         const SizedBox(height: 8),
         Wrap(spacing: 6, runSpacing: 6, children: [for (var i = 0; i < _tools.length; i++) ActionChip(label: Text(_tools[i]), onPressed: _loading ? null : () => _runTool(i))]),
         const Divider(height: 16),
-        OutlinedButton.icon(onPressed: _clearChatHistory, icon: const Icon(Icons.delete_sweep), label: Text(_t('चैट साफ़ करें', 'Clear Chat'))),
+        Wrap(spacing: 8, children: [
+          OutlinedButton.icon(onPressed: () { final m = _undoLast(); setState(() => _status = m); }, icon: const Icon(Icons.undo), label: Text(_t('अंडू', 'Undo'))),
+          OutlinedButton.icon(onPressed: () { final tr = _traceSummary(); setState(() { _reply = tr; _status = _t('ट्रेस तैयार', 'Trace ready'); }); }, icon: const Icon(Icons.history), label: Text(_t('ट्रेस', 'Trace'))),
+          OutlinedButton.icon(onPressed: _clearChatHistory, icon: const Icon(Icons.delete_sweep), label: Text(_t('चैट साफ़', 'Clear'))),
+        ]),
       ]))),
     ]);
   }
