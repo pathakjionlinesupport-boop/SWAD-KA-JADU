@@ -33,8 +33,8 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   final _userIdCtrl = TextEditingController(), _passCtrl = TextEditingController(), _addrCtrl = TextEditingController();
 
   final _msgs = [], _drafts = [], _traceLogs = [], _undoStack = [];
-  final _permHistory = <String>[];
-  final _cart = >[];
+  final _permHistory = [];
+  final _cart = [];
   final _categories = ['सभी', 'शाही थाली', 'स्टार्टर्स', 'मुख्य भोजन', 'मिठाइयां'];
   final _palettes = [
     [Color(0xFFFF6D00), Color(0xFFFFF3E0)],
@@ -112,7 +112,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   void _saveUndo(String label) {
     _undoStack.add({
       'label': label, 'menu': _menu.map((x) => Map<String, Object>.from(x)).toList(),
-      'cart': _cart.map((x) => Map<String, dynamic>.from(x)).toList(),
+      'cart': _cart.map((x) => Map<String, dynamic>.from(x as Map)).toList(),
       'offer': _offerText, 'logo': _logoLabel, 'slogan': _slogan, 'welcomeBtn': _welcomeBtn,
       'loginHeader': _loginHeader, 'loginBtn': _loginBtn, 'searchHint': _searchHint,
       'deliveryFee': _deliveryFee, 'discountAmt': _discountAmt, 'addressText': _addressText,
@@ -189,9 +189,13 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   void _addToCart(Map<String, Object> item) {
     _saveUndo('Cart + ${item["name"]}');
     setState(() {
-      final idx = _cart.indexWhere((c) => c['name'] == item['name']);
-      if (idx >= 0) _cart[idx]['qty'] = ((_cart[idx]['qty'] as int?) ?? 1) + 1;
-      else _cart.add({'name': item['name'], 'price': item['price'], 'qty': 1});
+      final idx = _cart.indexWhere((c) => (c as Map)['name'] == item['name']);
+      if (idx >= 0) {
+        final m = _cart[idx] as Map;
+        m['qty'] = ((m['qty'] as int?) ?? 1) + 1;
+      } else {
+        _cart.add({'name': item['name'], 'price': item['price'], 'qty': 1});
+      }
     });
     _recordTrace('CART_ADD', '${item["name"]}');
     _savePermLog('CART + ${item["name"]}');
@@ -201,9 +205,10 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
     if (i < 0 || i >= _cart.length) return;
     _saveUndo('Cart Qty');
     setState(() {
-      final next = ((_cart[i]['qty'] as int?) ?? 1) + delta;
+      final m = _cart[i] as Map;
+      final next = ((m['qty'] as int?) ?? 1) + delta;
       if (next <= 0) _cart.removeAt(i);
-      else _cart[i]['qty'] = next;
+      else m['qty'] = next;
     });
     _savePermLog('CART QTY $delta');
   }
@@ -352,7 +357,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   String _recentChatContext() {
     if (_msgs.isEmpty) return '';
     final s = _msgs.length > 6 ? _msgs.length - 6 : 0;
-    return _msgs.sublist(s).map((x) => '${x["role"] == "user" ? "User" : "Assistant"}: ${x["text"]}').join('\n');
+    return _msgs.sublist(s).map((x) => '${(x as Map)["role"] == "user" ? "User" : "Assistant"}: ${x["text"]}').join('\n');
   }
     Future<String> _makeDraftBody(String cmd, String type, String st) async {
     final title = _draftTitle(cmd), key = _keyCtrl.text.trim(), m = _slots[_slot];
@@ -397,22 +402,24 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
 
   void _acceptDraft(int i) {
     _saveUndo('Accept Draft');
+    final d = _drafts[i] as Map;
     setState(() {
-      _drafts[i]['state'] = 'ACCEPTED';
-      if (_drafts[i]['type'] == 'LOGO') _logoLabel = '${_drafts[i]["cmd"]} (${_drafts[i]["style"]})';
+      d['state'] = 'ACCEPTED';
+      if (d['type'] == 'LOGO') _logoLabel = '${d["cmd"]} (${d["style"]})';
       _status = _t('एक्सेप्ट हुआ।', 'Accepted.');
     });
-    _savePermLog('DRAFT ACCEPTED: ${_drafts[i]["cmd"]}');
+    _savePermLog('DRAFT ACCEPTED: ${d["cmd"]}');
   }
 
   void _rejectDraft(int i) {
     _saveUndo('Reject Draft');
-    setState(() { _drafts[i]['state'] = 'REJECTED'; _status = _t('रिजेक्ट हुआ।', 'Rejected.'); });
-    _savePermLog('DRAFT REJECTED: ${_drafts[i]["cmd"]}');
+    final d = _drafts[i] as Map;
+    setState(() { d['state'] = 'REJECTED'; _status = _t('रिजेक्ट हुआ।', 'Rejected.'); });
+    _savePermLog('DRAFT REJECTED: ${d["cmd"]}');
   }
 
   Future<void> _anotherDraft(int i) async {
-    final d = _drafts[i], nv = (d['var'] as int) + 1, np = ((d['pal'] as int) + 1) % _palettes.length, st = _styleInfo(nv, np);
+    final d = _drafts[i] as Map, nv = (d['var'] as int) + 1, np = ((d['pal'] as int) + 1) % _palettes.length, st = _styleInfo(nv, np);
     setState(() { _loading = true; _status = _t('विकल्प #$nv...', 'Option #$nv...'); });
     final body = await _makeDraftBody(d['cmd'], d['type'], st);
     setState(() {
@@ -425,12 +432,13 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
 
   void _applyTip(int i) {
     _saveUndo('Apply Tip');
+    final d = _drafts[i] as Map;
     setState(() {
-      _drafts[i]['body'] = '${_drafts[i]["body"]}\n${_drafts[i]["tip"]}';
-      _drafts[i]['state'] = 'TIP_APPLIED';
+      d['body'] = '${d["body"]}\n${d["tip"]}';
+      d['state'] = 'TIP_APPLIED';
       _status = _t('सुझाव अप्लाई हुआ।', 'Applied.');
     });
-    _savePermLog('TIP APPLIED: ${_drafts[i]["cmd"]}');
+    _savePermLog('TIP APPLIED: ${d["cmd"]}');
   }
 
   void _saveDish() {
@@ -654,14 +662,17 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   }
 
   Widget _cartView() {
-    final sub = _cart.fold<int>(0, (sum, x) => sum + (((x['price'] as int?) ?? 0) * ((x['qty'] as int?) ?? 1)));
+    final sub = _cart.fold<int>(0, (sum, x) {
+      final m = x as Map;
+      return sum + (((m['price'] as int?) ?? 0) * ((m['qty'] as int?) ?? 1));
+    });
     final total = (_cart.isEmpty ? 0 : sub + _deliveryFee - _discountAmt).clamp(0, 999999);
     return ListView(padding: const EdgeInsets.all(12), children: [
       Text(_t('ऐड टू कार्ट', 'Cart'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
       if (_cart.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(12), child: Text(_t('कार्ट खाली है।', 'Cart is empty.'))))
       else ...List.generate(_cart.length, (i) {
-        final c = _cart[i], qty = (c['qty'] as int?) ?? 1;
+        final c = _cart[i] as Map, qty = (c['qty'] as int?) ?? 1;
         return Card(child: ListTile(
           title: Text('${c["name"]}'),
           subtitle: Text('₹${c["price"]} x $qty = ₹${((c["price"] as int?) ?? 0) * qty}'),
@@ -737,15 +748,15 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
         const Divider(height: 16),
         DropdownButtonFormField<int>(value: _slot, items: [for (var i = 0; i < 5; i++) DropdownMenuItem(value: i, child: Text('Slot #${i + 1}: ${_slots[i]}'))], onChanged: (v) { if (v != null) setState(() => _slot = v); }),
         const SizedBox(height: 8),
-        TextField(controller: _keyCtrl, obscureText: true, decoration: const InputDecoration(labelText: 'Gemini API Key (Auto-Saved)', border: const OutlineInputBorder())),
+        TextField(controller: _keyCtrl, obscureText: true, decoration: const InputDecoration(labelText: 'Gemini API Key (Auto-Saved)', border: OutlineInputBorder())),
         const SizedBox(height: 8),
         TextField(controller: _urlCtrl, decoration: InputDecoration(labelText: _t('JSON URL', 'JSON URL'), border: const OutlineInputBorder())),
         const SizedBox(height: 8),
         FilledButton.tonal(onPressed: _loading ? null : _loadJson, child: Text(_t('JSON सिंक', 'Sync JSON'))),
         SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(_t('लाइव सर्च', 'Live Search')), value: _useSearch, onChanged: (v) => setState(() => _useSearch = v)),
-        TextField(controller: _ocrCtrl, decoration: const InputDecoration(labelText: 'OCR', border: const OutlineInputBorder())),
+        TextField(controller: _ocrCtrl, decoration: const InputDecoration(labelText: 'OCR', border: OutlineInputBorder())),
         const SizedBox(height: 8),
-        TextField(controller: _ttsCtrl, decoration: const InputDecoration(labelText: 'TTS', border: const OutlineInputBorder())),
+        TextField(controller: _ttsCtrl, decoration: const InputDecoration(labelText: 'TTS', border: OutlineInputBorder())),
         const SizedBox(height: 6),
         Text(_sttNote),
         const SizedBox(height: 8),
@@ -763,7 +774,7 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
   Widget _draftBox() => Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('${_t("ड्राफ्ट बॉक्स (271903)", "Draft Box (271903)")} • ${_drafts.length}', style: const TextStyle(fontWeight: FontWeight.bold)),
         ...List.generate(_drafts.length, (i) {
-          final d = _drafts[i], p = _palettes[(d['pal'] as int) % _palettes.length];
+          final d = _drafts[i] as Map, p = _palettes[(d['pal'] as int) % _palettes.length];
           return Container(
             margin: const EdgeInsets.only(top: 8), padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(color: p[1], borderRadius: BorderRadius.circular(10), border: Border.all(color: p[0], width: 1.5)),
@@ -823,8 +834,8 @@ class _SwadKaJaduAppState extends State<SwadKaJaduApp> {
       Expanded(child: ListView(padding: const EdgeInsets.all(12), children: [
         _draftBox(),
         const SizedBox(height: 10),
-        ..._msgs.map((m) {
-          final u = m['role'] == 'user';
+        ..._msgs.map((raw) {
+          final m = raw as Map, u = m['role'] == 'user';
           return Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Column(crossAxisAlignment: u ? CrossAxisAlignment.end : CrossAxisAlignment.start, children: [
             Text(u ? _t('आप', 'You') : 'Gemini', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
             Container(width: double.infinity, margin: const EdgeInsets.only(top: 3), padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: u ? sc.primaryContainer.withOpacity(0.55) : sc.surfaceVariant, borderRadius: BorderRadius.circular(10), border: Border.all(color: sc.outlineVariant)), child: SelectableText(m['text'] ?? '')),
