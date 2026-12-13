@@ -127,7 +127,7 @@ class _SwadAppState extends State<SwadApp> {
   bool _obscureApiKey = true;
   bool _isSendingAi = false;
   String _apiStatusText = 'API Key not saved';
-  int _draftCounter = 2;
+  int _draftCounter = 1;
 
   final Map<String, int> _cart = {'1': 1, '5': 1};
   final TextEditingController _ctrl = TextEditingController();
@@ -264,8 +264,7 @@ class _SwadAppState extends State<SwadApp> {
       setState(() {
         _savedApiKey = '';
         _apiKeyCtrl.clear();
-        _apiStatusText =
-            _t('API Key हटा दी गई है', 'API Key deleted');
+        _apiStatusText = _t('API Key हटा दी गई है', 'API Key deleted');
       });
     } catch (e) {
       if (!mounted) return;
@@ -332,7 +331,8 @@ class _SwadAppState extends State<SwadApp> {
   bool _hasTrailingDraftCode(String rawInput) {
     final trimmed = rawInput.trim();
     if (!trimmed.endsWith('271903')) return false;
-    final before = trimmed.substring(0, trimmed.length - '271903'.length).trim();
+    final before =
+        trimmed.substring(0, trimmed.length - '271903'.length).trim();
     if (before.isEmpty) return false;
     final lastChar = before[before.length - 1];
     return !RegExp(r'[0-9A-Za-z\u0966-\u096F]').hasMatch(lastChar);
@@ -406,9 +406,12 @@ class _SwadAppState extends State<SwadApp> {
     }
     if (err is HttpException) {
       final msg = err.message;
-      if (msg.contains('400') || msg.contains('401') || msg.contains('403') || msg.contains('API_KEY')) {
+      if (msg.contains('400') ||
+          msg.contains('401') ||
+          msg.contains('403') ||
+          msg.contains('API_KEY')) {
         return _t(
-          'API Key या अनुरोध त्रुटि: Settings में API Key और मॉडल ($ _selectedModel ) जांचें।',
+          'API Key या अनुरोध त्रुटि: Settings में API Key और मॉडल ($_selectedModel) जांचें।',
           'API Key or request error: Check API Key in Settings and model ($_selectedModel).',
         );
       }
@@ -1223,8 +1226,7 @@ class _SwadAppState extends State<SwadApp> {
                         style: TextStyle(
                             fontSize: 18, fontWeight: FontWeight.w800)),
                     Text(
-                      _t('Owner Control Center • $_apiStatusText',
-                          'Owner Control Center • $_apiStatusText'),
+                      'Owner Control Center • $_apiStatusText',
                       style: const TextStyle(fontSize: 12, color: _muted),
                     ),
                   ],
@@ -1696,3 +1698,4 @@ class _SwadAppState extends State<SwadApp> {
         child: child,
       );
 }
+
