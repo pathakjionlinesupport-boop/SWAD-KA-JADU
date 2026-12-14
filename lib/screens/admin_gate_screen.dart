@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/owner_security_service.dart';
 import '../services/owner_pin_policy.dart';
-import '../services/owner_attempt_guard.dart';
 import '../theme/app_theme.dart';
 import 'admin_home_screen.dart';
 
@@ -14,28 +13,33 @@ class AdminGateScreen extends StatefulWidget {
 
 class _AdminGateScreenState extends State<AdminGateScreen> {
   final TextEditingController _pin = TextEditingController();
-  // Shared across gate openings so reopening this screen cannot reset failed attempts.
-  static final OwnerAttemptGuard _attemptGuard = OwnerAttemptGuard();
   bool _busy = false;
   String? _error;
 
   Future<void> _continue() async {
     if (_busy) return;
-    if (_attemptGuard.isLockedAt(DateTime.now())) {
-      setState(() => _error = 'बहुत प्रयास हुए। कुछ देर बाद कोशिश करें।');
+    final security = OwnerSecurityService.instance;
+    if (await security.isAttemptLocked()) {
+      if (mounted) {
+        setState(() => _error = 'बहुत प्रयास हुए। एक मिनट बाद कोशिश करें।');
+      }
       return;
     }
+    if (!mounted) return;
     setState(() { _busy = true; _error = null; });
-    final valid = await OwnerSecurityService.instance.verify(_pin.text);
+    final valid = await security.verify(_pin.text);
     if (!mounted) return;
     setState(() => _busy = false);
     if (!valid) {
-      _attemptGuard.recordFailure(DateTime.now());
-      setState(() => _error = 'मास्टर कोड सही नहीं है।');
+      final locked = await security.recordFailedPinAttempt();
+      if (!mounted) return;
+      setState(() => _error = locked
+          ? '5 गलत प्रयास हो चुके हैं। एक मिनट के लिए प्रवेश लॉक है।'
+          : 'मास्टर कोड सही नहीं है।');
       return;
     }
-    _attemptGuard.recordSuccess();
-    final configured = await OwnerSecurityService.instance.isConfigured;
+    await security.clearFailedAttempts();
+    final configured = await security.isConfigured;
     if (!mounted) return;
     if (!configured) {
       Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => _SetOwnerPinScreen()));
@@ -72,7 +76,7 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
               if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(_error!, style: const TextStyle(color: Colors.red))),
               SizedBox(width: double.infinity, child: ElevatedButton(onPressed: _busy ? null : _continue, child: Text(_busy ? 'जाँच हो रही है…' : 'आगे बढ़ें'))),
               const SizedBox(height: 12),
-              const Text('कोड डिवाइस के सुरक्षित स्टोरेज में रखा जाता है।', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: AppTheme.muted)),
+              const Text('कोड और सुरक्षा लॉक डिवाइस के सुरक्षित स्टोरेज में रखे जाते हैं।', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: AppTheme.muted)),
             ],
           ),
         ),
