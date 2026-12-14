@@ -4,6 +4,7 @@ import 'services/app_settings.dart';
 import 'theme/app_theme.dart';
 import 'screens/home_screen.dart';
 import 'screens/welcome_screen.dart';
+import 'screens/customer_flow.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -52,8 +53,9 @@ class _SwadAppState extends State<SwadApp> {
         supportedLocales: const [Locale('hi'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: AppSettings.instance.welcomeCompleted
-            ? const HomeScreen()
+            ? const CustomerLoginScreen()
             : const WelcomeScreen(),
+        routes: {'/home': (_) => const HomeScreen()},
       ),
     );
   }
