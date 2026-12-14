@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../services/app_settings.dart';
-import '../services/app_text.dart';
 import '../theme/app_theme.dart';
 import '../widgets/home_components.dart';
 import '../widgets/permanent_admin_banner.dart';
