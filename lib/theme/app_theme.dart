@@ -20,6 +20,8 @@ class AppTheme {
       onSecondary: ink,
       error: Color(0xFFB3261E),
       onError: Colors.white,
+      background: cream,
+      onBackground: ink,
       surface: ivory,
       onSurface: ink,
     );
@@ -60,7 +62,7 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: forest,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: Color(0xFFE3E6E1),
+          disabledBackgroundColor: const Color(0xFFE3E6E1),
           disabledForegroundColor: muted,
           elevation: 1,
           shadowColor: forest.withOpacity(0.18),
