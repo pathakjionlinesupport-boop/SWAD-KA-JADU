@@ -25,7 +25,8 @@ void main() {
     await pumpHindiHome(tester);
     await tester.enterText(find.byType(TextField), 'चाइनीज');
     await tester.pumpAndSettle();
-    expect(find.text('चाइनीज'), findsOneWidget);
+    expect(find.text('चाइनीज'), findsNWidgets(2));
+    expect(find.text('मसालेदार मजा'), findsOneWidget);
     expect(find.text('इंडियन नाश्ता'), findsNothing);
   });
 
