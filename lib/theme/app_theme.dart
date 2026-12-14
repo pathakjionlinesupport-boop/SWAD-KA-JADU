@@ -33,7 +33,7 @@ class AppTheme {
           letterSpacing: 1.2,
         ),
       ),
-      cardTheme: CardTheme(
+      cardTheme: const CardTheme(
         color: ivory,
         elevation: 3,
         shadowColor: Color(0x1A123D2D),
