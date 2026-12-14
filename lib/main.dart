@@ -33,6 +33,7 @@ class _SwadAppState extends State<SwadApp> {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
+        supportedLocales: const [Locale('hi'), Locale('en')],
         home: const Scaffold(
           backgroundColor: AppTheme.forest,
           body: Center(child: CircularProgressIndicator(color: AppTheme.gold)),
@@ -46,6 +47,7 @@ class _SwadAppState extends State<SwadApp> {
         title: 'SWAD KA JADU',
         theme: AppTheme.lightTheme,
         locale: Locale(language),
+        supportedLocales: const [Locale('hi'), Locale('en')],
         home: AppSettings.instance.welcomeCompleted
             ? const HomeScreen()
             : const WelcomeScreen(),

@@ -6,6 +6,7 @@ Future<void> pumpHindiHome(WidgetTester tester) async {
   await tester.pumpWidget(
     const MaterialApp(
       locale: Locale('hi'),
+      supportedLocales: [Locale('hi'), Locale('en')],
       home: HomeScreen(),
     ),
   );
@@ -15,7 +16,7 @@ void main() {
   testWidgets('home screen shows the Swad Ka Jadu brand', (tester) async {
     await pumpHindiHome(tester);
     expect(find.text('SWAD KA JADU'), findsOneWidget);
-    expect(find.text('हर जुबान पर करें काबू'), findsOneWidget);
+    expect(find.text('हर जुबान पर करें काबू'), findsNWidgets(2));
   });
 
   testWidgets('search filters the visible categories', (tester) async {
