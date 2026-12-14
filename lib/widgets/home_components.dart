@@ -73,9 +73,9 @@ class HomeHeader extends StatelessWidget {
               borderRadius: BorderRadius.circular(13),
             ),
             child: const Icon(
-              Icons.notifications_none_rounded,
-              color: Colors.white,
-              size: 23,
+              Icons.auto_awesome_rounded,
+              color: AppTheme.gold,
+              size: 22,
             ),
           ),
         ],
