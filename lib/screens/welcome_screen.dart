@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/app_settings.dart';
 import '../theme/app_theme.dart';
-import 'home_screen.dart';
+import 'customer_flow.dart';
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -36,7 +36,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     );
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const HomeScreen()),
+      MaterialPageRoute(builder: (_) => const CustomerLoginScreen()),
     );
   }
 
