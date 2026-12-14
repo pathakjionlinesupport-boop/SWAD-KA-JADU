@@ -10,55 +10,135 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const HomeHeader(),
-              const SizedBox(height: 25),
+              const SizedBox(height: 27),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: AppTheme.gold.withOpacity(0.17),
+                  borderRadius: BorderRadius.circular(30),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.spa_rounded,
+                      size: 15,
+                      color: AppTheme.emerald,
+                    ),
+                    SizedBox(width: 6),
+                    Text(
+                      'शाकाहारी स्वाद की खास दुनिया',
+                      style: TextStyle(
+                        color: AppTheme.emerald,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 13),
               Text(
                 'नमस्ते! आपका स्वागत है',
-                style: Theme.of(context).textTheme.headlineMedium,
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      fontSize: 25,
+                      height: 1.25,
+                    ),
               ),
               const SizedBox(height: 6),
               const Text(
                 'आज क्या स्वादिष्ट खाना पसंद करेंगे?',
-                style: TextStyle(color: AppTheme.muted, fontSize: 14),
+                style: TextStyle(
+                  color: AppTheme.muted,
+                  fontSize: 14,
+                  height: 1.4,
+                ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 19),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 15),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(15),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: AppTheme.gold.withOpacity(0.35),
+                    color: AppTheme.gold.withOpacity(0.38),
                   ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.forest.withOpacity(0.045),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
                 child: const TextField(
+                  textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
                     icon: Icon(
                       Icons.search_rounded,
                       color: AppTheme.emerald,
+                      size: 23,
                     ),
                     hintText: 'अपना पसंदीदा खाना खोजें...',
+                    hintStyle: TextStyle(
+                      color: AppTheme.muted,
+                      fontSize: 13,
+                    ),
                     border: InputBorder.none,
                   ),
                 ),
               ),
               const SizedBox(height: 23),
               const FeaturedFoodCard(),
-              const SizedBox(height: 27),
+              const SizedBox(height: 29),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'हमारी खास कैटेगरी',
-                    style: Theme.of(context).textTheme.titleLarge,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'हमारी खास कैटेगरी',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'अपने मनपसंद स्वाद को चुनें',
+                          style: TextStyle(
+                            color: AppTheme.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  const Icon(
-                    Icons.arrow_forward_rounded,
-                    color: AppTheme.gold,
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.gold.withOpacity(0.18),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Text(
+                      '06 विकल्प',
+                      style: TextStyle(
+                        color: AppTheme.forest,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -69,7 +149,7 @@ class HomeScreen extends StatelessWidget {
                 physics: const NeverScrollableScrollPhysics(),
                 crossAxisSpacing: 13,
                 mainAxisSpacing: 13,
-                childAspectRatio: 1.18,
+                childAspectRatio: 1.12,
                 children: const [
                   CategoryCard(
                     title: 'इंडियन नाश्ता',
@@ -108,8 +188,11 @@ class HomeScreen extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: AppTheme.gold.withOpacity(0.16),
-                  borderRadius: BorderRadius.circular(18),
+                  color: AppTheme.gold.withOpacity(0.14),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: AppTheme.gold.withOpacity(0.30),
+                  ),
                 ),
                 child: const Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -119,18 +202,31 @@ class HomeScreen extends StatelessWidget {
                       style: TextStyle(
                         color: AppTheme.forest,
                         fontSize: 20,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                     SizedBox(height: 6),
                     Text(
                       'हर जुबान पर करें काबू',
-                      style: TextStyle(color: AppTheme.muted, fontSize: 14),
+                      style: TextStyle(
+                        color: AppTheme.muted,
+                        fontSize: 13,
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 15),
+              const SizedBox(height: 12),
+              const Center(
+                child: Text(
+                  'प्यार से बना स्वाद, हर बार खास',
+                  style: TextStyle(
+                    color: AppTheme.muted,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
             ],
           ),
         ),
