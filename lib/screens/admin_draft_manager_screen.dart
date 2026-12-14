@@ -1,0 +1,171 @@
+import 'package:flutter/material.dart';
+import '../services/admin_draft_store.dart';
+import '../theme/app_theme.dart';
+
+class AdminDraftManagerScreen extends StatefulWidget {
+  const AdminDraftManagerScreen({super.key});
+  @override
+  State<AdminDraftManagerScreen> createState() => _AdminDraftManagerScreenState();
+}
+
+class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
+  List<AdminDraft> _drafts = [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final items = await AdminDraftStore.instance.load();
+    if (!mounted) return;
+    setState(() { _drafts = items; _loading = false; });
+  }
+
+  Future<void> _create() async {
+    final title = TextEditingController();
+    final details = TextEditingController();
+    final cost = TextEditingController(text: '0');
+    final key = GlobalKey<FormState>();
+    String category = 'ऐप सामग्री';
+    String costType = 'मुफ्त';
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, refresh) => AlertDialog(
+          title: const Text('नया प्रस्ताव / Draft'),
+          content: Form(
+            key: key,
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                TextFormField(controller: title, maxLength: 70, decoration: const InputDecoration(labelText: 'प्रस्ताव का नाम'), validator: (v) => v == null || v.trim().isEmpty ? 'नाम जरूरी है' : null),
+                TextFormField(controller: details, maxLines: 3, decoration: const InputDecoration(labelText: 'क्या बदलना / जोड़ना है?'), validator: (v) => v == null || v.trim().isEmpty ? 'विवरण जरूरी है' : null),
+                DropdownButtonFormField<String>(
+                  value: category,
+                  decoration: const InputDecoration(labelText: 'विभाग'),
+                  items: const ['ऐप सामग्री', 'डिजाइन', 'फीचर', 'AI सेवा', 'अन्य'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+                  onChanged: (v) => refresh(() => category = v ?? category),
+                ),
+                DropdownButtonFormField<String>(
+                  value: costType,
+                  decoration: const InputDecoration(labelText: 'लागत का प्रकार'),
+                  items: const ['मुफ्त', 'एक बार भुगतान', 'मासिक भुगतान'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+                  onChanged: (v) => refresh(() => costType = v ?? costType),
+                ),
+                TextFormField(controller: cost, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'अनुमानित लागत (₹)', helperText: 'मुफ्त होने पर 0 रखें'), validator: (v) => double.tryParse(v ?? '') == null || double.parse(v!) < 0 ? 'सही लागत डालें' : null),
+              ]),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('रद्द करें')),
+            ElevatedButton(onPressed: () { if (key.currentState!.validate()) Navigator.pop(dialogContext, true); }, child: const Text('Draft सेव करें')),
+          ],
+        ),
+      ),
+    );
+    if (saved == true) {
+      await AdminDraftStore.instance.add(AdminDraft(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        title: title.text.trim(),
+        details: details.text.trim(),
+        category: category,
+        cost: double.parse(cost.text.trim()).toStringAsFixed(2),
+        costType: costType,
+        createdAt: DateTime.now(),
+      ));
+      await _load();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('प्रस्ताव सेव हो गया। अभी कोई बदलाव लाइव नहीं हुआ।')));
+    }
+    title.dispose(); details.dispose(); cost.dispose();
+  }
+
+  Future<void> _approve(AdminDraft draft) async {
+    final ok = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+      title: const Text('मालिक की मंजूरी'),
+      content: Text('“${draft.title}” को मंजूर करना चाहते हैं? मंजूरी का रिकॉर्ड सेव होगा; प्रस्ताव अपने-आप ऐप का कोड या लाइव सामग्री नहीं बदलेगा।'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('वापस')),
+        ElevatedButton(onPressed: () => Navigator.pop(context, true), child: const Text('मंजूर करें')),
+      ],
+    ));
+    if (ok == true) {
+      await AdminDraftStore.instance.update(draft.copyWith(status: 'approved'));
+      await _load();
+    }
+  }
+
+  Future<void> _reject(AdminDraft draft) async {
+    final ok = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+      title: const Text('प्रस्ताव अस्वीकार करें?'),
+      content: Text('“${draft.title}” स्थायी रूप से हट जाएगा।'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('रद्द करें')),
+        TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('हटाएँ')),
+      ],
+    ));
+    if (ok == true) {
+      await AdminDraftStore.instance.delete(draft.id);
+      await _load();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pending = _drafts.where((d) => d.status == 'pending').length;
+    return Scaffold(
+      appBar: AppBar(title: const Text('DRAFT MANAGER')),
+      floatingActionButton: FloatingActionButton.extended(onPressed: _create, icon: const Icon(Icons.add), label: const Text('नया Draft')),
+      body: _loading ? const Center(child: CircularProgressIndicator()) : RefreshIndicator(
+        onRefresh: _load,
+        child: _drafts.isEmpty
+          ? ListView(padding: const EdgeInsets.all(24), children: const [
+              SizedBox(height: 90),
+              Icon(Icons.drafts_outlined, size: 58, color: AppTheme.muted),
+              SizedBox(height: 14),
+              Text('अभी कोई प्रस्ताव नहीं है।', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+              SizedBox(height: 6),
+              Text('नया Draft बनाकर बदलाव, विभाग और लागत का विवरण सुरक्षित करें।', textAlign: TextAlign.center),
+            ])
+          : ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 90), children: [
+              Card(child: Padding(padding: const EdgeInsets.all(16), child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+                _count('कुल प्रस्ताव', _drafts.length),
+                _count('लंबित', pending),
+                _count('मंजूर', _drafts.length - pending),
+              ]))),
+              ..._drafts.map(_card),
+            ]),
+      ),
+    );
+  }
+
+  Widget _count(String label, int value) => Column(children: [
+    Text('$value', style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: AppTheme.forest)),
+    Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.muted)),
+  ]);
+
+  Widget _card(AdminDraft draft) => Card(
+    margin: const EdgeInsets.only(bottom: 12),
+    child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Expanded(child: Text(draft.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold))),
+        Chip(label: Text(draft.status == 'approved' ? 'मंजूर' : 'लंबित'), backgroundColor: draft.status == 'approved' ? Colors.green.shade100 : AppTheme.gold.withOpacity(0.18)),
+      ]),
+      const SizedBox(height: 6),
+      Text(draft.details),
+      const Divider(height: 22),
+      Text('विभाग: ${draft.category}'),
+      Text('लागत: ${draft.costType} · ₹${draft.cost}'),
+      Text('तारीख: ${draft.createdAt.toLocal().toString().substring(0, 16)}', style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
+      if (draft.status == 'pending') ...[
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: OutlinedButton.icon(onPressed: () => _reject(draft), icon: const Icon(Icons.close), label: const Text('Reject'))),
+          const SizedBox(width: 10),
+          Expanded(child: ElevatedButton.icon(onPressed: () => _approve(draft), icon: const Icon(Icons.check), label: const Text('Accept'))),
+        ]),
+      ],
+    ])),
+  );
+}
