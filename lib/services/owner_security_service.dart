@@ -1,4 +1,5 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'owner_pin_policy.dart';
 
 class OwnerSecurityService {
   OwnerSecurityService._();
@@ -16,7 +17,7 @@ class OwnerSecurityService {
   }
 
   Future<void> setPin(String pin) async {
-    if (!RegExp(r'^\d{6}$').hasMatch(pin)) {
+    if (!OwnerPinPolicy.isValid(pin)) {
       throw ArgumentError('मास्टर कोड ठीक 6 अंकों का होना चाहिए।');
     }
     await _storage.write(key: _pinKey, value: pin);

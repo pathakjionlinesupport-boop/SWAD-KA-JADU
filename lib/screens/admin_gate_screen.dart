@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/owner_security_service.dart';
+import '../services/owner_pin_policy.dart';
 import '../theme/app_theme.dart';
 import 'admin_home_screen.dart';
 
@@ -94,7 +95,7 @@ class _SetOwnerPinScreenState extends State<_SetOwnerPinScreen> {
   String? _error;
 
   Future<void> _save() async {
-    if (_first.text != _second.text || !RegExp(r'^\d{6}$').hasMatch(_first.text)) {
+    if (!OwnerPinPolicy.matches(_first.text, _second.text)) {
       setState(() => _error = 'दोनों जगह एक जैसा 6 अंकों का कोड डालें।');
       return;
     }
