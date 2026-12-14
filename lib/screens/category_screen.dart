@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import 'customer_flow.dart';
 
 class CategoryScreen extends StatelessWidget {
   final String categoryName;
@@ -40,6 +41,15 @@ class CategoryScreen extends StatelessWidget {
               Text(hi ? 'मेन्यू जल्द जोड़ा जाएगा' : 'Menu coming soon', textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.forest, fontSize: 17, fontWeight: FontWeight.w800)),
               const SizedBox(height: 7),
               Text(hi ? 'खाने के नाम और सही कीमतें मिलने के बाद यहाँ पूरी सूची दिखाई जाएगी।' : 'The full list will appear here once actual food names and prices are provided.', textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.muted, fontSize: 13, height: 1.5)),
+              const SizedBox(height: 18),
+              OutlinedButton.icon(
+                onPressed: () {
+                  PreviewCart.instance.add();
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('डेमो आइटम कार्ट में जोड़ा गया।')));
+                },
+                icon: const Icon(Icons.add_shopping_cart),
+                label: const Text('कार्ट स्क्रीन जाँचने के लिए डेमो आइटम जोड़ें'),
+              ),
             ]),
           ))),
         ]),
