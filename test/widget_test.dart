@@ -31,4 +31,24 @@ void main() {
     expect(find.text('इस कैटेगरी का मेन्यू'), findsOneWidget);
     expect(find.text('मेन्यू जल्द जोड़ा जाएगा'), findsOneWidget);
   });
+
+  testWidgets('owner banner opens verification only after seven taps', (tester) async {
+    await tester.pumpWidget(const SwadApp());
+
+    final banner = find.byKey(const ValueKey('permanent_owner_entry_banner'));
+    expect(banner, findsOneWidget);
+
+    for (var tap = 0; tap < 6; tap++) {
+      await tester.tap(banner);
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('OWNER VERIFICATION'), findsNothing);
+
+    await tester.tap(banner);
+    await tester.pumpAndSettle();
+
+    expect(find.text('OWNER VERIFICATION'), findsOneWidget);
+    expect(find.text('एडमिन मास्टर सुरक्षा'), findsOneWidget);
+  });
+
 }
