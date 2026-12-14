@@ -4,6 +4,7 @@ import '../theme/app_theme.dart';
 import '../widgets/home_components.dart';
 import '../widgets/permanent_admin_banner.dart';
 import 'category_screen.dart';
+import 'customer_flow.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -28,6 +29,13 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
 
     return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: AppTheme.forest,
+        foregroundColor: Colors.white,
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen())),
+        icon: const Icon(Icons.shopping_cart_outlined),
+        label: ValueListenableBuilder<int>(valueListenable: PreviewCart.instance.count, builder: (_, count, __) => Text(hi ? 'कार्ट ($count)' : 'Cart ($count)')),
+      ),
       body: SafeArea(
         child: Column(
           children: [
