@@ -151,7 +151,7 @@ class FeaturedFoodCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 9),
-              const Text(
+              Text(
                 'हर निवाले में प्यार और लाजवाब स्वाद।',
                 style: TextStyle(
                   color: Colors.white.withOpacity(0.82),
