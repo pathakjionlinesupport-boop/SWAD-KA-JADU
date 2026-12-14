@@ -8,7 +8,6 @@ class OwnerSecurityService {
   static const String _pinKey = 'swad_owner_pin_v1';
   static const String _failedAttemptsKey = 'swad_owner_failed_attempts_v1';
   static const String _lockedUntilKey = 'swad_owner_locked_until_v1';
-  static const String _bootstrapCode = '271903';
   static const int _maximumAttempts = 5;
   static const Duration _lockDuration = Duration(minutes: 1);
 
@@ -20,7 +19,7 @@ class OwnerSecurityService {
       return false;
     }
     final saved = await _storage.read(key: _pinKey);
-    return saved == null ? pin == _bootstrapCode : saved == pin;
+    return saved != null && saved == pin;
   }
 
   Future<bool> isAttemptLocked() async {
