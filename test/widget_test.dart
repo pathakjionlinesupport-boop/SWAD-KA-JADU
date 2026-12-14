@@ -51,7 +51,6 @@ void main() {
     expect(find.text('एडमिन मास्टर सुरक्षा'), findsOneWidget);
   });
 
-
   testWidgets('owner banner tap count resets after the three-second window', (tester) async {
     await tester.pumpWidget(const SwadApp());
 
@@ -61,11 +60,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
 
-    await tester.pump(const Duration(milliseconds: 3100));
+    // DateTime.now() uses wall-clock time, so advance real time outside fake async.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 3100)),
+    );
     await tester.tap(banner);
     await tester.pumpAndSettle();
 
     expect(find.text('OWNER VERIFICATION'), findsNothing);
   });
-
 }
