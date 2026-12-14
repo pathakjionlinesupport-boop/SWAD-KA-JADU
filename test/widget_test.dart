@@ -51,4 +51,21 @@ void main() {
     expect(find.text('एडमिन मास्टर सुरक्षा'), findsOneWidget);
   });
 
+
+  testWidgets('owner banner tap count resets after the three-second window', (tester) async {
+    await tester.pumpWidget(const SwadApp());
+
+    final banner = find.byKey(const ValueKey('permanent_owner_entry_banner'));
+    for (var tap = 0; tap < 6; tap++) {
+      await tester.tap(banner);
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    await tester.pump(const Duration(milliseconds: 3100));
+    await tester.tap(banner);
+    await tester.pumpAndSettle();
+
+    expect(find.text('OWNER VERIFICATION'), findsNothing);
+  });
+
 }
