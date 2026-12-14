@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/owner_security_service.dart';
 import '../services/owner_pin_policy.dart';
-import '../services/owner_attempt_guard.dart';
 import '../theme/app_theme.dart';
 import 'admin_home_screen.dart';
 
@@ -14,34 +13,47 @@ class AdminGateScreen extends StatefulWidget {
 
 class _AdminGateScreenState extends State<AdminGateScreen> {
   final TextEditingController _pin = TextEditingController();
-  // Shared across gate openings so reopening this screen cannot reset failed attempts.
-  static final OwnerAttemptGuard _attemptGuard = OwnerAttemptGuard();
   bool _busy = false;
   String? _error;
 
   Future<void> _continue() async {
     if (_busy) return;
-    if (_attemptGuard.isLockedAt(DateTime.now())) {
-      setState(() => _error = 'बहुत प्रयास हुए। कुछ देर बाद कोशिश करें।');
+
+    // On a fresh install, the owner creates a private PIN after opening
+    // the hidden seven-tap entry. There is no shared/default PIN.
+    final configured = await OwnerSecurityService.instance.isConfigured;
+    if (!mounted) return;
+    if (!configured) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => _SetOwnerPinScreen()),
+      );
       return;
     }
+
+    if (await OwnerSecurityService.instance.isAttemptLocked()) {
+      setState(() => _error = 'बहुत प्रयास हुए। एक मिनट बाद कोशिश करें।');
+      return;
+    }
+
     setState(() { _busy = true; _error = null; });
     final valid = await OwnerSecurityService.instance.verify(_pin.text);
     if (!mounted) return;
     setState(() => _busy = false);
+
     if (!valid) {
-      _attemptGuard.recordFailure(DateTime.now());
-      setState(() => _error = 'मास्टर कोड सही नहीं है।');
+      final locked = await OwnerSecurityService.instance.recordFailedPinAttempt();
+      if (!mounted) return;
+      setState(() => _error = locked
+          ? '5 गलत प्रयास हो चुके हैं। एक मिनट के लिए प्रवेश लॉक है।'
+          : 'मास्टर कोड सही नहीं है।');
       return;
     }
-    _attemptGuard.recordSuccess();
-    final configured = await OwnerSecurityService.instance.isConfigured;
+
+    await OwnerSecurityService.instance.clearFailedAttempts();
     if (!mounted) return;
-    if (!configured) {
-      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => _SetOwnerPinScreen()));
-    } else {
-      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const AdminSecondCheckScreen()));
-    }
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => const AdminSecondCheckScreen()),
+    );
   }
 
   @override
@@ -116,7 +128,7 @@ class _SetOwnerPinScreenState extends State<_SetOwnerPinScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Text('पहली बार प्रवेश सफल। अब अपना निजी 6 अंकों का कोड बनाएँ।', textAlign: TextAlign.center),
+          const Text('पहली बार मालिक सेटअप: अपना निजी 6 अंकों का मास्टर कोड बनाएँ।', textAlign: TextAlign.center),
           const SizedBox(height: 20),
           TextField(controller: _first, keyboardType: TextInputType.number, obscureText: true, maxLength: 6, decoration: const InputDecoration(labelText: 'नया मास्टर कोड', border: OutlineInputBorder())),
           TextField(controller: _second, keyboardType: TextInputType.number, obscureText: true, maxLength: 6, decoration: const InputDecoration(labelText: 'दोबारा कोड डालें', border: OutlineInputBorder())),
