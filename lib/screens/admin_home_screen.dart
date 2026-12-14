@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/owner_security_service.dart';
 import 'admin_draft_manager_screen.dart';
+import 'admin_model_manager_screen.dart';
 import '../theme/app_theme.dart';
 
 class AdminHomeScreen extends StatelessWidget {
@@ -39,7 +40,7 @@ class AdminHomeScreen extends StatelessWidget {
         _tile(Icons.chat_rounded, 'AI Chat Center', 'AI बातचीत और निर्देश — अगला चरण'),
         _tile(Icons.drafts_rounded, 'Draft Manager', 'प्रस्ताव सेव करें और मालिक का निर्णय दर्ज करें', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminDraftManagerScreen()))),
         _tile(Icons.tune_rounded, 'Manual Control Center', 'ऐप नियंत्रण — अगला चरण'),
-        _tile(Icons.smart_toy_rounded, 'AI Model Manager', 'मॉडल और भूमिकाएँ — अगला चरण'),
+        _tile(Icons.smart_toy_rounded, 'AI Model Manager', 'मॉडल और भूमिकाएँ प्रबंधित करें', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminModelManagerScreen()))),
         _tile(Icons.swap_horiz_rounded, 'Handover & Activity', 'AI कार्य हस्तांतरण और रिकॉर्ड — अगला चरण'),
         _tile(Icons.health_and_safety_rounded, 'App Health', 'टेस्ट और बिल्ड स्थिति — अगला चरण'),
         const SizedBox(height: 12),
