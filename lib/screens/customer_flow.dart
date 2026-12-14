@@ -129,7 +129,7 @@ class OrderReviewScreen extends StatelessWidget {
       Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('डिलीवरी पता'), Text(address),
         const SizedBox(height: 12), Text(method == 'cod' ? 'कैश ऑन डिलीवरी' : 'UPI (प्रीव्यू)'),
-        const Divider(), Text('डेमो आइटम × ' + PreviewCart.instance.count.value.toString()),
+        const Divider(), Text('डेमो आइटम × \${PreviewCart.instance.count.value}'),
         const Text('कुल: ₹0.00', style: TextStyle(fontWeight: FontWeight.bold)),
       ]))),
       const Text('यह केवल प्रीव्यू है। ऑर्डर दुकान तक नहीं जाएगा और भुगतान नहीं होगा।'),
