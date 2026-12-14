@@ -9,24 +9,29 @@ class HomeHeader extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 16),
       decoration: BoxDecoration(
-        color: AppTheme.forest,
-        borderRadius: BorderRadius.circular(20),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppTheme.forest, AppTheme.emerald],
+        ),
+        borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
             color: AppTheme.forest.withOpacity(0.18),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
+            blurRadius: 18,
+            offset: const Offset(0, 7),
           ),
         ],
       ),
       child: Row(
         children: [
           Container(
-            height: 48,
-            width: 48,
+            height: 50,
+            width: 50,
             decoration: BoxDecoration(
               color: AppTheme.gold,
-              borderRadius: BorderRadius.circular(15),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white.withOpacity(0.35)),
             ),
             child: const Icon(
               Icons.restaurant_menu_rounded,
@@ -34,7 +39,7 @@ class HomeHeader extends StatelessWidget {
               size: 29,
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 13),
           const Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -44,26 +49,34 @@ class HomeHeader extends StatelessWidget {
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.1,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.15,
                   ),
                 ),
-                SizedBox(height: 4),
+                SizedBox(height: 5),
                 Text(
                   'हर जुबान पर करें काबू',
                   style: TextStyle(
                     color: AppTheme.gold,
                     fontSize: 12,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
             ),
           ),
-          const Icon(
-            Icons.notifications_none_rounded,
-            color: Colors.white,
-            size: 27,
+          Container(
+            height: 40,
+            width: 40,
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: const Icon(
+              Icons.notifications_none_rounded,
+              color: Colors.white,
+              size: 23,
+            ),
           ),
         ],
       ),
@@ -83,13 +96,14 @@ class FeaturedFoodCard extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppTheme.forest, AppTheme.emerald],
+          colors: [AppTheme.forest, Color(0xFF28694D)],
         ),
-        borderRadius: BorderRadius.circular(23),
+        borderRadius: BorderRadius.circular(25),
+        border: Border.all(color: AppTheme.gold.withOpacity(0.45), width: 1),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.forest.withOpacity(0.20),
-            blurRadius: 18,
+            color: AppTheme.forest.withOpacity(0.18),
+            blurRadius: 20,
             offset: const Offset(0, 8),
           ),
         ],
@@ -97,12 +111,12 @@ class FeaturedFoodCard extends StatelessWidget {
       child: Stack(
         children: [
           Positioned(
-            right: -8,
-            top: 5,
+            right: -12,
+            top: 8,
             child: Icon(
-              Icons.local_dining_rounded,
-              size: 105,
-              color: Colors.white.withOpacity(0.10),
+              Icons.ramen_dining_rounded,
+              size: 116,
+              color: Colors.white.withOpacity(0.09),
             ),
           ),
           Column(
@@ -118,45 +132,60 @@ class FeaturedFoodCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(30),
                 ),
                 child: const Text(
-                  'खास आपके लिए',
+                  '✦  खास आपके लिए',
                   style: TextStyle(
                     color: AppTheme.forest,
                     fontSize: 12,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 17),
               const Text(
-                'स्वाद का नया अनुभव!',
+                'स्वाद का नया\nअनुभव!',
                 style: TextStyle(
                   color: Colors.white,
-                  fontSize: 23,
-                  fontWeight: FontWeight.bold,
+                  fontSize: 27,
+                  height: 1.15,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 9),
               const Text(
                 'हर निवाले में प्यार और लाजवाब स्वाद।',
-                style: TextStyle(color: Colors.white70, fontSize: 13),
+                style: TextStyle(
+                  color: Colors.white.withOpacity(0.82),
+                  fontSize: 13,
+                ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 15,
-                  vertical: 9,
+                  vertical: 10,
                 ),
                 decoration: BoxDecoration(
                   color: AppTheme.gold,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(13),
                 ),
-                child: const Text(
-                  'खाने का आनंद लें',
-                  style: TextStyle(
-                    color: AppTheme.forest,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                  ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'खाने का आनंद लें',
+                      style: TextStyle(
+                        color: AppTheme.forest,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                      ),
+                    ),
+                    SizedBox(width: 8),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      color: AppTheme.forest,
+                      size: 16,
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -182,16 +211,16 @@ class CategoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(19),
-        border: Border.all(color: AppTheme.gold.withOpacity(0.30)),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppTheme.gold.withOpacity(0.28)),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.forest.withOpacity(0.07),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: AppTheme.forest.withOpacity(0.055),
+            blurRadius: 13,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
@@ -200,15 +229,22 @@ class CategoryCard extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            height: 42,
-            width: 42,
+            height: 46,
+            width: 46,
             decoration: BoxDecoration(
-              color: AppTheme.cream,
-              borderRadius: BorderRadius.circular(13),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  AppTheme.gold.withOpacity(0.24),
+                  AppTheme.cream,
+                ],
+              ),
+              borderRadius: BorderRadius.circular(15),
             ),
-            child: Icon(icon, color: AppTheme.emerald, size: 25),
+            child: Icon(icon, color: AppTheme.emerald, size: 26),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Text(
             title,
             maxLines: 1,
@@ -216,15 +252,19 @@ class CategoryCard extends StatelessWidget {
             style: const TextStyle(
               color: AppTheme.forest,
               fontSize: 14,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 4),
           Text(
             subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: AppTheme.muted, fontSize: 11),
+            style: const TextStyle(
+              color: AppTheme.muted,
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ],
       ),
