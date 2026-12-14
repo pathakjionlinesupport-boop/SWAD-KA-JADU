@@ -2,8 +2,15 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../widgets/home_components.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  String _searchQuery = '';
 
   @override
   Widget build(BuildContext context) {
@@ -79,9 +86,14 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: const TextField(
+                child: TextField(
                   textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
+                  onChanged: (value) {
+                    setState(() {
+                      _searchQuery = value;
+                    });
+                  },
+                  decoration: const InputDecoration(
                     icon: Icon(
                       Icons.search_rounded,
                       color: AppTheme.emerald,
@@ -143,45 +155,85 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 15),
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisSpacing: 13,
-                mainAxisSpacing: 13,
-                childAspectRatio: 1.12,
-                children: const [
-                  CategoryCard(
-                    title: 'इंडियन नाश्ता',
-                    subtitle: 'सुबह का स्वाद',
-                    icon: Icons.free_breakfast_rounded,
-                  ),
-                  CategoryCard(
-                    title: 'इंडियन फूड',
-                    subtitle: 'देसी जायका',
-                    icon: Icons.restaurant_rounded,
-                  ),
-                  CategoryCard(
-                    title: 'फास्ट फूड',
-                    subtitle: 'झटपट स्वाद',
-                    icon: Icons.fastfood_rounded,
-                  ),
-                  CategoryCard(
-                    title: 'चाइनीज',
-                    subtitle: 'मसालेदार मजा',
-                    icon: Icons.ramen_dining_rounded,
-                  ),
-                  CategoryCard(
-                    title: 'साउथ इंडियन',
-                    subtitle: 'दक्षिण भारतीय स्वाद',
-                    icon: Icons.dinner_dining_rounded,
-                  ),
-                  CategoryCard(
-                    title: 'स्नैक्स',
-                    subtitle: 'हल्की भूख का साथी',
-                    icon: Icons.tapas_rounded,
-                  ),
-                ],
+              Builder(
+                builder: (context) {
+                  final categories = [
+                    {
+                      'title': 'इंडियन नाश्ता',
+                      'subtitle': 'सुबह का स्वाद',
+                      'icon': Icons.free_breakfast_rounded,
+                    },
+                    {
+                      'title': 'इंडियन फूड',
+                      'subtitle': 'देसी जायका',
+                      'icon': Icons.restaurant_rounded,
+                    },
+                    {
+                      'title': 'फास्ट फूड',
+                      'subtitle': 'झटपट स्वाद',
+                      'icon': Icons.fastfood_rounded,
+                    },
+                    {
+                      'title': 'चाइनीज',
+                      'subtitle': 'मसालेदार मजा',
+                      'icon': Icons.ramen_dining_rounded,
+                    },
+                    {
+                      'title': 'साउथ इंडियन',
+                      'subtitle': 'दक्षिण भारतीय स्वाद',
+                      'icon': Icons.dinner_dining_rounded,
+                    },
+                    {
+                      'title': 'स्नैक्स',
+                      'subtitle': 'हल्की भूख का साथी',
+                      'icon': Icons.tapas_rounded,
+                    },
+                  ];
+                  final query = _searchQuery.trim().toLowerCase();
+                  final filteredCategories = categories.where((category) {
+                    final title = category['title'] as String;
+                    final subtitle = category['subtitle'] as String;
+                    return '$title $subtitle'.toLowerCase().contains(query);
+                  }).toList();
+
+                  if (filteredCategories.isEmpty) {
+                    return Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(22),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: AppTheme.gold.withOpacity(0.28),
+                        ),
+                      ),
+                      child: const Text(
+                        'इस नाम से कोई कैटेगरी नहीं मिली।',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: AppTheme.muted,
+                          fontSize: 13,
+                        ),
+                      ),
+                    );
+                  }
+
+                  return GridView.count(
+                    crossAxisCount: 2,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    crossAxisSpacing: 13,
+                    mainAxisSpacing: 13,
+                    childAspectRatio: 1.12,
+                    children: filteredCategories.map((category) {
+                      return CategoryCard(
+                        title: category['title'] as String,
+                        subtitle: category['subtitle'] as String,
+                        icon: category['icon'] as IconData,
+                      );
+                    }).toList(),
+                  );
+                },
               ),
               const SizedBox(height: 25),
               Container(
