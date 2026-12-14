@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:swad_ka_jadu/screens/home_screen.dart';
 
@@ -7,6 +8,7 @@ Future<void> pumpHindiHome(WidgetTester tester) async {
     const MaterialApp(
       locale: Locale('hi'),
       supportedLocales: [Locale('hi'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: HomeScreen(),
     ),
   );

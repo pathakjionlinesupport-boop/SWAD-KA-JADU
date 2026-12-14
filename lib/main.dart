@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'services/app_settings.dart';
 import 'theme/app_theme.dart';
 import 'screens/home_screen.dart';
@@ -34,6 +35,7 @@ class _SwadAppState extends State<SwadApp> {
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
         supportedLocales: const [Locale('hi'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: const Scaffold(
           backgroundColor: AppTheme.forest,
           body: Center(child: CircularProgressIndicator(color: AppTheme.gold)),
@@ -48,6 +50,7 @@ class _SwadAppState extends State<SwadApp> {
         theme: AppTheme.lightTheme,
         locale: Locale(language),
         supportedLocales: const [Locale('hi'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: AppSettings.instance.welcomeCompleted
             ? const HomeScreen()
             : const WelcomeScreen(),
