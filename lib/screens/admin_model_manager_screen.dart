@@ -93,7 +93,7 @@ class _AdminModelManagerScreenState extends State<AdminModelManagerScreen> {
           Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('मॉडल रजिस्टर', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.forest)),
             const SizedBox(height: 6),
-            Text('कुल ${_models.length} मॉडल · सक्षम ${active}'),
+            Text('कुल ${_models.length} मॉडल · सक्षम $active'),
             const SizedBox(height: 8),
             const Text('यह सूची और भूमिका प्रबंधन है। API कनेक्शन अभी सक्रिय नहीं है। कोई API key यहाँ दर्ज न करें।', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
           ]))),
