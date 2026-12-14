@@ -48,6 +48,12 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
+      - name: Analyze Dart Code
+        run: flutter analyze
+
+      - name: Run Widget Tests
+        run: flutter test
+
       - name: Build Release APK
         run: flutter build apk --release
 
