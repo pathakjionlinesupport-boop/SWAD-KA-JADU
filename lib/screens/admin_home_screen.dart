@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/owner_security_service.dart';
+import 'admin_draft_manager_screen.dart';
 import '../theme/app_theme.dart';
 
 class AdminHomeScreen extends StatelessWidget {
@@ -36,7 +37,7 @@ class AdminHomeScreen extends StatelessWidget {
           ),
         ),
         _tile(Icons.chat_rounded, 'AI Chat Center', 'AI बातचीत और निर्देश — अगला चरण'),
-        _tile(Icons.drafts_rounded, 'Draft Manager', 'प्रस्ताव, समीक्षा, स्वीकार या अस्वीकार — अगला चरण'),
+        _tile(Icons.drafts_rounded, 'Draft Manager', 'प्रस्ताव सेव करें और मालिक का निर्णय दर्ज करें', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminDraftManagerScreen()))),
         _tile(Icons.tune_rounded, 'Manual Control Center', 'ऐप नियंत्रण — अगला चरण'),
         _tile(Icons.smart_toy_rounded, 'AI Model Manager', 'मॉडल और भूमिकाएँ — अगला चरण'),
         _tile(Icons.swap_horiz_rounded, 'Handover & Activity', 'AI कार्य हस्तांतरण और रिकॉर्ड — अगला चरण'),
@@ -78,8 +79,10 @@ class AdminHomeScreen extends StatelessWidget {
     ),
   );
 
-  static Widget _tile(IconData icon, String title, String subtitle) => Card(
+  static Widget _tile(IconData icon, String title, String subtitle, {VoidCallback? onTap}) => Card(
     child: ListTile(
+      onTap: onTap,
+      trailing: onTap == null ? null : const Icon(Icons.chevron_right_rounded),
       leading: Icon(icon, color: AppTheme.emerald),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
       subtitle: Text(subtitle),
