@@ -47,7 +47,24 @@ class _ChangeOwnerPinScreenState extends State<ChangeOwnerPinScreen> {
     if (!await OwnerSecurityService.instance.verify(_old.text)) {
       setState(() => _error = 'वर्तमान मास्टर कोड गलत है।'); return;
     }
-    if (_new.text != _confirm.text || !RegExp(r'^\\d{6}$').hasMatch(_new.text)) {
+    if (_new.text != _confirm.text || !RegExp(r'^\d{6}).hasMatch(_new.text)) {
+      setState(() => _error = 'नया कोड दोनों जगह समान 6 अंकों का होना चाहिए।'); return;
+    }
+    await OwnerSecurityService.instance.setPin(_new.text);
+    if (mounted) Navigator.pop(context);
+  }
+  @override
+  void dispose() { _old.dispose(); _new.dispose(); _confirm.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('मास्टर कोड बदलें')), body: ListView(padding: const EdgeInsets.all(22), children: [
+    TextField(controller: _old, keyboardType: TextInputType.number, obscureText: true, maxLength: 6, decoration: const InputDecoration(labelText: 'वर्तमान कोड', border: OutlineInputBorder())),
+    TextField(controller: _new, keyboardType: TextInputType.number, obscureText: true, maxLength: 6, decoration: const InputDecoration(labelText: 'नया 6 अंकों का कोड', border: OutlineInputBorder())),
+    TextField(controller: _confirm, keyboardType: TextInputType.number, obscureText: true, maxLength: 6, decoration: const InputDecoration(labelText: 'नया कोड दोबारा', border: OutlineInputBorder())),
+    if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red)),
+    ElevatedButton(onPressed: _change, child: const Text('कोड अपडेट करें')),
+  ]));
+}
+).hasMatch(_new.text)) {
       setState(() => _error = 'नया कोड दोनों जगह समान 6 अंकों का होना चाहिए।'); return;
     }
     await OwnerSecurityService.instance.setPin(_new.text);

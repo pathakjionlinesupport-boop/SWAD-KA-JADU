@@ -19,7 +19,18 @@ class OwnerSecurityService {
   }
 
   Future<void> setPin(String pin) async {
-    if (!RegExp(r'^\\d{6}$').hasMatch(pin)) {
+    if (!RegExp(r'^\d{6}).hasMatch(pin)) {
+      throw ArgumentError('मास्टर कोड ठीक 6 अंकों का होना चाहिए।');
+    }
+    await _storage.write(key: _pinKey, value: pin);
+  }
+
+  Future<void> clearForRecovery() async {
+    // Deliberately not exposed outside the authenticated admin flow.
+    await _storage.delete(key: _pinKey);
+  }
+}
+).hasMatch(pin)) {
       throw ArgumentError('मास्टर कोड ठीक 6 अंकों का होना चाहिए।');
     }
     await _storage.write(key: _pinKey, value: pin);

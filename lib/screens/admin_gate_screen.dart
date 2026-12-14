@@ -88,7 +88,52 @@ class _SetOwnerPinScreenState extends State<_SetOwnerPinScreen> {
   final _second = TextEditingController();
   String? _error;
   Future<void> _save() async {
-    if (_first.text != _second.text || !RegExp(r'^\\d{6}$').hasMatch(_first.text)) {
+    if (_first.text != _second.text || !RegExp(r'^\d{6}).hasMatch(_first.text)) {
+      setState(() => _error = 'दोनों जगह एक जैसा 6 अंकों का कोड डालें।');
+      return;
+    }
+    await OwnerSecurityService.instance.setPin(_first.text);
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const AdminSecondCheckScreen()));
+  }
+  @override
+  void dispose() { _first.dispose(); _second.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('मास्टर कोड सेट करें')),
+    body: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+      const Text('पहली बार प्रवेश सफल। अब अपना निजी 6 अंकों का कोड बनाएँ।', textAlign: TextAlign.center),
+      const SizedBox(height: 20),
+      TextField(controller: _first, keyboardType: TextInputType.number, obscureText: true, maxLength: 6, decoration: const InputDecoration(labelText: 'नया मास्टर कोड', border: OutlineInputBorder())),
+      TextField(controller: _second, keyboardType: TextInputType.number, obscureText: true, maxLength: 6, decoration: const InputDecoration(labelText: 'दोबारा कोड डालें', border: OutlineInputBorder())),
+      if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red)),
+      SizedBox(width: double.infinity, child: ElevatedButton(onPressed: _save, child: const Text('कोड सुरक्षित करें'))),
+    ])),
+  );
+}
+
+class AdminSecondCheckScreen extends StatefulWidget {
+  const AdminSecondCheckScreen({super.key});
+  @override
+  State<AdminSecondCheckScreen> createState() => _AdminSecondCheckScreenState();
+}
+class _AdminSecondCheckScreenState extends State<AdminSecondCheckScreen> {
+  bool _confirmed = false;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('दूसरी सुरक्षा जाँच')),
+    body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
+      const Icon(Icons.verified_user_rounded, size: 60, color: AppTheme.emerald),
+      const SizedBox(height: 16),
+      const Text('मालिक की पुष्टि', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 10),
+      const Text('यह अतिरिक्त पुष्टि स्क्रीन है। आगे डिवाइस बायोमेट्रिक और अन्य सुरक्षा जाँच जोड़ी जा सकेंगी।', textAlign: TextAlign.center),
+      CheckboxListTile(value: _confirmed, onChanged: (v) => setState(() => _confirmed = v ?? false), title: const Text('मैं मालिक हूँ और एडमिन में प्रवेश चाहता हूँ.')),
+      SizedBox(width: double.infinity, child: ElevatedButton(onPressed: _confirmed ? () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const AdminHomeScreen())) : null, child: const Text('एडमिन पैनल खोलें'))),
+    ]))),
+  );
+}
+).hasMatch(_first.text)) {
       setState(() => _error = 'दोनों जगह एक जैसा 6 अंकों का कोड डालें।');
       return;
     }
