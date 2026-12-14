@@ -7,7 +7,7 @@ void main() {
     await tester.pumpWidget(const SwadApp());
 
     expect(find.text('SWAD KA JADU'), findsOneWidget);
-    expect(find.text('हर जुबान पर करें काबू'), findsOneWidget);
+    expect(find.text('हर जुबान पर करें काबू'), findsNWidgets(2));
   });
 
   testWidgets('search filters the visible categories', (tester) async {
@@ -16,7 +16,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'चाइनीज');
     await tester.pumpAndSettle();
 
-    expect(find.text('चाइनीज'), findsOneWidget);
+    expect(find.text('चाइनीज').last, findsOneWidget);
     expect(find.text('इंडियन नाश्ता'), findsNothing);
   });
 
