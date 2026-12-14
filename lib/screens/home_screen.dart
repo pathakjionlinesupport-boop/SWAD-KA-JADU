@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../widgets/home_components.dart';
+import 'category_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -230,6 +231,17 @@ class _HomeScreenState extends State<HomeScreen> {
                         title: category['title'] as String,
                         subtitle: category['subtitle'] as String,
                         icon: category['icon'] as IconData,
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => CategoryScreen(
+                                categoryName: category['title'] as String,
+                                subtitle: category['subtitle'] as String,
+                                icon: category['icon'] as IconData,
+                              ),
+                            ),
+                          );
+                        },
                       );
                     }).toList(),
                   );
