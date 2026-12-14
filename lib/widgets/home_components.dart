@@ -161,31 +161,23 @@ class FeaturedFoodCard extends StatelessWidget {
               const SizedBox(height: 18),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 15,
-                  vertical: 10,
+                  horizontal: 13,
+                  vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: AppTheme.gold,
-                  borderRadius: BorderRadius.circular(13),
+                  color: AppTheme.gold.withOpacity(0.16),
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(
+                    color: AppTheme.gold.withOpacity(0.55),
+                  ),
                 ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'खाने का आनंद लें',
-                      style: TextStyle(
-                        color: AppTheme.forest,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 13,
-                      ),
-                    ),
-                    SizedBox(width: 8),
-                    Icon(
-                      Icons.arrow_forward_rounded,
-                      color: AppTheme.forest,
-                      size: 16,
-                    ),
-                  ],
+                child: const Text(
+                  '✦  शुद्ध शाकाहारी स्वाद',
+                  style: TextStyle(
+                    color: AppTheme.gold,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12,
+                  ),
                 ),
               ),
             ],
