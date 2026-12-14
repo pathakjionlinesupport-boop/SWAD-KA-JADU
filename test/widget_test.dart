@@ -1,0 +1,33 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:swad_ka_jadu/main.dart';
+
+void main() {
+  testWidgets('home screen shows the Swad Ka Jadu brand', (tester) async {
+    await tester.pumpWidget(const SwadApp());
+
+    expect(find.text('SWAD KA JADU'), findsOneWidget);
+    expect(find.text('हर जुबान पर करें काबू'), findsOneWidget);
+  });
+
+  testWidgets('search filters the visible categories', (tester) async {
+    await tester.pumpWidget(const SwadApp());
+
+    await tester.enterText(find.byType(TextField), 'चाइनीज');
+    await tester.pumpAndSettle();
+
+    expect(find.text('चाइनीज'), findsOneWidget);
+    expect(find.text('इंडियन नाश्ता'), findsNothing);
+  });
+
+  testWidgets('tapping a category opens its menu screen', (tester) async {
+    await tester.pumpWidget(const SwadApp());
+
+    final category = find.text('इंडियन नाश्ता');
+    await tester.ensureVisible(category);
+    await tester.tap(category);
+    await tester.pumpAndSettle();
+
+    expect(find.text('इस कैटेगरी का मेन्यू'), findsOneWidget);
+    expect(find.text('मेन्यू जल्द जोड़ा जाएगा'), findsOneWidget);
+  });
+}
