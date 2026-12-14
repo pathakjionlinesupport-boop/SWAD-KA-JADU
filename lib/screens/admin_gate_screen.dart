@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/owner_security_service.dart';
 import '../services/owner_pin_policy.dart';
+import '../services/owner_attempt_guard.dart';
 import '../theme/app_theme.dart';
 import 'admin_home_screen.dart';
 
@@ -13,14 +14,13 @@ class AdminGateScreen extends StatefulWidget {
 
 class _AdminGateScreenState extends State<AdminGateScreen> {
   final TextEditingController _pin = TextEditingController();
+  final OwnerAttemptGuard _attemptGuard = OwnerAttemptGuard();
   bool _busy = false;
   String? _error;
-  int _attempts = 0;
-  DateTime? _lockedUntil;
 
   Future<void> _continue() async {
     if (_busy) return;
-    if (_lockedUntil != null && DateTime.now().isBefore(_lockedUntil!)) {
+    if (_attemptGuard.isLockedAt(DateTime.now())) {
       setState(() => _error = 'बहुत प्रयास हुए। कुछ देर बाद कोशिश करें।');
       return;
     }
@@ -29,15 +29,11 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (!valid) {
-      _attempts++;
-      if (_attempts >= 5) {
-        _lockedUntil = DateTime.now().add(const Duration(minutes: 1));
-        _attempts = 0;
-      }
+      _attemptGuard.recordFailure(DateTime.now());
       setState(() => _error = 'मास्टर कोड सही नहीं है।');
       return;
     }
-    _attempts = 0;
+    _attemptGuard.recordSuccess();
     final configured = await OwnerSecurityService.instance.isConfigured;
     if (!mounted) return;
     if (!configured) {
