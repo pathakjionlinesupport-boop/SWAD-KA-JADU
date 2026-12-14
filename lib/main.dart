@@ -1,24 +1,55 @@
-
 import 'package:flutter/material.dart';
-
+import 'services/app_settings.dart';
 import 'theme/app_theme.dart';
 import 'screens/home_screen.dart';
+import 'screens/welcome_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const SwadApp());
 }
 
-class SwadApp extends StatelessWidget {
+class SwadApp extends StatefulWidget {
   const SwadApp({super.key});
 
   @override
+  State<SwadApp> createState() => _SwadAppState();
+}
+
+class _SwadAppState extends State<SwadApp> {
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    AppSettings.instance.load().then((_) {
+      if (mounted) setState(() => _ready = true);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'SWAD KA JADU',
-      theme: AppTheme.lightTheme,
-      home: const HomeScreen(),
+    if (!_ready) {
+      return MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        home: const Scaffold(
+          backgroundColor: AppTheme.forest,
+          body: Center(child: CircularProgressIndicator(color: AppTheme.gold)),
+        ),
+      );
+    }
+    return ValueListenableBuilder<String>(
+      valueListenable: AppSettings.instance.language,
+      builder: (context, language, _) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'SWAD KA JADU',
+        theme: AppTheme.lightTheme,
+        locale: Locale(language),
+        home: AppSettings.instance.welcomeCompleted
+            ? const HomeScreen()
+            : const WelcomeScreen(),
+      ),
     );
   }
 }
