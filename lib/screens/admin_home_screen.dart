@@ -101,8 +101,16 @@ class _ChangeOwnerPinScreenState extends State<ChangeOwnerPinScreen> {
   String? _error;
 
   Future<void> _change() async {
-    if (!await OwnerSecurityService.instance.verify(_old.text)) {
-      setState(() => _error = 'वर्तमान मास्टर कोड गलत है।');
+    final security = OwnerSecurityService.instance;
+    if (await security.isAttemptLocked()) {
+      setState(() => _error = 'बहुत प्रयास हुए। एक मिनट बाद कोशिश करें।');
+      return;
+    }
+    if (!await security.verify(_old.text)) {
+      final locked = await security.recordFailedPinAttempt();
+      setState(() => _error = locked
+          ? '5 गलत प्रयास हो चुके हैं। एक मिनट के लिए प्रवेश लॉक है।'
+          : 'वर्तमान मास्टर कोड गलत है।');
       return;
     }
     if (_new.text != _confirm.text || !RegExp(r'^\d{6}$').hasMatch(_new.text)) {

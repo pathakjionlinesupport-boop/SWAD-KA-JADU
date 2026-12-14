@@ -16,6 +16,9 @@ class OwnerSecurityService {
       (await _storage.read(key: _pinKey)) != null;
 
   Future<bool> verify(String pin) async {
+    if (await isAttemptLocked() || !OwnerPinPolicy.isValid(pin)) {
+      return false;
+    }
     final saved = await _storage.read(key: _pinKey);
     return saved == null ? pin == _bootstrapCode : saved == pin;
   }
