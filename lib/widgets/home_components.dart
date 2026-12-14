@@ -67,19 +67,87 @@ class CategoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white, borderRadius: BorderRadius.circular(20),
+    color: AppTheme.ivory,
+    borderRadius: BorderRadius.circular(21),
     child: InkWell(
-      onTap: onTap, borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: AppTheme.gold.withOpacity(0.28)), boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(0.055), blurRadius: 13, offset: const Offset(0, 5))]),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-          Container(height: 46, width: 46, decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppTheme.gold.withOpacity(0.24), AppTheme.cream]), borderRadius: BorderRadius.circular(15)), child: Icon(icon, color: AppTheme.emerald, size: 26)),
-          const SizedBox(height: 12),
-          Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppTheme.forest, fontSize: 14, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 4),
-          Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppTheme.muted, fontSize: 11, fontWeight: FontWeight.w500)),
-        ]),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(21),
+      child: Ink(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppTheme.ivory, AppTheme.cream],
+          ),
+          borderRadius: BorderRadius.circular(21),
+          border: Border.all(color: AppTheme.gold.withOpacity(0.32)),
+          boxShadow: [
+            BoxShadow(
+              color: AppTheme.forest.withOpacity(0.07),
+              blurRadius: 15,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  height: 48,
+                  width: 48,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [AppTheme.forest, AppTheme.emerald],
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.forest.withOpacity(0.16),
+                        blurRadius: 9,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Icon(icon, color: AppTheme.gold, size: 26),
+                ),
+                Icon(
+                  Icons.arrow_forward_rounded,
+                  color: AppTheme.emerald.withOpacity(0.65),
+                  size: 19,
+                ),
+              ],
+            ),
+            const SizedBox(height: 13),
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppTheme.forest,
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppTheme.muted,
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
