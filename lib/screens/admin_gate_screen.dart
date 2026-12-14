@@ -14,7 +14,8 @@ class AdminGateScreen extends StatefulWidget {
 
 class _AdminGateScreenState extends State<AdminGateScreen> {
   final TextEditingController _pin = TextEditingController();
-  final OwnerAttemptGuard _attemptGuard = OwnerAttemptGuard();
+  // Shared across gate openings so reopening this screen cannot reset failed attempts.
+  static final OwnerAttemptGuard _attemptGuard = OwnerAttemptGuard();
   bool _busy = false;
   String? _error;
 
