@@ -15,7 +15,8 @@ class CategoryScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppTheme.cream,
       appBar: AppBar(title: Text(categoryName), backgroundColor: AppTheme.forest, foregroundColor: Colors.white),
-      body: Padding(
+      body: SingleChildScrollView(
+        child: Padding(
         padding: const EdgeInsets.all(22),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
@@ -32,7 +33,7 @@ class CategoryScreen extends StatelessWidget {
           const SizedBox(height: 28),
           Text(hi ? 'इस कैटेगरी का मेन्यू' : 'Category Menu', style: const TextStyle(color: AppTheme.forest, fontSize: 20, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
-          Expanded(child: Center(child: Container(
+          Center(child: Container(
             width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 30),
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: AppTheme.gold.withOpacity(0.30))),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -51,8 +52,9 @@ class CategoryScreen extends StatelessWidget {
                 label: const Text('कार्ट स्क्रीन जाँचने के लिए डेमो आइटम जोड़ें'),
               ),
             ]),
-          ))),
+          )),
         ]),
+        ),
       ),
     );
   }
