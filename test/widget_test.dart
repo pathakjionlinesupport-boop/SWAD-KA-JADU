@@ -37,7 +37,7 @@ void main() {
     await tester.tap(category);
     await tester.pumpAndSettle();
     expect(find.text('इस कैटेगरी का मेन्यू'), findsOneWidget);
-    expect(find.text('मेन्यू जल्द जोड़ा जाएगा'), findsOneWidget);
+    expect(find.text('अभी इस कैटेगरी में आइटम उपलब्ध नहीं हैं'), findsOneWidget);
   });
 
   testWidgets('owner banner opens verification only after seven taps', (tester) async {
