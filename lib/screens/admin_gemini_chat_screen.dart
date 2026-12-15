@@ -1,0 +1,108 @@
+import 'package:flutter/material.dart';
+import '../services/gemini_api_service.dart';
+import '../services/admin_draft_store.dart';
+import '../ai/ai_provider_defaults.dart';
+import '../theme/app_theme.dart';
+
+class AdminGeminiChatScreen extends StatefulWidget {
+  const AdminGeminiChatScreen({super.key});
+  @override
+  State<AdminGeminiChatScreen> createState() => _AdminGeminiChatScreenState();
+}
+
+class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
+  final _input = TextEditingController();
+  final _scroll = ScrollController();
+  final List<Map<String, String>> _messages = [];
+  bool _sending = false;
+
+  Future<void> _send() async {
+    final prompt = _input.text.trim();
+    if (prompt.isEmpty || _sending) return;
+    _input.clear();
+    final history = List<Map<String, String>>.from(_messages);
+    setState(() { _messages.add({'role': 'user', 'text': prompt}); _sending = true; });
+    _scrollToBottom();
+    try {
+      final answer = await GeminiApiService.instance.sendMessage(prompt, history: history);
+      if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
+    } catch (e) {
+      if (mounted) setState(() => _messages.add({'role': 'error', 'text': e.toString()}));
+    } finally {
+      if (mounted) { setState(() => _sending = false); _scrollToBottom(); }
+    }
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) _scroll.animateTo(_scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    });
+  }
+
+  Future<void> _makeDraft(String answer) async {
+    await AdminDraftStore.instance.add(AdminDraft(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      title: 'Gemini AI प्रस्ताव', details: answer, category: 'AI सेवा',
+      cost: 'मूल्यांकन आवश्यक', costType: 'मूल्यांकन आवश्यक', createdAt: DateTime.now(),
+    ));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('AI जवाब Draft Manager में सेव हुआ।')));
+  }
+
+  Widget _bubble(Map<String, String> message) {
+    final role = message['role'];
+    final isUser = role == 'user';
+    final isError = role == 'error';
+    final content = message['text'] ?? '';
+    return Align(
+      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 340),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isUser ? AppTheme.forest : (isError ? Colors.red.shade50 : Colors.white),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: isError ? Colors.red.shade200 : AppTheme.border),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(isUser ? 'आप' : (isError ? 'कनेक्शन समस्या' : 'Gemini AI'),
+            style: TextStyle(fontWeight: FontWeight.bold, color: isUser ? Colors.white : (isError ? Colors.red.shade700 : AppTheme.emerald))),
+          const SizedBox(height: 6),
+          SelectableText(content, style: TextStyle(color: isUser ? Colors.white : AppTheme.ink, height: 1.45)),
+          if (role == 'model') ...[
+            const SizedBox(height: 8),
+            Align(alignment: Alignment.centerRight, child: TextButton.icon(
+              onPressed: () => _makeDraft(content),
+              icon: const Icon(Icons.drafts_outlined, size: 18), label: const Text('Draft में सेव करें'),
+            )),
+          ],
+        ]),
+      ),
+    );
+  }
+
+  @override
+  void dispose() { _input.dispose(); _scroll.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('GEMINI AI CHAT'), actions: [
+      IconButton(tooltip: 'चैट साफ करें', onPressed: _sending ? null : () => setState(_messages.clear), icon: const Icon(Icons.delete_sweep_outlined)),
+    ]),
+    body: Column(children: [
+      Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 8), child: Card(child: Padding(padding: const EdgeInsets.all(12), child: Row(children: [
+        const Icon(Icons.verified_user_outlined, color: AppTheme.emerald), const SizedBox(width: 8),
+        const Expanded(child: Text('मॉडल: ' + AiProviderDefaults.requestedDefaultModelId, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
+        if (_sending) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+      ])))),
+      Expanded(child: _messages.isEmpty
+        ? const Center(child: Padding(padding: EdgeInsets.all(28), child: Text('Gemini से सीधे बात शुरू करें। ऐप, कोड, Admin Panel और काम की योजना पर निर्देश दें। AI के जवाब को Draft में सुरक्षित कर सकते हैं।', textAlign: TextAlign.center, style: TextStyle(height: 1.5))))
+        : ListView.builder(controller: _scroll, padding: const EdgeInsets.fromLTRB(14, 8, 14, 12), itemCount: _messages.length, itemBuilder: (context, index) => _bubble(_messages[index]))),
+      SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(child: TextField(controller: _input, minLines: 1, maxLines: 5, decoration: const InputDecoration(hintText: 'Gemini को निर्देश लिखें...', border: OutlineInputBorder()))),
+        const SizedBox(width: 8),
+        IconButton.filled(onPressed: _sending ? null : _send, icon: const Icon(Icons.send_rounded), style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white)),
+      ]))),
+    ]),
+  );
+}
