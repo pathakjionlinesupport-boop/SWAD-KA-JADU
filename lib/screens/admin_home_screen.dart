@@ -4,6 +4,7 @@ import 'admin_draft_manager_screen.dart';
 import 'admin_chat_center_screen.dart';
 import 'admin_model_manager_screen.dart';
 import 'admin_handover_screen.dart';
+import 'admin_manual_control_screen.dart';
 import '../theme/app_theme.dart';
 
 class AdminHomeScreen extends StatelessWidget {
@@ -41,7 +42,7 @@ class AdminHomeScreen extends StatelessWidget {
         ),
         _tile(Icons.chat_rounded, 'AI Chat Center', 'मालिक के निर्देश सुरक्षित करें और Draft में भेजें', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminChatCenterScreen()))),
         _tile(Icons.drafts_rounded, 'Draft Manager', 'प्रस्ताव सेव करें और मालिक का निर्णय दर्ज करें', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminDraftManagerScreen()))),
-        _tile(Icons.tune_rounded, 'Manual Control Center', 'ऐप नियंत्रण — अगला चरण'),
+        _tile(Icons.tune_rounded, 'Manual Control Center', 'ग्राहक मेन्यू की कैटेगरी नियंत्रित करें', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminManualControlScreen()))),
         _tile(Icons.smart_toy_rounded, 'AI Model Manager', 'मॉडल और भूमिकाएँ प्रबंधित करें', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminModelManagerScreen()))),
         _tile(Icons.swap_horiz_rounded, 'Handover & Activity', 'मॉडल बदलाव और कार्य हस्तांतरण का रिकॉर्ड', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminHandoverScreen()))),
         _tile(Icons.health_and_safety_rounded, 'App Health', 'ऐप के मॉड्यूल और कनेक्शन की स्थिति देखें', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminAppHealthScreen()))),

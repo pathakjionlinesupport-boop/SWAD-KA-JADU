@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/app_settings.dart';
+import '../services/category_visibility_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/home_components.dart';
 import '../widgets/permanent_admin_banner.dart';
@@ -17,15 +18,30 @@ class _HomeScreenState extends State<HomeScreen> {
   String _searchQuery = '';
 
   @override
+  void initState() {
+    super.initState();
+    CategoryVisibilityStore.instance.visible.addListener(_categorySettingsChanged);
+    CategoryVisibilityStore.instance.load();
+  }
+
+  void _categorySettingsChanged() { if (mounted) setState(() {}); }
+
+  @override
+  void dispose() {
+    CategoryVisibilityStore.instance.visible.removeListener(_categorySettingsChanged);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     final categories = [
-      {'title': hi ? 'इंडियन नाश्ता' : 'Indian Breakfast', 'subtitle': hi ? 'सुबह का स्वाद' : 'Morning favourites', 'icon': Icons.free_breakfast_rounded},
-      {'title': hi ? 'इंडियन फूड' : 'Indian Food', 'subtitle': hi ? 'देसी जायका' : 'Authentic Indian taste', 'icon': Icons.restaurant_rounded},
-      {'title': hi ? 'फास्ट फूड' : 'Fast Food', 'subtitle': hi ? 'झटपट स्वाद' : 'Quick bites', 'icon': Icons.fastfood_rounded},
-      {'title': hi ? 'चाइनीज' : 'Chinese', 'subtitle': hi ? 'मसालेदार मजा' : 'Chinese favourites', 'icon': Icons.ramen_dining_rounded},
-      {'title': hi ? 'साउथ इंडियन' : 'South Indian', 'subtitle': hi ? 'दक्षिण भारतीय स्वाद' : 'South Indian flavours', 'icon': Icons.dinner_dining_rounded},
-      {'title': hi ? 'स्नैक्स' : 'Snacks', 'subtitle': hi ? 'हल्की भूख का साथी' : 'Perfect little bites', 'icon': Icons.tapas_rounded},
+      {'id': 'breakfast', 'title': hi ? 'इंडियन नाश्ता' : 'Indian Breakfast', 'subtitle': hi ? 'सुबह का स्वाद' : 'Morning favourites', 'icon': Icons.free_breakfast_rounded},
+      {'id': 'indian', 'title': hi ? 'इंडियन फूड' : 'Indian Food', 'subtitle': hi ? 'देसी जायका' : 'Authentic Indian taste', 'icon': Icons.restaurant_rounded},
+      {'id': 'fast_food', 'title': hi ? 'फास्ट फूड' : 'Fast Food', 'subtitle': hi ? 'झटपट स्वाद' : 'Quick bites', 'icon': Icons.fastfood_rounded},
+      {'id': 'chinese', 'title': hi ? 'चाइनीज' : 'Chinese', 'subtitle': hi ? 'मसालेदार मजा' : 'Chinese favourites', 'icon': Icons.ramen_dining_rounded},
+      {'id': 'south_indian', 'title': hi ? 'साउथ इंडियन' : 'South Indian', 'subtitle': hi ? 'दक्षिण भारतीय स्वाद' : 'South Indian flavours', 'icon': Icons.dinner_dining_rounded},
+      {'id': 'snacks', 'title': hi ? 'स्नैक्स' : 'Snacks', 'subtitle': hi ? 'हल्की भूख का साथी' : 'Perfect little bites', 'icon': Icons.tapas_rounded},
     ];
 
     return Scaffold(
@@ -119,7 +135,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 15),
                     Builder(builder: (context) {
                       final query = _searchQuery.trim().toLowerCase();
-                      final filtered = categories.where((c) => '${c['title']} ${c['subtitle']}'.toLowerCase().contains(query)).toList();
+                      final visible = CategoryVisibilityStore.instance.visible.value;
+                      final filtered = categories.where((c) => visible.contains(c['id']) && '${c['title']} ${c['subtitle']}'.toLowerCase().contains(query)).toList();
                       if (filtered.isEmpty) {
                         return Container(width: double.infinity, padding: const EdgeInsets.all(22), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppTheme.gold.withOpacity(0.28))), child: Text(hi ? 'इस नाम से कोई कैटेगरी नहीं मिली।' : 'No matching category found.', textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.muted, fontSize: 13)));
                       }
