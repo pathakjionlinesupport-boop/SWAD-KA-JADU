@@ -5,6 +5,7 @@ import '../services/menu_item_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/home_components.dart';
 import '../widgets/permanent_admin_banner.dart';
+import '../widgets/customer_bottom_navigation.dart';
 import 'category_screen.dart';
 import 'customer_dish_detail_screen.dart';
 import 'customer_flow.dart';
@@ -271,46 +272,21 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: NavigationBar(
-        backgroundColor: Colors.white,
-        indicatorColor: AppTheme.gold.withOpacity(0.22),
-        height: 68,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      bottomNavigationBar: CustomerBottomNavigationBar(
         selectedIndex: 0,
         onDestinationSelected: (index) {
+          if (index == 0) return;
           final pages = <Widget>[
             const SizedBox.shrink(),
             const CustomerMenuScreen(),
             const CustomerOrdersScreen(),
             const CustomerProfileScreen(),
           ];
-          if (index == 0) return;
-          Navigator.of(context).push(
+          Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute(builder: (_) => pages[index]),
+            (route) => route.isFirst,
           );
         },
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home_rounded),
-            label: hi ? 'होम' : 'Home',
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.restaurant_menu_outlined),
-            selectedIcon: const Icon(Icons.restaurant_menu_rounded),
-            label: hi ? 'मेन्यू' : 'Menu',
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.receipt_long_outlined),
-            selectedIcon: const Icon(Icons.receipt_long_rounded),
-            label: hi ? 'ऑर्डर' : 'Orders',
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_outline_rounded),
-            selectedIcon: const Icon(Icons.person_rounded),
-            label: hi ? 'प्रोफाइल' : 'Profile',
-          ),
-        ],
       ),
     );
   }
