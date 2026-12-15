@@ -482,7 +482,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
   Future<void> _openUpiApp() async {
     final amount = PreviewCart.instance.total.toStringAsFixed(2);
     final uri = Uri(scheme: 'upi', host: 'pay', queryParameters: {
-      'pa': upiId, 'pn': 'SWAD KA JADU', 'am': amount, 'cu': 'INR',
+      'pa': upiId, 'pn': 'ANUPAM KUMAR PATHAK', 'am': amount, 'cu': 'INR',
     });
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && mounted) {
@@ -510,8 +510,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
   @override
   Widget build(BuildContext context) {
     final amount = PreviewCart.instance.total;
-    final qrData = 'upi://pay?pa=$upiId&pn=SWAD%20KA%20JADU&am=${amount.toStringAsFixed(2)}&cu=INR';
-    return Scaffold(
+      return Scaffold(
       appBar: AppBar(title: const Text('सुरक्षित UPI भुगतान')),
       body: ListView(padding: const EdgeInsets.all(20), children: [
         Container(padding: const EdgeInsets.all(20),
@@ -523,9 +522,12 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
             const SizedBox(height: 16),
             Container(padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
-              child: QrImageView(data: qrData, size: 210, backgroundColor: Colors.white)),
+              child: Image.asset('assets/images/payment_qr.png', width: 210, height: 210, fit: BoxFit.contain)),
             const SizedBox(height: 12),
             const Text('QR कोड स्कैन करके भुगतान करें', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            const Text('QR स्कैन करने के बाद ऊपर दिखाई गई राशि भरें।', textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.white70, fontSize: 11)),
             const SizedBox(height: 8),
             const SelectableText(upiId, style: TextStyle(color: AppTheme.gold, fontSize: 16, fontWeight: FontWeight.w800)),
             TextButton.icon(onPressed: () async {
