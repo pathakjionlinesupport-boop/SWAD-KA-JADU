@@ -1,0 +1,48 @@
+import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
+
+class CustomerBottomNavigationBar extends StatelessWidget {
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+
+  const CustomerBottomNavigationBar({
+    super.key,
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    return NavigationBar(
+      backgroundColor: Colors.white,
+      indicatorColor: AppTheme.gold.withOpacity(0.22),
+      height: 68,
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      selectedIndex: selectedIndex,
+      onDestinationSelected: onDestinationSelected,
+      destinations: [
+        NavigationDestination(
+          icon: const Icon(Icons.home_outlined),
+          selectedIcon: const Icon(Icons.home_rounded),
+          label: hi ? 'होम' : 'Home',
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.restaurant_menu_outlined),
+          selectedIcon: const Icon(Icons.restaurant_menu_rounded),
+          label: hi ? 'मेन्यू' : 'Menu',
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.receipt_long_outlined),
+          selectedIcon: const Icon(Icons.receipt_long_rounded),
+          label: hi ? 'ऑर्डर' : 'Orders',
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.person_outline_rounded),
+          selectedIcon: const Icon(Icons.person_rounded),
+          label: hi ? 'प्रोफाइल' : 'Profile',
+        ),
+      ],
+    );
+  }
+}
