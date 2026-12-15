@@ -32,12 +32,29 @@ class AdminCommandStore {
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
   static const String _key = 'swad_admin_commands_v1';
 
+  // Retain exactly three calendar months, clamping dates such as the 31st.
+  DateTime _retentionCutoff(DateTime now) {
+    final monthStart = DateTime(now.year, now.month - 3, 1);
+    final lastDay = DateTime(monthStart.year, monthStart.month + 1, 0).day;
+    final day = now.day > lastDay ? lastDay : now.day;
+    return DateTime(
+      monthStart.year, monthStart.month, day,
+      now.hour, now.minute, now.second, now.millisecond, now.microsecond,
+    );
+  }
+
   Future<List<AdminCommand>> load() async {
     final raw = await _storage.read(key: _key);
     if (raw == null || raw.isEmpty) return [];
     try {
       final decoded = jsonDecode(raw) as List<dynamic>;
       final items = decoded.map((e) => AdminCommand.fromJson(e as Map<String, dynamic>)).toList();
+      final cutoff = _retentionCutoff(DateTime.now());
+      final originalLength = items.length;
+      items.removeWhere((item) => item.createdAt.isBefore(cutoff));
+      if (items.length != originalLength) {
+        await save(items);
+      }
       items.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       return items;
     } catch (_) {
@@ -68,5 +85,9 @@ class AdminCommandStore {
     final items = await load();
     items.removeWhere((e) => e.id == id);
     await save(items);
+  }
+
+  Future<void> clearAll() async {
+    await _storage.delete(key: _key);
   }
 }
