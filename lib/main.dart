@@ -5,6 +5,7 @@ import 'theme/app_theme.dart';
 import 'screens/home_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'screens/customer_flow.dart';
+import 'services/menu_item_store.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,7 +25,11 @@ class _SwadAppState extends State<SwadApp> {
   @override
   void initState() {
     super.initState();
-    AppSettings.instance.load().then((_) {
+    Future.wait<void>([
+      AppSettings.instance.load(),
+      MenuItemStore.instance.load(),
+      PreviewCart.instance.load(),
+    ]).then((_) {
       if (mounted) setState(() => _ready = true);
     });
   }

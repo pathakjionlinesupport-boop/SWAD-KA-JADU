@@ -1,4 +1,7 @@
+import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../theme/app_theme.dart';
 import '../services/menu_item_store.dart';
 
@@ -12,16 +15,55 @@ class CartLine {
 class PreviewCart {
   static final instance = PreviewCart._();
   PreviewCart._();
+  static const _storage = FlutterSecureStorage();
+  static const _storageKey = 'swad_customer_cart_v1';
   final items = ValueNotifier<Map<String, CartLine>>({});
   final count = ValueNotifier<int>(0);
+  bool _loaded = false;
   double get total => items.value.values.fold(0, (sum, line) => sum + line.total);
+
+  Future<void> load() async {
+    if (_loaded) return;
+    try {
+      final raw = await _storage.read(key: _storageKey);
+      if (raw != null && raw.isNotEmpty) {
+        final saved = jsonDecode(raw) as List<dynamic>;
+        final restored = <String, CartLine>{};
+        for (final entry in saved) {
+          final data = entry as Map<String, dynamic>;
+          final item = MenuItem.fromJson(data['item'] as Map<String, dynamic>);
+          final quantity = data['quantity'] as int? ?? 0;
+          if (quantity > 0) {
+            restored[item.id] = CartLine(item: item, quantity: quantity);
+          }
+        }
+        items.value = restored;
+        _updateCount();
+      }
+    } catch (_) {
+      items.value = {};
+      count.value = 0;
+    }
+    _loaded = true;
+  }
+
+  void _persist() {
+    final saved = items.value.values.map((line) => {
+      'item': line.item.toJson(),
+      'quantity': line.quantity,
+    }).toList();
+    unawaited(_storage.write(key: _storageKey, value: jsonEncode(saved)).catchError((_) {}));
+  }
+
   void add(MenuItem item) {
     final next = Map<String, CartLine>.from(items.value);
     final current = next[item.id];
     next[item.id] = CartLine(item: item, quantity: (current?.quantity ?? 0) + 1);
     items.value = next;
     _updateCount();
+    _persist();
   }
+
   void remove(MenuItem item) {
     final next = Map<String, CartLine>.from(items.value);
     final current = next[item.id];
@@ -30,8 +72,15 @@ class PreviewCart {
     else { next[item.id] = CartLine(item: item, quantity: current.quantity - 1); }
     items.value = next;
     _updateCount();
+    _persist();
   }
-  void clear() { items.value = {}; count.value = 0; }
+
+  void clear() {
+    items.value = {};
+    count.value = 0;
+    _persist();
+  }
+
   void _updateCount() {
     count.value = items.value.values.fold(0, (sum, line) => sum + line.quantity);
   }
