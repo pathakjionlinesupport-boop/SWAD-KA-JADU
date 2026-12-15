@@ -11,7 +11,14 @@ class CategoryVisibilityStore {
   final ValueNotifier<Set<String>> visible = ValueNotifier<Set<String>>({...categoryIds});
 
   Future<void> load() async {
-    final raw = await _storage.read(key: _key);
+    String? raw;
+    try {
+      raw = await _storage.read(key: _key);
+    } catch (_) {
+      // Widget tests may not register the native secure-storage plugin.
+      // Keep the safe default (all categories visible) in that environment.
+      return;
+    }
     if (raw == null) return;
     try {
       final decoded = (jsonDecode(raw) as List<dynamic>).whereType<String>().toSet();
