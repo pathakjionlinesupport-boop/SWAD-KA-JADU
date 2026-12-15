@@ -93,6 +93,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     const SizedBox(height: 14),
+                    const HomeHeader(),
+                    const SizedBox(height: 16),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
                       decoration: BoxDecoration(color: AppTheme.gold.withOpacity(0.17), borderRadius: BorderRadius.circular(30)),
@@ -117,6 +119,13 @@ class _HomeScreenState extends State<HomeScreen> {
                           icon: const Icon(Icons.search_rounded, color: AppTheme.emerald, size: 23),
                           hintText: hi ? 'अपना पसंदीदा खाना खोजें...' : 'Search your favourite food...',
                           hintStyle: const TextStyle(color: AppTheme.muted, fontSize: 13),
+                          suffixIcon: _searchQuery.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: hi ? 'खोज साफ करें' : 'Clear search',
+                                  onPressed: () => setState(() => _searchQuery = ''),
+                                  icon: const Icon(Icons.close_rounded, color: AppTheme.muted),
+                                ),
                           border: InputBorder.none,
                         ),
                       ),
@@ -133,7 +142,31 @@ class _HomeScreenState extends State<HomeScreen> {
                             item.available &&
                             '${item.name} ${item.description}'.toLowerCase().contains(query)
                           ).toList();
-                          if (matches.isEmpty) return const SizedBox.shrink();
+                          if (matches.isEmpty) {
+                            return Container(
+                              width: double.infinity,
+                              margin: const EdgeInsets.only(bottom: 12),
+                              padding: const EdgeInsets.all(18),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(color: AppTheme.gold.withOpacity(0.3)),
+                              ),
+                              child: Column(children: [
+                                const Icon(Icons.search_off_rounded, color: AppTheme.gold, size: 30),
+                                const SizedBox(height: 7),
+                                Text(
+                                  hi ? 'कोई डिश नहीं मिली' : 'No dishes found',
+                                  style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  hi ? 'दूसरा नाम लिखकर खोजें।' : 'Try searching with another name.',
+                                  style: const TextStyle(color: AppTheme.muted, fontSize: 12),
+                                ),
+                              ]),
+                            );
+                          }
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
