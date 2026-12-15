@@ -44,7 +44,7 @@ class AdminHomeScreen extends StatelessWidget {
         _tile(Icons.tune_rounded, 'Manual Control Center', 'ऐप नियंत्रण — अगला चरण'),
         _tile(Icons.smart_toy_rounded, 'AI Model Manager', 'मॉडल और भूमिकाएँ प्रबंधित करें', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminModelManagerScreen()))),
         _tile(Icons.swap_horiz_rounded, 'Handover & Activity', 'मॉडल बदलाव और कार्य हस्तांतरण का रिकॉर्ड', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminHandoverScreen()))),
-        _tile(Icons.health_and_safety_rounded, 'App Health', 'टेस्ट और बिल्ड स्थिति — अगला चरण'),
+        _tile(Icons.health_and_safety_rounded, 'App Health', 'ऐप के मॉड्यूल और कनेक्शन की स्थिति देखें', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminAppHealthScreen()))),
         const SizedBox(height: 12),
         Card(
           child: Padding(
@@ -89,6 +89,52 @@ class AdminHomeScreen extends StatelessWidget {
       leading: Icon(icon, color: AppTheme.emerald),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
       subtitle: Text(subtitle),
+    ),
+  );
+}
+
+class AdminAppHealthScreen extends StatelessWidget {
+  const AdminAppHealthScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('APP HEALTH')),
+    body: ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Card(
+          child: Padding(
+            padding: EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('सिस्टम स्थिति', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: AppTheme.forest)),
+                SizedBox(height: 8),
+                Text('यह स्क्रीन ऐप में मौजूद सुविधाओं की वर्तमान विकास-स्थिति बताती है। यह फोन से सर्वर या GitHub की लाइव जाँच नहीं करती।'),
+              ],
+            ),
+          ),
+        ),
+        _healthItem(Icons.check_circle, 'Welcome और भाषा चयन', 'स्क्रीन उपलब्ध · चयन सुरक्षित रहता है', true),
+        _healthItem(Icons.check_circle, 'गुप्त Admin Gate', '7 टैप, निजी 6-अंकीय PIN और अतिरिक्त पुष्टि', true),
+        _healthItem(Icons.check_circle, 'AI Chat और Draft रिकॉर्ड', 'निर्देश व ड्राफ्ट स्थानीय रूप से सुरक्षित होते हैं', true),
+        _healthItem(Icons.check_circle, 'AI Model Manager', 'मॉडल/भूमिका सूची प्रबंधित होती है; API कनेक्शन अलग से चाहिए', true),
+        _healthItem(Icons.check_circle, 'Handover रजिस्टर', 'मालिक द्वारा दर्ज स्थानीय रिकॉर्ड', true),
+        _healthItem(Icons.info_outline, 'वास्तविक AI API कनेक्शन', 'अभी किसी AI provider से लाइव कनेक्शन नहीं है', false),
+        _healthItem(Icons.info_outline, 'ऑनलाइन भुगतान और ऑर्डर सर्वर', 'अभी demo/preview अवस्था; वास्तविक gateway/backend नहीं जुड़ा', false),
+        _healthItem(Icons.info_outline, 'वास्तविक मेन्यू डेटा', 'असली आइटम, कीमत और फोटो मालिक से मिलने बाकी हैं', false),
+        const SizedBox(height: 12),
+        const Text('सुरक्षा नियम: मालिक की मंजूरी के बिना कोई AI बदलाव प्रकाशित नहीं होगा।', style: TextStyle(fontWeight: FontWeight.w600)),
+      ],
+    ),
+  );
+
+  static Widget _healthItem(IconData icon, String title, String detail, bool available) => Card(
+    child: ListTile(
+      leading: Icon(icon, color: available ? AppTheme.emerald : Colors.orange),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+      subtitle: Text(detail),
+      trailing: Text(available ? 'उपलब्ध' : 'बाकी', style: TextStyle(fontSize: 11, color: available ? AppTheme.emerald : Colors.orange, fontWeight: FontWeight.bold)),
     ),
   );
 }
