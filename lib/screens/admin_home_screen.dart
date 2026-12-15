@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/owner_security_service.dart';
+import '../services/gemini_api_service.dart';
 import 'admin_draft_manager_screen.dart';
 import 'admin_chat_center_screen.dart';
 import 'admin_model_manager_screen.dart';
@@ -100,8 +101,21 @@ class AdminHomeScreen extends StatelessWidget {
   );
 }
 
-class AdminAppHealthScreen extends StatelessWidget {
+class AdminAppHealthScreen extends StatefulWidget {
   const AdminAppHealthScreen({super.key});
+
+  @override
+  State<AdminAppHealthScreen> createState() => _AdminAppHealthScreenState();
+}
+
+class _AdminAppHealthScreenState extends State<AdminAppHealthScreen> {
+  late final Future<bool> _apiKeyStatus;
+
+  @override
+  void initState() {
+    super.initState();
+    _apiKeyStatus = GeminiApiService.instance.hasApiKey();
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -125,9 +139,29 @@ class AdminAppHealthScreen extends StatelessWidget {
         _healthItem(Icons.check_circle, 'Welcome और भाषा चयन', 'स्क्रीन उपलब्ध · चयन सुरक्षित रहता है', true),
         _healthItem(Icons.check_circle, 'गुप्त Admin Gate', '7 टैप, निजी 6-अंकीय PIN और अतिरिक्त पुष्टि', true),
         _healthItem(Icons.check_circle, 'AI Chat और Draft रिकॉर्ड', 'निर्देश व ड्राफ्ट स्थानीय रूप से सुरक्षित होते हैं', true),
-        _healthItem(Icons.check_circle, 'AI Model Manager', 'मॉडल/भूमिका सूची प्रबंधित होती है; API कनेक्शन अलग से चाहिए', true),
+        _healthItem(Icons.check_circle, 'AI Model Manager', 'केवल gemini-3.5-flash-lite मॉडल उपलब्ध', true),
         _healthItem(Icons.check_circle, 'Handover रजिस्टर', 'मालिक द्वारा दर्ज स्थानीय रिकॉर्ड', true),
-        _healthItem(Icons.info_outline, 'वास्तविक AI API कनेक्शन', 'अभी किसी AI provider से लाइव कनेक्शन नहीं है', false),
+        FutureBuilder<bool>(
+          future: _apiKeyStatus,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return _healthItem(Icons.hourglass_empty, 'Gemini API Key', 'फोन में सेव Key की स्थिति जाँची जा रही है', false);
+            }
+            if (snapshot.hasError) {
+              return _healthItem(Icons.warning_amber_rounded, 'Gemini API Key', 'सेव स्थिति पढ़ी नहीं जा सकी; Gemini API Settings खोलकर जाँचें', false);
+            }
+            final configured = snapshot.data == true;
+            return _healthItem(
+              configured ? Icons.key_rounded : Icons.info_outline,
+              'Gemini API Key',
+              configured
+                  ? 'API Key फोन में सेव है। वास्तविक कनेक्शन की पुष्टि के लिए Settings में Test Connection चलाएँ।'
+                  : 'API Key अभी सेव नहीं है। Gemini API Settings में Key डालकर सेव करें।',
+              configured,
+              status: configured ? 'Key सेव' : 'बाकी',
+            );
+          },
+        ),
         _healthItem(Icons.info_outline, 'ऑनलाइन भुगतान और ऑर्डर सर्वर', 'अभी demo/preview अवस्था; वास्तविक gateway/backend नहीं जुड़ा', false),
         _healthItem(Icons.info_outline, 'वास्तविक मेन्यू डेटा', 'असली आइटम, कीमत और फोटो मालिक से मिलने बाकी हैं', false),
         const SizedBox(height: 12),
@@ -136,12 +170,12 @@ class AdminAppHealthScreen extends StatelessWidget {
     ),
   );
 
-  static Widget _healthItem(IconData icon, String title, String detail, bool available) => Card(
+  static Widget _healthItem(IconData icon, String title, String detail, bool available, {String? status}) => Card(
     child: ListTile(
       leading: Icon(icon, color: available ? AppTheme.emerald : Colors.orange),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text(detail),
-      trailing: Text(available ? 'उपलब्ध' : 'बाकी', style: TextStyle(fontSize: 11, color: available ? AppTheme.emerald : Colors.orange, fontWeight: FontWeight.bold)),
+      trailing: Text(status ?? (available ? 'उपलब्ध' : 'बाकी'), style: TextStyle(fontSize: 11, color: available ? AppTheme.emerald : Colors.orange, fontWeight: FontWeight.bold)),
     ),
   );
 }
