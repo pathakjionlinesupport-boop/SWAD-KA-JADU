@@ -26,6 +26,29 @@ class _AdminChatCenterScreenState extends State<AdminChatCenterScreen> {
     setState(() { _commands = items; _loading = false; });
   }
 
+  Future<void> _clearHistory() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('पूरी चैट हिस्ट्री हटाएँ?'),
+        content: const Text('सभी सेव किए गए मालिक निर्देश इस डिवाइस से हट जाएँगे। यह काम वापस नहीं किया जा सकेगा।'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('रद्द करें')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('पूरी हिस्ट्री हटाएँ')),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await AdminCommandStore.instance.clearAll();
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('चैट हिस्ट्री हटा दी गई।')),
+        );
+      }
+    }
+  }
+
   Future<void> _addCommand() async {
     final controller = TextEditingController();
     final formKey = GlobalKey<FormState>();
@@ -111,7 +134,16 @@ class _AdminChatCenterScreenState extends State<AdminChatCenterScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('AI CHAT CENTER')),
+    appBar: AppBar(
+      title: const Text('AI CHAT CENTER'),
+      actions: [
+        IconButton(
+          tooltip: 'पूरी चैट हिस्ट्री हटाएँ',
+          onPressed: _commands.isEmpty || _loading ? null : _clearHistory,
+          icon: const Icon(Icons.delete_sweep_outlined),
+        ),
+      ],
+    ),
     floatingActionButton: FloatingActionButton.extended(
       onPressed: _addCommand,
       icon: const Icon(Icons.add_comment_outlined),
@@ -136,7 +168,9 @@ class _AdminChatCenterScreenState extends State<AdminChatCenterScreen> {
                     SizedBox(height: 8),
                     Text('यहाँ मालिक के निर्देश सुरक्षित रखे जाते हैं। AI Provider अभी कनेक्ट नहीं है, इसलिए यह स्क्रीन AI से जवाब मिलने का दावा नहीं करती।'),
                     SizedBox(height: 8),
-                    Text('किसी निर्देश को Draft Manager में भेजें। वह बदलाव तभी आगे बढ़ेगा जब मालिक समीक्षा और मंजूरी देगा।', style: TextStyle(fontWeight: FontWeight.w600)),
+                    Text('हिस्ट्री अपने-आप 3 महीने से पुराने निर्देश हटाती है। ऊपर दिए विकल्प से पूरी हिस्ट्री कभी भी हटाई जा सकती है।', style: TextStyle(fontWeight: FontWeight.w600)),
+                    SizedBox(height: 8),
+                    Text('किसी निर्देश को Draft Manager में भेजें. वह बदलाव तभी आगे बढ़ेगा जब मालिक समीक्षा और मंजूरी देगा।', style: TextStyle(fontWeight: FontWeight.w600)),
                   ]),
                 ),
               ),
