@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/owner_security_service.dart';
+import '../services/admin_draft_store.dart';
 import '../services/gemini_api_service.dart';
 import 'admin_draft_manager_screen.dart';
 import 'admin_chat_center_screen.dart';
@@ -11,8 +12,32 @@ import 'admin_manual_control_screen.dart';
 import 'admin_menu_manager_screen.dart';
 import '../theme/app_theme.dart';
 
-class AdminHomeScreen extends StatelessWidget {
+class AdminHomeScreen extends StatefulWidget {
   const AdminHomeScreen({super.key});
+
+  @override
+  State<AdminHomeScreen> createState() => _AdminHomeScreenState();
+}
+
+class _AdminHomeScreenState extends State<AdminHomeScreen> {
+  late Future<List<AdminDraft>> _draftsFuture;
+  late Future<bool> _apiKeyFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshDashboard();
+  }
+
+  void _refreshDashboard() {
+    _draftsFuture = AdminDraftStore.instance.load();
+    _apiKeyFuture = GeminiApiService.instance.hasApiKey();
+  }
+
+  Future<void> _open(Widget screen) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+    if (mounted) setState(_refreshDashboard);
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -44,15 +69,83 @@ class AdminHomeScreen extends StatelessWidget {
             ),
           ),
         ),
-        _tile(Icons.key_rounded, 'Gemini API Settings', 'API Key डालें और कनेक्शन टेस्ट करें', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminGeminiSettingsScreen()))),
-        _tile(Icons.forum_rounded, 'Gemini AI Chat', 'Gemini से बातचीत करें और जवाब Draft में सेव करें', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminGeminiChatScreen()))),
-        _tile(Icons.chat_rounded, 'AI Chat Center', 'मालिक के निर्देश सुरक्षित करें और Draft में भेजें', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminChatCenterScreen()))),
-        _tile(Icons.drafts_rounded, 'Draft Manager', 'प्रस्ताव सेव करें और मालिक का निर्णय दर्ज करें', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminDraftManagerScreen()))),
-        _tile(Icons.tune_rounded, 'Manual Control Center', 'ग्राहक मेन्यू की कैटेगरी नियंत्रित करें', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminManualControlScreen()))),
-        _tile(Icons.restaurant_menu_rounded, 'Menu Manager', 'खाने के नाम, कीमत और उपलब्धता नियंत्रित करें', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminMenuManagerScreen()))),
-        _tile(Icons.smart_toy_rounded, 'AI Model Manager', 'केवल gemini-3.5-flash-lite डिफॉल्ट मॉडल', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminModelManagerScreen()))),
-        _tile(Icons.swap_horiz_rounded, 'Handover & Activity', 'मॉडल बदलाव और कार्य हस्तांतरण का रिकॉर्ड', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminHandoverScreen()))),
-        _tile(Icons.health_and_safety_rounded, 'App Health', 'ऐप के मॉड्यूल और कनेक्शन की स्थिति देखें', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminAppHealthScreen()))),
+        const Padding(
+          padding: EdgeInsets.only(top: 8, bottom: 8),
+          child: Text('डैशबोर्ड सारांश', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+        ),
+        FutureBuilder<List<AdminDraft>>(
+          future: _draftsFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Card(child: Padding(padding: EdgeInsets.all(18), child: Center(child: CircularProgressIndicator())));
+            }
+            if (snapshot.hasError) {
+              return const Card(child: ListTile(leading: Icon(Icons.warning_amber_rounded, color: Colors.orange), title: Text('Draft स्थिति उपलब्ध नहीं'), subtitle: Text('Draft Manager खोलकर दोबारा जाँचें।')));
+            }
+            final drafts = snapshot.data ?? [];
+            final pending = drafts.where((draft) => draft.status == 'pending').length;
+            final approved = drafts.where((draft) => draft.status == 'approved').length;
+            final rejected = drafts.where((draft) => draft.status == 'rejected').length;
+            return Card(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    _summaryCount('कुल', drafts.length),
+                    _summaryCount('लंबित', pending, color: Colors.orange),
+                    _summaryCount('मंजूर', approved, color: AppTheme.emerald),
+                    _summaryCount('अस्वीकृत', rejected, color: Colors.red),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+        FutureBuilder<bool>(
+          future: _apiKeyFuture,
+          builder: (context, snapshot) {
+            final configured = snapshot.data == true;
+            final label = snapshot.connectionState != ConnectionState.done
+                ? 'Gemini API Key स्थिति जाँची जा रही है'
+                : (configured ? 'Gemini API Key फोन में सेव है · कनेक्शन टेस्ट अलग से करें' : 'Gemini API Key अभी सेव नहीं है');
+            return Card(
+              child: ListTile(
+                leading: Icon(configured ? Icons.key_rounded : Icons.key_off_rounded, color: configured ? AppTheme.emerald : Colors.orange),
+                title: const Text('Gemini API'),
+                subtitle: Text(snapshot.hasError ? 'Key स्थिति पढ़ने में समस्या हुई। Settings खोलकर जाँचें।' : label),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => _open(const AdminGeminiSettingsScreen()),
+              ),
+            );
+          },
+        ),
+        const Padding(
+          padding: EdgeInsets.only(top: 12, bottom: 8),
+          child: Text('त्वरित कार्य', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+        ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(onPressed: () => _open(const AdminDraftManagerScreen()), icon: const Icon(Icons.rate_review_outlined), label: const Text('Draft Review')),
+            OutlinedButton.icon(onPressed: () => _open(const AdminGeminiChatScreen()), icon: const Icon(Icons.forum_outlined), label: const Text('AI Chat')),
+            OutlinedButton.icon(onPressed: () => _open(const AdminManualControlScreen()), icon: const Icon(Icons.tune_rounded), label: const Text('Manual Control')),
+          ],
+        ),
+        const Padding(
+          padding: EdgeInsets.only(top: 18, bottom: 8),
+          child: Text('सभी Admin Modules', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+        ),
+        _tile(Icons.key_rounded, 'Gemini API Settings', 'API Key डालें और कनेक्शन टेस्ट करें', onTap: () => _open(const AdminGeminiSettingsScreen())),
+        _tile(Icons.forum_rounded, 'Gemini AI Chat', 'Gemini से बातचीत करें और जवाब Draft में सेव करें', onTap: () => _open(const AdminGeminiChatScreen())),
+        _tile(Icons.chat_rounded, 'AI Chat Center', 'मालिक के निर्देश सुरक्षित करें और Draft में भेजें', onTap: () => _open(const AdminChatCenterScreen())),
+        _tile(Icons.drafts_rounded, 'Draft Manager', 'प्रस्ताव सेव करें और मालिक का निर्णय दर्ज करें', onTap: () => _open(const AdminDraftManagerScreen())),
+        _tile(Icons.tune_rounded, 'Manual Control Center', 'ग्राहक मेन्यू की कैटेगरी नियंत्रित करें', onTap: () => _open(const AdminManualControlScreen())),
+        _tile(Icons.restaurant_menu_rounded, 'Menu Manager', 'खाने के नाम, कीमत और उपलब्धता नियंत्रित करें', onTap: () => _open(const AdminMenuManagerScreen())),
+        _tile(Icons.smart_toy_rounded, 'AI Model Manager', 'केवल gemini-3.5-flash-lite डिफॉल्ट मॉडल', onTap: () => _open(const AdminModelManagerScreen())),
+        _tile(Icons.swap_horiz_rounded, 'Handover & Activity', 'मॉडल बदलाव और कार्य हस्तांतरण का रिकॉर्ड', onTap: () => _open(const AdminHandoverScreen())),
+        _tile(Icons.health_and_safety_rounded, 'App Health', 'ऐप के मॉड्यूल और कनेक्शन की स्थिति देखें', onTap: () => _open(const AdminAppHealthScreen())),
         const SizedBox(height: 12),
         Card(
           child: Padding(
@@ -65,7 +158,7 @@ class AdminHomeScreen extends StatelessWidget {
                 const Text('मास्टर कोड बदलने के लिए वर्तमान कोड दोबारा सत्यापित करना आवश्यक है।'),
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChangeOwnerPinScreen())),
+                  onPressed: () => _open(const ChangeOwnerPinScreen()),
                   icon: const Icon(Icons.password),
                   label: const Text('मास्टर कोड बदलें'),
                 ),
@@ -88,6 +181,14 @@ class AdminHomeScreen extends StatelessWidget {
         ),
       ],
     ),
+  );
+
+  static Widget _summaryCount(String label, int value, {Color color = AppTheme.forest}) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text('$value', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: color)),
+      Text(label, style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
+    ],
   );
 
   static Widget _tile(IconData icon, String title, String subtitle, {VoidCallback? onTap}) => Card(
