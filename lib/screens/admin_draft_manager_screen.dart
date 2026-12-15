@@ -24,13 +24,13 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
     setState(() { _drafts = items; _loading = false; });
   }
 
-  Future<void> _create() async {
-    final title = TextEditingController();
-    final details = TextEditingController();
-    final cost = TextEditingController(text: '0');
+  Future<void> _create([AdminDraft? existing]) async {
+    final title = TextEditingController(text: existing?.title ?? '');
+    final details = TextEditingController(text: existing?.details ?? '');
+    final cost = TextEditingController(text: existing?.cost ?? '0');
     final key = GlobalKey<FormState>();
-    String category = 'ऐप सामग्री';
-    String costType = 'मुफ्त';
+    String category = existing?.category ?? 'ऐप सामग्री';
+    String costType = existing?.costType ?? 'मुफ्त';
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -66,17 +66,23 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
       ),
     );
     if (saved == true) {
-      await AdminDraftStore.instance.add(AdminDraft(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
+      final updated = AdminDraft(
+        id: existing?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
         title: title.text.trim(),
         details: details.text.trim(),
         category: category,
         cost: double.parse(cost.text.trim()).toStringAsFixed(2),
         costType: costType,
-        createdAt: DateTime.now(),
-      ));
+        createdAt: existing?.createdAt ?? DateTime.now(),
+        status: existing?.status ?? 'pending',
+      );
+      if (existing == null) {
+        await AdminDraftStore.instance.add(updated);
+      } else {
+        await AdminDraftStore.instance.update(updated);
+      }
       await _load();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('प्रस्ताव सेव हो गया। अभी कोई बदलाव लाइव नहीं हुआ।')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(existing == null ? 'प्रस्ताव सेव हो गया। अभी कोई बदलाव लाइव नहीं हुआ।' : 'Draft अपडेट हुआ। अभी कोई बदलाव लाइव नहीं हुआ।')));
     }
     title.dispose(); details.dispose(); cost.dispose();
   }
@@ -160,11 +166,15 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
       Text('तारीख: ${draft.createdAt.toLocal().toString().substring(0, 16)}', style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
       if (draft.status == 'pending') ...[
         const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: OutlinedButton.icon(onPressed: () => _reject(draft), icon: const Icon(Icons.close), label: const Text('Reject'))),
-          const SizedBox(width: 10),
-          Expanded(child: ElevatedButton.icon(onPressed: () => _approve(draft), icon: const Icon(Icons.check), label: const Text('Accept'))),
-        ]),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            OutlinedButton.icon(onPressed: () => _create(draft), icon: const Icon(Icons.edit_outlined), label: const Text('Edit')),
+            OutlinedButton.icon(onPressed: () => _reject(draft), icon: const Icon(Icons.close), label: const Text('Reject')),
+            ElevatedButton.icon(onPressed: () => _approve(draft), icon: const Icon(Icons.check), label: const Text('Accept')),
+          ],
+        ),
       ],
     ])),
   );
