@@ -148,25 +148,20 @@ class AdminSecondCheckScreen extends StatefulWidget {
 }
 
 class _AdminSecondCheckScreenState extends State<AdminSecondCheckScreen> {
-  bool _confirmed = false;
-
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('दूसरी सुरक्षा जाँच')),
+    appBar: AppBar(title: const Text('ADMIN ACCESS')),
     body: Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.verified_user_rounded, size: 60, color: AppTheme.emerald),
-            const SizedBox(height: 16),
-            const Text('मालिक की पुष्टि', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 10),
-            const Text('यह अतिरिक्त पुष्टि स्क्रीन है। वास्तविक बायोमेट्रिक/दूसरा कारक अभी लागू नहीं है।', textAlign: TextAlign.center),
-            CheckboxListTile(value: _confirmed, onChanged: (value) => setState(() => _confirmed = value ?? false), title: const Text('मैं मालिक हूँ और एडमिन में प्रवेश चाहता हूँ.')),
-            SizedBox(width: double.infinity, child: ElevatedButton(onPressed: _confirmed ? () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const AdminHomeScreen())) : null, child: const Text('एडमिन पैनल खोलें'))),
-          ],
+        child: SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: () => Navigator.of(context).pushReplacement(
+              MaterialPageRoute(builder: (_) => const AdminHomeScreen()),
+            ),
+            child: const Text('एडमिन पैनल खोलें'),
+          ),
         ),
       ),
     ),
