@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/app_settings.dart';
 import '../services/category_visibility_store.dart';
+import '../services/menu_item_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/home_components.dart';
 import '../widgets/permanent_admin_banner.dart';
@@ -22,6 +23,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     CategoryVisibilityStore.instance.visible.addListener(_categorySettingsChanged);
     CategoryVisibilityStore.instance.load();
+    MenuItemStore.instance.load();
   }
 
   void _categorySettingsChanged() { if (mounted) setState(() {}); }
@@ -119,7 +121,44 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 23),
                     const FeaturedFoodCard(),
-                    const SizedBox(height: 29),
+                    const SizedBox(height: 18),
+                    if (_searchQuery.trim().isNotEmpty)
+                      ValueListenableBuilder<List<MenuItem>>(
+                        valueListenable: MenuItemStore.instance.items,
+                        builder: (context, menuItems, _) {
+                          final query = _searchQuery.trim().toLowerCase();
+                          final matches = menuItems.where((item) =>
+                            item.available &&
+                            '${item.name} ${item.description}'.toLowerCase().contains(query)
+                          ).toList();
+                          if (matches.isEmpty) return const SizedBox.shrink();
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(hi ? 'खाने के परिणाम' : 'Food results', style: Theme.of(context).textTheme.titleLarge),
+                              const SizedBox(height: 10),
+                              ...matches.map((item) => Card(
+                                margin: const EdgeInsets.only(bottom: 8),
+                                child: ListTile(
+                                  leading: const CircleAvatar(backgroundColor: AppTheme.cream, child: Icon(Icons.restaurant, color: AppTheme.emerald)),
+                                  title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                  subtitle: Text(item.description.isEmpty ? '₹${item.price.toStringAsFixed(2)}' : '${item.description} · ₹${item.price.toStringAsFixed(2)}'),
+                                  trailing: IconButton(
+                                    tooltip: hi ? 'कार्ट में जोड़ें' : 'Add to cart',
+                                    onPressed: () {
+                                      PreviewCart.instance.add(item);
+                                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${item.name} कार्ट में जोड़ा गया।')));
+                                    },
+                                    icon: const Icon(Icons.add_shopping_cart, color: AppTheme.emerald),
+                                  ),
+                                ),
+                              )),
+                              const SizedBox(height: 12),
+                            ],
+                          );
+                        },
+                      ),
+                    const SizedBox(height: 11),
                     Row(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(hi ? 'हमारी खास कैटेगरी' : 'Explore Categories', style: Theme.of(context).textTheme.titleLarge),
