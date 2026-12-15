@@ -45,7 +45,7 @@ class AdminHomeScreen extends StatelessWidget {
         _tile(Icons.drafts_rounded, 'Draft Manager', 'प्रस्ताव सेव करें और मालिक का निर्णय दर्ज करें', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminDraftManagerScreen()))),
         _tile(Icons.tune_rounded, 'Manual Control Center', 'ग्राहक मेन्यू की कैटेगरी नियंत्रित करें', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminManualControlScreen()))),
         _tile(Icons.restaurant_menu_rounded, 'Menu Manager', 'खाने के नाम, कीमत और उपलब्धता नियंत्रित करें', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminMenuManagerScreen()))),
-        _tile(Icons.smart_toy_rounded, 'AI Model Manager', 'मॉडल और भूमिकाएँ प्रबंधित करें', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminModelManagerScreen()))),
+        _tile(Icons.smart_toy_rounded, 'AI Model Manager', 'केवल gemini-3.5-flash-lite डिफॉल्ट मॉडल', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminModelManagerScreen()))),
         _tile(Icons.swap_horiz_rounded, 'Handover & Activity', 'मॉडल बदलाव और कार्य हस्तांतरण का रिकॉर्ड', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminHandoverScreen()))),
         _tile(Icons.health_and_safety_rounded, 'App Health', 'ऐप के मॉड्यूल और कनेक्शन की स्थिति देखें', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminAppHealthScreen()))),
         const SizedBox(height: 12),

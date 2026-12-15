@@ -1,17 +1,15 @@
-/// Owner-selected initial AI provider defaults.
-///
-/// This file contains public configuration identifiers only.
-/// Never add API keys, passwords, tokens, or other secrets here.
+/// Owner-selected AI provider defaults.
+/// Public model identifiers only; never place API secrets in this file.
 class AiProviderDefaults {
   AiProviderDefaults._();
 
   static const String defaultProviderId = 'gemini';
   static const String requestedDefaultModelId = 'gemini-3.5-flash-lite';
 
-  /// False until a secure server-side provider connection is implemented
-  /// and the exact model ID has been verified against provider metadata.
+  /// Model ID has been verified by the owner. This flag remains false until
+  /// the app has a secure, working provider connection.
   static const bool providerConnectionConfigured = false;
 
-  /// This policy must remain enabled. AI code must never override it.
+  /// AI-proposed application changes always require explicit owner approval.
   static const bool ownerApprovalRequired = true;
 }
