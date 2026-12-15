@@ -1,0 +1,281 @@
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../services/app_settings.dart';
+import '../services/menu_item_store.dart';
+import '../theme/app_theme.dart';
+import 'customer_flow.dart';
+
+class CustomerMenuScreen extends StatefulWidget {
+  const CustomerMenuScreen({super.key});
+
+  @override
+  State<CustomerMenuScreen> createState() => _CustomerMenuScreenState();
+}
+
+class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    MenuItemStore.instance.load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(hi ? 'पूरा मेन्यू' : 'Full Menu'),
+        actions: [
+          IconButton(
+            tooltip: hi ? 'कार्ट खोलें' : 'Open cart',
+            onPressed: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const CartScreen())),
+            icon: const Icon(Icons.shopping_bag_outlined),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+            child: TextField(
+              onChanged: (value) => setState(() => _query = value),
+              decoration: InputDecoration(
+                hintText: hi ? 'डिश या सामग्री खोजें...' : 'Search dishes...',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _query.isEmpty ? null : IconButton(
+                  onPressed: () => setState(() => _query = ''),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: ValueListenableBuilder<List<MenuItem>>(
+              valueListenable: MenuItemStore.instance.items,
+              builder: (context, all, _) {
+                final query = _query.trim().toLowerCase();
+                final items = all.where((item) => item.available &&
+                  (query.isEmpty || '${item.name} ${item.description} ${item.categoryId}'.toLowerCase().contains(query))
+                ).toList();
+                if (items.isEmpty) {
+                  return Center(child: Padding(
+                    padding: const EdgeInsets.all(28),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.menu_book_rounded, size: 54, color: AppTheme.gold),
+                      const SizedBox(height: 14),
+                      Text(hi ? 'अभी मेन्यू में कोई डिश उपलब्ध नहीं है' : 'No dishes available yet',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: AppTheme.forest, fontSize: 17, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 6),
+                      Text(hi ? 'नई डिश उपलब्ध होते ही यहाँ दिखाई देगी।' : 'New dishes will appear here when available.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: AppTheme.muted)),
+                    ]),
+                  ));
+                }
+                return ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                  itemCount: items.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final item = items[index];
+                    return Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Row(children: [
+                          Container(
+                            width: 58, height: 58,
+                            decoration: BoxDecoration(
+                              color: AppTheme.gold.withOpacity(.16),
+                              borderRadius: BorderRadius.circular(17),
+                            ),
+                            child: const Icon(Icons.restaurant_rounded,
+                              color: AppTheme.emerald, size: 29),
+                          ),
+                          const SizedBox(width: 13),
+                          Expanded(child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(item.name, style: const TextStyle(
+                                color: AppTheme.forest, fontWeight: FontWeight.w800, fontSize: 15)),
+                              if (item.description.isNotEmpty) ...[
+                                const SizedBox(height: 3),
+                                Text(item.description, maxLines: 2, overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
+                              ],
+                              const SizedBox(height: 6),
+                              Text('₹${item.price.toStringAsFixed(2)}',
+                                style: const TextStyle(color: AppTheme.emerald, fontWeight: FontWeight.w900)),
+                            ],
+                          )),
+                          IconButton.filled(
+                            style: IconButton.styleFrom(
+                              backgroundColor: AppTheme.forest,
+                              foregroundColor: Colors.white,
+                            ),
+                            onPressed: () {
+                              PreviewCart.instance.add(item);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('${item.name} ${hi ? 'कार्ट में जोड़ा गया' : 'added to cart'}')),
+                              );
+                            },
+                            icon: const Icon(Icons.add_rounded),
+                          ),
+                        ]),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class CustomerOrdersScreen extends StatelessWidget {
+  const CustomerOrdersScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    return Scaffold(
+      appBar: AppBar(title: Text(hi ? 'मेरे ऑर्डर' : 'My Orders')),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(26),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 94, height: 94,
+              decoration: BoxDecoration(
+                color: AppTheme.gold.withOpacity(.17),
+                borderRadius: BorderRadius.circular(28),
+              ),
+              child: const Icon(Icons.receipt_long_rounded,
+                color: AppTheme.emerald, size: 48),
+            ),
+            const SizedBox(height: 20),
+            Text(hi ? 'आपके ऑर्डर यहाँ दिखेंगे' : 'Your orders will appear here',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppTheme.forest, fontSize: 21, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 9),
+            Text(
+              hi
+                ? 'ऑर्डर हिस्ट्री और लाइव ट्रैकिंग की सुविधा अभी सक्रिय नहीं है। यह स्क्रीन फिलहाल खाली ऑर्डर स्थिति दिखाती है।'
+                : 'Order history and live tracking are not active yet. This screen currently shows the empty order state.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppTheme.muted, height: 1.5),
+            ),
+            const SizedBox(height: 22),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const CustomerMenuScreen())),
+              icon: const Icon(Icons.restaurant_menu_rounded),
+              label: Text(hi ? 'मेन्यू देखें' : 'Explore menu'),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class CustomerProfileScreen extends StatelessWidget {
+  const CustomerProfileScreen({super.key});
+
+  Future<void> _openWhatsApp() async {
+    final uri = Uri.parse('https://wa.me/919877839519');
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    return Scaffold(
+      appBar: AppBar(title: Text(hi ? 'मेरा प्रोफाइल' : 'My Profile')),
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft, end: Alignment.bottomRight,
+                colors: [AppTheme.forest, AppTheme.emerald],
+              ),
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Column(children: [
+              Container(
+                width: 72, height: 72,
+                decoration: BoxDecoration(
+                  color: AppTheme.gold.withOpacity(.2),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppTheme.gold.withOpacity(.7)),
+                ),
+                child: const Icon(Icons.person_rounded, color: AppTheme.gold, size: 38),
+              ),
+              const SizedBox(height: 12),
+              Text(hi ? 'स्वाद का जादू ग्राहक' : 'Swad Ka Jadu Customer',
+                style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 5),
+              Text(hi ? 'अतिथि प्रोफाइल' : 'Guest profile',
+                style: TextStyle(color: Colors.white.withOpacity(.78), fontSize: 13)),
+            ]),
+          ),
+          const SizedBox(height: 18),
+          Card(child: Column(children: [
+            ListTile(
+              leading: const Icon(Icons.language_rounded, color: AppTheme.emerald),
+              title: Text(hi ? 'ऐप की भाषा' : 'App language'),
+              subtitle: Text(hi ? 'हिन्दी' : 'English'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () async {
+                final selected = await showModalBottomSheet<String>(
+                  context: context,
+                  builder: (sheetContext) => SafeArea(child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ListTile(title: Text(hi ? 'हिन्दी' : 'Hindi'),
+                        onTap: () => Navigator.pop(sheetContext, 'hi')),
+                      ListTile(title: const Text('English'),
+                        onTap: () => Navigator.pop(sheetContext, 'en')),
+                    ],
+                  )),
+                );
+                if (selected != null) await AppSettings.instance.changeLanguage(selected);
+              },
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.support_agent_rounded, color: AppTheme.emerald),
+              title: Text(hi ? 'ग्राहक सहायता' : 'Customer support'),
+              subtitle: const Text('WhatsApp · 9877839519'),
+              trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+              onTap: _openWhatsApp,
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.info_outline_rounded, color: AppTheme.emerald),
+              title: Text(hi ? 'ऐप के बारे में' : 'About the app'),
+              subtitle: Text(hi ? 'स्वाद का जादू · शाकाहारी स्वाद' : 'Swad Ka Jadu · Vegetarian flavours'),
+            ),
+          ])),
+          const SizedBox(height: 14),
+          Text(
+            hi
+              ? 'नोट: वास्तविक OTP अकाउंट, सेव की गई प्रोफाइल और ऑर्डर डेटा अभी जुड़े नहीं हैं।'
+              : 'Note: Real OTP accounts, saved profiles and order data are not connected yet.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppTheme.muted, fontSize: 12, height: 1.45),
+          ),
+        ],
+      ),
+    );
+  }
+}
