@@ -242,8 +242,11 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
       'pa': upiId, 'pn': 'SWAD KA JADU', 'am': amount, 'cu': 'INR',
     });
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!opened && mounted) ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('UPI ऐप नहीं खुला। QR कोड स्कैन करके भुगतान करें।')));
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('UPI ऐप नहीं खुला। QR कोड स्कैन करके भुगतान करें।')),
+      );
+    }
   }
   Future<void> _chooseScreenshot() async {
     final image = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82);
@@ -284,7 +287,10 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
             const SelectableText(upiId, style: TextStyle(color: AppTheme.gold, fontSize: 16, fontWeight: FontWeight.w800)),
             TextButton.icon(onPressed: () async {
               await Clipboard.setData(const ClipboardData(text: upiId));
-              if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('UPI ID कॉपी हो गई।')));
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('UPI ID कॉपी हो गई।')),
+              );
             }, icon: const Icon(Icons.copy, color: AppTheme.gold),
               label: const Text('UPI ID कॉपी करें', style: TextStyle(color: AppTheme.gold))),
           ]),
