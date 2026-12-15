@@ -92,7 +92,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
     body: Column(children: [
       Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 8), child: Card(child: Padding(padding: const EdgeInsets.all(12), child: Row(children: [
         const Icon(Icons.verified_user_outlined, color: AppTheme.emerald), const SizedBox(width: 8),
-        const Expanded(child: Text('मॉडल: ' + AiProviderDefaults.requestedDefaultModelId, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
+        Expanded(child: Text('मॉडल: ${AiProviderDefaults.requestedDefaultModelId}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
         if (_sending) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
       ])))),
       Expanded(child: _messages.isEmpty

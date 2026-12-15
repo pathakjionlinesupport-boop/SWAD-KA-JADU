@@ -37,7 +37,7 @@ class GeminiApiService {
       }
     }
     contents.add({'role': 'user', 'parts': [{'text': prompt}]});
-    final path = '/v1beta/models/' + Uri.encodeComponent(AiProviderDefaults.requestedDefaultModelId) + ':generateContent';
+    final path = '/v1beta/models/${Uri.encodeComponent(AiProviderDefaults.requestedDefaultModelId)}:generateContent';
     final response = await http.post(
       Uri.https('generativelanguage.googleapis.com', path),
       headers: {'Content-Type': 'application/json', 'x-goog-api-key': key.trim()},
@@ -51,12 +51,12 @@ class GeminiApiService {
     try {
       decoded = jsonDecode(response.body);
     } catch (_) {
-      throw Exception('Gemini से पढ़ने योग्य जवाब नहीं मिला। HTTP ' + response.statusCode.toString());
+      throw Exception('Gemini से पढ़ने योग्य जवाब नहीं मिला। HTTP ${response.statusCode}');
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final error = decoded is Map ? decoded['error'] : null;
       final message = error is Map ? error['message']?.toString() : null;
-      throw Exception(message ?? 'Gemini API Error: HTTP ' + response.statusCode.toString());
+      throw Exception(message ?? 'Gemini API Error: HTTP ${response.statusCode}');
     }
     final candidates = decoded is Map ? decoded['candidates'] : null;
     if (candidates is! List || candidates.isEmpty) throw Exception('Gemini ने कोई जवाब नहीं लौटाया।');

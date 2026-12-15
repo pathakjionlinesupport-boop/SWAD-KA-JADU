@@ -46,7 +46,7 @@ class _AdminGeminiSettingsScreenState extends State<AdminGeminiSettingsScreen> {
       final answer = await GeminiApiService.instance.generateWithKey(key, 'Reply with exactly: GEMINI_CONNECTION_OK');
       await GeminiApiService.instance.saveApiKey(key);
       if (!mounted) return;
-      setState(() { _saved = true; _controller.clear(); _message = 'कनेक्शन सफल। Gemini का जवाब: ' + answer; _success = true; });
+      setState(() { _saved = true; _controller.clear(); _message = 'कनेक्शन सफल। Gemini का जवाब: $answer'; _success = true; });
     } catch (e) {
       if (mounted) setState(() { _message = e.toString(); _success = false; });
     } finally { if (mounted) setState(() => _busy = false); }
@@ -79,7 +79,7 @@ class _AdminGeminiSettingsScreenState extends State<AdminGeminiSettingsScreen> {
         Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Row(children: [Icon(Icons.smart_toy_rounded, color: AppTheme.emerald, size: 28), SizedBox(width: 10), Expanded(child: Text('Gemini API कनेक्शन', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)))]),
           const SizedBox(height: 12),
-          const Text('डिफॉल्ट मॉडल: ' + AiProviderDefaults.requestedDefaultModelId),
+          Text('डिफॉल्ट मॉडल: ${AiProviderDefaults.requestedDefaultModelId}'),
           const SizedBox(height: 8),
           Row(children: [Icon(_saved ? Icons.check_circle : Icons.info_outline, color: _saved ? AppTheme.emerald : Colors.orange), const SizedBox(width: 8), Text(_saved ? 'इस डिवाइस में API Key सेव है' : 'API Key अभी सेव नहीं है')]),
         ]))),

@@ -7,8 +7,8 @@ class AdminModelManagerScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('AI MODEL MANAGER')),
-    body: ListView(padding: const EdgeInsets.all(16), children: [
-      const Card(child: Padding(padding: EdgeInsets.all(18), child: Column(
+    body: ListView(padding: const EdgeInsets.all(16), children: const [
+      Card(child: Padding(padding: EdgeInsets.all(18), child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
