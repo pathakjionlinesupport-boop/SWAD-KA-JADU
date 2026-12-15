@@ -504,7 +504,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
       return;
     }
     Navigator.push(context, MaterialPageRoute(builder: (_) =>
-      OrderReviewScreen(address: widget.address, method: 'UPI • UTR: ${utr.text.trim()}')));
+      OrderReviewScreen(address: widget.address, method: 'UPI • UTR: ${utr.text.trim()}', paymentScreenshotPath: screenshotPath)));
   }
   @override
   Widget build(BuildContext context) {
@@ -568,9 +568,10 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
 }
 
 class OrderReviewScreen extends StatelessWidget {
-  const OrderReviewScreen({super.key, required this.address, required this.method});
+  const OrderReviewScreen({super.key, required this.address, required this.method, this.paymentScreenshotPath});
   final String address;
   final String method;
+  final String? paymentScreenshotPath;
 
   @override
   Widget build(BuildContext context) {
@@ -644,6 +645,15 @@ class OrderReviewScreen extends StatelessWidget {
                 sectionTitle('भुगतान विवरण', Icons.account_balance_wallet_outlined),
                 Text(method, style: const TextStyle(color: AppTheme.muted,
                   fontSize: 13, height: 1.5)),
+                if (paymentScreenshotPath != null) ...[
+                  const SizedBox(height: 12),
+                  const Text('चुना गया भुगतान स्क्रीनशॉट', style: TextStyle(
+                    color: AppTheme.forest, fontSize: 12, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 8),
+                  ClipRRect(borderRadius: BorderRadius.circular(12),
+                    child: Image.file(File(paymentScreenshotPath!), height: 190,
+                      width: double.infinity, fit: BoxFit.contain)),
+                ],
               ])),
           ),
           const SizedBox(height: 18),
