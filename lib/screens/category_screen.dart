@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/menu_item_store.dart';
 import '../theme/app_theme.dart';
 import 'customer_flow.dart';
+import 'customer_dish_detail_screen.dart';
 
 class CategoryScreen extends StatefulWidget {
   final String categoryId;
@@ -244,12 +245,24 @@ class _CategoryScreenState extends State<CategoryScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    item.name,
-                                    style: const TextStyle(
-                                      color: AppTheme.forest,
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w800,
+                                  InkWell(
+                                    borderRadius: BorderRadius.circular(6),
+                                    onTap: () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => CustomerDishDetailScreen(item: item),
+                                      ),
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(vertical: 2),
+                                      child: Text(
+                                        item.name,
+                                        style: const TextStyle(
+                                          color: AppTheme.forest,
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                   if (item.description.isNotEmpty) ...[

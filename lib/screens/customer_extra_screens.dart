@@ -4,6 +4,7 @@ import '../services/app_settings.dart';
 import '../services/menu_item_store.dart';
 import '../theme/app_theme.dart';
 import 'customer_flow.dart';
+import 'customer_dish_detail_screen.dart';
 
 class CustomerMenuScreen extends StatefulWidget {
   const CustomerMenuScreen({super.key});
@@ -194,8 +195,20 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
                               Expanded(child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(item.name, style: const TextStyle(
-                                    color: AppTheme.forest, fontWeight: FontWeight.w800, fontSize: 15)),
+                                  InkWell(
+                                    borderRadius: BorderRadius.circular(6),
+                                    onTap: () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => CustomerDishDetailScreen(item: item),
+                                      ),
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(vertical: 2),
+                                      child: Text(item.name, style: const TextStyle(
+                                        color: AppTheme.forest, fontWeight: FontWeight.w800, fontSize: 15)),
+                                    ),
+                                  ),
                                   if (item.description.isNotEmpty) ...[
                                     const SizedBox(height: 3),
                                     Text(item.description, maxLines: 2,
