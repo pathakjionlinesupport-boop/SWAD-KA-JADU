@@ -146,7 +146,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           title: category['title'] as String,
                           subtitle: category['subtitle'] as String,
                           icon: category['icon'] as IconData,
-                          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CategoryScreen(categoryName: category['title'] as String, subtitle: category['subtitle'] as String, icon: category['icon'] as IconData))),
+                          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CategoryScreen(categoryId: category['id'] as String, categoryName: category['title'] as String, subtitle: category['subtitle'] as String, icon: category['icon'] as IconData))),
                         )).toList(),
                       );
                     }),
