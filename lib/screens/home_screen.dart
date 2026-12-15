@@ -7,6 +7,7 @@ import '../widgets/home_components.dart';
 import '../widgets/permanent_admin_banner.dart';
 import 'category_screen.dart';
 import 'customer_flow.dart';
+import 'catering_booking_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -189,6 +190,27 @@ class _HomeScreenState extends State<HomeScreen> {
                         )).toList(),
                       );
                     }),
+                    const SizedBox(height: 20),
+                    Card(child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => const CateringBookingScreen())),
+                      child: Padding(padding: const EdgeInsets.all(18),
+                        child: Row(children: [
+                          Container(width: 54, height: 54,
+                            decoration: BoxDecoration(color: AppTheme.gold.withOpacity(0.18), borderRadius: BorderRadius.circular(16)),
+                            child: const Icon(Icons.celebration_rounded, color: AppTheme.forest, size: 29)),
+                          const SizedBox(width: 14),
+                          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('कैटरिंग एवं हलवाई बुकिंग',
+                              style: TextStyle(color: AppTheme.forest, fontSize: 16, fontWeight: FontWeight.w900)),
+                            SizedBox(height: 4),
+                            Text('शादी, भंडारा, पार्टी और बड़े ऑर्डर के लिए कस्टम मेन्यू',
+                              style: TextStyle(color: AppTheme.muted, fontSize: 12, height: 1.35)),
+                          ])),
+                          const Icon(Icons.arrow_forward_ios_rounded, color: AppTheme.emerald, size: 17),
+                        ])),
+                    )),
                     const SizedBox(height: 25),
                     Container(
                       width: double.infinity, padding: const EdgeInsets.all(20),
