@@ -310,26 +310,160 @@ class DeliveryAddressScreen extends StatefulWidget {
   @override
   State<DeliveryAddressScreen> createState() => _DeliveryAddressScreenState();
 }
+
 class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
+  final name = TextEditingController();
+  final phone = TextEditingController();
   final address = TextEditingController();
+  final landmark = TextEditingController();
+  final pincode = TextEditingController();
+
   @override
-  void dispose() { address.dispose(); super.dispose(); }
+  void dispose() {
+    name.dispose();
+    phone.dispose();
+    address.dispose();
+    landmark.dispose();
+    pincode.dispose();
+    super.dispose();
+  }
+
+  void _continue() {
+    final customerName = name.text.trim();
+    final mobile = phone.text.trim();
+    final fullAddress = address.text.trim();
+    final pin = pincode.text.trim();
+    if (customerName.isEmpty) {
+      _showError('कृपया अपना नाम लिखें।');
+      return;
+    }
+    if (!RegExp(r'^[6-9][0-9]{9}$').hasMatch(mobile)) {
+      _showError('कृपया सही 10 अंकों का मोबाइल नंबर लिखें।');
+      return;
+    }
+    if (fullAddress.length < 8) {
+      _showError('कृपया पूरा डिलीवरी पता लिखें।');
+      return;
+    }
+    if (!RegExp(r'^[1-9][0-9]{5}$').hasMatch(pin)) {
+      _showError('कृपया सही 6 अंकों का पिन कोड लिखें।');
+      return;
+    }
+    final completeAddress = [
+      customerName,
+      '+91 $mobile',
+      fullAddress,
+      if (landmark.text.trim().isNotEmpty) 'लैंडमार्क: ${landmark.text.trim()}',
+      'पिन कोड: $pin',
+    ].join(', ');
+    Navigator.push(context, MaterialPageRoute(
+      builder: (_) => PaymentPreviewScreen(address: completeAddress),
+    ));
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  InputDecoration _decoration(String label, IconData icon, {String? hint}) =>
+      InputDecoration(
+        labelText: label,
+        hintText: hint,
+        prefixIcon: Icon(icon, color: AppTheme.emerald),
+        filled: true,
+        fillColor: Colors.white,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(15),
+          borderSide: BorderSide(color: AppTheme.gold.withOpacity(0.35))),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15),
+          borderSide: BorderSide(color: AppTheme.gold.withOpacity(0.35))),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15),
+          borderSide: const BorderSide(color: AppTheme.emerald, width: 1.6)),
+      );
+
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('डिलीवरी पता')),
-    body: ListView(padding: const EdgeInsets.all(20), children: [
-      const Icon(Icons.location_on, color: AppTheme.gold, size: 54),
-      const Text('ऑर्डर कहाँ पहुँचाना है?', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.forest, fontSize: 21, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 20),
-      TextField(controller: address, minLines: 3, maxLines: 5, decoration: const InputDecoration(labelText: 'पूरा पता, क्षेत्र, शहर और पिन कोड', border: OutlineInputBorder())),
-      const SizedBox(height: 18),
-      ElevatedButton(onPressed: () {
-        if (address.text.trim().length < 8) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कृपया पूरा पता लिखें।')));
-          return;
-        }
-        Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentPreviewScreen(address: address.text.trim())));
-      }, child: const Text('पेमेंट पर जाएँ')),
-    ]),
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('डिलीवरी पता')),
+    body: ListView(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [AppTheme.forest, AppTheme.emerald],
+              begin: Alignment.topLeft, end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(23),
+          ),
+          child: Row(children: [
+            Container(width: 54, height: 54,
+              decoration: BoxDecoration(color: AppTheme.gold.withOpacity(0.18),
+                borderRadius: BorderRadius.circular(17)),
+              child: const Icon(Icons.location_on_rounded, color: AppTheme.gold, size: 30)),
+            const SizedBox(width: 14),
+            const Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('डिलीवरी की जानकारी',
+                  style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+                SizedBox(height: 4),
+                Text('जहाँ आपका ऑर्डर पहुँचाना है, वह पता भरें।',
+                  style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.4)),
+              ],
+            )),
+          ]),
+        ),
+        const SizedBox(height: 20),
+        const Text('ग्राहक की जानकारी',
+          style: TextStyle(color: AppTheme.forest, fontSize: 16, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 12),
+        TextField(controller: name, textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.next,
+          decoration: _decoration('पूरा नाम', Icons.person_outline_rounded)),
+        const SizedBox(height: 12),
+        TextField(controller: phone, keyboardType: TextInputType.phone, maxLength: 10,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          textInputAction: TextInputAction.next,
+          decoration: _decoration('मोबाइल नंबर', Icons.phone_iphone_rounded).copyWith(
+            prefixText: '+91  ', counterText: '')),
+        const SizedBox(height: 20),
+        const Text('डिलीवरी लोकेशन',
+          style: TextStyle(color: AppTheme.forest, fontSize: 16, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 12),
+        TextField(controller: address, minLines: 3, maxLines: 4,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: _decoration('मकान नंबर, गली, क्षेत्र और शहर',
+            Icons.home_outlined, hint: 'अपना पूरा पता लिखें')),
+        const SizedBox(height: 12),
+        TextField(controller: landmark, textCapitalization: TextCapitalization.sentences,
+          textInputAction: TextInputAction.next,
+          decoration: _decoration('लैंडमार्क (वैकल्पिक)', Icons.place_outlined)),
+        const SizedBox(height: 12),
+        TextField(controller: pincode, keyboardType: TextInputType.number, maxLength: 6,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: _decoration('6 अंकों का पिन कोड', Icons.markunread_mailbox_outlined)
+            .copyWith(counterText: '')),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(color: AppTheme.gold.withOpacity(0.13),
+            borderRadius: BorderRadius.circular(14)),
+          child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(Icons.info_outline_rounded, color: AppTheme.emerald, size: 19),
+            SizedBox(width: 9),
+            Expanded(child: Text(
+              'यह जानकारी अभी केवल इस प्रीव्यू प्रक्रिया में उपयोग होगी; पता सर्वर पर सेव नहीं होता।',
+              style: TextStyle(color: AppTheme.muted, fontSize: 11, height: 1.45))),
+          ]),
+        ),
+        const SizedBox(height: 18),
+        SizedBox(width: double.infinity, child: ElevatedButton.icon(
+          onPressed: _continue,
+          icon: const Icon(Icons.arrow_forward_rounded),
+          label: const Text('पेमेंट पर जाएँ'),
+        )),
+      ],
+    ),
   );
 }
 
