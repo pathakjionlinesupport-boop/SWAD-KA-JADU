@@ -93,8 +93,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    const HomeHeader(),
-                    const SizedBox(height: 16),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
                       decoration: BoxDecoration(color: AppTheme.gold.withOpacity(0.17), borderRadius: BorderRadius.circular(30)),
