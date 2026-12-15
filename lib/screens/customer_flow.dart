@@ -160,42 +160,151 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('आपका कार्ट')),
+    appBar: AppBar(
+      title: const Text('आपका कार्ट'),
+      actions: [
+        ValueListenableBuilder<Map<String, CartLine>>(
+          valueListenable: PreviewCart.instance.items,
+          builder: (context, lines, _) => lines.isEmpty
+            ? const SizedBox.shrink()
+            : TextButton.icon(onPressed: PreviewCart.instance.clear,
+                icon: const Icon(Icons.delete_outline_rounded), label: const Text('खाली करें')),
+        ),
+      ],
+    ),
     body: ValueListenableBuilder<Map<String, CartLine>>(
       valueListenable: PreviewCart.instance.items,
       builder: (context, lines, _) {
-        if (lines.isEmpty) return const Center(child: Text('कार्ट खाली है। मेन्यू से आइटम जोड़ें।', textAlign: TextAlign.center));
-        final entries = lines.values.toList();
-        final total = entries.fold<double>(0, (sum, line) => sum + line.total);
-        return ListView(padding: const EdgeInsets.all(16), children: [
-          ...entries.map((line) => Card(
-            margin: const EdgeInsets.only(bottom: 10),
-            child: ListTile(
-              title: Text(line.item.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text('₹${line.item.price.toStringAsFixed(2)} × ${line.quantity} = ₹${line.total.toStringAsFixed(2)}'),
-              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                IconButton(onPressed: () => PreviewCart.instance.remove(line.item), icon: const Icon(Icons.remove_circle_outline)),
-                Text('${line.quantity}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                IconButton(onPressed: () => PreviewCart.instance.add(line.item), icon: const Icon(Icons.add_circle_outline)),
+        if (lines.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Container(width: 112, height: 112,
+                  decoration: BoxDecoration(color: AppTheme.gold.withOpacity(0.16), shape: BoxShape.circle,
+                    border: Border.all(color: AppTheme.gold.withOpacity(0.45))),
+                  child: const Icon(Icons.shopping_bag_outlined, size: 52, color: AppTheme.emerald)),
+                const SizedBox(height: 22),
+                const Text('आपका कार्ट अभी खाली है', textAlign: TextAlign.center,
+                  style: TextStyle(color: AppTheme.forest, fontSize: 21, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 8),
+                const Text('मेन्यू से अपने पसंदीदा व्यंजन चुनें और यहाँ जोड़ें।',
+                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, height: 1.5)),
+                const SizedBox(height: 22),
+                ElevatedButton.icon(onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.restaurant_menu_rounded), label: const Text('मेन्यू देखें')),
               ]),
             ),
+          );
+        }
+
+        final entries = lines.values.toList();
+        final total = entries.fold<double>(0, (sum, line) => sum + line.total);
+        final itemCount = entries.fold<int>(0, (sum, line) => sum + line.quantity);
+
+        return Column(children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(17),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [AppTheme.forest, AppTheme.emerald],
+                      begin: Alignment.topLeft, end: Alignment.bottomRight),
+                    borderRadius: BorderRadius.circular(22)),
+                  child: Row(children: [
+                    const Icon(Icons.shopping_bag_rounded, color: AppTheme.gold, size: 32),
+                    const SizedBox(width: 13),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Text('आपकी पसंद, एक जगह',
+                        style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
+                      const SizedBox(height: 4),
+                      Text('$itemCount आइटम · ${entries.length} अलग व्यंजन',
+                        style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                    ])),
+                  ]),
+                ),
+                const SizedBox(height: 16),
+                ...entries.map((line) => Container(
+                  margin: const EdgeInsets.only(bottom: 11),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(19),
+                    border: Border.all(color: AppTheme.gold.withOpacity(0.28)),
+                    boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(0.045),
+                      blurRadius: 12, offset: const Offset(0, 4))]),
+                  child: Row(children: [
+                    Container(width: 48, height: 48,
+                      decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(14)),
+                      child: const Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 25)),
+                    const SizedBox(width: 12),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(line.item.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800, fontSize: 14)),
+                      const SizedBox(height: 5),
+                      Text('₹${line.item.price.toStringAsFixed(2)} प्रति आइटम',
+                        style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
+                      const SizedBox(height: 4),
+                      Text('₹${line.total.toStringAsFixed(2)}',
+                        style: const TextStyle(color: AppTheme.emerald, fontWeight: FontWeight.w900, fontSize: 15)),
+                    ])),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+                      decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(24)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        IconButton(visualDensity: VisualDensity.compact,
+                          constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                          onPressed: () => PreviewCart.instance.remove(line.item),
+                          icon: const Icon(Icons.remove_rounded, size: 19, color: AppTheme.forest)),
+                        Text('${line.quantity}', style: const TextStyle(fontWeight: FontWeight.w900, color: AppTheme.forest)),
+                        IconButton(visualDensity: VisualDensity.compact,
+                          constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                          onPressed: () => PreviewCart.instance.add(line.item),
+                          icon: const Icon(Icons.add_rounded, size: 19, color: AppTheme.emerald)),
+                      ]),
+                    ),
+                  ]),
+                )),
+                const SizedBox(height: 5),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppTheme.gold.withOpacity(0.38))),
+                  child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    const Text('कुल राशि',
+                      style: TextStyle(color: AppTheme.forest, fontSize: 16, fontWeight: FontWeight.w800)),
+                    Text('₹${total.toStringAsFixed(2)}',
+                      style: const TextStyle(color: AppTheme.emerald, fontSize: 22, fontWeight: FontWeight.w900)),
+                  ]),
+                ),
+              ],
+            ),
+          ),
+          SafeArea(top: false, child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+            decoration: BoxDecoration(color: Colors.white,
+              boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(0.08),
+                blurRadius: 14, offset: const Offset(0, -4))]),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              ElevatedButton.icon(
+                onPressed: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const DeliveryAddressScreen())),
+                icon: const Icon(Icons.arrow_forward_rounded),
+                label: const Text('पता और पेमेंट आगे बढ़ाएँ')),
+              const SizedBox(height: 7),
+              const Text('यह अभी प्रीव्यू कार्ट है; वास्तविक ऑर्डर/भुगतान सेवा जुड़ी नहीं है।',
+                textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
+            ]),
           )),
-          const Divider(height: 26),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            const Text('कुल राशि', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            Text('₹${total.toStringAsFixed(2)}', style: const TextStyle(fontSize: 20, color: AppTheme.emerald, fontWeight: FontWeight.w800)),
-          ]),
-          const SizedBox(height: 18),
-          ElevatedButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DeliveryAddressScreen())), child: const Text('पता और पेमेंट आगे बढ़ाएँ')),
-          const SizedBox(height: 8),
-          const Text('यह अभी प्रीव्यू कार्ट है; वास्तविक ऑर्डर/भुगतान सेवा जुड़ी नहीं है।', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 12)),
         ]);
       },
     ),
   );
 }
+
 class DeliveryAddressScreen extends StatefulWidget {
   const DeliveryAddressScreen({super.key});
   @override
