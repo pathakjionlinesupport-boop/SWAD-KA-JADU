@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import '../widgets/home_components.dart';
 import '../widgets/permanent_admin_banner.dart';
 import 'category_screen.dart';
+import 'customer_dish_detail_screen.dart';
 import 'customer_flow.dart';
 import 'catering_booking_screen.dart';
 import 'customer_extra_screens.dart';
@@ -175,6 +176,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                 child: ListTile(
                                   leading: const CircleAvatar(backgroundColor: AppTheme.cream, child: Icon(Icons.restaurant, color: AppTheme.emerald)),
                                   title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                                    builder: (_) => CustomerDishDetailScreen(item: item),
+                                  )),
                                   subtitle: Text(item.description.isEmpty ? '₹${item.price.toStringAsFixed(2)}' : '${item.description} · ₹${item.price.toStringAsFixed(2)}'),
                                   trailing: IconButton(
                                     tooltip: hi ? 'कार्ट में जोड़ें' : 'Add to cart',
@@ -201,7 +205,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(color: AppTheme.gold.withOpacity(0.18), borderRadius: BorderRadius.circular(20)),
-                        child: Text(hi ? '06 विकल्प' : '06 OPTIONS', style: const TextStyle(color: AppTheme.forest, fontSize: 11, fontWeight: FontWeight.w800)),
+                        child: Text(
+                          hi
+                              ? '${categories.where((c) => CategoryVisibilityStore.instance.visible.value.contains(c['id'])).length.toString().padLeft(2, '0')} विकल्प'
+                              : '${categories.where((c) => CategoryVisibilityStore.instance.visible.value.contains(c['id'])).length.toString().padLeft(2, '0')} OPTIONS',
+                          style: const TextStyle(color: AppTheme.forest, fontSize: 11, fontWeight: FontWeight.w800),
+                        ),
                       ),
                     ]),
                     const SizedBox(height: 15),
