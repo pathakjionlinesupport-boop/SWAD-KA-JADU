@@ -105,14 +105,14 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
   Future<void> _reject(AdminDraft draft) async {
     final ok = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
       title: const Text('प्रस्ताव अस्वीकार करें?'),
-      content: Text('“${draft.title}” स्थायी रूप से हट जाएगा।'),
+      content: Text('“${draft.title}” अस्वीकार होगा। रिकॉर्ड Draft Manager के इतिहास में सुरक्षित रहेगा।'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('रद्द करें')),
-        TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('हटाएँ')),
+        TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('अस्वीकार करें')),
       ],
     ));
     if (ok == true) {
-      await AdminDraftStore.instance.delete(draft.id);
+      await AdminDraftStore.instance.update(draft.copyWith(status: 'rejected'));
       await _load();
     }
   }
@@ -120,6 +120,8 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
   @override
   Widget build(BuildContext context) {
     final pending = _drafts.where((d) => d.status == 'pending').length;
+    final approved = _drafts.where((d) => d.status == 'approved').length;
+    final rejected = _drafts.where((d) => d.status == 'rejected').length;
     return Scaffold(
       appBar: AppBar(title: const Text('DRAFT MANAGER')),
       floatingActionButton: FloatingActionButton.extended(onPressed: _create, icon: const Icon(Icons.add), label: const Text('नया Draft')),
@@ -138,7 +140,8 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
               Card(child: Padding(padding: const EdgeInsets.all(16), child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
                 _count('कुल प्रस्ताव', _drafts.length),
                 _count('लंबित', pending),
-                _count('मंजूर', _drafts.length - pending),
+                _count('मंजूर', approved),
+                _count('अस्वीकृत', rejected),
               ]))),
               ..._drafts.map(_card),
             ]),
@@ -156,7 +159,10 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
     child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         Expanded(child: Text(draft.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold))),
-        Chip(label: Text(draft.status == 'approved' ? 'मंजूर' : 'लंबित'), backgroundColor: draft.status == 'approved' ? Colors.green.shade100 : AppTheme.gold.withOpacity(0.18)),
+        Chip(
+          label: Text(draft.status == 'approved' ? 'मंजूर' : (draft.status == 'rejected' ? 'अस्वीकृत' : 'लंबित')),
+          backgroundColor: draft.status == 'approved' ? Colors.green.shade100 : (draft.status == 'rejected' ? Colors.red.shade100 : AppTheme.gold.withOpacity(0.18)),
+        ),
       ]),
       const SizedBox(height: 6),
       Text(draft.details),
