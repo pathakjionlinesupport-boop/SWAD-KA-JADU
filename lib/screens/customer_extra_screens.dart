@@ -286,11 +286,6 @@ class CustomerOrdersScreen extends StatelessWidget {
 class CustomerProfileScreen extends StatelessWidget {
   const CustomerProfileScreen({super.key});
 
-  Future<void> _openWhatsApp() async {
-    final uri = Uri.parse('https://wa.me/919877839519');
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
-
   @override
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
@@ -355,7 +350,10 @@ class CustomerProfileScreen extends StatelessWidget {
               title: Text(hi ? 'ग्राहक सहायता' : 'Customer support'),
               subtitle: const Text('WhatsApp · 9877839519'),
               trailing: const Icon(Icons.open_in_new_rounded, size: 18),
-              onTap: _openWhatsApp,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const CustomerSupportScreen()),
+              ),
             ),
             const Divider(height: 1),
             ListTile(
@@ -371,6 +369,143 @@ class CustomerProfileScreen extends StatelessWidget {
               : 'Note: Real OTP accounts, saved profiles and order data are not connected yet.',
             textAlign: TextAlign.center,
             style: const TextStyle(color: AppTheme.muted, fontSize: 12, height: 1.45),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+class CustomerSupportScreen extends StatelessWidget {
+  const CustomerSupportScreen({super.key});
+
+  Future<void> _openWhatsApp() async {
+    final uri = Uri.parse('https://wa.me/919877839519');
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    final questions = hi
+        ? <(String, String)>[
+            ('मैं मेन्यू और कीमतें कहाँ देख सकता हूँ?', 'होम स्क्रीन से कैटेगरी चुनें या पूरा मेन्यू खोलें। दिखाई गई कीमतें ऐप में उपलब्ध मेन्यू के अनुसार हैं।'),
+            ('क्या ऐप से ऑर्डर सीधे दुकान तक पहुँचता है?', 'अभी ऑर्डर, भुगतान और लाइव ट्रैकिंग की ऑनलाइन सुविधा सक्रिय नहीं है। कार्ट और चेकआउट फिलहाल प्रीव्यू हैं।'),
+            ('कैटरिंग या बड़े ऑर्डर के लिए कैसे संपर्क करें?', 'होम स्क्रीन पर कैटरिंग एवं हलवाई बुकिंग खोलें। अतिरिक्त सहायता के लिए WhatsApp पर संपर्क करें।'),
+            ('ऐप की भाषा कैसे बदलें?', 'प्रोफाइल स्क्रीन में ऐप की भाषा चुनें। हिन्दी और English उपलब्ध हैं।'),
+          ]
+        : <(String, String)>[
+            ('Where can I see the menu and prices?', 'Choose a category on Home or open the full menu. Displayed prices follow the menu available in the app.'),
+            ('Does an order go directly to the shop?', 'Online ordering, payment and live tracking are not active yet. Cart and checkout are previews only.'),
+            ('How can I ask about catering or bulk orders?', 'Open Catering & Halwai Booking from Home. You can also contact support on WhatsApp.'),
+            ('How do I change the app language?', 'Open App Language in your Profile. Hindi and English are available.'),
+          ];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(hi ? 'ग्राहक सहायता' : 'Customer Support'),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [AppTheme.forest, AppTheme.emerald],
+              ),
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.support_agent_rounded,
+                    color: AppTheme.gold, size: 38),
+                const SizedBox(height: 12),
+                Text(
+                  hi ? 'हम आपकी मदद के लिए हैं' : 'We are here to help',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  hi
+                      ? 'सामान्य सवालों के जवाब नीचे देखें या WhatsApp पर संदेश भेजें।'
+                      : 'Find answers to common questions below or send us a message on WhatsApp.',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(.82),
+                    height: 1.45,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          Text(
+            hi ? 'अक्सर पूछे जाने वाले सवाल' : 'Frequently asked questions',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 10),
+          Card(
+            child: Column(
+              children: [
+                for (var i = 0; i < questions.length; i++) ...[
+                  if (i > 0) const Divider(height: 1),
+                  ExpansionTile(
+                    leading: const Icon(Icons.help_outline_rounded,
+                        color: AppTheme.emerald),
+                    title: Text(
+                      questions[i].$1,
+                      style: const TextStyle(
+                        color: AppTheme.forest,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
+                    ),
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            questions[i].$2,
+                            style: const TextStyle(
+                              color: AppTheme.muted,
+                              height: 1.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: _openWhatsApp,
+              icon: const Icon(Icons.chat_rounded),
+              label: Text(
+                hi ? 'WhatsApp पर संपर्क करें · 9877839519' : 'Contact on WhatsApp · 9877839519',
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            hi
+                ? 'नोट: WhatsApp संदेश आपके फोन के WhatsApp ऐप में खुलेगा।'
+                : 'Note: The WhatsApp message will open in the WhatsApp app on your phone.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppTheme.muted, fontSize: 12),
           ),
         ],
       ),
