@@ -79,7 +79,7 @@ class _AdminGeminiSettingsScreenState extends State<AdminGeminiSettingsScreen> {
         Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Row(children: [Icon(Icons.smart_toy_rounded, color: AppTheme.emerald, size: 28), SizedBox(width: 10), Expanded(child: Text('Gemini API कनेक्शन', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)))]),
           const SizedBox(height: 12),
-          const Text('डिफॉल्ट मॉडल: ' + AiProviderDefaults.requestedDefaultModelId),
+          const Text('डिफॉल्ट मॉडल: ${AiProviderDefaults.requestedDefaultModelId}'),
           const SizedBox(height: 8),
           Row(children: [Icon(_saved ? Icons.check_circle : Icons.info_outline, color: _saved ? AppTheme.emerald : Colors.orange), const SizedBox(width: 8), Text(_saved ? 'इस डिवाइस में API Key सेव है' : 'API Key अभी सेव नहीं है')]),
         ]))),
