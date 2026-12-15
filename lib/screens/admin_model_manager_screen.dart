@@ -11,6 +11,7 @@ class AdminModelManagerScreen extends StatefulWidget {
 class _AdminModelManagerScreenState extends State<AdminModelManagerScreen> {
   List<AdminAiModel> _models = [];
   bool _loading = true;
+  String _searchQuery = '';
 
   @override
   void initState() {
@@ -84,6 +85,14 @@ class _AdminModelManagerScreenState extends State<AdminModelManagerScreen> {
   @override
   Widget build(BuildContext context) {
     final active = _models.where((model) => model.enabled).length;
+    final query = _searchQuery.trim().toLowerCase();
+    final visibleModels = _models.where((model) {
+      if (query.isEmpty) return true;
+      return model.name.toLowerCase().contains(query) ||
+          model.provider.toLowerCase().contains(query) ||
+          model.role.toLowerCase().contains(query) ||
+          model.capabilities.toLowerCase().contains(query);
+    }).toList();
     return Scaffold(
       appBar: AppBar(title: const Text('AI MODEL MANAGER')),
       floatingActionButton: FloatingActionButton.extended(onPressed: _edit, icon: const Icon(Icons.add), label: const Text('मॉडल जोड़ें')),
@@ -97,8 +106,28 @@ class _AdminModelManagerScreenState extends State<AdminModelManagerScreen> {
             const SizedBox(height: 8),
             const Text('यह सूची और भूमिका प्रबंधन है। API कनेक्शन अभी सक्रिय नहीं है। कोई API key यहाँ दर्ज न करें।', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
           ]))),
-          if (_models.isEmpty) const Padding(padding: EdgeInsets.all(30), child: Text('अभी कोई AI मॉडल दर्ज नहीं है। “मॉडल जोड़ें” से शुरुआत करें।', textAlign: TextAlign.center)),
-          ..._models.map((model) => Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          TextField(
+            onChanged: (value) => setState(() => _searchQuery = value),
+            decoration: InputDecoration(
+              hintText: 'मॉडल, कंपनी, भूमिका या क्षमता खोजें',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _searchQuery.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'खोज साफ करें',
+                      onPressed: () => setState(() => _searchQuery = ''),
+                      icon: const Icon(Icons.close),
+                    ),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (_models.isEmpty)
+            const Padding(padding: EdgeInsets.all(30), child: Text('अभी कोई AI मॉडल दर्ज नहीं है। “मॉडल जोड़ें” से शुरुआत करें।', textAlign: TextAlign.center))
+          else if (visibleModels.isEmpty)
+            const Padding(padding: EdgeInsets.all(30), child: Text('इस खोज से कोई मॉडल नहीं मिला। दूसरा शब्द लिखकर देखें।', textAlign: TextAlign.center))
+          else
+          ...visibleModels.map((model) => Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               const CircleAvatar(child: Icon(Icons.smart_toy_outlined)),
               const SizedBox(width: 10),
