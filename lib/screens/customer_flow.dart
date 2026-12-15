@@ -1,13 +1,40 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../services/menu_item_store.dart';
+
+class CartLine {
+  const CartLine({required this.item, required this.quantity});
+  final MenuItem item;
+  final int quantity;
+  double get total => item.price * quantity;
+}
 
 class PreviewCart {
   static final instance = PreviewCart._();
   PreviewCart._();
+  final items = ValueNotifier<Map<String, CartLine>>({});
   final count = ValueNotifier<int>(0);
-  void add() => count.value++;
-  void remove() { if (count.value > 0) count.value--; }
-  void clear() => count.value = 0;
+  double get total => items.value.values.fold(0, (sum, line) => sum + line.total);
+  void add(MenuItem item) {
+    final next = Map<String, CartLine>.from(items.value);
+    final current = next[item.id];
+    next[item.id] = CartLine(item: item, quantity: (current?.quantity ?? 0) + 1);
+    items.value = next;
+    _updateCount();
+  }
+  void remove(MenuItem item) {
+    final next = Map<String, CartLine>.from(items.value);
+    final current = next[item.id];
+    if (current == null) return;
+    if (current.quantity <= 1) { next.remove(item.id); }
+    else { next[item.id] = CartLine(item: item, quantity: current.quantity - 1); }
+    items.value = next;
+    _updateCount();
+  }
+  void clear() { items.value = {}; count.value = 0; }
+  void _updateCount() {
+    count.value = items.value.values.fold(0, (sum, line) => sum + line.quantity);
+  }
 }
 
 class CustomerLoginScreen extends StatefulWidget {
@@ -50,23 +77,41 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('आपका कार्ट')),
-    body: ValueListenableBuilder<int>(valueListenable: PreviewCart.instance.count, builder: (context, count, _) {
-      if (count == 0) return const Center(child: Text('कार्ट खाली है। कैटेगरी में जाकर डेमो आइटम जोड़ें।', textAlign: TextAlign.center));
-      return ListView(padding: const EdgeInsets.all(20), children: [
-        Card(child: ListTile(title: const Text('डेमो मेन्यू आइटम'), subtitle: const Text('कीमत तय नहीं · ₹0'), trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          IconButton(onPressed: PreviewCart.instance.remove, icon: const Icon(Icons.remove_circle_outline)),
-          Text(count.toString()),
-          IconButton(onPressed: PreviewCart.instance.add, icon: const Icon(Icons.add_circle_outline)),
-        ]))),
-        const Text('यह केवल स्क्रीन टेस्ट का आइटम है, असली बिक्री का मेन्यू नहीं।'),
-        const SizedBox(height: 18),
-        ElevatedButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DeliveryAddressScreen())), child: const Text('पता और पेमेंट आगे बढ़ाएँ')),
-      ]);
-    }),
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('आपका कार्ट')),
+    body: ValueListenableBuilder<Map<String, CartLine>>(
+      valueListenable: PreviewCart.instance.items,
+      builder: (context, lines, _) {
+        if (lines.isEmpty) return const Center(child: Text('कार्ट खाली है। मेन्यू से आइटम जोड़ें।', textAlign: TextAlign.center));
+        final entries = lines.values.toList();
+        final total = entries.fold<double>(0, (sum, line) => sum + line.total);
+        return ListView(padding: const EdgeInsets.all(16), children: [
+          ...entries.map((line) => Card(
+            margin: const EdgeInsets.only(bottom: 10),
+            child: ListTile(
+              title: Text(line.item.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text('₹${line.item.price.toStringAsFixed(2)} × ${line.quantity} = ₹${line.total.toStringAsFixed(2)}'),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(onPressed: () => PreviewCart.instance.remove(line.item), icon: const Icon(Icons.remove_circle_outline)),
+                Text('${line.quantity}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                IconButton(onPressed: () => PreviewCart.instance.add(line.item), icon: const Icon(Icons.add_circle_outline)),
+              ]),
+            ),
+          )),
+          const Divider(height: 26),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            const Text('कुल राशि', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            Text('₹${total.toStringAsFixed(2)}', style: const TextStyle(fontSize: 20, color: AppTheme.emerald, fontWeight: FontWeight.w800)),
+          ]),
+          const SizedBox(height: 18),
+          ElevatedButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DeliveryAddressScreen())), child: const Text('पता और पेमेंट आगे बढ़ाएँ')),
+          const SizedBox(height: 8),
+          const Text('यह अभी प्रीव्यू कार्ट है; वास्तविक ऑर्डर/भुगतान सेवा जुड़ी नहीं है।', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 12)),
+        ]);
+      },
+    ),
   );
 }
-
 class DeliveryAddressScreen extends StatefulWidget {
   const DeliveryAddressScreen({super.key});
   @override
@@ -129,8 +174,19 @@ class OrderReviewScreen extends StatelessWidget {
       Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('डिलीवरी पता'), Text(address),
         const SizedBox(height: 12), Text(method == 'cod' ? 'कैश ऑन डिलीवरी' : 'UPI (प्रीव्यू)'),
-        const Divider(), Text('डेमो आइटम × ${PreviewCart.instance.count.value}'),
-        const Text('कुल: ₹0.00', style: TextStyle(fontWeight: FontWeight.bold)),
+        const Divider(),
+        ...PreviewCart.instance.items.value.values.map((line) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Expanded(child: Text('${line.item.name} × ${line.quantity}')),
+            Text('₹${line.total.toStringAsFixed(2)}'),
+          ]),
+        )),
+        const Divider(),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          const Text('कुल राशि', style: TextStyle(fontWeight: FontWeight.bold)),
+          Text('₹${PreviewCart.instance.total.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold)),
+        ]),
       ]))),
       const Text('यह केवल प्रीव्यू है। ऑर्डर दुकान तक नहीं जाएगा और भुगतान नहीं होगा।'),
       const SizedBox(height: 18),
