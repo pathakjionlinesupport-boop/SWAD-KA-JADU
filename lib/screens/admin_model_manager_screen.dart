@@ -11,10 +11,10 @@ class AdminModelManagerScreen extends StatelessWidget {
     appBar: AppBar(title: const Text('AI MODEL MANAGER')),
     body: ListView(
       padding: const EdgeInsets.all(16),
-      children: [
+      children: const [
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(18),
+            padding: EdgeInsets.all(18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -28,7 +28,7 @@ class AdminModelManagerScreen extends StatelessWidget {
                 const SizedBox(height: 18),
                 const Text('Gemini', style: TextStyle(color: AppTheme.muted, fontSize: 12)),
                 const SizedBox(height: 4),
-                Text(AiProviderDefaults.requestedDefaultModelId, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppTheme.forest)),
+                Text(AiProviderDefaults.requestedDefaultModelId, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppTheme.forest)),
                 const SizedBox(height: 12),
                 const Chip(avatar: Icon(Icons.push_pin, size: 17), label: Text('एकमात्र डिफॉल्ट मॉडल')),
                 const SizedBox(height: 12),
