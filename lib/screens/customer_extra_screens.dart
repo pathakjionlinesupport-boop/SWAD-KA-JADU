@@ -5,6 +5,7 @@ import '../services/menu_item_store.dart';
 import '../theme/app_theme.dart';
 import 'customer_flow.dart';
 import 'customer_dish_detail_screen.dart';
+import '../widgets/customer_bottom_navigation.dart';
 
 class CustomerMenuScreen extends StatefulWidget {
   const CustomerMenuScreen({super.key});
@@ -245,6 +246,23 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
           );
         },
       ),
+      bottomNavigationBar: CustomerBottomNavigationBar(
+        selectedIndex: 1,
+        onDestinationSelected: (index) {
+          if (index == 1) return;
+          if (index == 0) {
+            Navigator.of(context).popUntil((route) => route.isFirst);
+            return;
+          }
+          final page = index == 2
+              ? const CustomerOrdersScreen()
+              : const CustomerProfileScreen();
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => page),
+            (route) => route.isFirst,
+          );
+        },
+      ),
     );
   }
 }
@@ -291,6 +309,23 @@ class CustomerOrdersScreen extends StatelessWidget {
             ),
           ]),
         ),
+      ),
+      bottomNavigationBar: CustomerBottomNavigationBar(
+        selectedIndex: 2,
+        onDestinationSelected: (index) {
+          if (index == 2) return;
+          if (index == 0) {
+            Navigator.of(context).popUntil((route) => route.isFirst);
+            return;
+          }
+          final page = index == 1
+              ? const CustomerMenuScreen()
+              : const CustomerProfileScreen();
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => page),
+            (route) => route.isFirst,
+          );
+        },
       ),
     );
   }
@@ -384,6 +419,23 @@ class CustomerProfileScreen extends StatelessWidget {
             style: const TextStyle(color: AppTheme.muted, fontSize: 12, height: 1.45),
           ),
         ],
+      ),
+      bottomNavigationBar: CustomerBottomNavigationBar(
+        selectedIndex: 3,
+        onDestinationSelected: (index) {
+          if (index == 3) return;
+          if (index == 0) {
+            Navigator.of(context).popUntil((route) => route.isFirst);
+            return;
+          }
+          final page = index == 1
+              ? const CustomerMenuScreen()
+              : const CustomerOrdersScreen();
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => page),
+            (route) => route.isFirst,
+          );
+        },
       ),
     );
   }
