@@ -104,6 +104,97 @@ class GeminiLocalActionService {
     }
   }
 
+
+  /// Creates the daily report from local records only. Scheduled reports are
+  /// de-duplicated by local calendar date so WorkManager retries cannot create
+  /// multiple copies of the same day's report.
+  Future<Map<String, dynamic>> createDailyMasterSheet({bool scheduled = false}) async {
+    await MenuItemStore.instance.load();
+    await CategoryVisibilityStore.instance.load();
+    final menuItems = MenuItemStore.instance.items.value;
+    final visibleCategories = CategoryVisibilityStore.instance.visible.value;
+    final drafts = await AdminDraftStore.instance.load();
+    final logs = await GeminiActionAuditStore.instance.load();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final dateKey = '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
+    final dateLabel = '${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}';
+    final reportTitle = 'Daily Master Sheet — $dateLabel';
+    final reportId = scheduled ? 'daily_master_$dateKey' : 'daily_master_${now.microsecondsSinceEpoch}';
+
+    if (scheduled && drafts.any((draft) => draft.id == reportId || draft.title == reportTitle)) {
+      return {
+        'ok': true,
+        'saved': false,
+        'alreadyExists': true,
+        'message': 'आज की दैनिक मास्टर शीट पहले से मौजूद है; दूसरी प्रति नहीं बनाई गई।',
+      };
+    }
+
+    final todayLogs = logs.where((entry) {
+      final timestamp = DateTime.tryParse(entry['timestamp']?.toString() ?? '');
+      return timestamp != null && !timestamp.toLocal().isBefore(today);
+    }).toList();
+    final successfulActions = todayLogs.where((entry) => entry['success'] == true).length;
+    final failedActions = todayLogs.length - successfulActions;
+    final pendingDrafts = drafts.where((draft) => draft.status == 'pending').length;
+    final appliedDrafts = drafts.where((draft) => draft.status == 'applied').length;
+    final availableItems = menuItems.where((item) => item.available).length;
+    final report = [
+      'DAILY MASTER SHEET — $dateLabel',
+      '',
+      'रिपोर्ट का आधार: इस फोन में उपलब्ध स्थानीय रिकॉर्ड।',
+      scheduled ? 'रिपोर्ट प्रकार: रात की स्वचालित रिपोर्ट।' : 'रिपोर्ट प्रकार: मांग पर बनाई गई रिपोर्ट।',
+      '',
+      '1. ऐप और मेन्यू स्थिति',
+      'कुल स्थानीय मेन्यू आइटम: ${menuItems.length}',
+      'उपलब्ध चिह्नित आइटम: $availableItems',
+      'बंद चिह्नित आइटम: ${menuItems.length - availableItems}',
+      'दिखाई देने वाली कैटेगरी: ${visibleCategories.length}/${CategoryVisibilityStore.categoryIds.length}',
+      '',
+      '2. Draft स्थिति',
+      'कुल Draft: ${drafts.length}',
+      'लंबित: $pendingDrafts',
+      'लागू: $appliedDrafts',
+      '',
+      '3. Gemini गतिविधि — आज',
+      'कुल दर्ज Actions: ${todayLogs.length}',
+      'सफल: $successfulActions',
+      'असफल: $failedActions',
+      '',
+      '4. बिक्री और वित्त',
+      'बिक्री/आय: डेटा उपलब्ध नहीं — बिक्री रिकॉर्ड/साझा सर्वर कनेक्ट नहीं है।',
+      'खर्च/खरीद: डेटा उपलब्ध नहीं।',
+      'भुगतान स्थिति: डेटा उपलब्ध नहीं — भुगतान प्रदाता रिकॉर्ड उपलब्ध नहीं है।',
+      '',
+      '5. स्टॉक और ग्राहक प्रतिक्रिया',
+      'वास्तविक स्टॉक/इन्वेंटरी: डेटा उपलब्ध नहीं।',
+      'ग्राहक शिकायत/फीडबैक: डेटा उपलब्ध नहीं — ग्राहक फीडबैक स्रोत कनेक्ट नहीं है।',
+      '',
+      '6. सीमाएँ और अगला कदम',
+      'यह रिपोर्ट केवल इस डिवाइस के स्थानीय डेटा पर आधारित है; इसे सभी ग्राहकों या व्यवसाय के वास्तविक बिक्री/स्टॉक का रिकॉर्ड न मानें।',
+      'रात 10 बजे का शेड्यूल Android की बैटरी और पृष्ठभूमि सीमाओं के कारण कुछ देर से चल सकता है।',
+    ].join('\\n');
+
+    await AdminDraftStore.instance.add(AdminDraft(
+      id: reportId,
+      title: reportTitle,
+      details: report,
+      category: 'ऐप सामग्री',
+      cost: '0',
+      costType: 'मुफ्त',
+      createdAt: now,
+    ));
+    return {
+      'ok': true,
+      'saved': true,
+      'draftId': reportId,
+      'scope': 'केवल इस डिवाइस का स्थानीय रिकॉर्ड',
+      'message': 'दैनिक मास्टर शीट Draft Manager में सेव हो गई। बिक्री, स्टॉक, भुगतान और ग्राहक फीडबैक को अनुपलब्ध चिह्नित किया गया है।',
+      'report': report,
+    };
+  }
+
   Future<Map<String, dynamic>> _execute(
     String name,
     Map<String, dynamic> args,
@@ -175,78 +266,7 @@ class GeminiLocalActionService {
           'scope': 'केवल इस डिवाइस की स्थानीय कैटेगरी सेटिंग',
         };
       case 'create_daily_master_sheet':
-        await MenuItemStore.instance.load();
-        await CategoryVisibilityStore.instance.load();
-        final menuItems = MenuItemStore.instance.items.value;
-        final visibleCategories = CategoryVisibilityStore.instance.visible.value;
-        final drafts = await AdminDraftStore.instance.load();
-        final logs = await GeminiActionAuditStore.instance.load();
-        final now = DateTime.now();
-        final today = DateTime(now.year, now.month, now.day);
-        final todayLogs = logs.where((entry) {
-          final timestamp = DateTime.tryParse(entry['timestamp']?.toString() ?? '');
-          return timestamp != null && !timestamp.toLocal().isBefore(today);
-        }).toList();
-        final successfulActions = todayLogs.where((entry) => entry['success'] == true).length;
-        final failedActions = todayLogs.length - successfulActions;
-        final pendingDrafts = drafts.where((draft) => draft.status == 'pending').length;
-        final approvedDrafts = drafts.where((draft) => draft.status == 'approved').length;
-        final rejectedDrafts = drafts.where((draft) => draft.status == 'rejected').length;
-        final availableItems = menuItems.where((item) => item.available).length;
-        final dateLabel = '${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}';
-        final report = [
-          'DAILY MASTER SHEET — $dateLabel',
-          '',
-          'रिपोर्ट का आधार: इस फोन में उपलब्ध स्थानीय रिकॉर्ड।',
-          '',
-          '1. ऐप और मेन्यू स्थिति',
-          'कुल स्थानीय मेन्यू आइटम: ${menuItems.length}',
-          'उपलब्ध चिह्नित आइटम: $availableItems',
-          'बंद चिह्नित आइटम: ${menuItems.length - availableItems}',
-          'दिखाई देने वाली कैटेगरी: ${visibleCategories.length}/${CategoryVisibilityStore.categoryIds.length}',
-          '',
-          '2. Draft स्थिति',
-          'कुल Draft: ${drafts.length}',
-          'लंबित: $pendingDrafts',
-          'मंजूर: $approvedDrafts',
-          'अस्वीकृत: $rejectedDrafts',
-          '',
-          '3. Gemini गतिविधि — आज',
-          'कुल दर्ज Actions: ${todayLogs.length}',
-          'सफल: $successfulActions',
-          'असफल: $failedActions',
-          '',
-          '4. बिक्री और वित्त',
-          'बिक्री/आय: डेटा उपलब्ध नहीं — बिक्री रिकॉर्ड/साझा सर्वर कनेक्ट नहीं है।',
-          'खर्च/खरीद: डेटा उपलब्ध नहीं।',
-          'भुगतान स्थिति: डेटा उपलब्ध नहीं — भुगतान प्रदाता रिकॉर्ड उपलब्ध नहीं है।',
-          '',
-          '5. स्टॉक और ग्राहक प्रतिक्रिया',
-          'वास्तविक स्टॉक/इन्वेंटरी: डेटा उपलब्ध नहीं।',
-          'ग्राहक शिकायत/फीडबैक: डेटा उपलब्ध नहीं — ग्राहक फीडबैक स्रोत कनेक्ट नहीं है।',
-          '',
-          '6. सीमाएँ और अगला कदम',
-          'यह रिपोर्ट केवल इस डिवाइस के स्थानीय डेटा पर आधारित है; इसे सभी ग्राहकों या व्यवसाय के वास्तविक बिक्री/स्टॉक का रिकॉर्ड न मानें।',
-          'रिपोर्ट ऑन-डिमांड बनाई गई है। 10:00 PM का स्वचालित शेड्यूल अभी उपलब्ध नहीं है।',
-        ].join('\\n');
-        final reportId = 'daily_master_${now.microsecondsSinceEpoch}';
-        await AdminDraftStore.instance.add(AdminDraft(
-          id: reportId,
-          title: 'Daily Master Sheet — $dateLabel',
-          details: report,
-          category: 'ऐप सामग्री',
-          cost: '0',
-          costType: 'मुफ्त',
-          createdAt: now,
-        ));
-        return {
-          'ok': true,
-          'saved': true,
-          'draftId': reportId,
-          'scope': 'केवल इस डिवाइस का स्थानीय रिकॉर्ड',
-          'message': 'Daily Master Sheet Draft Manager में सेव हो गई। बिक्री, स्टॉक, भुगतान और ग्राहक फीडबैक को अनुपलब्ध चिह्नित किया गया है। 10 PM ऑटो-शेड्यूल उपलब्ध नहीं है।',
-          'report': report,
-        };
+        return createDailyMasterSheet();
       case 'create_admin_draft':
         final title = (args['title'] ?? '').toString().trim();
         final details = (args['details'] ?? '').toString().trim();
