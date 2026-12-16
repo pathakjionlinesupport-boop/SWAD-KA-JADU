@@ -7,6 +7,7 @@ import 'screens/welcome_screen.dart';
 import 'screens/customer_flow.dart';
 import 'services/menu_item_store.dart';
 import 'services/app_update_service.dart';
+import 'services/daily_master_sheet_scheduler.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,6 +35,7 @@ class _SwadAppState extends State<SwadApp> {
       if (mounted) {
         setState(() => _ready = true);
         WidgetsBinding.instance.addPostFrameCallback((_) {
+          DailyMasterSheetScheduler.initialize();
           AppUpdateService.instance.start();
         });
       }
