@@ -738,10 +738,10 @@ class HaridwarTravelGuideScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(hi ? 'हरिद्वार यात्रा साथी' : 'Haridwar Travel Companion'),
-      ),
-      bottom: const HaridwarWelcomePoster(
-        title: 'हरिद्वार की पावन नगरी में आपका स्वागत है',
-        subtitle: 'आपकी यात्रा मंगलमय हो — यात्री देवो भवः।',
+        bottom: const HaridwarWelcomePoster(
+          title: 'हरिद्वार की पावन नगरी में आपका स्वागत है',
+          subtitle: 'आपकी यात्रा मंगलमय हो — यात्री देवो भवः।',
+        ),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
