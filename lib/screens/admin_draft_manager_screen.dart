@@ -12,6 +12,7 @@ class AdminDraftManagerScreen extends StatefulWidget {
 class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
   List<AdminDraft> _drafts = [];
   bool _loading = true;
+  final Set<String> _busyDraftIds = <String>{};
 
   @override
   void initState() {
@@ -89,29 +90,53 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
   }
 
   Future<void> _approve(AdminDraft draft) async {
-    final ok = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-      title: const Text('मालिक की मंजूरी'),
-      content: Text('“${draft.title}” को स्वीकार करना चाहते हैं? इससे प्रस्ताव स्वीकृत दर्ज होगा। ऐप में वास्तविक बदलाव तभी लागू होगा जब प्रस्ताव को सुरक्षित कोड/कार्रवाई में बदला और जाँचा जाएगा।'),
+    if (_busyDraftIds.contains(draft.id)) return;
+    final ok = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('प्रस्ताव लागू करें?'),
+      content: Text('“${draft.title}” को Accept करके Gemini से सुरक्षित स्थानीय बदलाव लागू करवाएँ? केवल मौजूदा मेन्यू नाम/विवरण या कैटेगरी दृश्यता जैसे सीमित बदलाव संभव हैं। डिजाइन, नई स्क्रीन या कोड बदलाव इस बटन से सीधे लागू नहीं होंगे।'),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('वापस')),
-        ElevatedButton(onPressed: () => Navigator.pop(context, true), child: const Text('मंजूर करें')),
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('वापस')),
+        ElevatedButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Accept और लागू करें')),
       ],
     ));
-    if (ok == true) {
-      await AdminDraftStore.instance.update(draft.copyWith(status: 'approved'));
-      await _load();
+    if (ok != true || !mounted) return;
+    setState(() => _busyDraftIds.add(draft.id));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gemini सुरक्षित बदलाव लागू करने की कोशिश कर रहा है…')));
+    try {
+      final result = await AiCommandOrchestrator.instance.applyApprovedDraft(draft);
+      if (!mounted) return;
+      if (result.success) {
+        await AdminDraftStore.instance.update(draft.copyWith(status: 'applied'));
+        await _load();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('बदलाव लागू और सत्यापित हुआ: ${result.appliedActions.join(', ')}')));
+      } else {
+        await _load();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result.message), duration: const Duration(seconds: 7)));
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('कार्रवाई विफल: $error')));
+    } finally {
+      if (mounted) setState(() => _busyDraftIds.remove(draft.id));
     }
   }
 
   Future<void> _alternative(AdminDraft draft) async {
+    if (_busyDraftIds.contains(draft.id)) return;
+    setState(() => _busyDraftIds.add(draft.id));
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('एक बिल्कुल नया विकल्प तैयार हो रहा है…')));
-    final result = await AiCommandOrchestrator.instance.createAlternative(draft);
-    if (!mounted) return;
-    await _load();
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(result.success ? 'नया स्वतंत्र विकल्प Draft Manager में सेव हुआ।' : 'विकल्प नहीं बन सका: ${result.error ?? 'अज्ञात त्रुटि'}')),
-    );
+    try {
+      final result = await AiCommandOrchestrator.instance.createAlternative(draft);
+      if (!mounted) return;
+      if (result.success) await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result.success ? 'नया स्वतंत्र विकल्प Draft Manager में सेव हुआ।' : 'विकल्प नहीं बन सका: ${result.error ?? 'अज्ञात त्रुटि'}')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('विकल्प बनाने में त्रुटि: $error')));
+    } finally {
+      if (mounted) setState(() => _busyDraftIds.remove(draft.id));
+    }
   }
 
   Future<void> _reject(AdminDraft draft) async {
@@ -123,10 +148,17 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
         TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('अस्वीकार करें')),
       ],
     ));
-    if (ok == true) {
-      await AdminDraftStore.instance.delete(draft.id);
-      await _load();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Draft रद्द करके हटा दिया गया।')));
+    if (ok == true && mounted) {
+      setState(() => _busyDraftIds.add(draft.id));
+      try {
+        await AdminDraftStore.instance.delete(draft.id);
+        await _load();
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Draft रद्द करके हटा दिया गया।')));
+      } catch (error) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Draft हट नहीं सका: $error')));
+      } finally {
+        if (mounted) setState(() => _busyDraftIds.remove(draft.id));
+      }
     }
   }
 
@@ -167,7 +199,9 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
     Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.muted)),
   ]);
 
-  Widget _card(AdminDraft draft) => Card(
+  Widget _card(AdminDraft draft) {
+    final busy = _busyDraftIds.contains(draft.id);
+    return Card(
     margin: const EdgeInsets.only(bottom: 12),
     child: Padding(
       padding: const EdgeInsets.all(15),
@@ -177,8 +211,8 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
           Row(children: [
             Expanded(child: Text(draft.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold))),
             Chip(
-              label: Text(draft.status == 'approved' ? 'मंजूर' : (draft.status == 'rejected' ? 'अस्वीकृत' : (draft.status == 'selected' ? 'AI ने चुना' : 'लंबित'))),
-              backgroundColor: draft.status == 'approved' ? Colors.green.shade100 : (draft.status == 'rejected' ? Colors.red.shade100 : (draft.status == 'selected' ? Colors.blue.shade100 : AppTheme.gold.withOpacity(0.18))),
+              label: Text(draft.status == 'applied' ? 'लागू' : (draft.status == 'approved' ? 'मंजूर' : (draft.status == 'rejected' ? 'अस्वीकृत' : (draft.status == 'selected' ? 'AI ने चुना' : 'लंबित')))),
+              backgroundColor: (draft.status == 'applied' || draft.status == 'approved') ? Colors.green.shade100 : (draft.status == 'rejected' ? Colors.red.shade100 : (draft.status == 'selected' ? Colors.blue.shade100 : AppTheme.gold.withOpacity(0.18))),
             ),
           ]),
           const SizedBox(height: 6),
@@ -197,17 +231,17 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
             runSpacing: 6,
             children: [
               ElevatedButton.icon(
-                onPressed: () => _approve(draft),
+                onPressed: busy || draft.status == 'applied' ? null : () => _approve(draft),
                 icon: const Icon(Icons.check_circle_outline),
-                label: const Text('Accept'),
+                label: Text(busy ? 'प्रतीक्षा…' : (draft.status == 'applied' ? 'लागू हो चुका' : 'Accept')),
               ),
               OutlinedButton.icon(
-                onPressed: () => _reject(draft),
+                onPressed: busy ? null : () => _reject(draft),
                 icon: const Icon(Icons.delete_outline),
                 label: const Text('Reject'),
               ),
               OutlinedButton.icon(
-                onPressed: () => _alternative(draft),
+                onPressed: busy ? null : () => _alternative(draft),
                 icon: const Icon(Icons.auto_awesome),
                 label: const Text('दूसरा विकल्प'),
               ),
@@ -217,4 +251,5 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
       ),
     ),
   );
+  }
 }
