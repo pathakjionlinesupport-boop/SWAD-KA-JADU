@@ -898,6 +898,28 @@ class HaridwarTravelGuideScreen extends StatelessWidget {
           _guideCard(
             context: context,
             hi: hi,
+            icon: Icons.local_hospital_rounded,
+            title: hi ? 'अस्पताल और स्वास्थ्य सहायता' : 'Hospitals and health support',
+            subtitle: hi ? 'ज़रूरत पड़ने पर नज़दीकी चिकित्सा सहायता खोजें' : 'Find nearby medical assistance',
+            detail: hi
+              ? 'तबीयत खराब होने या चोट लगने पर नक्शे में नज़दीकी अस्पताल खोजें। जाने से पहले अस्पताल से उसकी उपलब्धता और सेवा की पुष्टि करें। गंभीर आपात स्थिति में स्थानीय आपातकालीन सेवा से तुरंत संपर्क करें।'
+              : 'If you feel unwell or are injured, use the map to find a nearby hospital. Confirm availability and services with the hospital before travelling. In a serious emergency, contact local emergency services immediately.',
+            mapQuery: 'Hospitals in Haridwar',
+          ),
+          _guideCard(
+            context: context,
+            hi: hi,
+            icon: Icons.medication_rounded,
+            title: hi ? 'दवा की दुकानें' : 'Pharmacies',
+            subtitle: hi ? 'नज़दीकी दवा की दुकान खोजें' : 'Find a nearby pharmacy',
+            detail: hi
+              ? 'दवा लेने से पहले दुकान खुली होने और आवश्यक दवा उपलब्ध होने की पुष्टि फोन पर कर लें। डॉक्टर की सलाह वाली दवा बिना चिकित्सकीय सलाह के न बदलें।'
+              : 'Before visiting, call to confirm that the pharmacy is open and has the medicine you need. Do not change prescribed medicines without medical advice.',
+            mapQuery: 'Pharmacies in Haridwar',
+          ),
+          _guideCard(
+            context: context,
+            hi: hi,
             icon: Icons.volunteer_activism_rounded,
             title: hi ? 'भंडारा और लंगर सेवा' : 'Bhandara and langar service',
             subtitle: hi ? 'समूह भोजन और सेवा आयोजन की जानकारी' : 'Information for group meals and seva',
