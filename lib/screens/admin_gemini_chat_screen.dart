@@ -5,7 +5,7 @@ import '../ai/ai_provider_defaults.dart';
 import '../theme/app_theme.dart';
 
 class AdminGeminiChatScreen extends StatefulWidget {
-  const AdminGeminiChatScreen({super.key});
+  final bool embedded;\n  const AdminGeminiChatScreen({super.key, this.embedded = false});
   @override
   State<AdminGeminiChatScreen> createState() => _AdminGeminiChatScreenState();
 }
@@ -85,11 +85,8 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   void dispose() { _input.dispose(); _scroll.dispose(); super.dispose(); }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('GEMINI AI CHAT'), actions: [
-      IconButton(tooltip: 'चैट साफ करें', onPressed: _sending ? null : () => setState(_messages.clear), icon: const Icon(Icons.delete_sweep_outlined)),
-    ]),
-    body: Column(children: [
+  Widget build(BuildContext context) {
+    final chatBody = Column(children: [
       Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 8), child: Card(child: Padding(padding: const EdgeInsets.all(12), child: Row(children: [
         const Icon(Icons.verified_user_outlined, color: AppTheme.emerald), const SizedBox(width: 8),
         const Expanded(child: Text('मॉडल: ${AiProviderDefaults.requestedDefaultModelId}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
@@ -99,10 +96,17 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         ? const Center(child: Padding(padding: EdgeInsets.all(28), child: Text('Gemini से सीधे बात शुरू करें। ऐप, कोड, Admin Panel और काम की योजना पर निर्देश दें। AI के जवाब को Draft में सुरक्षित कर सकते हैं।', textAlign: TextAlign.center, style: TextStyle(height: 1.5))))
         : ListView.builder(controller: _scroll, padding: const EdgeInsets.fromLTRB(14, 8, 14, 12), itemCount: _messages.length, itemBuilder: (context, index) => _bubble(_messages[index]))),
       SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Expanded(child: TextField(controller: _input, minLines: 1, maxLines: 5, decoration: const InputDecoration(hintText: 'Gemini को निर्देश लिखें...', border: OutlineInputBorder()))),
+        Expanded(child: TextField(controller: _input, minLines: 2, maxLines: 6, decoration: const InputDecoration(hintText: 'Gemini को निर्देश लिखें...', border: OutlineInputBorder()))),
         const SizedBox(width: 8),
         IconButton.filled(onPressed: _sending ? null : _send, icon: const Icon(Icons.send_rounded), style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white)),
       ]))),
-    ]),
-  );
+    ]);
+    if (widget.embedded) return chatBody;
+    return Scaffold(
+      appBar: AppBar(title: const Text('GEMINI AI CHAT'), actions: [
+        IconButton(tooltip: 'चैट साफ करें', onPressed: _sending ? null : () => setState(_messages.clear), icon: const Icon(Icons.delete_sweep_outlined)),
+      ]),
+      body: chatBody,
+    );
+  }
 }

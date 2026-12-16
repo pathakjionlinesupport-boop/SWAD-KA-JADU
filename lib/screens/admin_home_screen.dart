@@ -3,6 +3,7 @@ import '../services/owner_security_service.dart';
 import '../services/admin_draft_store.dart';
 import '../services/gemini_api_service.dart';
 import 'admin_chat_center_screen.dart';
+import 'admin_gemini_chat_screen.dart';
 import 'admin_gemini_settings_screen.dart';
 import 'admin_manual_control_screen.dart';
 import '../theme/app_theme.dart';
@@ -54,83 +55,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     body: ListView(
       padding: const EdgeInsets.all(18),
       children: [
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF211A2A), Color(0xFF563344), Color(0xFF9C493B)],
-            ),
-            borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: AppTheme.gold.withOpacity(.8), width: 1.2),
-            boxShadow: [
-              BoxShadow(color: const Color(0xFF302431).withOpacity(.22), blurRadius: 22, offset: const Offset(0, 9)),
-            ],
-          ),
-          child: Stack(
-            children: [
-              Positioned(right: -10, top: -18,
-                child: Icon(Icons.temple_hindu_rounded, size: 124, color: Colors.white.withOpacity(.07))),
-              Positioned(right: 18, bottom: -22,
-                child: Icon(Icons.waves_rounded, size: 92, color: const Color(0xFF9AD9E5).withOpacity(.13))),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(colors: [Color(0xFFFFE9B8), AppTheme.gold]),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.white.withOpacity(.75)),
-                        ),
-                        child: const Icon(Icons.temple_hindu_rounded, color: Color(0xFF302431), size: 29),
-                      ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('स्वाद का जादू', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Colors.white)),
-                            SizedBox(height: 3),
-                            Text('मालिक नियंत्रण कक्ष', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppTheme.gold, letterSpacing: .7)),
-                          ],
-                        ),
-                      ),
-                      const Icon(Icons.verified_user_rounded, color: AppTheme.gold, size: 25),
-                    ],
-                  ),
-                  const SizedBox(height: 19),
-                  const Text('हर दिन कुछ खास, हर निवाले में प्यार', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Colors.white)),
-                  const SizedBox(height: 7),
-                  Text(
-                    'हरिद्वार की पावन धरती से, स्वाद और अपनापन आपके साथ।',
-                    style: TextStyle(fontSize: 12, height: 1.5, color: Colors.white.withOpacity(.86), fontWeight: FontWeight.w500),
-                  ),
-                  const SizedBox(height: 14),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: AppTheme.gold.withOpacity(.16),
-                      borderRadius: BorderRadius.circular(30),
-                      border: Border.all(color: AppTheme.gold.withOpacity(.55)),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.lock_rounded, size: 13, color: AppTheme.gold),
-                        SizedBox(width: 6),
-                        Text('शुद्ध शाकाहारी स्वाद • दिल से आपका स्वागत', style: TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w800)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+        SizedBox(
+          height: MediaQuery.of(context).size.height * 0.68,
+          child: const AdminGeminiChatScreen(embedded: true),
         ),
         const Padding(
           padding: EdgeInsets.only(top: 8, bottom: 8),
