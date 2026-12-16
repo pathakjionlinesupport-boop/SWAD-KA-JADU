@@ -31,13 +31,13 @@ class _AdminModelManagerScreenState extends State<AdminModelManagerScreen> {
                     SizedBox(width: 9),
                     Expanded(child: Text('स्थायी FREE + OPEN-SOURCE नियम', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.forest))),
                   ]),
-                  const SizedBox(height: 10),
-                  const Text(
+                  SizedBox(height: 10),
+                  Text(
                     'इस ऐप में Paid Subscription, Paid API, Paid Plugin या अनिवार्य भुगतान वाला टूल नहीं जोड़ा जाएगा। प्राथमिकता Open Source और Offline AI को है।',
                     style: TextStyle(height: 1.45),
                   ),
-                  const SizedBox(height: 8),
-                  const Text(
+                  SizedBox(height: 8),
+                  Text(
                     'Gemini केवल तब तक रहेगा जब तक उसका उपयोग बिना भुगतान के हो। Free quota खत्म हो या भुगतान माँगा जाए तो कोई paid request नहीं भेजी जाएगी।',
                     style: TextStyle(fontSize: 12, color: AppTheme.muted, height: 1.4),
                   ),
