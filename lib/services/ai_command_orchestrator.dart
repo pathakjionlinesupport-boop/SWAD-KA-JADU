@@ -21,7 +21,7 @@ class AiCommandOrchestrator {
   ];
 
   Future<List<AiAgentRunResult>> dispatch({required String commandId, required String command}) async {
-    final runs = await Future.wait(_workers.map((worker) async {
+    final draftsToSave = <AdminDraft>[];\n    final runs = await Future.wait(_workers.map((worker) async {
       final agentName = worker['name']!;
       try {
         final prompt = _buildPrompt(command: command, agentName: agentName, focus: worker['focus']!, style: worker['style']!);
