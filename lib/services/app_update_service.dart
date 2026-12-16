@@ -147,7 +147,7 @@ class AppUpdateService with WidgetsBindingObserver {
           );
       if (response.statusCode != 200 ||
           response.bodyBytes.length < 1024 * 1024) {
-        throw HttpException('APK डाउनलोड नहीं हो पाया।');
+        throw const HttpException('APK डाउनलोड नहीं हो पाया।');
       }
 
       final tempPath = Directory.systemTemp.path;
