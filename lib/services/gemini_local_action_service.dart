@@ -1,4 +1,5 @@
 import '../services/admin_draft_store.dart';
+import 'gemini_action_audit_store.dart';
 import '../services/category_visibility_store.dart';
 import '../services/menu_item_store.dart';
 
@@ -69,6 +70,33 @@ class GeminiLocalActionService {
   ];
 
   Future<Map<String, dynamic>> execute(
+    String name,
+    Map<String, dynamic> args,
+  ) async {
+    final startedAt = DateTime.now();
+    try {
+      final result = await _execute(name, args);
+      await GeminiActionAuditStore.instance.record(
+        action: name,
+        arguments: args,
+        result: result,
+        success: result['ok'] == true,
+        startedAt: startedAt,
+      );
+      return result;
+    } catch (error) {
+      await GeminiActionAuditStore.instance.record(
+        action: name,
+        arguments: args,
+        result: {'error': error.toString()},
+        success: false,
+        startedAt: startedAt,
+      );
+      rethrow;
+    }
+  }
+
+  Future<Map<String, dynamic>> _execute(
     String name,
     Map<String, dynamic> args,
   ) async {
