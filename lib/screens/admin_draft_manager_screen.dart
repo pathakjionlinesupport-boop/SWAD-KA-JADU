@@ -91,7 +91,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
   Future<void> _approve(AdminDraft draft) async {
     final ok = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
       title: const Text('मालिक की मंजूरी'),
-      content: Text('“${draft.title}” को मंजूर करना चाहते हैं? मंजूरी का रिकॉर्ड सेव होगा; प्रस्ताव अपने-आप ऐप का कोड या लाइव सामग्री नहीं बदलेगा।'),
+      content: Text('“${draft.title}” को स्वीकार करना चाहते हैं? इससे प्रस्ताव स्वीकृत दर्ज होगा। ऐप में वास्तविक बदलाव तभी लागू होगा जब प्रस्ताव को सुरक्षित कोड/कार्रवाई में बदला और जाँचा जाएगा।'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('वापस')),
         ElevatedButton(onPressed: () => Navigator.pop(context, true), child: const Text('मंजूर करें')),
@@ -117,15 +117,16 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
   Future<void> _reject(AdminDraft draft) async {
     final ok = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
       title: const Text('प्रस्ताव अस्वीकार करें?'),
-      content: Text('“${draft.title}” अस्वीकार होगा। रिकॉर्ड Draft Manager के इतिहास में सुरक्षित रहेगा।'),
+      content: Text('“${draft.title}” को रद्द करके Draft Manager से स्थायी रूप से हटाना चाहते हैं?'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('रद्द करें')),
         TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('अस्वीकार करें')),
       ],
     ));
     if (ok == true) {
-      await AdminDraftStore.instance.update(draft.copyWith(status: 'rejected'));
+      await AdminDraftStore.instance.delete(draft.id);
       await _load();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Draft रद्द करके हटा दिया गया।')));
     }
   }
 
@@ -195,16 +196,21 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
             spacing: 8,
             runSpacing: 6,
             children: [
+              ElevatedButton.icon(
+                onPressed: () => _approve(draft),
+                icon: const Icon(Icons.check_circle_outline),
+                label: const Text('Accept'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => _reject(draft),
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Reject'),
+              ),
               OutlinedButton.icon(
                 onPressed: () => _alternative(draft),
                 icon: const Icon(Icons.auto_awesome),
-                label: const Text('नया विकल्प'),
+                label: const Text('दूसरा विकल्प'),
               ),
-              if (draft.status == 'pending' || draft.status == 'selected') ...[
-                OutlinedButton.icon(onPressed: () => _create(draft), icon: const Icon(Icons.edit_outlined), label: const Text('Edit')),
-                OutlinedButton.icon(onPressed: () => _reject(draft), icon: const Icon(Icons.close), label: const Text('Reject')),
-                ElevatedButton.icon(onPressed: () => _approve(draft), icon: const Icon(Icons.check), label: const Text('Accept')),
-              ],
             ],
           ),
         ],
