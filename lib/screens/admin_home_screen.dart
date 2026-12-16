@@ -45,6 +45,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       title: const Text('SMART ADMIN PANEL'),
       actions: [
         IconButton(
+          tooltip: 'सेटिंग / मैन्युअल कंट्रोल',
+          onPressed: () => _open(const AdminManualControlScreen()),
+          icon: const Icon(Icons.settings_rounded),
+        ),
+        IconButton(
           tooltip: 'लॉक करें',
           onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
           icon: const Icon(Icons.lock_rounded),
@@ -120,66 +125,63 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             );
           },
         ),
-        const Padding(
-          padding: EdgeInsets.only(top: 12, bottom: 8),
-          child: Text('त्वरित कार्य', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-        ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            OutlinedButton.icon(onPressed: () => _open(const AdminDraftManagerScreen()), icon: const Icon(Icons.rate_review_outlined), label: const Text('Draft Review')),
-            OutlinedButton.icon(onPressed: () => _open(const AdminGeminiChatScreen()), icon: const Icon(Icons.forum_outlined), label: const Text('AI Chat')),
-            OutlinedButton.icon(onPressed: () => _open(const AdminManualControlScreen()), icon: const Icon(Icons.tune_rounded), label: const Text('Manual Control')),
-          ],
-        ),
-        const Padding(
-          padding: EdgeInsets.only(top: 18, bottom: 8),
-          child: Text('सभी Admin Modules', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-        ),
-        _tile(Icons.key_rounded, 'Gemini API Settings', 'API Key डालें और कनेक्शन टेस्ट करें', onTap: () => _open(const AdminGeminiSettingsScreen())),
-        _tile(Icons.forum_rounded, 'Gemini AI Chat', 'Gemini से बातचीत करें और जवाब Draft में सेव करें', onTap: () => _open(const AdminGeminiChatScreen())),
-        _tile(Icons.chat_rounded, 'AI Chat Center', 'मालिक के निर्देश सुरक्षित करें और Draft में भेजें', onTap: () => _open(const AdminChatCenterScreen())),
-        _tile(Icons.drafts_rounded, 'Draft Manager', 'प्रस्ताव सेव करें और मालिक का निर्णय दर्ज करें', onTap: () => _open(const AdminDraftManagerScreen())),
-        _tile(Icons.tune_rounded, 'Manual Control Center', 'ग्राहक मेन्यू की कैटेगरी नियंत्रित करें', onTap: () => _open(const AdminManualControlScreen())),
-        _tile(Icons.restaurant_menu_rounded, 'Menu Manager', 'खाने के नाम, कीमत और उपलब्धता नियंत्रित करें', onTap: () => _open(const AdminMenuManagerScreen())),
-        _tile(Icons.smart_toy_rounded, 'AI Model Manager', 'केवल gemini-3.5-flash-lite डिफॉल्ट मॉडल', onTap: () => _open(const AdminModelManagerScreen())),
-        _tile(Icons.swap_horiz_rounded, 'Handover & Activity', 'मॉडल बदलाव और कार्य हस्तांतरण का रिकॉर्ड', onTap: () => _open(const AdminHandoverScreen())),
-        _tile(Icons.health_and_safety_rounded, 'App Health', 'ऐप के मॉड्यूल और कनेक्शन की स्थिति देखें', onTap: () => _open(const AdminAppHealthScreen())),
+        const SizedBox(height: 20),
+        const Text('मुख्य कंट्रोल', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppTheme.forest)),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: _primaryControl(
+            icon: Icons.chat_bubble_rounded,
+            title: 'स्मार्ट चैट बॉक्स',
+            subtitle: 'निर्देश और AI कार्य',
+            onTap: () => _open(const AdminChatCenterScreen()),
+          )),
+          const SizedBox(width: 12),
+          Expanded(child: _primaryControl(
+            icon: Icons.settings_rounded,
+            title: 'सेटिंग / मैन्युअल कंट्रोल',
+            subtitle: 'सभी एडमिन टूल एक जगह',
+            onTap: () => _open(const AdminManualControlScreen()),
+          )),
+        ]),
+        const SizedBox(height: 16),
+        Card(child: ListTile(
+          leading: const Icon(Icons.smart_toy_rounded, color: AppTheme.emerald, size: 28),
+          title: const Text('Gemini AI', style: TextStyle(fontWeight: FontWeight.w800)),
+          subtitle: const Text('Gemini चैट और API सेटिंग अब सेटिंग सेंटर में उपलब्ध हैं।'),
+          trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+          onTap: () => _open(const AdminManualControlScreen()),
+        )),
         const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('मास्टर सुरक्षा', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
-                const Text('मास्टर कोड बदलने के लिए वर्तमान कोड दोबारा सत्यापित करना आवश्यक है।'),
-                const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  onPressed: () => _open(const ChangeOwnerPinScreen()),
-                  icon: const Icon(Icons.password),
-                  label: const Text('मास्टर कोड बदलें'),
-                ),
-                TextButton(
-                  onPressed: () => showDialog<void>(
-                    context: context,
-                    builder: (dialogContext) => AlertDialog(
-                      title: const Text('कोड रिकवरी'),
-                      content: const Text('रिकवरी सुविधा सुरक्षित मालिक सत्यापन के साथ बाद में जोड़ी जाएगी। अभी कोड हटाने या बायपास करने का विकल्प उपलब्ध नहीं है।'),
-                      actions: [
-                        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('ठीक है')),
-                      ],
-                    ),
-                  ),
-                  child: const Text('Forgot Code / रिकवरी'),
-                ),
-              ],
-            ),
-          ),
-        ),
+        const Card(child: Padding(padding: EdgeInsets.all(14), child: Text(
+          'स्मार्ट चैट बॉक्स और मैन्युअल कंट्रोल इस पैनल के दो मुख्य रास्ते हैं। Gemini AI प्रस्ताव तैयार कर सकता है; संवेदनशील बदलाव मालिक की मंजूरी के बाद ही होंगे।',
+          style: TextStyle(fontSize: 12, height: 1.5, color: AppTheme.muted),
+        ))),
+
       ],
+    ),
+  );
+
+  static Widget _primaryControl({required IconData icon, required String title, required String subtitle, required VoidCallback onTap}) => Card(
+    child: InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 18),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(
+            width: 48, height: 48,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]),
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: Icon(icon, color: AppTheme.gold, size: 26),
+          ),
+          const SizedBox(height: 12),
+          Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: AppTheme.forest)),
+          const SizedBox(height: 5),
+          Text(subtitle, style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
+        ]),
+      ),
     ),
   );
 
