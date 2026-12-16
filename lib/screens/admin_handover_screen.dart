@@ -193,11 +193,10 @@ class _AdminHandoverScreenState extends State<AdminHandoverScreen> {
                           OutlinedButton.icon(
                             onPressed: () async {
                               await Clipboard.setData(const ClipboardData(text: AiHandoverContext.promptContext));
-                              if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('AI onboarding संदर्भ कॉपी हो गया।')),
-                                );
-                              }
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('AI onboarding संदर्भ कॉपी हो गया।')),
+                              );
                             },
                             icon: const Icon(Icons.copy_rounded),
                             label: const Text('नए AI के लिए संदर्भ कॉपी करें'),
