@@ -18,7 +18,7 @@ void main() {
   testWidgets('home screen shows the Swad Ka Jadu brand', (tester) async {
     await pumpHindiHome(tester);
     expect(find.text('SWAD KA JADU'), findsOneWidget);
-    expect(find.text('हर जुबान पर करें काबू'), findsNWidgets(2));
+    expect(find.text('हर जुबान पर करें काबू'), findsOneWidget);
   });
 
   testWidgets('search filters the visible categories', (tester) async {
