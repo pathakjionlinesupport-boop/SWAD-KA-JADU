@@ -113,10 +113,10 @@ class _AdminChatCenterScreenState extends State<AdminChatCenterScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(14, 14, 14, 18),
                   children: [
-                    Card(
+                    const Card(
                       child: Padding(
-                        padding: const EdgeInsets.all(15),
-                        child: const Column(
+                        padding: EdgeInsets.all(15),
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(children: [
