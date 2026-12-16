@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:path_provider/path_provider.dart';
+import 'package:flutter/painting.dart' show TextPainter, TextSpan;
 
 /// Creates an offline, high-resolution illustrated poster for the Draft Box.
 /// This is vector artwork, not a photorealistic image-generation model.
@@ -140,8 +141,8 @@ class PosterDraftService {
     ui.FontWeight weight, {
     int maxLines = 2,
   }) {
-    final painter = ui.TextPainter(
-      text: ui.TextSpan(
+    final painter = TextPainter(
+      text: TextSpan(
         text: value,
         style: ui.TextStyle(
           color: color,
