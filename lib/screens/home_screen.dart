@@ -179,6 +179,57 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     const SizedBox(height: 15),
+                    Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => const HaridwarTravelGuideScreen(),
+                        )),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [Color(0xFF164E50), Color(0xFF28766D)],
+                            ),
+                            border: Border.all(color: AppTheme.gold.withOpacity(.65)),
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: Row(children: [
+                            Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                color: AppTheme.gold.withOpacity(.18),
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                              child: const Icon(Icons.temple_hindu_rounded,
+                                color: AppTheme.gold, size: 27),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(hi ? 'हरिद्वार यात्रा साथी' : 'Haridwar Travel Companion',
+                                  style: const TextStyle(color: Colors.white,
+                                    fontSize: 16, fontWeight: FontWeight.w900)),
+                                const SizedBox(height: 4),
+                                Text(
+                                  hi ? 'घाट, आरती, मंदिर, घूमने की जगहें और यात्रा सुझाव' :
+                                    'Ghats, aarti, temples, places to explore and travel tips',
+                                  style: TextStyle(color: Colors.white.withOpacity(.84),
+                                    fontSize: 11, height: 1.4)),
+                              ],
+                            )),
+                            const Icon(Icons.arrow_forward_ios_rounded,
+                              color: AppTheme.gold, size: 17),
+                          ]),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
                     Align(
                       alignment: Alignment.centerRight,
                       child: PopupMenuButton<String>(

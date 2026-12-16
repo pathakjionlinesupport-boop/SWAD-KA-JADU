@@ -675,3 +675,204 @@ class CustomerSupportScreen extends StatelessWidget {
     );
   }
 }
+
+
+class HaridwarTravelGuideScreen extends StatelessWidget {
+  const HaridwarTravelGuideScreen({super.key});
+
+  Future<void> _openMapSearch(String query) async {
+    final uri = Uri.parse(
+      'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(query)}',
+    );
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  Widget _guideCard({
+    required BuildContext context,
+    required bool hi,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required String detail,
+    required String mapQuery,
+  }) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: ExpansionTile(
+        leading: CircleAvatar(
+          backgroundColor: AppTheme.gold.withOpacity(.18),
+          child: Icon(icon, color: AppTheme.emerald),
+        ),
+        title: Text(title, style: const TextStyle(
+          color: AppTheme.forest, fontWeight: FontWeight.w800, fontSize: 14)),
+        subtitle: Text(subtitle, style: const TextStyle(
+          color: AppTheme.muted, fontSize: 11)),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(detail, style: const TextStyle(
+                  color: AppTheme.muted, height: 1.5, fontSize: 12)),
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    onPressed: () => _openMapSearch(mapQuery),
+                    icon: const Icon(Icons.map_outlined, size: 17),
+                    label: Text(hi ? 'नक्शे पर देखें' : 'Explore on map'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(hi ? 'हरिद्वार यात्रा साथी' : 'Haridwar Travel Companion'),
+      ),
+      bottom: const HaridwarWelcomePoster(
+        title: 'हरिद्वार की पावन नगरी में आपका स्वागत है',
+        subtitle: 'आपकी यात्रा मंगलमय हो — यात्री देवो भवः।',
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF2B202D), Color(0xFF654039)],
+              ),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: AppTheme.gold.withOpacity(.7)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.waves_rounded, color: AppTheme.gold, size: 34),
+                const SizedBox(height: 10),
+                Text(
+                  hi ? 'गंगा नगरी में आपका हार्दिक स्वागत है' :
+                    'A heartfelt welcome to the city of the Ganga',
+                  style: const TextStyle(color: Colors.white,
+                    fontSize: 19, fontWeight: FontWeight.w900, height: 1.3),
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  hi ? 'हरिद्वार के दर्शन, परंपराओं और स्थानीय अनुभवों को सम्मान और सावधानी के साथ जानें।' :
+                    'Explore Haridwar’s sacred places, traditions and local experiences with respect and care.',
+                  style: TextStyle(color: Colors.white.withOpacity(.84),
+                    fontSize: 12, height: 1.5),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(hi ? 'अपनी यात्रा की जानकारी पाएँ' : 'Explore your visit',
+            style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 10),
+          _guideCard(
+            context: context,
+            hi: hi,
+            icon: Icons.waves_rounded,
+            title: hi ? 'गंगा घाट और आरती' : 'Ganga ghats and aarti',
+            subtitle: hi ? 'घाटों पर दर्शन और आरती की जानकारी' : 'Visit the riverfront and learn about aarti',
+            detail: hi
+              ? 'हर की पौड़ी सहित गंगा तट के घाटों पर जाते समय स्थानीय संकेतों और सुरक्षा निर्देशों का पालन करें। आरती का समय मौसम, पर्व और प्रशासनिक व्यवस्था के अनुसार बदल सकता है; जाने से पहले उसी दिन स्थानीय स्तर पर पुष्टि करें।'
+              : 'Follow local signs and safety instructions at riverfront ghats, including Har Ki Pauri. Aarti timings may vary by season, festivals and local arrangements; confirm the schedule locally on the day of your visit.',
+            mapQuery: 'Ganga ghats Haridwar',
+          ),
+          _guideCard(
+            context: context,
+            hi: hi,
+            icon: Icons.temple_hindu_rounded,
+            title: hi ? 'मंदिर और दर्शन' : 'Temples and darshan',
+            subtitle: hi ? 'मंदिरों की यात्रा की तैयारी' : 'Plan visits to local temples',
+            detail: hi
+              ? 'मंदिर में प्रवेश से पहले दर्शन का समय, प्रवेश नियम और विशेष पर्व की व्यवस्था जाँच लें। स्वच्छता बनाए रखें और पूजा-स्थल की स्थानीय परंपराओं का सम्मान करें।'
+              : 'Check darshan hours, entry rules and festival arrangements before visiting. Keep the premises clean and respect local customs at each place of worship.',
+            mapQuery: 'Temples in Haridwar',
+          ),
+          _guideCard(
+            context: context,
+            hi: hi,
+            icon: Icons.photo_camera_back_rounded,
+            title: hi ? 'घूमने और देखने की जगहें' : 'Places to explore',
+            subtitle: hi ? 'हरिद्वार के दर्शनीय स्थान खोजें' : 'Discover places around Haridwar',
+            detail: hi
+              ? 'अपनी रुचि और उपलब्ध समय के अनुसार स्थान चुनें। दूरी, खुलने का समय, प्रवेश शुल्क और पहुँचने का रास्ता निकलने से पहले नक्शे या संबंधित स्थान से जाँचें।'
+              : 'Choose places based on your interests and available time. Verify distance, opening hours, entry fees and route on a map or with the venue before setting out.',
+            mapQuery: 'Places to visit in Haridwar',
+          ),
+          _guideCard(
+            context: context,
+            hi: hi,
+            icon: Icons.restaurant_rounded,
+            title: hi ? 'शुद्ध शाकाहारी भोजन' : 'Pure vegetarian food',
+            subtitle: hi ? 'यात्रा के बीच भोजन की योजना बनाएँ' : 'Plan meals during your visit',
+            detail: hi
+              ? 'भोजन चुनते समय सामग्री, उपलब्धता, कीमत और भोजन की तैयारी के बारे में सीधे भोजनालय से पुष्टि करें। ऐप में दिखाई गई जानकारी को अंतिम उपलब्धता की गारंटी न मानें।'
+              : 'Confirm ingredients, availability, prices and preparation directly with the food provider. Information shown in an app should not be treated as a guarantee of current availability.',
+            mapQuery: 'Pure vegetarian restaurants Haridwar',
+          ),
+          _guideCard(
+            context: context,
+            hi: hi,
+            icon: Icons.volunteer_activism_rounded,
+            title: hi ? 'भंडारा और लंगर सेवा' : 'Bhandara and langar service',
+            subtitle: hi ? 'समूह भोजन और सेवा आयोजन की जानकारी' : 'Information for group meals and seva',
+            detail: hi
+              ? 'धार्मिक आयोजन, भंडारा, लंगर या समूह भोजन की योजना हो तो स्थान, तिथि, लोगों की संख्या और सेवा की जरूरतें पहले तय करें। आयोजन स्थल और स्थानीय अनुमति की पुष्टि स्वयं करें।'
+              : 'For a religious gathering, bhandara, langar or group meal, plan the venue, date, guest count and service needs in advance. Confirm venue arrangements and any local permissions yourself.',
+            mapQuery: 'Community halls and dharamshalas Haridwar',
+          ),
+          _guideCard(
+            context: context,
+            hi: hi,
+            icon: Icons.health_and_safety_rounded,
+            title: hi ? 'यात्रा में सुरक्षा और सावधानी' : 'Travel safety',
+            subtitle: hi ? 'अपनी और परिवार की सुरक्षा का ध्यान रखें' : 'Keep yourself and your family safe',
+            detail: hi
+              ? 'नदी में केवल सुरक्षित और अनुमत स्थानों पर ही जाएँ; तेज बहाव या गहरे पानी में न उतरें। बच्चों को पास रखें, कीमती सामान सँभालें और प्रशासन/पुलिस के निर्देशों का पालन करें। आपात स्थिति में स्थानीय आपातकालीन सेवाओं से संपर्क करें।'
+              : 'Enter the river only at designated safe areas; avoid strong currents and deep water. Keep children close, secure valuables and follow instructions from local authorities and police. Contact local emergency services if needed.',
+            mapQuery: 'Police stations Haridwar',
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppTheme.gold.withOpacity(.14),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppTheme.gold.withOpacity(.35)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.info_outline_rounded, color: AppTheme.emerald),
+                const SizedBox(width: 9),
+                Expanded(child: Text(
+                  hi
+                    ? 'महत्वपूर्ण: यह सामान्य यात्रा मार्गदर्शिका है। आरती के समय, मंदिर खुलने के घंटे, रास्ते, शुल्क और स्थानीय सुविधाएँ बदल सकती हैं। निकलने से पहले ताज़ा जानकारी की पुष्टि अवश्य करें।'
+                    : 'Important: This is a general travel guide. Aarti schedules, temple hours, routes, fees and local facilities can change. Always verify current details before travelling.',
+                  style: const TextStyle(color: AppTheme.muted,
+                    fontSize: 11, height: 1.5),
+                )),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
