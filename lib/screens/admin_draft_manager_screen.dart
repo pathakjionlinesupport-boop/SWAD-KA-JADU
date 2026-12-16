@@ -211,4 +211,3 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
     ),
   );
 }
-}
