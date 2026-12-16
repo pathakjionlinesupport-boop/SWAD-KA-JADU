@@ -5,7 +5,6 @@ import '../services/gemini_api_service.dart';
 import 'admin_chat_center_screen.dart';
 import 'admin_draft_manager_screen.dart';
 import 'admin_gemini_chat_screen.dart';
-import 'admin_gemini_settings_screen.dart';
 import 'admin_manual_control_screen.dart';
 import '../theme/app_theme.dart';
 
@@ -18,7 +17,6 @@ class AdminHomeScreen extends StatefulWidget {
 
 class _AdminHomeScreenState extends State<AdminHomeScreen> {
   late Future<List<AdminDraft>> _draftsFuture;
-  late Future<bool> _apiKeyFuture;
 
   @override
   void initState() {
@@ -28,7 +26,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
 
   void _refreshDashboard() {
     _draftsFuture = AdminDraftStore.instance.load();
-    _apiKeyFuture = GeminiApiService.instance.hasApiKey();
   }
 
   Future<void> _open(Widget screen) async {
