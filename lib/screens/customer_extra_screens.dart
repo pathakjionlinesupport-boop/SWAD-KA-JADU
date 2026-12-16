@@ -854,6 +854,39 @@ class HaridwarTravelGuideScreen extends StatelessWidget {
           _guideCard(
             context: context,
             hi: hi,
+            icon: Icons.train_rounded,
+            title: hi ? 'रेलवे स्टेशन से रास्ता' : 'From the railway station',
+            subtitle: hi ? 'स्टेशन से अपने गंतव्य तक पहुँचें' : 'Find a route from the station',
+            detail: hi
+              ? 'स्टेशन से होटल, घाट या मंदिर जाने से पहले नक्शे पर अपना सही गंतव्य चुनें। पैदल, ऑटो या अन्य उपलब्ध साधन का रास्ता और ताज़ा यातायात स्थिति स्वयं जाँचें।'
+              : 'Before travelling from the station to your hotel, a ghat or a temple, select your exact destination on the map. Check walking, auto or other available routes and current traffic yourself.',
+            mapQuery: 'Haridwar railway station',
+          ),
+          _guideCard(
+            context: context,
+            hi: hi,
+            icon: Icons.directions_bus_rounded,
+            title: hi ? 'बस अड्डे से रास्ता' : 'From the bus stand',
+            subtitle: hi ? 'बस से उतरने के बाद आगे की यात्रा' : 'Plan the next leg after your bus',
+            detail: hi
+              ? 'बस से उतरने के बाद अपने ठहरने के स्थान या दर्शनीय स्थल का नाम नक्शे में डालें। वाहन की उपलब्धता, किराया और प्रस्थान स्थान चालक या अधिकृत सेवा से पहले पूछ लें।'
+              : 'After getting off the bus, enter your stay or attraction in the map. Confirm vehicle availability, fare and pickup point with the driver or an authorized service before travelling.',
+            mapQuery: 'Haridwar bus stand',
+          ),
+          _guideCard(
+            context: context,
+            hi: hi,
+            icon: Icons.local_parking_rounded,
+            title: hi ? 'पार्किंग और स्थानीय आवागमन' : 'Parking and local transport',
+            subtitle: hi ? 'वाहन खड़ा करने और आगे जाने की जानकारी' : 'Look up parking and onward travel',
+            detail: hi
+              ? 'भीड़ या पर्व के दिनों में पार्किंग और यातायात व्यवस्था बदल सकती है। वाहन केवल निर्धारित पार्किंग में खड़ा करें और आगे पैदल या स्थानीय साधन से जाने के निर्देश मौके पर जाँचें।'
+              : 'Parking and traffic arrangements can change on busy days and festivals. Use designated parking areas and check on-site instructions for walking or local transport.',
+            mapQuery: 'Parking areas and local transport Haridwar',
+          ),
+          _guideCard(
+            context: context,
+            hi: hi,
             icon: Icons.restaurant_rounded,
             title: hi ? 'शुद्ध शाकाहारी भोजन' : 'Pure vegetarian food',
             subtitle: hi ? 'यात्रा के बीच भोजन की योजना बनाएँ' : 'Plan meals during your visit',
