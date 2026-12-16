@@ -15,7 +15,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
   final _address = TextEditingController();
   final _notes = TextEditingController();
   final Map<String, int> _quantities = {};
-  String _eventType = 'शादी / विवाह';
+  String _eventType = 'भंडारा';
   DateTime? _eventDate;
   bool _needHalwai = true;
   static const _menu = {
@@ -59,8 +59,8 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
   }
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('कैटरिंग एवं हलवाई बुकिंग'),
-      bottom: const HaridwarWelcomePoster(title: 'हर आयोजन में स्वाद और सात्विकता', subtitle: 'भंडारा, विवाह, उत्सव और विशेष आयोजनों के लिए।')),
+    appBar: AppBar(title: const Text('भंडारा, लंगर एवं कैटरिंग'),
+      bottom: const HaridwarWelcomePoster(title: 'हर आयोजन में स्वाद और सात्विकता', subtitle: 'हरिद्वार में भंडारा, लंगर और प्रसाद सेवा के लिए।')),
     body: ListView(padding: const EdgeInsets.all(18), children: [
       Container(padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
