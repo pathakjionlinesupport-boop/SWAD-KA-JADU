@@ -302,10 +302,9 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
       ),
       child: Stack(
         children: [
-          Positioned(right: -17, top: -30,
-            child: Icon(Icons.temple_hindu_rounded, size: 142, color: Colors.white.withOpacity(.075))),
-          Positioned(right: 16, bottom: -13,
-            child: Icon(Icons.water_rounded, size: 100, color: const Color(0xFF9AD9E5).withOpacity(.13))),
+          const Positioned.fill(
+            child: CustomPaint(painter: HaridwarGhatPainter()),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 10, 13, 9),
             child: Row(
@@ -355,4 +354,78 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
       ),
     ),
   );
+}
+
+
+/// Soft, decorative illustration of Haridwar's riverfront ghats.
+class HaridwarGhatPainter extends CustomPainter {
+  const HaridwarGhatPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final gold = Paint()..color = const Color(0xFFFFD98A).withOpacity(.22);
+    final river = Paint()..color = const Color(0xFF8ED8E8).withOpacity(.22);
+    final riverLine = Paint()
+      ..color = const Color(0xFFB8EAF0).withOpacity(.38)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    final silhouette = Paint()..color = const Color(0xFF171522).withOpacity(.30);
+
+    canvas.drawCircle(Offset(w * .84, h * .27), h * .19, gold);
+
+    // Distant Himalayan foothills.
+    final hills = Path()
+      ..moveTo(w * .48, h * .55)
+      ..lineTo(w * .61, h * .31)
+      ..lineTo(w * .70, h * .49)
+      ..lineTo(w * .79, h * .35)
+      ..lineTo(w, h * .54)
+      ..lineTo(w, h * .76)
+      ..lineTo(w * .48, h * .76)
+      ..close();
+    canvas.drawPath(hills, silhouette);
+
+    // A small temple shikhara on the riverfront.
+    final temple = Path()
+      ..moveTo(w * .70, h * .62)
+      ..lineTo(w * .73, h * .43)
+      ..lineTo(w * .76, h * .62)
+      ..lineTo(w * .80, h * .62)
+      ..lineTo(w * .80, h * .78)
+      ..lineTo(w * .68, h * .78)
+      ..lineTo(w * .68, h * .62)
+      ..close();
+    canvas.drawPath(temple, gold);
+    canvas.drawRect(Rect.fromLTWH(w * .70, h * .61, w * .08, h * .17), silhouette);
+    canvas.drawRect(Rect.fromLTWH(w * .735, h * .67, w * .018, h * .11), gold);
+
+    // Ghat steps meeting the Ganga.
+    final steps = Path()
+      ..moveTo(w * .79, h * .62)
+      ..lineTo(w, h * .52)
+      ..lineTo(w, h * .82)
+      ..lineTo(w * .78, h * .82)
+      ..close();
+    canvas.drawPath(steps, silhouette);
+    for (var i = 0; i < 4; i++) {
+      final y = h * (.66 + i * .045);
+      canvas.drawLine(Offset(w * (.82 - i * .025), y), Offset(w, y - h * .07), riverLine);
+    }
+
+    // Gentle Ganga ripples.
+    for (var i = 0; i < 3; i++) {
+      final y = h * (.83 + i * .055);
+      final wave = Path()
+        ..moveTo(w * .48, y)
+        ..quadraticBezierTo(w * .62, y - h * .035, w * .76, y)
+        ..quadraticBezierTo(w * .88, y + h * .025, w, y - h * .005);
+      canvas.drawPath(wave, riverLine);
+    }
+    canvas.drawRect(Rect.fromLTWH(w * .45, h * .82, w * .55, h * .18), river);
+  }
+
+  @override
+  bool shouldRepaint(covariant HaridwarGhatPainter oldDelegate) => false;
 }
