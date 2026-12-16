@@ -1,0 +1,111 @@
+import '../services/admin_draft_store.dart';
+import 'gemini_api_service.dart';
+
+class AiAgentRunResult {
+  const AiAgentRunResult({required this.agentName, required this.success, this.draftId, this.error});
+  final String agentName;
+  final bool success;
+  final String? draftId;
+  final String? error;
+}
+
+class AiCommandOrchestrator {
+  AiCommandOrchestrator._();
+  static final AiCommandOrchestrator instance = AiCommandOrchestrator._();
+
+  static const List<Map<String, String>> _workers = [
+    {'name': 'डिजाइन विशेषज्ञ', 'focus': 'UI/UX, रंग, लेआउट, टाइपोग्राफी और विजुअल पहचान।', 'style': 'अलग visual direction बनाओ। कम से कम 5 HEX रंग, layout, spacing, typography और component style बताओ।'},
+    {'name': 'प्रोडक्ट एवं फीचर विशेषज्ञ', 'focus': 'फीचर, उपयोगकर्ता प्रवाह, कार्यक्षमता और मौजूदा स्क्रीन के साथ compatibility।', 'style': 'स्वतंत्र product strategy, user flow, states और acceptance criteria बनाओ।'},
+    {'name': 'इंजीनियरिंग विशेषज्ञ', 'focus': 'तकनीकी समाधान, architecture, data safety, performance और testing।', 'style': 'स्वतंत्र तकनीकी समाधान, implementation steps और test plan दो। मौजूदा स्क्रीन/फीचर हटाने का सुझाव मत दो।'},
+    {'name': 'गुणवत्ता एवं सुरक्षा विशेषज्ञ', 'focus': 'edge cases, सुरक्षा, accessibility, जोखिम और quality assurance।', 'style': 'स्वतंत्र audit-style समाधान और test checklist बनाओ। केवल आलोचना नहीं; अपना सुधार प्रस्ताव भी दो।'},
+  ];
+
+  Future<List<AiAgentRunResult>> dispatch({required String commandId, required String command}) async {
+    final runs = await Future.wait(_workers.map((worker) async {
+      final agentName = worker['name']!;
+      try {
+        final prompt = _buildPrompt(command: command, agentName: agentName, focus: worker['focus']!, style: worker['style']!);
+        final answer = await GeminiApiService.instance.sendMessage(prompt);
+        final draftId = DateTime.now().microsecondsSinceEpoch.toString();
+        await AdminDraftStore.instance.add(AdminDraft(
+          id: draftId,
+          title: '$agentName — ${_titleFrom(command)}',
+          details: answer,
+          category: 'AI सेवा',
+          cost: '0',
+          costType: 'मुफ्त',
+          createdAt: DateTime.now(),
+          sourceCommandId: commandId,
+          agentName: agentName,
+        ));
+        return AiAgentRunResult(agentName: agentName, success: true, draftId: draftId);
+      } catch (error) {
+        return AiAgentRunResult(agentName: agentName, success: false, error: error.toString());
+      }
+    }));
+    return runs;
+  }
+
+  Future<AiAgentRunResult> createAlternative(AdminDraft original) async {
+    final agentName = original.agentName ?? 'AI स्वतंत्र विकल्प';
+    try {
+      final prompt = '''
+मालिक के उसी मूल कमांड के लिए एक बिल्कुल नया वैकल्पिक प्रस्ताव बनाओ।
+मूल कमांड ID: ${original.sourceCommandId ?? original.title}
+पहले ड्राफ्ट का विषय/सार: ${original.details}
+
+कठोर मौलिकता नियम:
+- पहले ड्राफ्ट की भाषा, संरचना, रंग, layout, components या design की नकल मत करो।
+- UI/design शामिल है तो नया color palette (नए HEX codes), नया layout, नया visual style, अलग typography और अलग component arrangement अनिवार्य है।
+- UI/design शामिल नहीं है तो समाधान का तरीका, workflow, संरचना और उदाहरण पूरी तरह नया रखो।
+- केवल शब्द बदलकर पुराना प्रस्ताव दोहराना स्वीकार्य नहीं।
+- पुराने ड्राफ्ट से स्पष्ट रूप से अलग होने का कारण बताओ।
+- मौजूदा ऐप की स्क्रीन/फीचर हटाना नहीं; मुफ्त और open-source नीति का पालन करो।
+हिंदी में स्वतंत्र, लागू करने योग्य नया Draft दो। शीर्षक, मुख्य विचार, पूरा प्रस्ताव, लाभ, जोखिम और जाँच योजना शामिल करो।
+''';
+      final answer = await GeminiApiService.instance.sendMessage(prompt);
+      final id = DateTime.now().microsecondsSinceEpoch.toString();
+      await AdminDraftStore.instance.add(AdminDraft(
+        id: id,
+        title: 'नया विकल्प — ${original.title}',
+        details: answer,
+        category: original.category,
+        cost: '0',
+        costType: 'मुफ्त',
+        createdAt: DateTime.now(),
+        sourceCommandId: original.sourceCommandId,
+        agentName: '$agentName · नया विकल्प',
+        variantOfDraftId: original.id,
+      ));
+      return AiAgentRunResult(agentName: agentName, success: true, draftId: id);
+    } catch (error) {
+      return AiAgentRunResult(agentName: agentName, success: false, error: error.toString());
+    }
+  }
+
+  String _buildPrompt({required String command, required String agentName, required String focus, required String style}) => '''
+आप SWAD KA JADU के लिए एक स्वतंत्र AI कार्यकर्ता हैं।
+भूमिका: $agentName
+विशेष कार्यक्षेत्र: $focus
+भूमिका निर्देश: $style
+
+मालिक का मूल कमांड:
+$command
+
+स्वतंत्रता के नियम:
+- दूसरे AI कार्यकर्ताओं के ड्राफ्ट नहीं देखें; अपने ज्ञान से स्वतंत्र प्रस्ताव बनाइए।
+- किसी दूसरे प्रस्ताव की नकल/कॉपी नहीं करनी है।
+- UI/design शामिल है तो अपना अलग रंग-संयोजन, layout, typography, spacing और visual identity दें। केवल रंग बदलना पर्याप्त नहीं।
+- डिजाइन शामिल नहीं है तो अपने क्षेत्र के अनुरूप स्वतंत्र समाधान दें।
+- ऐप की मौजूदा स्क्रीन और सुविधाएँ हटाने का सुझाव न दें।
+- केवल मुफ्त और open-source समाधान सुझाएँ; कोई paid API, subscription या paid tool नहीं।
+- जो capability वास्तव में कनेक्ट नहीं है उसे उपलब्ध बताकर दावा न करें।
+- प्रस्ताव को Draft Manager में रखने योग्य, स्पष्ट और विस्तृत हिंदी में लिखें।
+आउटपुट: प्रस्ताव शीर्षक, स्वतंत्र विचार, पूरा समाधान, उपयोगकर्ता लाभ, जोखिम/सीमाएँ, प्रभावित हिस्से और जाँच/स्वीकृति मानदंड।
+''';
+
+  String _titleFrom(String command) {
+    final clean = command.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return clean.length <= 42 ? clean : '${clean.substring(0, 39)}...';
+  }
+}
