@@ -118,7 +118,7 @@ class _AdminChatCenterScreenState extends State<AdminChatCenterScreen> {
                       child: Padding(
                         padding: const EdgeInsets.all(15),
                         child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          const Row(children: [
+                          Row(children: [
                             Icon(Icons.hub_rounded, color: AppTheme.emerald),
                             SizedBox(width: 8),
                             Expanded(child: Text('एक कमांड · स्वतंत्र विशेषज्ञ ड्राफ्ट', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.forest))),
