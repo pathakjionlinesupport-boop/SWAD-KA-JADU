@@ -165,8 +165,9 @@ class AppUpdateService with WidgetsBindingObserver {
         type: 'application/vnd.android.package-archive',
       );
       if (result.type != ResultType.done) {
+        final openMessage = result.message;
         _showMessage(
-          'Android इंस्टॉलर नहीं खुला: $result.message. '
+          'Android इंस्टॉलर नहीं खुला: $openMessage. '
           'फोन की सेटिंग में इस ऐप के लिए “Install unknown apps” अनुमति चालू करें।',
         );
       }
