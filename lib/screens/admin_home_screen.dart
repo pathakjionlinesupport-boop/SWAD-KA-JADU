@@ -3,6 +3,7 @@ import '../services/owner_security_service.dart';
 import '../services/admin_draft_store.dart';
 import '../services/gemini_api_service.dart';
 import 'admin_chat_center_screen.dart';
+import 'admin_draft_manager_screen.dart';
 import 'admin_gemini_chat_screen.dart';
 import 'admin_gemini_settings_screen.dart';
 import 'admin_manual_control_screen.dart';
@@ -41,6 +42,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       title: const Text('SMART ADMIN PANEL'),
       actions: [
         IconButton(
+          tooltip: 'स्मार्ट कमांड सेंटर',
+          onPressed: () => _open(const AdminChatCenterScreen()),
+          icon: const Icon(Icons.hub_rounded),
+        ),
+        IconButton(
           tooltip: 'सेटिंग / मैन्युअल कंट्रोल',
           onPressed: () => _open(const AdminManualControlScreen()),
           icon: const Icon(Icons.settings_rounded),
@@ -52,111 +58,54 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         ),
       ],
     ),
-    body: ListView(
-      padding: const EdgeInsets.all(18),
-      children: [
-        SizedBox(
-          height: MediaQuery.of(context).size.height * 0.68,
-          child: const AdminGeminiChatScreen(embedded: true),
-        ),
-        const Padding(
-          padding: EdgeInsets.only(top: 8, bottom: 8),
-          child: Text('डैशबोर्ड सारांश', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-        ),
-        FutureBuilder<List<AdminDraft>>(
-          future: _draftsFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const Card(child: Padding(padding: EdgeInsets.all(18), child: Center(child: CircularProgressIndicator())));
-            }
-            if (snapshot.hasError) {
-              return const Card(child: ListTile(leading: Icon(Icons.warning_amber_rounded, color: Colors.orange), title: Text('Draft स्थिति उपलब्ध नहीं'), subtitle: Text('Draft Manager खोलकर दोबारा जाँचें।')));
-            }
-            final drafts = snapshot.data ?? [];
-            final pending = drafts.where((draft) => draft.status == 'pending').length;
-            final approved = drafts.where((draft) => draft.status == 'approved').length;
-            final rejected = drafts.where((draft) => draft.status == 'rejected').length;
-            return Card(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _summaryCount('कुल', drafts.length),
-                    _summaryCount('लंबित', pending, color: Colors.orange),
-                    _summaryCount('मंजूर', approved, color: AppTheme.emerald),
-                    _summaryCount('अस्वीकृत', rejected, color: Colors.red),
-                  ],
+    body: SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+        child: Column(
+          children: [
+            const Expanded(
+              child: AdminGeminiChatScreen(embedded: true),
+            ),
+            const SizedBox(height: 6),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => _open(const AdminDraftManagerScreen()),
+                icon: const Icon(Icons.drafts_rounded),
+                label: const Text('ड्राफ्ट बॉक्स खोलें'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(42),
+                  visualDensity: VisualDensity.compact,
                 ),
               ),
-            );
-          },
-        ),
-        FutureBuilder<bool>(
-          future: _apiKeyFuture,
-          builder: (context, snapshot) {
-            final configured = snapshot.data == true;
-            final label = snapshot.connectionState != ConnectionState.done
-                ? 'Gemini API Key स्थिति जाँची जा रही है'
-                : (configured ? 'Gemini API Key फोन में सेव है · कनेक्शन टेस्ट अलग से करें' : 'Gemini API Key अभी सेव नहीं है');
-            return Card(
-              child: ListTile(
-                leading: Icon(configured ? Icons.key_rounded : Icons.key_off_rounded, color: configured ? AppTheme.emerald : Colors.orange),
-                title: const Text('Gemini API'),
-                subtitle: Text(snapshot.hasError ? 'Key स्थिति पढ़ने में समस्या हुई। Settings खोलकर जाँचें।' : label),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => _open(const AdminGeminiSettingsScreen()),
-              ),
-            );
-          },
-        ),
-        const SizedBox(height: 20),
-        const Text('मुख्य कंट्रोल', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppTheme.forest)),
-        const SizedBox(height: 10),
-        _primaryControl(
-          icon: Icons.chat_bubble_rounded,
-          title: 'स्मार्ट चैट बॉक्स',
-          subtitle: 'निर्देश और AI कार्य',
-          onTap: () => _open(const AdminChatCenterScreen()),
-        ),
-        const SizedBox(height: 16),
-        Card(child: ListTile(
-          leading: const Icon(Icons.smart_toy_rounded, color: AppTheme.emerald, size: 28),
-          title: const Text('Gemini AI', style: TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: const Text('Gemini चैट और API सेटिंग अब सेटिंग सेंटर में उपलब्ध हैं।'),
-          trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
-          onTap: () => _open(const AdminManualControlScreen()),
-        )),
-        const SizedBox(height: 12),
-        const Card(child: Padding(padding: EdgeInsets.all(14), child: Text(
-          'स्मार्ट चैट बॉक्स और मैन्युअल कंट्रोल इस पैनल के दो मुख्य रास्ते हैं। Gemini AI प्रस्ताव तैयार कर सकता है; संवेदनशील बदलाव मालिक की मंजूरी के बाद ही होंगे।',
-          style: TextStyle(fontSize: 12, height: 1.5, color: AppTheme.muted),
-        ))),
-
-      ],
-    ),
-  );
-
-  static Widget _primaryControl({required IconData icon, required String title, required String subtitle, required VoidCallback onTap}) => Card(
-    child: InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 18),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
-            width: 48, height: 48,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]),
-              borderRadius: BorderRadius.circular(15),
             ),
-            child: Icon(icon, color: AppTheme.gold, size: 26),
-          ),
-          const SizedBox(height: 12),
-          Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: AppTheme.forest)),
-          const SizedBox(height: 5),
-          Text(subtitle, style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
-        ]),
+            const SizedBox(height: 5),
+            FutureBuilder<List<AdminDraft>>(
+              future: _draftsFuture,
+              builder: (context, snapshot) {
+                final drafts = snapshot.data ?? const <AdminDraft>[];
+                final pending = drafts.where((draft) => draft.status == 'pending').length;
+                final approved = drafts.where((draft) => draft.status == 'approved' || draft.status == 'applied').length;
+                final rejected = drafts.where((draft) => draft.status == 'rejected').length;
+                return Card(
+                  margin: EdgeInsets.zero,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _summaryCount('कुल', drafts.length),
+                        _summaryCount('लंबित', pending, color: Colors.orange),
+                        _summaryCount('मंजूर', approved, color: AppTheme.emerald),
+                        _summaryCount('अस्वीकृत', rejected, color: Colors.red),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
       ),
     ),
   );
