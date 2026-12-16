@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/admin_draft_store.dart';
+import '../services/ai_command_orchestrator.dart';
 import '../theme/app_theme.dart';
 
 class AdminDraftManagerScreen extends StatefulWidget {
@@ -102,6 +103,16 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
     }
   }
 
+  Future<void> _alternative(AdminDraft draft) async {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('एक बिल्कुल नया विकल्प तैयार हो रहा है…')));
+    final result = await AiCommandOrchestrator.instance.createAlternative(draft);
+    if (!mounted) return;
+    await _load();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(result.success ? 'नया स्वतंत्र विकल्प Draft Manager में सेव हुआ।' : 'विकल्प नहीं बन सका: ${result.error ?? 'अज्ञात त्रुटि'}')),
+    );
+  }
+
   Future<void> _reject(AdminDraft draft) async {
     final ok = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
       title: const Text('प्रस्ताव अस्वीकार करें?'),
@@ -165,8 +176,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
         ),
       ]),
       const SizedBox(height: 6),
-      Text(draft.details),
-      const Divider(height: 22),
+      if (draft.agentName != null) ...[\n        Text('तैयारकर्ता: ${draft.agentName}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.emerald)),\n        const SizedBox(height: 6),\n      ],\n      Text(draft.details),\n      const Divider(height: 22),
       Text('विभाग: ${draft.category}'),
       Text('लागत: ${draft.costType} · ₹${draft.cost}'),
       Text('तारीख: ${draft.createdAt.toLocal().toString().substring(0, 16)}', style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
