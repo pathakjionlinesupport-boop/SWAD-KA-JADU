@@ -44,7 +44,6 @@ class DailyMasterSheetScheduler {
         _dailyMasterSheetTask,
         frequency: const Duration(hours: 24),
         initialDelay: nextRun.difference(now),
-        existingWorkPolicy: ExistingPeriodicWorkPolicy.replace,
         constraints: Constraints(networkType: NetworkType.not_required),
       );
       _initialized = true;
