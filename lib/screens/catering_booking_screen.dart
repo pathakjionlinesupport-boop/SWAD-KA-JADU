@@ -60,7 +60,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('कैटरिंग एवं हलवाई बुकिंग'),
-      bottom: HaridwarWelcomePoster(title: 'हर आयोजन में स्वाद और सात्विकता', subtitle: 'भंडारा, विवाह, उत्सव और विशेष आयोजनों के लिए।')),
+      bottom: const HaridwarWelcomePoster(title: 'हर आयोजन में स्वाद और सात्विकता', subtitle: 'भंडारा, विवाह, उत्सव और विशेष आयोजनों के लिए।')),
     body: ListView(padding: const EdgeInsets.all(18), children: [
       Container(padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(color: AppTheme.forest, borderRadius: BorderRadius.circular(22)),
