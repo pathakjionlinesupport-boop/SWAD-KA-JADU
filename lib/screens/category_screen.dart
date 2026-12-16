@@ -48,7 +48,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
           ),
         ],
       
-      bottom: HaridwarWelcomePoster(title: 'हरिद्वार की यात्रा में स्वाद का साथ', subtitle: 'अपनी पसंद की शुद्ध शाकाहारी श्रेणी चुनें।')),
+      bottom: const HaridwarWelcomePoster(title: 'हरिद्वार की यात्रा में स्वाद का साथ', subtitle: 'अपनी पसंद की शुद्ध शाकाहारी श्रेणी चुनें।')),
       body: ValueListenableBuilder<List<MenuItem>>(
         valueListenable: MenuItemStore.instance.items,
         builder: (context, all, _) {
