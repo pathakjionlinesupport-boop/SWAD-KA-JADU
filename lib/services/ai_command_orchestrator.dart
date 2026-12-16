@@ -21,13 +21,14 @@ class AiCommandOrchestrator {
   ];
 
   Future<List<AiAgentRunResult>> dispatch({required String commandId, required String command}) async {
-    final draftsToSave = <AdminDraft>[];\n    final runs = await Future.wait(_workers.map((worker) async {
+    final draftsToSave = <AdminDraft>[];
+    final runs = await Future.wait(_workers.map((worker) async {
       final agentName = worker['name']!;
       try {
         final prompt = _buildPrompt(command: command, agentName: agentName, focus: worker['focus']!, style: worker['style']!);
         final answer = await GeminiApiService.instance.sendMessage(prompt);
         final draftId = DateTime.now().microsecondsSinceEpoch.toString();
-        await AdminDraftStore.instance.add(AdminDraft(
+        draftsToSave.add(AdminDraft(
           id: draftId,
           title: '$agentName — ${_titleFrom(command)}',
           details: answer,
@@ -43,6 +44,9 @@ class AiCommandOrchestrator {
         return AiAgentRunResult(agentName: agentName, success: false, error: error.toString());
       }
     }));
+    for (final draft in draftsToSave) {
+      await AdminDraftStore.instance.add(draft);
+    }
     return runs;
   }
 
