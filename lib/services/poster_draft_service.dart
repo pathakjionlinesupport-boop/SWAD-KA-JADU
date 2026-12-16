@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:path_provider/path_provider.dart';
-import 'package:flutter/painting.dart' show TextPainter, TextSpan;
+import 'package:flutter/painting.dart' show TextPainter, TextSpan, TextStyle;
 
 /// Creates an offline, high-resolution illustrated poster for the Draft Box.
 /// This is vector artwork, not a photorealistic image-generation model.
