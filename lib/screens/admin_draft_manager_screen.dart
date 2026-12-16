@@ -108,6 +108,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
     final result = await AiCommandOrchestrator.instance.createAlternative(draft);
     if (!mounted) return;
     await _load();
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(result.success ? 'नया स्वतंत्र विकल्प Draft Manager में सेव हुआ।' : 'विकल्प नहीं बन सका: ${result.error ?? 'अज्ञात त्रुटि'}')),
     );
