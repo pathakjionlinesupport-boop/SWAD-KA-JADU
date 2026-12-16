@@ -33,13 +33,13 @@ class HomeHeader extends StatelessWidget {
               border: Border.all(color: Colors.white.withOpacity(0.7), width: 1.2),
               boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.16), blurRadius: 12, offset: const Offset(0, 5))],
             ),
-            child: const Icon(Icons.ramen_dining_rounded, color: AppTheme.forest, size: 34),
+            child: const Icon(Icons.temple_hindu_rounded, color: AppTheme.forest, size: 34),
           ),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('SWAD KA JADU', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
             const SizedBox(height: 5),
-            Text(hi ? 'हर जुबान पर करें काबू' : 'A taste to win every heart', style: const TextStyle(color: AppTheme.gold, fontSize: 12, fontWeight: FontWeight.w700)),
+            Text(hi ? 'हरिद्वार की पावन नगरी से' : 'A sacred welcome from Haridwar', style: const TextStyle(color: AppTheme.gold, fontSize: 12, fontWeight: FontWeight.w700)),
             const SizedBox(height: 9),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
@@ -47,12 +47,12 @@ class HomeHeader extends StatelessWidget {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.auto_awesome_rounded, color: AppTheme.gold, size: 12),
                 const SizedBox(width: 5),
-                Text(hi ? 'स्वाद, गुणवत्ता और प्यार' : 'FLAVOUR · QUALITY · LOVE', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 0.45)),
+                Text(hi ? 'केवल शुद्ध शाकाहारी भोजन' : 'PURE VEGETARIAN FOOD', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 0.45)),
               ]),
             ),
           ])),
           const SizedBox(width: 4),
-          const Icon(Icons.stars_rounded, color: AppTheme.gold, size: 25),
+          const Icon(Icons.eco_rounded, color: AppTheme.gold, size: 25),
         ]),
       ]),
     );
@@ -262,6 +262,96 @@ class CategoryCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    ),
+  );
+}
+
+
+/// A reusable Haridwar welcome poster for customer-facing screens.
+class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidget {
+  final String title;
+  final String subtitle;
+
+  const HaridwarWelcomePoster({
+    super.key,
+    this.title = 'हरिद्वार की पावन नगरी में आपका स्वागत है',
+    this.subtitle = 'गंगा नगरी की यात्रा के साथ, शुद्ध शाकाहारी स्वाद का भरोसा।',
+  });
+
+  @override
+  Size get preferredSize => const Size.fromHeight(118);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+    child: Container(
+      height: 106,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF211A2A), Color(0xFF563344), Color(0xFF9C493B)],
+        ),
+        borderRadius: BorderRadius.circular(21),
+        border: Border.all(color: AppTheme.gold.withOpacity(.78), width: 1),
+        boxShadow: [
+          BoxShadow(color: const Color(0xFF302431).withOpacity(.2), blurRadius: 12, offset: const Offset(0, 5)),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(right: -17, top: -30,
+            child: Icon(Icons.temple_hindu_rounded, size: 142, color: Colors.white.withOpacity(.075))),
+          Positioned(right: 16, bottom: -13,
+            child: Icon(Icons.water_rounded, size: 100, color: const Color(0xFF9AD9E5).withOpacity(.13))),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 13, 9),
+            child: Row(
+              children: [
+                Container(
+                  width: 53, height: 53,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(colors: [Color(0xFFFFE9B8), AppTheme.gold]),
+                    border: Border.all(color: Colors.white.withOpacity(.8), width: 1.5),
+                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(.18), blurRadius: 9, offset: const Offset(0, 3))],
+                  ),
+                  child: const Icon(Icons.temple_hindu_rounded, color: Color(0xFF302431), size: 31),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Row(mainAxisSize: MainAxisSize.min, children: [
+                        const Icon(Icons.waves_rounded, color: Color(0xFF9AD9E5), size: 12),
+                        const SizedBox(width: 4),
+                        const Text('हरिद्वार  •  गंगा नगरी',
+                          style: TextStyle(color: AppTheme.gold, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .65)),
+                      ]),
+                      const SizedBox(height: 4),
+                      Text(title, maxLines: 2, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.13, fontWeight: FontWeight.w900)),
+                      const SizedBox(height: 4),
+                      Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: Colors.white.withOpacity(.82), fontSize: 9, height: 1.2, fontWeight: FontWeight.w500)),
+                      const SizedBox(height: 5),
+                      Row(mainAxisSize: MainAxisSize.min, children: [
+                        const Icon(Icons.eco_rounded, color: Color(0xFFB9E4A5), size: 12),
+                        const SizedBox(width: 4),
+                        const Text('केवल शुद्ध शाकाहारी भोजन',
+                          style: TextStyle(color: Color(0xFFD8F2C8), fontSize: 9, fontWeight: FontWeight.w900)),
+                      ]),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     ),
   );

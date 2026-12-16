@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
+import '../widgets/home_components.dart';
 
 class CateringBookingScreen extends StatefulWidget {
   const CateringBookingScreen({super.key});
@@ -58,7 +59,8 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
   }
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('कैटरिंग एवं हलवाई बुकिंग')),
+    appBar: AppBar(title: const Text('कैटरिंग एवं हलवाई बुकिंग'),
+      bottom: HaridwarWelcomePoster(title: 'हर आयोजन में स्वाद और सात्विकता', subtitle: 'भंडारा, विवाह, उत्सव और विशेष आयोजनों के लिए।')),
     body: ListView(padding: const EdgeInsets.all(18), children: [
       Container(padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(color: AppTheme.forest, borderRadius: BorderRadius.circular(22)),

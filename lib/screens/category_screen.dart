@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/menu_item_store.dart';
 import '../theme/app_theme.dart';
+import '../widgets/home_components.dart';
 import 'customer_flow.dart';
 import 'customer_dish_detail_screen.dart';
 
@@ -46,7 +47,8 @@ class _CategoryScreenState extends State<CategoryScreen> {
             icon: const Icon(Icons.shopping_bag_outlined),
           ),
         ],
-      ),
+      
+      bottom: HaridwarWelcomePoster(title: 'हरिद्वार की यात्रा में स्वाद का साथ', subtitle: 'अपनी पसंद की शुद्ध शाकाहारी श्रेणी चुनें।')),
       body: ValueListenableBuilder<List<MenuItem>>(
         valueListenable: MenuItemStore.instance.items,
         builder: (context, all, _) {

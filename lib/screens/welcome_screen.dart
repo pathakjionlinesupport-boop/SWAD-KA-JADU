@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/app_settings.dart';
 import '../theme/app_theme.dart';
+import '../widgets/home_components.dart';
 import 'customer_flow.dart';
 
 class WelcomeScreen extends StatefulWidget {
@@ -54,7 +55,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: 24),
+                  const HaridwarWelcomePoster(title: 'हरिद्वार की पावन धरती पर स्वागत है', subtitle: 'गंगा नगरी की संस्कृति के साथ शुद्ध शाकाहारी स्वाद।'),
+                  const SizedBox(height: 20),
                   Center(
                     child: Container(
                       height: 104,
@@ -66,7 +68,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                           BoxShadow(color: Color(0x55300000), blurRadius: 24, offset: Offset(0, 10)),
                         ],
                       ),
-                      child: const Icon(Icons.restaurant_menu_rounded, size: 58, color: AppTheme.forest),
+                      child: const Icon(Icons.temple_hindu_rounded, size: 58, color: AppTheme.forest),
                     ),
                   ),
                   const SizedBox(height: 25),
@@ -77,7 +79,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'हर जुबान पर करें काबू',
+                    'हरिद्वार की पावन नगरी से, शुद्ध शाकाहारी स्वाद',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: AppTheme.gold, fontSize: 16, fontWeight: FontWeight.w700),
                   ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/menu_item_store.dart';
 import '../theme/app_theme.dart';
+import '../widgets/home_components.dart';
 import 'customer_flow.dart';
 
 class CustomerDishDetailScreen extends StatelessWidget {
@@ -24,7 +25,8 @@ class CustomerDishDetailScreen extends StatelessWidget {
             icon: const Icon(Icons.shopping_bag_outlined),
           ),
         ],
-      ),
+      
+      bottom: HaridwarWelcomePoster(title: 'हर व्यंजन में सादगी और स्वाद', subtitle: 'साफ-सुथरा, शुद्ध शाकाहारी भोजन चुनें।')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 30),
         children: [

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../theme/app_theme.dart';
+import '../widgets/home_components.dart';
 import '../services/menu_item_store.dart';
 
 class CartLine {
@@ -210,6 +211,8 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
             border: Border.all(color: AppTheme.gold.withOpacity(0.42)),
             boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.16), blurRadius: 26, offset: const Offset(0, 12))]),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const HaridwarWelcomePoster(title: 'हरिद्वार की पावन नगरी में स्वागत है', subtitle: 'गंगा नगरी में आपका अपना शुद्ध शाकाहारी भोजन साथी।'),
+            const SizedBox(height: 18),
             Container(height: 76, alignment: Alignment.center,
               decoration: BoxDecoration(color: AppTheme.emerald.withOpacity(0.10), shape: BoxShape.circle,
                 border: Border.all(color: AppTheme.gold.withOpacity(0.55))),
@@ -261,7 +264,8 @@ class CartScreen extends StatelessWidget {
                 icon: const Icon(Icons.delete_outline_rounded), label: const Text('खाली करें')),
         ),
       ],
-    ),
+    
+      bottom: HaridwarWelcomePoster(title: 'यात्रा की थकान मिटाएँ', subtitle: 'आपकी पसंद का शुद्ध शाकाहारी भोजन।')),
     body: ValueListenableBuilder<Map<String, CartLine>>(
       valueListenable: PreviewCart.instance.items,
       builder: (context, lines, _) {
@@ -469,7 +473,8 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('डिलीवरी पता')),
+    appBar: AppBar(title: const Text('डिलीवरी पता'),
+      bottom: HaridwarWelcomePoster(title: 'आपका भोजन, आपके ठिकाने तक', subtitle: 'डिलीवरी के लिए सही पता भरें।')),
     body: ListView(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
       children: [
@@ -598,7 +603,8 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
   Widget build(BuildContext context) {
     final amount = PreviewCart.instance.total;
       return Scaffold(
-      appBar: AppBar(title: const Text('सुरक्षित UPI भुगतान')),
+      appBar: AppBar(title: const Text('सुरक्षित UPI भुगतान'),
+      bottom: HaridwarWelcomePoster(title: 'सहज भुगतान का अनुभव', subtitle: 'राशि और भुगतान विवरण ध्यान से जाँचें।')),
       body: ListView(padding: const EdgeInsets.all(20), children: [
         Container(padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(color: AppTheme.forest, borderRadius: BorderRadius.circular(22)),
@@ -678,7 +684,8 @@ class OrderReviewScreen extends StatelessWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('ऑर्डर की समीक्षा')),
+      appBar: AppBar(title: const Text('ऑर्डर की समीक्षा'),
+      bottom: HaridwarWelcomePoster(title: 'आपकी पसंद का अंतिम पड़ाव', subtitle: 'ऑर्डर विवरण एक बार ध्यान से देख लें।')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(17, 15, 17, 28),
         children: [
@@ -823,7 +830,8 @@ class OrderReviewScreen extends StatelessWidget {
 class PreviewFinishedScreen extends StatelessWidget {
   const PreviewFinishedScreen({super.key});
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('प्रीव्यू पूरा')),
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('प्रीव्यू पूरा'),
+      bottom: HaridwarWelcomePoster(title: 'हरिद्वार में आपका स्वागत बना रहे', subtitle: 'स्वाद, सेवा और स्नेह के लिए धन्यवाद।')),
     body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
       const Icon(Icons.check_circle, size: 78, color: AppTheme.emerald),
       const Text('स्क्रीन फ्लो पूरा हुआ!', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: AppTheme.forest)),

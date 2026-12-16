@@ -71,6 +71,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    const HaridwarWelcomePoster(title: 'गंगा नगरी में आपका हार्दिक स्वागत है', subtitle: 'हरिद्वार की यात्रा के साथ, घर जैसा शुद्ध शाकाहारी स्वाद।'),
+                    const SizedBox(height: 15),
                     Align(
                       alignment: Alignment.centerRight,
                       child: PopupMenuButton<String>(
