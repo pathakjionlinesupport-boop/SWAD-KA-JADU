@@ -62,7 +62,7 @@ class AppUpdateService with WidgetsBindingObserver {
       if (response.statusCode != 200) return;
       final release = jsonDecode(response.body) as Map<String, dynamic>;
       final tag = (release['tag_name'] ?? '').toString();
-      final match = RegExp(r'(\d+).firstMatch(tag);
+      final match = RegExp(r'(\d+)$').firstMatch(tag);
       final latestBuild = int.tryParse(match?.group(1) ?? '') ?? 0;
       if (latestBuild <= currentBuild || latestBuild == _lastPromptedBuild) {
         return;
