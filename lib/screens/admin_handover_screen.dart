@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../ai/ai_handover_context.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../theme/app_theme.dart';
@@ -167,6 +169,41 @@ class _AdminHandoverScreenState extends State<AdminHandoverScreen> {
                             'यह मालिक द्वारा दर्ज किया जाने वाला सुरक्षित स्थानीय रिकॉर्ड है। यह अपने आप AI मॉडल को बदलता या कार्य हस्तांतरित नहीं करता।',
                             style: TextStyle(fontSize: 12, color: AppTheme.muted),
                           ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Row(children: [
+                            Icon(Icons.psychology_alt_rounded, color: AppTheme.emerald),
+                            SizedBox(width: 8),
+                            Expanded(child: Text('AI ONBOARDING / KNOWLEDGE PACK', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.forest))),
+                          ]),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'इस साझा संदर्भ में ऐप की ज्ञात संरचना, AI की वास्तविक सीमाएँ, मालिक के अधिकार और नए AI के लिए सत्यापन नियम हैं। यह पूरे ऐप को पढ़ लेने का प्रमाण नहीं है; नया AI इसे पढ़ने के बाद रिपॉज़िटरी और CI की जाँच करेगा।',
+                            style: TextStyle(fontSize: 12, height: 1.45, color: AppTheme.muted),
+                          ),
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            onPressed: () async {
+                              await Clipboard.setData(const ClipboardData(text: AiHandoverContext.promptContext));
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('AI onboarding संदर्भ कॉपी हो गया।')),
+                                );
+                              }
+                            },
+                            icon: const Icon(Icons.copy_rounded),
+                            label: const Text('नए AI के लिए संदर्भ कॉपी करें'),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text('संदर्भ संस्करण: ${AiHandoverContext.version}', style: TextStyle(fontSize: 11, color: AppTheme.muted)),
                         ],
                       ),
                     ),
