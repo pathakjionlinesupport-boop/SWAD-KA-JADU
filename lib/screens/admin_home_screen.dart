@@ -113,21 +113,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         const SizedBox(height: 20),
         const Text('मुख्य कंट्रोल', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppTheme.forest)),
         const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: _primaryControl(
-            icon: Icons.chat_bubble_rounded,
-            title: 'स्मार्ट चैट बॉक्स',
-            subtitle: 'निर्देश और AI कार्य',
-            onTap: () => _open(const AdminChatCenterScreen()),
-          )),
-          const SizedBox(width: 12),
-          Expanded(child: _primaryControl(
-            icon: Icons.settings_rounded,
-            title: 'सेटिंग / मैन्युअल कंट्रोल',
-            subtitle: 'सभी एडमिन टूल एक जगह',
-            onTap: () => _open(const AdminManualControlScreen()),
-          )),
-        ]),
+        _primaryControl(
+          icon: Icons.chat_bubble_rounded,
+          title: 'स्मार्ट चैट बॉक्स',
+          subtitle: 'निर्देश और AI कार्य',
+          onTap: () => _open(const AdminChatCenterScreen()),
+        ),
         const SizedBox(height: 16),
         Card(child: ListTile(
           leading: const Icon(Icons.smart_toy_rounded, color: AppTheme.emerald, size: 28),
