@@ -1,6 +1,14 @@
 import 'package:flutter/material.dart';
 import '../services/category_visibility_store.dart';
 import '../theme/app_theme.dart';
+import 'admin_chat_center_screen.dart';
+import 'admin_draft_manager_screen.dart';
+import 'admin_gemini_chat_screen.dart';
+import 'admin_gemini_settings_screen.dart';
+import 'admin_handover_screen.dart';
+import 'admin_menu_manager_screen.dart';
+import 'admin_model_manager_screen.dart';
+import 'admin_home_screen.dart';
 
 class AdminManualControlScreen extends StatefulWidget {
   const AdminManualControlScreen({super.key});
@@ -37,22 +45,67 @@ class _AdminManualControlScreenState extends State<AdminManualControlScreen> {
     setState(() {});
   }
 
+  void _open(Widget screen) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+
+  Widget _module(IconData icon, String title, String detail, Widget screen, {Color color = AppTheme.emerald}) =>
+    Card(
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+        leading: Container(
+          width: 44, height: 44,
+          decoration: BoxDecoration(color: color.withOpacity(0.10), borderRadius: BorderRadius.circular(14)),
+          child: Icon(icon, color: color),
+        ),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, color: AppTheme.forest)),
+        subtitle: Text(detail),
+        trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppTheme.muted),
+        onTap: () => _open(screen),
+      ),
+    );
+
   @override
   Widget build(BuildContext context) {
     final store = CategoryVisibilityStore.instance;
     return Scaffold(
-      appBar: AppBar(title: const Text('MANUAL CONTROL CENTER')),
+      appBar: AppBar(
+        title: const Text('सेटिंग · मैन्युअल कंट्रोल'),
+        leading: IconButton(
+          tooltip: 'वापस',
+          onPressed: () => Navigator.maybePop(context),
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+      ),
       body: _loading ? const Center(child: CircularProgressIndicator()) : ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         children: [
-          Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('ग्राहक मेन्यू नियंत्रण', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: AppTheme.forest)),
-            const SizedBox(height: 7),
-            const Text('मुख्य स्क्रीन पर दिखाई देने वाली फूड कैटेगरी यहाँ से नियंत्रित करें। सेटिंग इसी डिवाइस में सुरक्षित रहती है।'),
-            const SizedBox(height: 8),
-            Text('चालू: ${store.visible.value.length} / ${_categories.length}', style: const TextStyle(fontWeight: FontWeight.w700, color: AppTheme.emerald)),
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [AppTheme.forest, AppTheme.emerald], begin: Alignment.topLeft, end: Alignment.bottomRight),
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(0.18), blurRadius: 18, offset: const Offset(0, 7))],
+            ),
+            child: const Row(children: [
+              Icon(Icons.settings_rounded, color: AppTheme.gold, size: 42),
+              SizedBox(width: 14),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('मैन्युअल कंट्रोल सेंटर', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                SizedBox(height: 5),
+                Text('ऐप के उपलब्ध कंट्रोल और एडमिन टूल एक जगह।', style: TextStyle(color: Colors.white70, height: 1.35)),
+              ])),
+            ]),
+          ),
+          const SizedBox(height: 22),
+          const Text('ग्राहक ऐप नियंत्रण', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppTheme.forest)),
+          const SizedBox(height: 5),
+          Card(child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Expanded(child: Text('होम स्क्रीन कैटेगरी', style: TextStyle(fontWeight: FontWeight.w800))),
+              Text('${store.visible.value.length} / ${_categories.length} चालू', style: const TextStyle(color: AppTheme.emerald, fontWeight: FontWeight.w800, fontSize: 12)),
+            ]),
+            const SizedBox(height: 6),
+            const Text('यहाँ से ग्राहक को दिखाई देने वाली फूड कैटेगरी चालू या बंद करें।', style: TextStyle(color: AppTheme.muted, fontSize: 12)),
           ]))),
-          const SizedBox(height: 8),
           ..._categories.map((item) {
             final id = item['id'] as String;
             return Card(child: SwitchListTile(
@@ -64,8 +117,23 @@ class _AdminManualControlScreenState extends State<AdminManualControlScreen> {
               onChanged: (value) => _toggle(id, value),
             ));
           }),
+          const SizedBox(height: 22),
+          const Text('एडमिन टूल्स', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppTheme.forest)),
           const SizedBox(height: 8),
-          const Text('यह नियंत्रण केवल कैटेगरी दिखाने/छिपाने के लिए है। इससे भुगतान, ऑर्डर या AI अनुमतियाँ नहीं बदलतीं।', style: TextStyle(color: AppTheme.muted, fontSize: 12)),
+          _module(Icons.key_rounded, 'Gemini API सेटिंग', 'API Key और कनेक्शन टेस्ट', const AdminGeminiSettingsScreen()),
+          _module(Icons.smart_toy_rounded, 'Gemini AI चैट', 'AI से निर्देश और प्रस्ताव तैयार करें', const AdminGeminiChatScreen()),
+          _module(Icons.chat_bubble_rounded, 'स्मार्ट चैट बॉक्स', 'मालिक के निर्देश सुरक्षित करें', const AdminChatCenterScreen()),
+          _module(Icons.drafts_rounded, 'Draft Manager', 'प्रस्ताव की समीक्षा और मंजूरी', const AdminDraftManagerScreen()),
+          _module(Icons.restaurant_menu_rounded, 'मेन्यू मैनेजर', 'खाने, कीमत और उपलब्धता', const AdminMenuManagerScreen()),
+          _module(Icons.memory_rounded, 'AI मॉडल मैनेजर', 'उपलब्ध AI मॉडल सेटिंग', const AdminModelManagerScreen()),
+          _module(Icons.swap_horiz_rounded, 'Handover और गतिविधि', 'कार्य हस्तांतरण का स्थानीय रिकॉर्ड', const AdminHandoverScreen()),
+          _module(Icons.health_and_safety_rounded, 'ऐप हेल्थ', 'मॉड्यूल और कनेक्शन की स्थिति', const AdminAppHealthScreen(), color: Colors.teal),
+          _module(Icons.password_rounded, 'मास्टर कोड बदलें', 'मालिक की सुरक्षा सेटिंग', const ChangeOwnerPinScreen(), color: Colors.deepOrange),
+          const SizedBox(height: 14),
+          const Card(child: Padding(padding: EdgeInsets.all(14), child: Text(
+            'सुरक्षा: Gemini और स्मार्ट चैट अभी सुझाव/निर्देश तैयार करते हैं। वे अपने-आप कोड, भुगतान या ग्राहक डेटा में बदलाव नहीं कर सकते। वास्तविक बदलाव लागू करने से पहले मालिक की मंजूरी जरूरी रहेगी। कैटेगरी सेटिंग फिलहाल इसी फोन पर सेव होती है।',
+            style: TextStyle(fontSize: 12, height: 1.5, color: AppTheme.muted),
+          ))),
         ],
       ),
     );
