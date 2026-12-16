@@ -40,7 +40,7 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
           ),
         ],
       
-      bottom: HaridwarWelcomePoster(title: 'हर पसंद के लिए शुद्ध स्वाद', subtitle: 'नाश्ता, भोजन और पसंदीदा शाकाहारी व्यंजन।')),
+      bottom: const HaridwarWelcomePoster(title: 'हर पसंद के लिए शुद्ध स्वाद', subtitle: 'नाश्ता, भोजन और पसंदीदा शाकाहारी व्यंजन।')),
       body: ValueListenableBuilder<List<MenuItem>>(
         valueListenable: MenuItemStore.instance.items,
         builder: (context, all, _) {
@@ -277,7 +277,7 @@ class CustomerOrdersScreen extends StatelessWidget {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     return Scaffold(
       appBar: AppBar(title: Text(hi ? 'मेरे ऑर्डर' : 'My Orders'),
-      bottom: HaridwarWelcomePoster(title: 'आपकी भोजन यात्रा का रिकॉर्ड', subtitle: 'अपने पिछले ऑर्डर यहाँ देखें।')),
+      bottom: const HaridwarWelcomePoster(title: 'आपकी भोजन यात्रा का रिकॉर्ड', subtitle: 'अपने पिछले ऑर्डर यहाँ देखें।')),
       body: FutureBuilder<List<CustomerPreviewOrder>>(
         future: CustomerOrderHistoryStore.instance.load(),
         builder: (context, snapshot) {
@@ -435,7 +435,7 @@ class CustomerProfileScreen extends StatelessWidget {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     return Scaffold(
       appBar: AppBar(title: Text(hi ? 'मेरा प्रोफाइल' : 'My Profile'),
-      bottom: HaridwarWelcomePoster(title: 'आपकी पसंद, आपका अपना खाता', subtitle: 'अपनी जानकारी और पसंद सँभालें।')),
+      bottom: const HaridwarWelcomePoster(title: 'आपकी पसंद, आपका अपना खाता', subtitle: 'अपनी जानकारी और पसंद सँभालें।')),
       body: ListView(
         padding: const EdgeInsets.all(18),
         children: [
@@ -568,7 +568,7 @@ class CustomerSupportScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(hi ? 'ग्राहक सहायता' : 'Customer Support'),
       
-      bottom: HaridwarWelcomePoster(title: 'सेवा और सहायता में हम साथ हैं', subtitle: 'आपकी सुविधा और संतुष्टि हमारी प्राथमिकता।')),
+      bottom: const HaridwarWelcomePoster(title: 'सेवा और सहायता में हम साथ हैं', subtitle: 'आपकी सुविधा और संतुष्टि हमारी प्राथमिकता।')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
         children: [
