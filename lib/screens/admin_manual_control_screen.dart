@@ -123,7 +123,7 @@ class _AdminManualControlScreenState extends State<AdminManualControlScreen> {
           const SizedBox(height: 8),
           _module(Icons.key_rounded, 'Gemini API सेटिंग', 'API Key और कनेक्शन टेस्ट', const AdminGeminiSettingsScreen()),
           _module(Icons.smart_toy_rounded, 'Gemini AI चैट', 'AI से निर्देश और प्रस्ताव तैयार करें', const AdminGeminiChatScreen()),
-          _module(Icons.chat_bubble_rounded, 'स्मार्ट चैट बॉक्स', 'मालिक के निर्देश सुरक्षित करें', const AdminChatCenterScreen()),
+          _module(Icons.chat_bubble_rounded, 'स्मार्ट कमांड सेंटर', 'एक कमांड से सभी सक्रिय विशेषज्ञों के अलग Draft', const AdminChatCenterScreen()),
           _module(Icons.drafts_rounded, 'Draft Manager', 'प्रस्ताव की समीक्षा और मंजूरी', const AdminDraftManagerScreen()),
           _module(Icons.restaurant_menu_rounded, 'मेन्यू मैनेजर', 'खाने, कीमत और उपलब्धता', const AdminMenuManagerScreen()),
           _module(Icons.memory_rounded, 'AI मॉडल मैनेजर', 'उपलब्ध AI मॉडल सेटिंग', const AdminModelManagerScreen()),
