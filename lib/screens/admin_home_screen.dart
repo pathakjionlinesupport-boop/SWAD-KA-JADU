@@ -2,14 +2,9 @@ import 'package:flutter/material.dart';
 import '../services/owner_security_service.dart';
 import '../services/admin_draft_store.dart';
 import '../services/gemini_api_service.dart';
-import 'admin_draft_manager_screen.dart';
 import 'admin_chat_center_screen.dart';
-import 'admin_model_manager_screen.dart';
 import 'admin_gemini_settings_screen.dart';
-import 'admin_gemini_chat_screen.dart';
-import 'admin_handover_screen.dart';
 import 'admin_manual_control_screen.dart';
-import 'admin_menu_manager_screen.dart';
 import '../theme/app_theme.dart';
 
 class AdminHomeScreen extends StatefulWidget {
@@ -193,15 +188,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     ],
   );
 
-  static Widget _tile(IconData icon, String title, String subtitle, {VoidCallback? onTap}) => Card(
-    child: ListTile(
-      onTap: onTap,
-      trailing: onTap == null ? null : const Icon(Icons.chevron_right_rounded),
-      leading: Icon(icon, color: AppTheme.emerald),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-      subtitle: Text(subtitle),
-    ),
-  );
+
 }
 
 class AdminAppHealthScreen extends StatefulWidget {
