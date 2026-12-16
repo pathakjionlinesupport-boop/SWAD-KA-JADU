@@ -8,21 +8,52 @@ class HomeHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 16),
+      padding: const EdgeInsets.fromLTRB(18, 17, 16, 17),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppTheme.forest, AppTheme.emerald]),
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(0.18), blurRadius: 18, offset: const Offset(0, 7))],
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF0D3325), AppTheme.forest, Color(0xFF28704E)],
+        ),
+        borderRadius: BorderRadius.circular(25),
+        border: Border.all(color: AppTheme.gold.withOpacity(0.65), width: 1),
+        boxShadow: [
+          BoxShadow(color: AppTheme.forest.withOpacity(0.22), blurRadius: 20, offset: const Offset(0, 8)),
+        ],
       ),
-      child: Row(children: [
-        Container(height: 50, width: 50, decoration: BoxDecoration(color: AppTheme.gold, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withOpacity(0.35))), child: const Icon(Icons.restaurant_menu_rounded, color: AppTheme.forest, size: 29)),
-        const SizedBox(width: 13),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('SWAD KA JADU', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: 1.15)),
-          const SizedBox(height: 5),
-          Text(hi ? 'हर जुबान पर करें काबू' : 'A taste to win every heart', style: const TextStyle(color: AppTheme.gold, fontSize: 12, fontWeight: FontWeight.w600)),
-        ])),
-        Container(height: 40, width: 40, decoration: BoxDecoration(color: Colors.white.withOpacity(0.12), borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.auto_awesome_rounded, color: AppTheme.gold, size: 22)),
+      child: Stack(children: [
+        Positioned(right: -8, top: -22, child: Icon(Icons.restaurant_rounded, size: 112, color: Colors.white.withOpacity(0.055))),
+        Positioned(right: 42, bottom: -25, child: Icon(Icons.spa_rounded, size: 76, color: AppTheme.gold.withOpacity(0.08))),
+        Row(children: [
+          Container(
+            height: 58, width: 58,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFFFFE6A8), AppTheme.gold]),
+              borderRadius: BorderRadius.circular(19),
+              border: Border.all(color: Colors.white.withOpacity(0.7), width: 1.2),
+              boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.16), blurRadius: 12, offset: const Offset(0, 5))],
+            ),
+            child: const Icon(Icons.ramen_dining_rounded, color: AppTheme.forest, size: 34),
+          ),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('SWAD KA JADU', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+            const SizedBox(height: 5),
+            Text(hi ? 'हर जुबान पर करें काबू' : 'A taste to win every heart', style: const TextStyle(color: AppTheme.gold, fontSize: 12, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 9),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              decoration: BoxDecoration(color: Colors.white.withOpacity(0.13), borderRadius: BorderRadius.circular(30), border: Border.all(color: Colors.white.withOpacity(0.16))),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.auto_awesome_rounded, color: AppTheme.gold, size: 12),
+                const SizedBox(width: 5),
+                Text(hi ? 'स्वाद, गुणवत्ता और प्यार' : 'FLAVOUR · QUALITY · LOVE', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 0.45)),
+              ]),
+            ),
+          ])),
+          const SizedBox(width: 4),
+          const Icon(Icons.stars_rounded, color: AppTheme.gold, size: 25),
+        ]),
       ]),
     );
   }
