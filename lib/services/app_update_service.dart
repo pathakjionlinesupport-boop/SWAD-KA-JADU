@@ -142,17 +142,38 @@ class AppUpdateService with WidgetsBindingObserver {
     var progressDialogOpen = true;
 
     try {
-      final response = await http.get(Uri.parse(url)).timeout(
-            const Duration(minutes: 3),
-          );
-      if (response.statusCode != 200 ||
-          response.bodyBytes.length < 1024 * 1024) {
-        throw const HttpException('APK डाउनलोड नहीं हो पाया।');
+      final client = http.Client();
+      final file = File('${Directory.systemTemp.path}/swad-ka-jadu-update-$buildNumber.apk');
+      IOSink? sink;
+      var receivedBytes = 0;
+      try {
+        final request = http.Request('GET', Uri.parse(url));
+        request.headers['User-Agent'] = 'SWAD-KA-JADU-Android-App';
+        final streamedResponse = await client.send(request).timeout(
+          const Duration(minutes: 10),
+        );
+        if (streamedResponse.statusCode != 200) {
+          throw HttpException('APK सर्वर से डाउनलोड नहीं हो पाया। स्थिति: ${streamedResponse.statusCode}');
+        }
+        final expectedBytes = streamedResponse.contentLength;
+        sink = file.openWrite();
+        await for (final chunk in streamedResponse.stream.timeout(
+          const Duration(minutes: 10),
+        )) {
+          sink.add(chunk);
+          receivedBytes += chunk.length;
+        }
+        await sink.flush();
+        await sink.close();
+        sink = null;
+        if (receivedBytes < 1024 * 1024 ||
+            (expectedBytes != null && receivedBytes != expectedBytes)) {
+          throw const HttpException('डाउनलोड अधूरा है। कृपया इंटरनेट जाँचकर दोबारा प्रयास करें।');
+        }
+      } finally {
+        await sink?.close();
+        client.close();
       }
-
-      final tempPath = Directory.systemTemp.path;
-      final file = File('$tempPath/swad-ka-jadu-update-$buildNumber.apk');
-      await file.writeAsBytes(response.bodyBytes, flush: true);
 
       final activeContext = navigatorKey.currentContext;
       if (activeContext != null && activeContext.mounted) {
