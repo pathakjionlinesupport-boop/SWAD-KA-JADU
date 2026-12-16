@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import '../ai/ai_provider_defaults.dart';
@@ -44,7 +46,7 @@ class GeminiApiService {
     // Gemini may call only the small, explicitly allow-listed local actions below.
     // Never expose credentials, payment operations, deletes, or arbitrary code execution.
     for (var round = 0; round < 5; round++) {
-      final response = await http.post(
+      final response = await _postWithRetry(
         Uri.https('generativelanguage.googleapis.com', path),
         headers: {'Content-Type': 'application/json', 'x-goog-api-key': key.trim()},
         body: jsonEncode({
@@ -109,7 +111,7 @@ class GeminiApiService {
           'contents': contents,
           'generationConfig': {'temperature': 0.35, 'maxOutputTokens': 4096},
         }),
-      ).timeout(const Duration(seconds: 45));
+      );
 
       dynamic decoded;
       try {
@@ -118,9 +120,18 @@ class GeminiApiService {
         throw Exception('Gemini से पढ़ने योग्य जवाब नहीं मिला। HTTP ${response.statusCode}');
       }
       if (response.statusCode < 200 || response.statusCode >= 300) {
+        if (response.statusCode == 503) {
+          throw Exception('Gemini सेवा अभी बहुत व्यस्त है। ऐप ने चार बार दोबारा प्रयास किया, लेकिन सेवा उपलब्ध नहीं हुई। कृपया थोड़ी देर बाद फिर प्रयास करें। आपका लिखा हुआ संदेश सुरक्षित रखें।');
+        }
+        if (response.statusCode == 429) {
+          throw Exception('Gemini की अनुरोध सीमा फिलहाल पूरी हो गई है। कुछ समय बाद फिर प्रयास करें।');
+        }
+        if (response.statusCode == 401 || response.statusCode == 403) {
+          throw Exception('Gemini से जुड़ने की अनुमति में समस्या है। API कुंजी और उसकी अनुमति जाँचें।');
+        }
         final error = decoded is Map ? decoded['error'] : null;
         final message = error is Map ? error['message']?.toString() : null;
-        throw Exception(message ?? 'Gemini API Error: HTTP ${response.statusCode}');
+        throw Exception(message ?? 'Gemini सेवा से संपर्क नहीं हो पाया। कृपया बाद में फिर प्रयास करें।');
       }
 
       final candidates = decoded is Map ? decoded['candidates'] : null;
@@ -172,6 +183,44 @@ class GeminiApiService {
 
     throw Exception('Gemini ने लगातार बहुत अधिक actions माँगे। सुरक्षा के लिए यह अनुरोध रोक दिया गया।');
   }
+  Future<http.Response> _postWithRetry(
+    Uri uri, {
+    required Map<String, String> headers,
+    required String body,
+  }) async {
+    const maxAttempts = 4;
+    for (var attempt = 0; attempt < maxAttempts; attempt++) {
+      try {
+        final response = await http
+            .post(uri, headers: headers, body: body)
+            .timeout(const Duration(seconds: 45));
+        final retryable = response.statusCode == 429 ||
+            response.statusCode == 500 ||
+            response.statusCode == 502 ||
+            response.statusCode == 503 ||
+            response.statusCode == 504;
+        if (!retryable || attempt == maxAttempts - 1) return response;
+
+        final retryAfter = int.tryParse(response.headers['retry-after'] ?? '');
+        final waitSeconds = retryAfter != null
+            ? retryAfter.clamp(1, 15)
+            : (1 << attempt);
+        await Future.delayed(Duration(seconds: waitSeconds));
+      } on TimeoutException {
+        if (attempt == maxAttempts - 1) {
+          throw Exception('Gemini से जवाब आने में बहुत समय लग रहा है। इंटरनेट जाँचकर थोड़ी देर बाद फिर प्रयास करें।');
+        }
+        await Future.delayed(Duration(seconds: 1 << attempt));
+      } on SocketException {
+        if (attempt == maxAttempts - 1) {
+          throw Exception('इंटरनेट कनेक्शन उपलब्ध नहीं है। नेटवर्क जाँचकर फिर प्रयास करें। आपका लिखा हुआ संदेश सुरक्षित रखें।');
+        }
+        await Future.delayed(Duration(seconds: 1 << attempt));
+      }
+    }
+    throw Exception('Gemini सेवा अभी उपलब्ध नहीं है। कृपया थोड़ी देर बाद फिर प्रयास करें।');
+  }
+
   String _cleanOwnerFacingHindi(String value) {
     var result = value;
     // Remove raw markup/code that must never be shown in the owner-facing chat.
