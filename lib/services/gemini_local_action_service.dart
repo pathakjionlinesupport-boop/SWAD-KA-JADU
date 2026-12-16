@@ -296,7 +296,7 @@ class GeminiLocalActionService {
         await AdminDraftStore.instance.add(AdminDraft(
           id: id,
           title: title,
-          details: 'मुख्य संदेश: $headline\\n$message\\n\\nचित्र शैली: $theme विषय पर तैयार किया गया चित्रयुक्त पोस्टर। यह स्थानीय चित्र-रचना है, वास्तविक फोटो-जनरेशन नहीं।',
+          details: 'मुख्य संदेश: $headline\n$message\n\nचित्र शैली: $theme विषय पर तैयार किया गया चित्रयुक्त पोस्टर। यह स्थानीय चित्र-रचना है, वास्तविक फोटो-जनरेशन नहीं।',
           category: 'डिजाइन',
           cost: '0',
           costType: 'मुफ्त',
