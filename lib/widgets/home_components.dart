@@ -13,7 +13,7 @@ class HomeHeader extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF0D3325), AppTheme.forest, Color(0xFF28704E)],
+          colors: [Color(0xFF241A29), AppTheme.forest, Color(0xFF9D493D)],
         ),
         borderRadius: BorderRadius.circular(25),
         border: Border.all(color: AppTheme.gold.withOpacity(0.65), width: 1),
@@ -68,7 +68,7 @@ class FeaturedFoodCard extends StatelessWidget {
     return Container(
       width: double.infinity, padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppTheme.forest, Color(0xFF28694D)]),
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppTheme.forest, Color(0xFF9D493D)]),
         borderRadius: BorderRadius.circular(25), border: Border.all(color: AppTheme.gold.withOpacity(0.45), width: 1),
         boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(0.18), blurRadius: 20, offset: const Offset(0, 8))],
       ),

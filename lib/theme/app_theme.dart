@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  // SWAD KA JADU — premium forest, emerald, champagne and ivory palette.
-  static const Color forest = Color(0xFF123D2D);
-  static const Color emerald = Color(0xFF1D6045);
-  static const Color gold = Color(0xFFD6AD62);
-  static const Color cream = Color(0xFFFFF9EF);
+  // SWAD KA JADU — premium plum, terracotta, saffron and warm ivory palette.
+  static const Color forest = Color(0xFF302431);
+  static const Color emerald = Color(0xFFB6533D);
+  static const Color gold = Color(0xFFE7A33E);
+  static const Color cream = Color(0xFFFFF7F0);
   static const Color ivory = Color(0xFFFFFFFF);
-  static const Color ink = Color(0xFF25352D);
-  static const Color muted = Color(0xFF78847B);
-  static const Color border = Color(0xFFE9E1D3);
+  static const Color ink = Color(0xFF352B32);
+  static const Color muted = Color(0xFF82767D);
+  static const Color border = Color(0xFFEADFD8);
 
   static ThemeData get lightTheme {
     const scheme = ColorScheme(
