@@ -687,6 +687,42 @@ class HaridwarTravelGuideScreen extends StatelessWidget {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
+  Widget _tripPlanStep({
+    required IconData icon,
+    required String title,
+    required String detail,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 13),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppTheme.gold.withOpacity(.18),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: AppTheme.emerald, size: 20),
+          ),
+          const SizedBox(width: 11),
+          Expanded(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(
+                color: AppTheme.forest, fontSize: 13,
+                fontWeight: FontWeight.w800)),
+              const SizedBox(height: 3),
+              Text(detail, style: const TextStyle(
+                color: AppTheme.muted, fontSize: 11, height: 1.45)),
+            ],
+          )),
+        ],
+      ),
+    );
+  }
+
   Widget _guideCard({
     required BuildContext context,
     required bool hi,
@@ -847,6 +883,93 @@ class HaridwarTravelGuideScreen extends StatelessWidget {
               ? 'नदी में केवल सुरक्षित और अनुमत स्थानों पर ही जाएँ; तेज बहाव या गहरे पानी में न उतरें। बच्चों को पास रखें, कीमती सामान सँभालें और प्रशासन/पुलिस के निर्देशों का पालन करें। आपात स्थिति में स्थानीय आपातकालीन सेवाओं से संपर्क करें।'
               : 'Enter the river only at designated safe areas; avoid strong currents and deep water. Keep children close, secure valuables and follow instructions from local authorities and police. Contact local emergency services if needed.',
             mapQuery: 'Police stations Haridwar',
+          ),
+          const SizedBox(height: 18),
+          Text(
+            hi ? 'पहली बार हरिद्वार आए हैं? यात्रा ऐसे सँवारें' :
+              'First time in Haridwar? Plan your day',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 10),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(15),
+              child: Column(
+                children: [
+                  _tripPlanStep(
+                    icon: Icons.wb_sunny_rounded,
+                    title: hi ? 'यात्रा की शुरुआत' : 'Begin your visit',
+                    detail: hi
+                      ? 'अपने ठहरने के स्थान से घाट तक का रास्ता और स्थानीय भीड़ की स्थिति देखकर निकलें।'
+                      : 'Check the route from your stay to the riverfront and local crowd conditions before leaving.',
+                  ),
+                  _tripPlanStep(
+                    icon: Icons.temple_hindu_rounded,
+                    title: hi ? 'दर्शन और भ्रमण' : 'Darshan and sightseeing',
+                    detail: hi
+                      ? 'अपनी पसंद के मंदिर और दर्शनीय स्थल चुनें। दर्शन के समय और प्रवेश नियम पहले जाँचें।'
+                      : 'Choose temples and attractions that suit your interests. Verify darshan hours and entry rules first.',
+                  ),
+                  _tripPlanStep(
+                    icon: Icons.restaurant_rounded,
+                    title: hi ? 'भोजन और विश्राम' : 'Food and rest',
+                    detail: hi
+                      ? 'भोजन, पानी और आराम के लिए पर्याप्त समय रखें। भोजनालय की उपलब्धता और कीमत की पुष्टि करें।'
+                      : 'Allow enough time for meals, water and rest. Confirm food availability and prices.',
+                  ),
+                  _tripPlanStep(
+                    icon: Icons.waves_rounded,
+                    title: hi ? 'शाम की गंगा आरती' : 'Evening Ganga aarti',
+                    detail: hi
+                      ? 'आरती में शामिल होने से पहले उसी दिन का समय, घाट की स्थिति और प्रशासन के निर्देश पता करें।'
+                      : 'Before attending aarti, check the day’s schedule, ghat conditions and local authority guidance.',
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppTheme.cream,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppTheme.gold.withOpacity(.4)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  const Icon(Icons.checklist_rounded, color: AppTheme.emerald),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(
+                    hi ? 'निकलने से पहले यह ज़रूर जाँचें' : 'Before you head out',
+                    style: const TextStyle(color: AppTheme.forest,
+                      fontWeight: FontWeight.w900, fontSize: 14),
+                  )),
+                ]),
+                const SizedBox(height: 8),
+                ...[
+                  hi ? 'मोबाइल और ज़रूरी संपर्क नंबर साथ रखें।' : 'Keep your phone and important contacts handy.',
+                  hi ? 'आरामदायक जूते और मौसम के अनुसार कपड़े पहनें।' : 'Wear comfortable footwear and weather-appropriate clothes.',
+                  hi ? 'बच्चों और बुज़ुर्गों के लिए विश्राम का समय रखें।' : 'Plan breaks for children and older family members.',
+                  hi ? 'नदी और भीड़-भाड़ वाले स्थानों पर सुरक्षा निर्देश मानें।' : 'Follow safety instructions near the river and in crowded areas.',
+                  hi ? 'वापसी का रास्ता और वाहन की व्यवस्था पहले देख लें।' : 'Check your return route and transport arrangements in advance.',
+                ].map((item) => Padding(
+                  padding: const EdgeInsets.only(top: 7),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.check_circle_outline_rounded,
+                        color: AppTheme.emerald, size: 17),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(item, style: const TextStyle(
+                        color: AppTheme.muted, fontSize: 12, height: 1.4))),
+                    ],
+                  ),
+                )),
+              ],
+            ),
           ),
           const SizedBox(height: 8),
           Container(
