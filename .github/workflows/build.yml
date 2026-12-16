@@ -34,7 +34,7 @@ jobs:
           flutter create --platforms=android --project-name swad_ka_jadu --org com.swadkajadu .
           cp /tmp/main.dart lib/main.dart
 
-      - name: Configure Android Release Signing
+      - name: Decode and Validate Release Keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -46,10 +46,25 @@ jobs:
           test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "Missing ANDROID_KEYSTORE_PASSWORD"; exit 1; }
           test -n "$ANDROID_KEY_ALIAS" || { echo "Missing ANDROID_KEY_ALIAS"; exit 1; }
           test -n "$ANDROID_KEY_PASSWORD" || { echo "Missing ANDROID_KEY_PASSWORD"; exit 1; }
+          echo "All four GitHub Secrets are present."
 
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
           test -s android/app/upload-keystore.jks
+          echo "Keystore file decoded."
 
+          if ! keytool -list -keystore android/app/upload-keystore.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null; then
+            echo "::error::Keystore validation failed. Check the Base64 file, Store Password, and Alias in GitHub Secrets."
+            exit 1
+          fi
+          echo "Keystore password and alias verified."
+
+      - name: Configure Android Release Signing
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
           python3 - <<'PY'
           import os
           from pathlib import Path
@@ -61,12 +76,14 @@ jobs:
               "storeFile=upload-keystore.jks\n"
           )
           Path("android/key.properties").write_text(props, encoding="utf-8")
+          print("Temporary signing properties created.")
 
           gradle = Path("android/app/build.gradle")
           source = gradle.read_text(encoding="utf-8")
 
-          plugins_end = source.find("\n}", source.find("plugins {"))
-          if plugins_end < 0:
+          start = source.find("plugins {")
+          plugins_end = source.find("\n}", start)
+          if start < 0 or plugins_end < 0:
               raise SystemExit("Could not locate Gradle plugins block")
           plugins_end += 2
           signing_properties = """
@@ -97,10 +114,8 @@ jobs:
               1
           )
           gradle.write_text(source, encoding="utf-8")
+          print("Android release signing configured.")
           PY
-
-          keytool -list -keystore android/app/upload-keystore.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
-          echo "Release keystore and alias verified."
 
       - name: Cache Gradle and Pub
         uses: actions/cache@v4
@@ -130,9 +145,10 @@ jobs:
           set -euo pipefail
           APK="build/app/outputs/flutter-apk/app-release.apk"
           test -s "$APK"
-          jarsigner -verify -verbose -certs "$APK" >/tmp/apk-signature-check.txt
-          grep -q "jar verified" /tmp/apk-signature-check.txt
-          echo "APK signature verification passed."
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK"
+          "$APKSIGNER" verify --print-certs "$APK"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
