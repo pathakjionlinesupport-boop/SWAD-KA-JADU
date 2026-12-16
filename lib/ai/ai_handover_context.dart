@@ -30,6 +30,12 @@ KNOWN ADMIN MODULES (verify current tree before relying on this list)
 - AI model manager, Handover & Activity register, Gemini Action Log and app health.
 - Local stores include menu items, category visibility, admin drafts and Gemini action audit.
 
+PERMANENT FREE / OPEN-SOURCE POLICY
+- Paid subscriptions, paid APIs, paid plugins, paid SDKs and mandatory paid tools are prohibited.
+- Prefer OSI open-source licenses and on-device/offline tools. Check runtime and model-weight licenses separately.
+- Gemini is transitional and allowed only while usage is genuinely zero-cost; never enable paid billing or silently use paid quota.
+- Offline evaluation catalogue includes llama.cpp (MIT), Qwen2.5-0.5B/1.5B (Apache 2.0), whisper.cpp (MIT) and Vosk (Apache 2.0). These are listed for future evaluation only, not installed or active.
+
 CURRENT AI CAPABILITIES — APP LOCAL ACTIONS ONLY
 - Read this device's local menu items.
 - Read category visibility.
@@ -42,7 +48,7 @@ CURRENT AI CAPABILITIES — APP LOCAL ACTIONS ONLY
 KNOWN LIMITATIONS — DO NOT CLAIM OTHERWISE
 - Current chat integration is Gemini-specific and uses a Gemini API key stored in Android Secure Storage.
 - A working multi-provider router, automatic provider failover and a live replacement-provider onboarding gate are NOT yet implemented.
-- The model manager currently displays a fixed Gemini default; it does not yet add/select arbitrary providers.
+- The model manager has a curated free/open-source evaluation catalogue; entries are informational only and do not yet run or switch live inference.
 - The handover screen is a manual local register; it is not yet a verified automatic handover engine.
 - Current local AI actions do not edit repository code, shared customer/server data, prices, payments, passwords or customer private data.
 - Daily Master Sheet is on-demand only; an automatic 10 PM scheduler is not yet confirmed implemented.
