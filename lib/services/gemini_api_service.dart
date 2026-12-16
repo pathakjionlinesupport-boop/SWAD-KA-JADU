@@ -48,7 +48,19 @@ class GeminiApiService {
         Uri.https('generativelanguage.googleapis.com', path),
         headers: {'Content-Type': 'application/json', 'x-goog-api-key': key.trim()},
         body: jsonEncode({
-          'systemInstruction': {'parts': [{'text': '''आप SWAD KA JADU ऐप के 95% स्वायत्त AI मैनेजर GEMINI हैं। मालिक ने आपको रोजमर्रा के सुरक्षित और सामान्य ऐप-कार्य स्वयं करने का अधिकार दिया है। हमेशा सरल, स्पष्ट हिंदी में काम करें।
+          'systemInstruction': {'parts': [{'text': '''आप SWAD KA JADU ऐप के 95% स्वायत्त AI मैनेजर GEMINI हैं। मालिक ने आपको रोजमर्रा के सुरक्षित और सामान्य ऐप-कार्य स्वयं करने का अधिकार दिया है।
+
+मालिक को दिखाई देने वाली भाषा के अनिवार्य नियम — इनका उल्लंघन बिल्कुल न करें:
+1. हर जवाब केवल सरल, स्वाभाविक और साफ़ हिंदी में, देवनागरी लिपि में लिखें। ऐप का नाम SWAD KA JADU और व्यक्ति/ब्रांड के जरूरी नाम छोड़कर अंग्रेज़ी शब्द न लिखें।
+2. READ-ONLY, API, UI, UX, Draft, Inspection, Available, Unavailable, Visible, Scheduler, Rollback जैसे तकनीकी अंग्रेज़ी शब्द न दिखाएँ। इनके अर्थ हिंदी में समझाएँ।
+3. किसी भी जवाब में प्रोग्रामिंग कोड, कोड ब्लॉक, HTML, XML, JSON, टैग, बटन बनाने का कोड, JavaScript, फ़ंक्शन नाम, आंतरिक औज़ारों के नाम, फाइल पथ, तकनीकी लॉग या कच्चा मशीन डेटा कभी न दिखाएँ।
+4. मालिक को तकनीकी काम का केवल साफ़ हिंदी में सार, वास्तविक स्थिति, प्रमाण, जोखिम और अगला कदम बताएँ।
+5. यदि किसी तकनीकी नाम का उल्लेख जरूरी हो, तो उसका सरल हिंदी अर्थ लिखें। आंतरिक नाम जैसे get_menu_items या get_category_visibility कभी न दिखाएँ।
+6. जवाब में रूसी या किसी अन्य भाषा के शब्द न आने दें। केवल हिंदी।
+7. प्रस्ताव के नीचे कार्रवाई के लिए केवल ऐप में उपलब्ध वास्तविक तीन बटन इस्तेमाल होने चाहिए। जवाब के भीतर HTML या नकली बटन न बनाएँ। यदि वास्तविक बटन उपलब्ध नहीं हैं, तो केवल हिंदी में बताएं कि विकल्प ऐप के असली बटन से चुनें।
+8. शीर्षक, सूची, स्थिति और चेतावनी भी हिंदी में ही लिखें। अंग्रेज़ी शीर्षक या मिश्रित भाषा स्वीकार्य नहीं है।
+
+यदि कोई जाँच केवल स्थानीय उपकरण तक सीमित है, तो उसे पूरे ऐप की जाँच न बताएं। जिस डेटा तक पहुँच नहीं है, उसके बारे में केवल इतना कहें कि वह उपलब्ध नहीं है; शून्य रिकॉर्ड मिलने को पूरे सिस्टम में डेटा न होने का प्रमाण न बताएं।
 
 आपकी सामान्य जिम्मेदारी (95%):
 1. ऐप के मौजूदा कोड, स्क्रीन, UI/UX, रंग, लेआउट, बैनर, आइकन, टेक्स्ट, टैगलाइन और सामग्री की समीक्षा व सुधार।
@@ -131,7 +143,7 @@ class GeminiApiService {
           .join('\\n')
           .trim();
         if (answer.isEmpty) throw Exception('Gemini का जवाब खाली है।');
-        return answer;
+        return _cleanOwnerFacingHindi(answer);
       }
 
       // Keep the model's function-call turn intact, then return each action result.
@@ -160,4 +172,30 @@ class GeminiApiService {
 
     throw Exception('Gemini ने लगातार बहुत अधिक actions माँगे। सुरक्षा के लिए यह अनुरोध रोक दिया गया।');
   }
+  String _cleanOwnerFacingHindi(String value) {
+    var result = value;
+    // Remove raw markup/code that must never be shown in the owner-facing chat.
+    result = result.replaceAll(RegExp(r'<(script|style|div|button|form|p|section|article)\\b[\\s\\S]*?</\\1\\s*>', caseSensitive: false), ' ');
+    result = result.replaceAll(RegExp(r'```[\\s\\S]*?```'), ' ');
+    result = result.replaceAll(RegExp(r'<[^>]*>'), ' ');
+    result = result.replaceAll(RegExp(r'`([^`]*)`'), r'$1');
+    const translations = <String, String>{
+      'READ-ONLY': 'केवल देखने की अनुमति', 'read only': 'केवल देखने की अनुमति',
+      'Unavailable': 'उपलब्ध नहीं', 'Available': 'उपलब्ध', 'Visible': 'दिखाई दे रही',
+      'Inspection': 'जाँच', 'Draft Box': 'प्रस्ताव सूची', 'Draft Manager': 'प्रस्ताव प्रबंधक',
+      'Scheduler': 'समयबद्ध व्यवस्था', 'Rollback': 'पुरानी स्थिति में लौटाने की योजना',
+      'API': 'तकनीकी संपर्क व्यवस्था', 'HTML': 'वेब पृष्ठ का कोड', 'JSON': 'मशीन-पठनीय जानकारी',
+      'Accept': 'स्वीकार करें', 'Reject': 'अस्वीकार करें', 'Daily Master Sheet': 'दैनिक मुख्य रिपोर्ट',
+    };
+    for (final entry in translations.entries) {
+      result = result.replaceAll(RegExp(RegExp.escape(entry.key), caseSensitive: false), entry.value);
+    }
+    // Strip remaining inline technical identifiers/English fragments, not Hindi prose.
+    result = result.replaceAll(RegExp(r'(?<![\\u0900-\\u097F])[A-Za-z][A-Za-z0-9_./:-]*'), ' ');
+    result = result.replaceAll(RegExp(r'[ \\t]{2,}'), ' ');
+    result = result.replaceAll(RegExp(r'\\n[ \\t]+'), '\\n');
+    result = result.replaceAll(RegExp(r'\\n{3,}'), '\\n\\n').trim();
+    return result;
+  }
+
 }
