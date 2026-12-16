@@ -5,7 +5,8 @@ import '../ai/ai_provider_defaults.dart';
 import '../theme/app_theme.dart';
 
 class AdminGeminiChatScreen extends StatefulWidget {
-  final bool embedded;\n  const AdminGeminiChatScreen({super.key, this.embedded = false});
+  final bool embedded;
+  const AdminGeminiChatScreen({super.key, this.embedded = false});
   @override
   State<AdminGeminiChatScreen> createState() => _AdminGeminiChatScreenState();
 }
