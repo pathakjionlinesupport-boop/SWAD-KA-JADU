@@ -89,87 +89,35 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     const HaridwarWelcomePoster(title: 'गंगा नगरी में आपका हार्दिक स्वागत है', subtitle: 'हरिद्वार की यात्रा के साथ, घर जैसा शुद्ध शाकाहारी स्वाद।'),
                     const SizedBox(height: 12),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [Color(0xFFFFF8E9), Color(0xFFF3E5C8)],
-                        ),
-                        borderRadius: BorderRadius.circular(17),
-                        border: Border.all(color: AppTheme.gold.withOpacity(.48)),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 39,
-                            height: 39,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF2D665D).withOpacity(.10),
-                              borderRadius: BorderRadius.circular(13),
-                            ),
-                            child: const Icon(Icons.temple_hindu_rounded, color: AppTheme.forest, size: 23),
-                          ),
-                          const SizedBox(width: 11),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  hi ? 'हरिद्वार की रौनक' : 'THE SPIRIT OF HARIDWAR',
-                                  style: const TextStyle(color: AppTheme.forest, fontSize: 12, fontWeight: FontWeight.w900),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  hi ? 'हर की पौड़ी • गंगा आरती • मंदिरों की घंटियाँ' : 'Har Ki Pauri • Ganga Aarti • Temple bells',
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: AppTheme.muted, fontSize: 10, height: 1.3, fontWeight: FontWeight.w600),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          const Icon(Icons.waves_rounded, color: Color(0xFF4A9BA7), size: 25),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 15),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [Color(0xFF2B202D), Color(0xFF654039)],
-                        ),
-                        borderRadius: BorderRadius.circular(21),
-                        border: Border.all(color: AppTheme.gold.withOpacity(.72)),
-                        boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.12), blurRadius: 14, offset: const Offset(0, 6))],
-                      ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 2, 4, 4),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(children: [
-                            const Icon(Icons.waving_hand_rounded, color: AppTheme.gold, size: 20),
+                            const Icon(Icons.waves_rounded, color: Color(0xFF4A9BA7), size: 19),
                             const SizedBox(width: 7),
-                            Text(hi ? 'यात्री देवो भवः' : 'A WARM HARIDWAR WELCOME',
-                              style: const TextStyle(color: AppTheme.gold, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: .7)),
+                            Text(
+                              hi ? 'हरिद्वार की रौनक' : 'THE SPIRIT OF HARIDWAR',
+                              style: const TextStyle(color: AppTheme.forest, fontSize: 12, fontWeight: FontWeight.w900),
+                            ),
                           ]),
-                          const SizedBox(height: 9),
+                          const SizedBox(height: 5),
                           Text(
-                            hi ? 'हरिद्वार आएँ, तो स्वाद का जादू वाले पंडित जी से मिलकर ज़रूर जाएँ।' : 'When in Haridwar, do meet Pandit Ji at Swad Ka Jadu.',
-                            style: const TextStyle(color: Colors.white, fontSize: 18, height: 1.3, fontWeight: FontWeight.w900),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            hi ? 'हमारा विश्वास है कि अच्छा भोजन केवल पेट नहीं भरता, अपनापन भी देता है। आपकी यात्रा में हम आपका स्वागत दिल से करना चाहते हैं।' : 'We believe good food does more than fill the stomach — it makes you feel at home. We would love to welcome you.',
-                            style: TextStyle(color: Colors.white.withOpacity(.86), fontSize: 12, height: 1.45),
+                            hi ? 'हर की पौड़ी • गंगा आरती • मंदिरों की घंटियाँ' : 'Har Ki Pauri • Ganga Aarti • Temple bells',
+                            style: const TextStyle(color: AppTheme.muted, fontSize: 11, height: 1.35, fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 12),
+                          Text(
+                            hi ? 'हरिद्वार आएँ, तो स्वाद का जादू वाले पंडित जी से मिलकर ज़रूर जाएँ।' : 'When in Haridwar, do meet Pandit Ji at Swad Ka Jadu.',
+                            style: const TextStyle(color: AppTheme.forest, fontSize: 15, height: 1.3, fontWeight: FontWeight.w900),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            hi ? 'अच्छा भोजन केवल पेट नहीं भरता, अपनापन भी देता है। आपकी यात्रा में हम आपका दिल से स्वागत करते हैं।' : 'Good food does more than fill the stomach — it makes you feel at home. We welcome you warmly.',
+                            style: const TextStyle(color: AppTheme.muted, fontSize: 11, height: 1.45),
+                          ),
+                          const SizedBox(height: 8),
                           Wrap(spacing: 7, runSpacing: 7, children: [
                             _HaridwarPromiseChip(label: hi ? 'शुद्ध शाकाहारी भोजन' : 'Pure vegetarian'),
                             _HaridwarPromiseChip(label: hi ? 'आत्मीय स्वागत' : 'Warm hospitality'),
