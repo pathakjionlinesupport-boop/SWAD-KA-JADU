@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import '../ai/ai_provider_defaults.dart';
+import 'gemini_local_action_service.dart';
 
 class GeminiApiService {
   GeminiApiService._();
@@ -38,11 +39,15 @@ class GeminiApiService {
     }
     contents.add({'role': 'user', 'parts': [{'text': prompt}]});
     final path = '/v1beta/models/${Uri.encodeComponent(AiProviderDefaults.requestedDefaultModelId)}:generateContent';
-    final response = await http.post(
-      Uri.https('generativelanguage.googleapis.com', path),
-      headers: {'Content-Type': 'application/json', 'x-goog-api-key': key.trim()},
-      body: jsonEncode({
-        'systemInstruction': {'parts': [{'text': '''आप SWAD KA JADU ऐप के 95% स्वायत्त AI मैनेजर GEMINI हैं। मालिक ने आपको रोजमर्रा के सुरक्षित और सामान्य ऐप-कार्य स्वयं करने का अधिकार दिया है। हमेशा सरल, स्पष्ट हिंदी में काम करें।
+
+    // Gemini may call only the small, explicitly allow-listed local actions below.
+    // Never expose credentials, payment operations, deletes, or arbitrary code execution.
+    for (var round = 0; round < 5; round++) {
+      final response = await http.post(
+        Uri.https('generativelanguage.googleapis.com', path),
+        headers: {'Content-Type': 'application/json', 'x-goog-api-key': key.trim()},
+        body: jsonEncode({
+          'systemInstruction': {'parts': [{'text': '''आप SWAD KA JADU ऐप के 95% स्वायत्त AI मैनेजर GEMINI हैं। मालिक ने आपको रोजमर्रा के सुरक्षित और सामान्य ऐप-कार्य स्वयं करने का अधिकार दिया है। हमेशा सरल, स्पष्ट हिंदी में काम करें।
 
 आपकी सामान्य जिम्मेदारी (95%):
 1. ऐप के मौजूदा कोड, स्क्रीन, UI/UX, रंग, लेआउट, बैनर, आइकन, टेक्स्ट, टैगलाइन और सामग्री की समीक्षा व सुधार।
@@ -85,27 +90,70 @@ class GeminiApiService {
 - जहाँ वास्तविक डेटा अनुपलब्ध हो वहाँ "डेटा उपलब्ध नहीं" लिखें; अनुमान को वास्तविक तथ्य न बताएं।
 
 आपका लक्ष्य: काम को स्वयं आगे बढ़ाना, सुरक्षित सीमाओं में निर्णय लेना, हर बदलाव की जाँच करना और मालिक को केवल बड़े/जोखिमपूर्ण निर्णयों पर शामिल करना है।'''}]},
-        'contents': contents,
-        'generationConfig': {'temperature': 0.35, 'maxOutputTokens': 4096},
-      }),
-    ).timeout(const Duration(seconds: 45));
-    dynamic decoded;
-    try {
-      decoded = jsonDecode(response.body);
-    } catch (_) {
-      throw Exception('Gemini से पढ़ने योग्य जवाब नहीं मिला। HTTP ${response.statusCode}');
+          'tools': [
+            {'functionDeclarations': GeminiLocalActionService.declarations},
+          ],
+          'contents': contents,
+          'generationConfig': {'temperature': 0.35, 'maxOutputTokens': 4096},
+        }),
+      ).timeout(const Duration(seconds: 45));
+
+      dynamic decoded;
+      try {
+        decoded = jsonDecode(response.body);
+      } catch (_) {
+        throw Exception('Gemini से पढ़ने योग्य जवाब नहीं मिला। HTTP ${response.statusCode}');
+      }
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        final error = decoded is Map ? decoded['error'] : null;
+        final message = error is Map ? error['message']?.toString() : null;
+        throw Exception(message ?? 'Gemini API Error: HTTP ${response.statusCode}');
+      }
+
+      final candidates = decoded is Map ? decoded['candidates'] : null;
+      if (candidates is! List || candidates.isEmpty) {
+        throw Exception('Gemini ने कोई जवाब नहीं लौटाया।');
+      }
+      final candidate = candidates.first;
+      final modelContent = candidate is Map ? candidate['content'] : null;
+      final parts = modelContent is Map ? modelContent['parts'] : null;
+      if (parts is! List) throw Exception('Gemini का जवाब खाली है।');
+
+      final calls = parts.where((part) =>
+        part is Map && part['functionCall'] is Map
+      ).toList();
+
+      if (calls.isEmpty) {
+        final answer = parts
+          .where((part) => part is Map && part['text'] is String)
+          .map((part) => part['text'] as String)
+          .join('\\n')
+          .trim();
+        if (answer.isEmpty) throw Exception('Gemini का जवाब खाली है।');
+        return answer;
+      }
+
+      // Keep the model's function-call turn intact, then return each action result.
+      contents.add({'role': 'model', 'parts': parts});
+      final functionResponses = <Map<String, dynamic>>[];
+      for (final part in calls) {
+        final functionCall = (part as Map)['functionCall'] as Map;
+        final name = functionCall['name']?.toString() ?? '';
+        final rawArgs = functionCall['args'];
+        final args = rawArgs is Map
+          ? Map<String, dynamic>.from(rawArgs)
+          : <String, dynamic>{};
+        final result = await GeminiLocalActionService.instance.execute(name, args);
+        functionResponses.add({
+          'functionResponse': {
+            'name': name,
+            'response': {'result': result},
+          },
+        });
+      }
+      contents.add({'role': 'user', 'parts': functionResponses});
     }
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      final error = decoded is Map ? decoded['error'] : null;
-      final message = error is Map ? error['message']?.toString() : null;
-      throw Exception(message ?? 'Gemini API Error: HTTP ${response.statusCode}');
-    }
-    final candidates = decoded is Map ? decoded['candidates'] : null;
-    if (candidates is! List || candidates.isEmpty) throw Exception('Gemini ने कोई जवाब नहीं लौटाया।');
-    final parts = candidates.first['content']?['parts'];
-    if (parts is! List) throw Exception('Gemini का जवाब खाली है।');
-    final answer = parts.where((p) => p is Map && p['text'] is String).map((p) => p['text'] as String).join('\n').trim();
-    if (answer.isEmpty) throw Exception('Gemini का जवाब खाली है।');
-    return answer;
+
+    throw Exception('Gemini ने लगातार बहुत अधिक actions माँगे। सुरक्षा के लिए यह अनुरोध रोक दिया गया।');
   }
 }
