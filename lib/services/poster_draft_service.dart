@@ -144,7 +144,7 @@ class PosterDraftService {
     final painter = TextPainter(
       text: TextSpan(
         text: value,
-        style: ui.TextStyle(
+        style: TextStyle(
           color: color,
           fontSize: fontSize,
           fontWeight: weight,
