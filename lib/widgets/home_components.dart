@@ -329,7 +329,7 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
                       const Row(mainAxisSize: MainAxisSize.min, children: [
                         Icon(Icons.waves_rounded, color: Color(0xFF9AD9E5), size: 12),
                         SizedBox(width: 4),
-                        const Text('हरिद्वार  •  गंगा नगरी',
+                        Text('हरिद्वार  •  गंगा नगरी',
                           style: TextStyle(color: AppTheme.gold, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .65)),
                       ]),
                       const SizedBox(height: 4),
@@ -342,7 +342,7 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
                       const Row(mainAxisSize: MainAxisSize.min, children: [
                         Icon(Icons.eco_rounded, color: Color(0xFFB9E4A5), size: 12),
                         SizedBox(width: 4),
-                        const Text('केवल शुद्ध शाकाहारी भोजन',
+                        Text('केवल शुद्ध शाकाहारी भोजन',
                           style: TextStyle(color: Color(0xFFD8F2C8), fontSize: 9, fontWeight: FontWeight.w900)),
                       ]),
                     ],
