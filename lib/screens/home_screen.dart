@@ -12,6 +12,22 @@ import 'customer_flow.dart';
 import 'catering_booking_screen.dart';
 import 'customer_extra_screens.dart';
 
+class _HaridwarPromiseChip extends StatelessWidget {
+  final String label;
+  const _HaridwarPromiseChip({required this.label});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+    decoration: BoxDecoration(
+      color: Colors.white.withOpacity(.12),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: AppTheme.gold.withOpacity(.35)),
+    ),
+    child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
+  );
+}
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -117,6 +133,48 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           const SizedBox(width: 8),
                           const Icon(Icons.waves_rounded, color: Color(0xFF4A9BA7), size: 25),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 15),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF2B202D), Color(0xFF654039)],
+                        ),
+                        borderRadius: BorderRadius.circular(21),
+                        border: Border.all(color: AppTheme.gold.withOpacity(.72)),
+                        boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.12), blurRadius: 14, offset: const Offset(0, 6))],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(children: [
+                            const Icon(Icons.waving_hand_rounded, color: AppTheme.gold, size: 20),
+                            const SizedBox(width: 7),
+                            Text(hi ? 'यात्री देवो भवः' : 'A WARM HARIDWAR WELCOME',
+                              style: const TextStyle(color: AppTheme.gold, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: .7)),
+                          ]),
+                          const SizedBox(height: 9),
+                          Text(
+                            hi ? 'हरिद्वार आएँ, तो स्वाद का जादू वाले पंडित जी से मिलकर ज़रूर जाएँ।' : 'When in Haridwar, do meet Pandit Ji at Swad Ka Jadu.',
+                            style: const TextStyle(color: Colors.white, fontSize: 18, height: 1.3, fontWeight: FontWeight.w900),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            hi ? 'हमारा विश्वास है कि अच्छा भोजन केवल पेट नहीं भरता, अपनापन भी देता है। आपकी यात्रा में हम आपका स्वागत दिल से करना चाहते हैं।' : 'We believe good food does more than fill the stomach — it makes you feel at home. We would love to welcome you.',
+                            style: TextStyle(color: Colors.white.withOpacity(.86), fontSize: 12, height: 1.45),
+                          ),
+                          const SizedBox(height: 12),
+                          Wrap(spacing: 7, runSpacing: 7, children: [
+                            _HaridwarPromiseChip(label: hi ? 'शुद्ध शाकाहारी भोजन' : 'Pure vegetarian'),
+                            _HaridwarPromiseChip(label: hi ? 'आत्मीय स्वागत' : 'Warm hospitality'),
+                            _HaridwarPromiseChip(label: hi ? 'यात्रियों का सम्मान' : 'Respect for travellers'),
+                          ]),
                         ],
                       ),
                     ),
