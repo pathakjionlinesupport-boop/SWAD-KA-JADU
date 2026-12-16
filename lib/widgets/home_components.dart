@@ -326,8 +326,8 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Row(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.waves_rounded, color: Color(0xFF9AD9E5), size: 12),
+                      const Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.waves_rounded, color: Color(0xFF9AD9E5), size: 12),
                         const SizedBox(width: 4),
                         const Text('हरिद्वार  •  गंगा नगरी',
                           style: TextStyle(color: AppTheme.gold, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .65)),
@@ -339,8 +339,8 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
                       Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: Colors.white.withOpacity(.82), fontSize: 9, height: 1.2, fontWeight: FontWeight.w500)),
                       const SizedBox(height: 5),
-                      Row(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.eco_rounded, color: Color(0xFFB9E4A5), size: 12),
+                      const Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.eco_rounded, color: Color(0xFFB9E4A5), size: 12),
                         const SizedBox(width: 4),
                         const Text('केवल शुद्ध शाकाहारी भोजन',
                           style: TextStyle(color: Color(0xFFD8F2C8), fontSize: 9, fontWeight: FontWeight.w900)),
