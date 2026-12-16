@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/admin_command_store.dart';
+import '../services/ai_command_orchestrator.dart';
 import '../services/admin_draft_store.dart';
 import '../theme/app_theme.dart';
 
@@ -11,8 +12,11 @@ class AdminChatCenterScreen extends StatefulWidget {
 }
 
 class _AdminChatCenterScreenState extends State<AdminChatCenterScreen> {
+  final TextEditingController _input = TextEditingController();
   List<AdminCommand> _commands = [];
+  List<AiAgentRunResult> _lastRuns = [];
   bool _loading = true;
+  bool _sending = false;
 
   @override
   void initState() {
@@ -20,203 +24,194 @@ class _AdminChatCenterScreenState extends State<AdminChatCenterScreen> {
     _load();
   }
 
+  @override
+  void dispose() {
+    _input.dispose();
+    super.dispose();
+  }
+
   Future<void> _load() async {
     final items = await AdminCommandStore.instance.load();
     if (!mounted) return;
-    setState(() { _commands = items; _loading = false; });
+    setState(() {
+      _commands = items;
+      _loading = false;
+    });
+  }
+
+  Future<void> _sendCommand() async {
+    final commandText = _input.text.trim();
+    if (commandText.isEmpty || _sending) return;
+    final commandId = DateTime.now().microsecondsSinceEpoch.toString();
+    final command = AdminCommand(id: commandId, text: commandText, createdAt: DateTime.now(), sentToDraft: true);
+    _input.clear();
+    setState(() {
+      _sending = true;
+      _lastRuns = [];
+    });
+    await AdminCommandStore.instance.add(command);
+    await _load();
+    try {
+      final results = await AiCommandOrchestrator.instance.dispatch(commandId: commandId, command: commandText);
+      if (!mounted) return;
+      setState(() => _lastRuns = results);
+      final success = results.where((result) => result.success).length;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$success / ${results.length} स्वतंत्र ड्राफ्ट सेव हुए। Draft Manager में देखें।')),
+      );
+      await _load();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('कमांड सेव हुआ, लेकिन एजेंट चलाने में समस्या: $error')));
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   Future<void> _clearHistory() async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('पूरी चैट हिस्ट्री हटाएँ?'),
-        content: const Text('सभी सेव किए गए मालिक निर्देश इस डिवाइस से हट जाएँगे। यह काम वापस नहीं किया जा सकेगा।'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('रद्द करें')),
-          TextButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('पूरी हिस्ट्री हटाएँ')),
-        ],
-      ),
-    );
-    if (confirmed == true) {
-      await AdminCommandStore.instance.clearAll();
-      await _load();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('चैट हिस्ट्री हटा दी गई।')),
-        );
-      }
-    }
-  }
-
-  Future<void> _addCommand() async {
-    final controller = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('नया मालिक निर्देश'),
-        content: Form(
-          key: formKey,
-          child: TextFormField(
-            controller: controller,
-            minLines: 3,
-            maxLines: 6,
-            maxLength: 1200,
-            decoration: const InputDecoration(
-              labelText: 'निर्देश लिखें',
-              hintText: 'उदाहरण: मेन्यू स्क्रीन के लिए नया लेआउट प्रस्ताव तैयार करें।',
-              border: OutlineInputBorder(),
-            ),
-            validator: (value) => value == null || value.trim().isEmpty ? 'निर्देश लिखना जरूरी है।' : null,
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('रद्द करें')),
-          ElevatedButton(onPressed: () {
-            if (formKey.currentState!.validate()) Navigator.pop(dialogContext, true);
-          }, child: const Text('निर्देश सेव करें')),
-        ],
-      ),
-    );
-    if (saved == true) {
-      await AdminCommandStore.instance.add(AdminCommand(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
-        text: controller.text.trim(),
-        createdAt: DateTime.now(),
-      ));
-      await _load();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('निर्देश सुरक्षित हुआ। अभी कोई AI कार्रवाई नहीं हुई।')),
-        );
-      }
-    }
-    controller.dispose();
-  }
-
-  Future<void> _makeDraft(AdminCommand command) async {
-    await AdminDraftStore.instance.add(AdminDraft(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
-      title: 'AI निर्देश की समीक्षा',
-      details: command.text,
-      category: 'AI सेवा',
-      cost: 'मूल्यांकन आवश्यक',
-      costType: 'मूल्यांकन आवश्यक',
-      createdAt: DateTime.now(),
-    ));
-    await AdminCommandStore.instance.update(command.copyWith(sentToDraft: true));
-    await _load();
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('निर्देश Draft Manager में भेजा गया। मालिक की मंजूरी के बिना कुछ लागू नहीं होगा।')),
-      );
-    }
-  }
-
-  Future<void> _delete(AdminCommand command) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('निर्देश हटाएँ?'),
-        content: const Text('यह निर्देश और उसका स्थानीय रिकॉर्ड हट जाएगा।'),
+        title: const Text('पूरी कमांड हिस्ट्री हटाएँ?'),
+        content: const Text('सभी सेव किए गए मालिक निर्देश इस डिवाइस से हट जाएँगे। Draft Manager के प्रस्ताव नहीं हटेंगे।'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('रद्द करें')),
           TextButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('हटाएँ')),
         ],
       ),
     );
-    if (ok == true) {
-      await AdminCommandStore.instance.delete(command.id);
+    if (confirmed == true) {
+      await AdminCommandStore.instance.clearAll();
       await _load();
     }
+  }
+
+  Future<void> _delete(AdminCommand command) async {
+    await AdminCommandStore.instance.delete(command.id);
+    await _load();
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('AI CHAT CENTER'),
+      title: const Text('AI COMMAND CENTER'),
       actions: [
         IconButton(
-          tooltip: 'पूरी चैट हिस्ट्री हटाएँ',
-          onPressed: _commands.isEmpty || _loading ? null : _clearHistory,
+          tooltip: 'कमांड हिस्ट्री साफ करें',
+          onPressed: _commands.isEmpty || _loading || _sending ? null : _clearHistory,
           icon: const Icon(Icons.delete_sweep_outlined),
         ),
       ],
     ),
-    floatingActionButton: FloatingActionButton.extended(
-      onPressed: _addCommand,
-      icon: const Icon(Icons.add_comment_outlined),
-      label: const Text('नया निर्देश'),
-    ),
     body: _loading
       ? const Center(child: CircularProgressIndicator())
-      : RefreshIndicator(
-          onRefresh: _load,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
-            children: [
-              const Card(
-                child: Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      Icon(Icons.info_outline, color: AppTheme.emerald),
-                      SizedBox(width: 8),
-                      Expanded(child: Text('निर्देश केंद्र', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
-                    ]),
-                    SizedBox(height: 8),
-                    Text('यहाँ मालिक के निर्देश सुरक्षित रखे जाते हैं। AI Provider अभी कनेक्ट नहीं है, इसलिए यह स्क्रीन AI से जवाब मिलने का दावा नहीं करती।'),
-                    SizedBox(height: 8),
-                    Text('हिस्ट्री अपने-आप 3 महीने से पुराने निर्देश हटाती है। ऊपर दिए विकल्प से पूरी हिस्ट्री कभी भी हटाई जा सकती है।', style: TextStyle(fontWeight: FontWeight.w600)),
-                    SizedBox(height: 8),
-                    Text('किसी निर्देश को Draft Manager में भेजें. वह बदलाव तभी आगे बढ़ेगा जब मालिक समीक्षा और मंजूरी देगा।', style: TextStyle(fontWeight: FontWeight.w600)),
-                  ]),
-                ),
-              ),
-              if (_commands.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(30),
-                  child: Text('अभी कोई निर्देश सेव नहीं है। “नया निर्देश” दबाकर शुरुआत करें।', textAlign: TextAlign.center),
-                ),
-              ..._commands.map((command) => Card(
-                margin: const EdgeInsets.only(bottom: 12),
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      const Icon(Icons.message_outlined, color: AppTheme.emerald),
-                      const SizedBox(width: 8),
-                      Expanded(child: Text(
-                        command.sentToDraft ? 'Draft में भेजा गया' : 'मालिक का निर्देश',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      )),
-                      IconButton(
-                        tooltip: 'हटाएँ',
-                        onPressed: () => _delete(command),
-                        icon: const Icon(Icons.delete_outline),
+      : Column(
+          children: [
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _load,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 18),
+                  children: [
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(15),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          const Row(children: [
+                            Icon(Icons.hub_rounded, color: AppTheme.emerald),
+                            SizedBox(width: 8),
+                            Expanded(child: Text('एक कमांड · स्वतंत्र विशेषज्ञ ड्राफ्ट', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.forest))),
+                          ]),
+                          const SizedBox(height: 8),
+                          const Text('आपका एक निर्देश चार अलग-अलग विशेषज्ञ भूमिकाओं को भेजा जाएगा। हर भूमिका अपना अलग जवाब बनाएगी और Draft Manager में अलग सेव करेगी। वे एक-दूसरे के ड्राफ्ट नहीं पढ़ते।', style: TextStyle(height: 1.45)),
+                          const SizedBox(height: 8),
+                          const Text('ईमानदार स्थिति: अभी ये चार विशेषज्ञ भूमिकाएँ एक ही जुड़े Gemini इंजन से चलती हैं; Qwen/अन्य offline मॉडल अभी live कनेक्ट नहीं हैं।', style: TextStyle(fontSize: 12, color: AppTheme.muted, height: 1.4)),
+                          const SizedBox(height: 10),
+                          Wrap(spacing: 6, runSpacing: 6, children: const [
+                            Chip(label: Text('डिजाइन')),
+                            Chip(label: Text('प्रोडक्ट')),
+                            Chip(label: Text('इंजीनियरिंग')),
+                            Chip(label: Text('गुणवत्ता / सुरक्षा')),
+                          ]),
+                        ]),
                       ),
-                    ]),
-                    Text(command.text),
-                    const SizedBox(height: 8),
-                    Text(command.createdAt.toLocal().toString().substring(0, 16),
-                      style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
-                    if (!command.sentToDraft) ...[
-                      const SizedBox(height: 8),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: OutlinedButton.icon(
-                          onPressed: () => _makeDraft(command),
-                          icon: const Icon(Icons.drafts_outlined),
-                          label: const Text('Draft Manager में भेजें'),
+                    ),
+                    if (_lastRuns.isNotEmpty)
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            const Text('इस कमांड के परिणाम', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.forest)),
+                            const SizedBox(height: 8),
+                            ..._lastRuns.map((run) => ListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              leading: Icon(run.success ? Icons.check_circle : Icons.error_outline, color: run.success ? AppTheme.emerald : Colors.red),
+                              title: Text(run.agentName),
+                              subtitle: Text(run.success ? 'अलग Draft सेव हुआ' : (run.error ?? 'एजेंट विफल')),
+                            )),
+                          ]),
                         ),
                       ),
-                    ],
-                  ]),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      const Expanded(child: Text('कमांड हिस्ट्री', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppTheme.forest))),
+                      Text('${_commands.length} निर्देश', style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
+                    ]),
+                    if (_commands.isEmpty)
+                      const Padding(padding: EdgeInsets.all(28), child: Text('अभी कोई कमांड नहीं है। नीचे बॉक्स में अपना पहला निर्देश लिखें।', textAlign: TextAlign.center)),
+                    ..._commands.map((command) => Card(
+                      margin: const EdgeInsets.only(top: 9),
+                      child: Padding(
+                        padding: const EdgeInsets.all(13),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Row(children: [
+                            const Icon(Icons.terminal_rounded, color: AppTheme.emerald),
+                            const SizedBox(width: 8),
+                            const Expanded(child: Text('मालिक का कमांड', style: TextStyle(fontWeight: FontWeight.bold))),
+                            IconButton(tooltip: 'हटाएँ', onPressed: () => _delete(command), icon: const Icon(Icons.delete_outline)),
+                          ]),
+                          Text(command.text),
+                          const SizedBox(height: 6),
+                          Text(command.createdAt.toLocal().toString().substring(0, 16), style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
+                          const Text('एजेंट परिणाम Draft Manager में सुरक्षित रखें।', style: TextStyle(fontSize: 11, color: AppTheme.emerald)),
+                        ]),
+                      ),
+                    )),
+                  ],
                 ),
-              )),
-            ],
-          ),
+              ),
+            ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Expanded(child: TextField(
+                    controller: _input,
+                    minLines: 2,
+                    maxLines: 5,
+                    maxLength: 2000,
+                    decoration: const InputDecoration(
+                      hintText: 'अपना कमांड लिखें… सभी विशेषज्ञों को भेजें',
+                      border: OutlineInputBorder(),
+                      counterText: '',
+                    ),
+                  )),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    tooltip: 'सभी विशेषज्ञों को कमांड भेजें',
+                    onPressed: _sending ? null : _sendCommand,
+                    icon: _sending
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Icon(Icons.send_rounded),
+                    style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white),
+                  ),
+                ]),
+              ),
+            ),
+          ],
         ),
   );
 }
