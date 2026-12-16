@@ -104,10 +104,10 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                     ],
                   ),
                   const SizedBox(height: 19),
-                  const Text('आपका सुरक्षित एडमिन पैनल', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Colors.white)),
+                  const Text('हर दिन कुछ खास, हर निवाले में प्यार', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Colors.white)),
                   const SizedBox(height: 7),
                   Text(
-                    'यहाँ से ऐप की निगरानी और जरूरी फैसलों पर आपका पूरा नियंत्रण रहेगा।',
+                    'हरिद्वार की पावन धरती से, स्वाद और अपनापन आपके साथ।',
                     style: TextStyle(fontSize: 12, height: 1.5, color: Colors.white.withOpacity(.86), fontWeight: FontWeight.w500),
                   ),
                   const SizedBox(height: 14),
@@ -123,7 +123,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                       children: [
                         Icon(Icons.lock_rounded, size: 13, color: AppTheme.gold),
                         SizedBox(width: 6),
-                        Text('मालिक की अनुमति के बिना बदलाव लागू नहीं', style: TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w800)),
+                        Text('शुद्ध शाकाहारी स्वाद • दिल से आपका स्वागत', style: TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w800)),
                       ],
                     ),
                   ),
