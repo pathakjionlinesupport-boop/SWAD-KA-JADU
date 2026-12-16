@@ -66,24 +66,107 @@ class FeaturedFoodCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     return Container(
-      width: double.infinity, padding: const EdgeInsets.all(22),
+      width: double.infinity,
+      height: 224,
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppTheme.forest, Color(0xFF9D493D)]),
-        borderRadius: BorderRadius.circular(25), border: Border.all(color: AppTheme.gold.withOpacity(0.45), width: 1),
-        boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(0.18), blurRadius: 20, offset: const Offset(0, 8))],
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF302431), Color(0xFF704039), Color(0xFFB6533D)],
+        ),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: AppTheme.gold.withOpacity(.72), width: 1),
+        boxShadow: [
+          BoxShadow(color: const Color(0xFF704039).withOpacity(.20), blurRadius: 22, offset: const Offset(0, 10)),
+        ],
       ),
-      child: Stack(children: [
-        Positioned(right: -12, top: 8, child: Icon(Icons.ramen_dining_rounded, size: 116, color: Colors.white.withOpacity(0.09))),
-        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: AppTheme.gold, borderRadius: BorderRadius.circular(30)), child: Text(hi ? '✦  खास आपके लिए' : '✦  MADE FOR YOU', style: const TextStyle(color: AppTheme.forest, fontSize: 12, fontWeight: FontWeight.w800))),
-          const SizedBox(height: 17),
-          Text(hi ? 'स्वाद का नया\nअनुभव!' : 'A new taste\nexperience!', style: const TextStyle(color: Colors.white, fontSize: 27, height: 1.15, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 9),
-          Text(hi ? 'हर निवाले में प्यार और लाजवाब स्वाद।' : 'Love and delightful flavour in every bite.', style: TextStyle(color: Colors.white.withOpacity(0.82), fontSize: 13)),
-          const SizedBox(height: 18),
-          Container(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8), decoration: BoxDecoration(color: AppTheme.gold.withOpacity(0.16), borderRadius: BorderRadius.circular(30), border: Border.all(color: AppTheme.gold.withOpacity(0.55))), child: Text(hi ? '✦  शुद्ध शाकाहारी स्वाद' : '✦  PURE VEGETARIAN FLAVOUR', style: const TextStyle(color: AppTheme.gold, fontWeight: FontWeight.w800, fontSize: 12))),
-        ]),
-      ]),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -54,
+            top: -66,
+            child: Container(
+              width: 230,
+              height: 230,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white.withOpacity(.09), width: 22),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 12,
+            bottom: -26,
+            child: Container(
+              width: 168,
+              height: 168,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppTheme.gold.withOpacity(.10),
+                border: Border.all(color: AppTheme.gold.withOpacity(.28), width: 1.5),
+              ),
+              child: Center(
+                child: Container(
+                  width: 116,
+                  height: 116,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: [const Color(0xFFFFF5E7), AppTheme.gold.withOpacity(.88)],
+                    ),
+                    border: Border.all(color: Colors.white.withOpacity(.85), width: 5),
+                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(.18), blurRadius: 18, offset: const Offset(0, 8))],
+                  ),
+                  child: const Icon(Icons.ramen_dining_rounded, color: Color(0xFF704039), size: 66),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 19, 18, 18),
+            child: SizedBox(
+              width: MediaQuery.of(context).size.width * .57,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AppTheme.gold,
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: Text(
+                      hi ? '✦  स्वाद का खास अनुभव' : '✦  THE SIGNATURE TASTE',
+                      style: const TextStyle(color: Color(0xFF302431), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .35),
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    hi ? 'हर निवाले में\nकुछ खास!' : 'A little magic\nin every bite.',
+                    style: const TextStyle(color: Colors.white, fontSize: 27, height: 1.12, fontWeight: FontWeight.w900, letterSpacing: -.4),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    hi ? 'प्यार से बना स्वाद, जो याद रह जाए।' : 'Made with love. Remembered forever.',
+                    maxLines: 2,
+                    style: TextStyle(color: Colors.white.withOpacity(.84), fontSize: 11, height: 1.35, fontWeight: FontWeight.w500),
+                  ),
+                  const SizedBox(height: 13),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.auto_awesome_rounded, color: AppTheme.gold, size: 15),
+                      const SizedBox(width: 5),
+                      Text(hi ? 'शुद्ध शाकाहारी' : 'PURE VEGETARIAN', style: const TextStyle(color: AppTheme.gold, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .7)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
