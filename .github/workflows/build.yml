@@ -33,6 +33,19 @@ jobs:
           cp lib/main.dart /tmp/main.dart
           flutter create --platforms=android --project-name swad_ka_jadu --org com.swadkajadu .
           cp /tmp/main.dart lib/main.dart
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text(encoding="utf-8")
+          permission = '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />'
+          if permission not in source:
+              source = source.replace(
+                  '    <uses-permission android:name="android.permission.INTERNET" />',
+                  '    <uses-permission android:name="android.permission.INTERNET" />\\n' + permission,
+                  1,
+              )
+          manifest.write_text(source, encoding="utf-8")
+          PY
 
       - name: Decode and Validate Release Keystore
         env:
