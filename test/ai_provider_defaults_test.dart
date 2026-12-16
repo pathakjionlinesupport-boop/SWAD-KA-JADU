@@ -14,6 +14,14 @@ void main() {
     expect(AiProviderDefaults.providerConnectionConfigured, isFalse);
   });
 
+  test('paid tools and subscriptions are permanently disabled', () {
+    expect(AiProviderDefaults.paidToolsAllowed, isFalse);
+    expect(AiProviderDefaults.paidSubscriptionsAllowed, isFalse);
+    expect(AiProviderDefaults.preferOpenSource, isTrue);
+    expect(AiProviderDefaults.preferOfflineAi, isTrue);
+    expect(AiProviderDefaults.existingGeminiAllowedOnlyAtZeroCost, isTrue);
+  });
+
   test('owner approval is permanently required by app defaults', () {
     expect(AiProviderDefaults.ownerApprovalRequired, isTrue);
   });
