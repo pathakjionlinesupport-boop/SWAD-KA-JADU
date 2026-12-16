@@ -23,13 +23,13 @@ class GeminiApiService {
 
   Future<void> deleteApiKey() => _storage.delete(key: _keyName);
 
-  Future<String> sendMessage(String prompt, {List<Map<String, String>> history = const []}) async {
+  Future<String> sendMessage(String prompt, {List<Map<String, String>> history = const [], Set<String>? allowedActionNames}) async {
     final key = await _storage.read(key: _keyName);
     if (key == null || key.trim().isEmpty) throw Exception('पहले Gemini API Settings में API Key सेव करें।');
-    return generateWithKey(key, prompt, history: history);
+    return generateWithKey(key, prompt, history: history, allowedActionNames: allowedActionNames);
   }
 
-  Future<String> generateWithKey(String key, String prompt, {List<Map<String, String>> history = const []}) async {
+  Future<String> generateWithKey(String key, String prompt, {List<Map<String, String>> history = const [], Set<String>? allowedActionNames}) async {
     final contents = <Map<String, dynamic>>[];
     for (final item in history) {
       final role = item['role'];
@@ -144,6 +144,9 @@ class GeminiApiService {
         final args = rawArgs is Map
           ? Map<String, dynamic>.from(rawArgs)
           : <String, dynamic>{};
+        if (allowedActionNames != null && !allowedActionNames.contains(name)) {
+          throw Exception('यह स्वीकृत Draft के लिए अनुमत action नहीं है: $name');
+        }
         final result = await GeminiLocalActionService.instance.execute(name, args);
         functionResponses.add({
           'functionResponse': {
