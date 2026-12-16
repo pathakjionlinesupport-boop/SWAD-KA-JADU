@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../ai/ai_provider_defaults.dart';
 import '../ai/free_open_source_catalog.dart';
 import '../theme/app_theme.dart';
 
@@ -21,13 +20,13 @@ class _AdminModelManagerScreenState extends State<AdminModelManagerScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Card(
+          const Card(
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(children: [
+                  Row(children: [
                     Icon(Icons.lock_rounded, color: AppTheme.emerald, size: 26),
                     SizedBox(width: 9),
                     Expanded(child: Text('स्थायी FREE + OPEN-SOURCE नियम', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.forest))),
