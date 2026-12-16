@@ -275,40 +275,133 @@ class CustomerOrdersScreen extends StatelessWidget {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     return Scaffold(
       appBar: AppBar(title: Text(hi ? 'मेरे ऑर्डर' : 'My Orders')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(26),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(
-              width: 94, height: 94,
-              decoration: BoxDecoration(
-                color: AppTheme.gold.withOpacity(.17),
-                borderRadius: BorderRadius.circular(28),
+      body: FutureBuilder<List<CustomerPreviewOrder>>(
+        future: CustomerOrderHistoryStore.instance.load(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                hi ? 'ऑर्डर रिकॉर्ड अभी नहीं खुल सके। दोबारा प्रयास करें।' : 'Order records could not be loaded. Please try again.',
+                textAlign: TextAlign.center,
               ),
-              child: const Icon(Icons.receipt_long_rounded,
-                color: AppTheme.emerald, size: 48),
-            ),
-            const SizedBox(height: 20),
-            Text(hi ? 'आपके ऑर्डर यहाँ दिखेंगे' : 'Your orders will appear here',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: AppTheme.forest, fontSize: 21, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 9),
-            Text(
-              hi
-                ? 'ऑर्डर हिस्ट्री और लाइव ट्रैकिंग की सुविधा अभी सक्रिय नहीं है। यह स्क्रीन फिलहाल खाली ऑर्डर स्थिति दिखाती है।'
-                : 'Order history and live tracking are not active yet. This screen currently shows the empty order state.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: AppTheme.muted, height: 1.5),
-            ),
-            const SizedBox(height: 22),
-            OutlinedButton.icon(
-              onPressed: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const CustomerMenuScreen())),
-              icon: const Icon(Icons.restaurant_menu_rounded),
-              label: Text(hi ? 'मेन्यू देखें' : 'Explore menu'),
-            ),
-          ]),
-        ),
+            ));
+          }
+          final orders = snapshot.data ?? const <CustomerPreviewOrder>[];
+          if (orders.isEmpty) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(26),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Container(
+                    width: 94, height: 94,
+                    decoration: BoxDecoration(
+                      color: AppTheme.gold.withOpacity(.17),
+                      borderRadius: BorderRadius.circular(28),
+                    ),
+                    child: const Icon(Icons.receipt_long_rounded,
+                      color: AppTheme.emerald, size: 48),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(hi ? 'अभी कोई ऑर्डर रिकॉर्ड नहीं है' : 'No order records yet',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppTheme.forest, fontSize: 21, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 9),
+                  Text(
+                    hi
+                      ? 'आपके पूरे किए गए ऐप-प्रीव्यू रिकॉर्ड यहाँ दिखाई देंगे।'
+                      : 'Your completed in-app preview records will appear here.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppTheme.muted, height: 1.5),
+                  ),
+                  const SizedBox(height: 22),
+                  OutlinedButton.icon(
+                    onPressed: () => Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const CustomerMenuScreen())),
+                    icon: const Icon(Icons.restaurant_menu_rounded),
+                    label: Text(hi ? 'मेन्यू देखें' : 'Explore menu'),
+                  ),
+                ]),
+              ),
+            );
+          }
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(13),
+                decoration: BoxDecoration(
+                  color: AppTheme.gold.withOpacity(.13),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Icon(Icons.info_outline_rounded, color: AppTheme.emerald),
+                  const SizedBox(width: 9),
+                  Expanded(child: Text(
+                    hi
+                      ? 'ये इसी मोबाइल में सेव हुए प्रीव्यू रिकॉर्ड हैं। ये वास्तविक दुकान के ऑर्डर, भुगतान की पुष्टि या लाइव ट्रैकिंग नहीं हैं।'
+                      : 'These are preview records saved on this device. They are not real store orders, verified payments, or live tracking.',
+                    style: const TextStyle(color: AppTheme.muted, fontSize: 12, height: 1.45),
+                  )),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              ...orders.map((order) => Card(
+                margin: const EdgeInsets.only(bottom: 12),
+                child: ExpansionTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: AppTheme.cream,
+                    child: Icon(Icons.receipt_long_rounded, color: AppTheme.emerald),
+                  ),
+                  title: Text('₹${order.total.toStringAsFixed(2)}',
+                    style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900)),
+                  subtitle: Text(
+                    '${order.createdAt.toLocal().toString().substring(0, 16)} · ${order.items.length} ${hi ? 'प्रकार' : 'items'}',
+                  ),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: AppTheme.gold.withOpacity(.16),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(hi ? 'प्रीव्यू रिकॉर्ड' : 'PREVIEW RECORD',
+                            style: const TextStyle(color: AppTheme.emerald, fontSize: 10, fontWeight: FontWeight.w900)),
+                        ),
+                        const SizedBox(height: 10),
+                        ...order.items.map((line) {
+                          final name = line['name'] as String? ?? '';
+                          final quantity = line['quantity'] as int? ?? 0;
+                          final lineTotal = (line['lineTotal'] as num?)?.toDouble() ?? 0;
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Row(children: [
+                              Expanded(child: Text('$name × $quantity')),
+                              Text('₹${lineTotal.toStringAsFixed(2)}',
+                                style: const TextStyle(fontWeight: FontWeight.w700)),
+                            ]),
+                          );
+                        }),
+                        const Divider(height: 20),
+                        Text(hi ? 'पता: ${order.address}' : 'Address: ${order.address}',
+                          style: const TextStyle(color: AppTheme.muted, height: 1.4)),
+                        const SizedBox(height: 6),
+                        Text(hi ? 'भुगतान नोट: ${order.paymentNote}' : 'Payment note: ${order.paymentNote}',
+                          style: const TextStyle(color: AppTheme.muted, height: 1.4)),
+                      ]),
+                    ),
+                  ],
+                ),
+              )),
+            ],
+          );
+        },
       ),
       bottomNavigationBar: CustomerBottomNavigationBar(
         selectedIndex: 2,
