@@ -26,7 +26,7 @@ class CustomerDishDetailScreen extends StatelessWidget {
           ),
         ],
       
-      bottom: HaridwarWelcomePoster(title: 'हर व्यंजन में सादगी और स्वाद', subtitle: 'साफ-सुथरा, शुद्ध शाकाहारी भोजन चुनें।')),
+      bottom: const HaridwarWelcomePoster(title: 'हर व्यंजन में सादगी और स्वाद', subtitle: 'साफ-सुथरा, शुद्ध शाकाहारी भोजन चुनें।')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 30),
         children: [
