@@ -72,6 +72,54 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const HaridwarWelcomePoster(title: 'गंगा नगरी में आपका हार्दिक स्वागत है', subtitle: 'हरिद्वार की यात्रा के साथ, घर जैसा शुद्ध शाकाहारी स्वाद।'),
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFFFFF8E9), Color(0xFFF3E5C8)],
+                        ),
+                        borderRadius: BorderRadius.circular(17),
+                        border: Border.all(color: AppTheme.gold.withOpacity(.48)),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 39,
+                            height: 39,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF2D665D).withOpacity(.10),
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                            child: const Icon(Icons.temple_hindu_rounded, color: AppTheme.forest, size: 23),
+                          ),
+                          const SizedBox(width: 11),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  hi ? 'हरिद्वार की रौनक' : 'THE SPIRIT OF HARIDWAR',
+                                  style: const TextStyle(color: AppTheme.forest, fontSize: 12, fontWeight: FontWeight.w900),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  hi ? 'हर की पौड़ी • गंगा आरती • मंदिरों की घंटियाँ' : 'Har Ki Pauri • Ganga Aarti • Temple bells',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: AppTheme.muted, fontSize: 10, height: 1.3, fontWeight: FontWeight.w600),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Icon(Icons.waves_rounded, color: Color(0xFF4A9BA7), size: 25),
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: 15),
                     Align(
                       alignment: Alignment.centerRight,
