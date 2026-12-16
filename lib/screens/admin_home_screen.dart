@@ -54,19 +54,78 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     body: ListView(
       padding: const EdgeInsets.all(18),
       children: [
-        const Card(
-          child: Padding(
-            padding: EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('SWAD KA JADU', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.forest)),
-                SizedBox(height: 6),
-                Text('Owner Control Center · प्रारंभिक संस्करण'),
-                SizedBox(height: 10),
-                Text('AI बदलाव केवल मालिक की मंजूरी के बाद लागू होंगे।', style: TextStyle(fontWeight: FontWeight.w600)),
-              ],
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [AppTheme.forest, Color(0xFF704039), AppTheme.emerald],
             ),
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: AppTheme.gold.withOpacity(.7)),
+            boxShadow: [
+              BoxShadow(color: AppTheme.forest.withOpacity(.18), blurRadius: 20, offset: const Offset(0, 9)),
+            ],
+          ),
+          child: Stack(
+            children: [
+              Positioned(
+                right: -8,
+                top: -12,
+                child: Icon(Icons.auto_awesome_rounded, size: 104, color: Colors.white.withOpacity(.07)),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 43,
+                        height: 43,
+                        decoration: BoxDecoration(
+                          color: AppTheme.gold,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(Icons.restaurant_menu_rounded, color: AppTheme.forest, size: 25),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('SWAD KA JADU', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: .8)),
+                            SizedBox(height: 3),
+                            Text('OWNER CONTROL CENTER', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: AppTheme.gold, letterSpacing: 1.2)),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.verified_user_rounded, color: AppTheme.gold, size: 23),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  const Text('आपका स्मार्ट कंट्रोल रूम', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Colors.white)),
+                  const SizedBox(height: 7),
+                  Text(
+                    'AI बदलाव केवल आपकी मंजूरी के बाद लागू होंगे।',
+                    style: TextStyle(fontSize: 12, height: 1.45, color: Colors.white.withOpacity(.82), fontWeight: FontWeight.w500),
+                  ),
+                  const SizedBox(height: 13),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                    decoration: BoxDecoration(color: AppTheme.gold.withOpacity(.18), borderRadius: BorderRadius.circular(30), border: Border.all(color: AppTheme.gold.withOpacity(.5))),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.shield_rounded, size: 13, color: AppTheme.gold),
+                        SizedBox(width: 6),
+                        Text('मालिक की मंजूरी सर्वोपरि', style: TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w800)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
         const Padding(
