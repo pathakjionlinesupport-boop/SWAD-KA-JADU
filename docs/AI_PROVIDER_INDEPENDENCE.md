@@ -1,6 +1,8 @@
 # AI Provider Independence and Model Routing
 
 ## Architecture rule
+
+The permanent owner-mandated policy is in `docs/FREE_OPEN_SOURCE_POLICY.md`. Paid subscriptions, paid APIs, paid plugins, paid SDKs and mandatory paid tools are prohibited. Prefer permissive open-source licenses and offline/self-hosted execution. Existing Gemini may remain only while genuinely zero-cost; never enable billing or paid quota.
 The app must not depend on one AI company, model, API, database, hosting company or proprietary workflow. Business rules and draft/approval logic belong to our own application layer, not inside a provider-specific prompt or SDK.
 
 ## Provider adapter contract
@@ -36,4 +38,4 @@ Store provider ID, model ID, display name, enabled state, capability list, conte
 - Keep provider-specific code isolated under adapters.
 - Keep conversation, draft, audit and task records in a documented schema with export/import.
 - Support provider replacement without changing feature/business logic.
-- Prefer free/open-source/self-hostable solutions where practical. Verify licenses and operating costs; do not promise perpetual free service.
+- Prefer free/open-source/self-hostable solutions. Verify the runtime license and model-weight license separately. No paid service or subscription may be added. A free cloud tier is not open source and may be used only while genuinely zero-cost; if that condition ends, stop rather than incur charges.
