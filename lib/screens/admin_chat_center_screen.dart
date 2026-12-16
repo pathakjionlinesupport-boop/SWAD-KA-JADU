@@ -117,25 +117,27 @@ class _AdminChatCenterScreenState extends State<AdminChatCenterScreen> {
                     Card(
                       child: Padding(
                         padding: const EdgeInsets.all(15),
-                        child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Row(children: [
-                            Icon(Icons.hub_rounded, color: AppTheme.emerald),
-                            SizedBox(width: 8),
-                            Expanded(child: Text('एक कमांड · स्वतंत्र विशेषज्ञ ड्राफ्ट', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.forest))),
-                          ]),
-                          const SizedBox(height: 8),
-                          const Text('आपका एक निर्देश चार अलग-अलग विशेषज्ञ भूमिकाओं को भेजा जाएगा। हर भूमिका अपना अलग जवाब बनाएगी और Draft Manager में अलग सेव करेगी। वे एक-दूसरे के ड्राफ्ट नहीं पढ़ते।', style: TextStyle(height: 1.45)),
-                          const SizedBox(height: 8),
-                          const Text('ईमानदार स्थिति: अभी ये चार विशेषज्ञ भूमिकाएँ एक ही जुड़े Gemini इंजन से चलती हैं; Qwen/अन्य offline मॉडल अभी live कनेक्ट नहीं हैं।', style: TextStyle(fontSize: 12, color: AppTheme.muted, height: 1.4)),
-                          const SizedBox(height: 10),
-                          const Wrap(spacing: 6, runSpacing: 6, children: [
-                            Chip(label: Text('डिजाइन')),
-                            Chip(label: Text('प्रोडक्ट')),
-                            Chip(label: Text('इंजीनियरिंग')),
-                            Chip(label: Text('गुणवत्ता / सुरक्षा')),
-                          ]),
-                        ]),
-                      ),
+                        child: const Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(children: [
+                              Icon(Icons.hub_rounded, color: AppTheme.emerald),
+                              SizedBox(width: 8),
+                              Expanded(child: Text('एक कमांड · स्वतंत्र विशेषज्ञ ड्राफ्ट', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.forest))),
+                            ]),
+                            SizedBox(height: 8),
+                            Text('आपका एक निर्देश चार अलग-अलग विशेषज्ञ भूमिकाओं को भेजा जाएगा। हर भूमिका अपना अलग जवाब बनाएगी और Draft Manager में अलग सेव करेगी। वे एक-दूसरे के ड्राफ्ट नहीं पढ़ते।', style: TextStyle(height: 1.45)),
+                            SizedBox(height: 8),
+                            Text('ईमानदार स्थिति: अभी ये चार विशेषज्ञ भूमिकाएँ एक ही जुड़े Gemini इंजन से चलती हैं; Qwen/अन्य offline मॉडल अभी live कनेक्ट नहीं हैं।', style: TextStyle(fontSize: 12, color: AppTheme.muted, height: 1.4)),
+                            SizedBox(height: 10),
+                            Wrap(spacing: 6, runSpacing: 6, children: [
+                              Chip(label: Text('डिजाइन')),
+                              Chip(label: Text('प्रोडक्ट')),
+                              Chip(label: Text('इंजीनियरिंग')),
+                              Chip(label: Text('गुणवत्ता / सुरक्षा')),
+                            ]),
+                          ],
+                        ),
                     ),
                     if (_lastRuns.isNotEmpty)
                       Card(
