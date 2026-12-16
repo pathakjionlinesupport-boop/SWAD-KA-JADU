@@ -27,7 +27,7 @@ class AiCommandOrchestrator {
       try {
         final prompt = _buildPrompt(command: command, agentName: agentName, focus: worker['focus']!, style: worker['style']!);
         final answer = await GeminiApiService.instance.sendMessage(prompt);
-        final draftId = DateTime.now().microsecondsSinceEpoch.toString();
+        final draftId = '${commandId}_${agentName.hashCode}';
         draftsToSave.add(AdminDraft(
           id: draftId,
           title: '$agentName — ${_titleFrom(command)}',
@@ -46,6 +46,41 @@ class AiCommandOrchestrator {
     }));
     for (final draft in draftsToSave) {
       await AdminDraftStore.instance.add(draft);
+    }
+    if (draftsToSave.length > 1) {
+      try {
+        final comparison = draftsToSave.map((draft) =>
+          'AGENT: ${draft.agentName}\nDRAFT: ${draft.details}'
+        ).join('\n\n--- अलग प्रस्ताव ---\n\n');
+        final verdict = await GeminiApiService.instance.sendMessage('''
+आप स्वतंत्र निर्णायक हैं। मालिक का मूल कमांड:
+$command
+
+नीचे चार स्वतंत्र ड्राफ्ट हैं। इनका निष्पक्ष मूल्यांकन करें:
+$comparison
+
+मूल्यांकन: कमांड से मेल, मौलिकता, पूर्णता, व्यवहारिकता, मुफ्त/open-source नीति, सुरक्षा और मौजूदा स्क्रीन/फीचर सुरक्षित रखना।
+केवल एक सर्वश्रेष्ठ ड्राफ्ट चुनें। पहली पंक्ति बिल्कुल इस रूप में हो:
+WINNER_AGENT: <सूची में से हूबहू एक एजेंट नाम>
+इसके बाद 3-5 पंक्तियों में चयन का कारण और बाकी प्रस्तावों की मुख्य कमी लिखें।
+किसी ड्राफ्ट को केवल भाषा या लंबाई के कारण न चुनें।
+''');
+        final winnerLine = verdict.split('\n').firstWhere(
+          (line) => line.trim().startsWith('WINNER_AGENT:'),
+          orElse: () => '',
+        );
+        final winnerName = winnerLine.replaceFirst('WINNER_AGENT:', '').trim();
+        final winner = draftsToSave.where((draft) => draft.agentName == winnerName).firstOrNull;
+        if (winner != null) {
+          for (final draft in draftsToSave) {
+            await AdminDraftStore.instance.update(draft.copyWith(
+              status: draft.id == winner.id ? 'selected' : 'rejected',
+            ));
+          }
+        }
+      } catch (_) {
+        // If judging fails, preserve all saved drafts as pending for owner review.
+      }
     }
     return runs;
   }
