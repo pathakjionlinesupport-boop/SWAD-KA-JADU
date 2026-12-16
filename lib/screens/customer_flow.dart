@@ -265,7 +265,7 @@ class CartScreen extends StatelessWidget {
         ),
       ],
     
-      bottom: HaridwarWelcomePoster(title: 'यात्रा की थकान मिटाएँ', subtitle: 'आपकी पसंद का शुद्ध शाकाहारी भोजन।')),
+      bottom: const HaridwarWelcomePoster(title: 'यात्रा की थकान मिटाएँ', subtitle: 'आपकी पसंद का शुद्ध शाकाहारी भोजन।')),
     body: ValueListenableBuilder<Map<String, CartLine>>(
       valueListenable: PreviewCart.instance.items,
       builder: (context, lines, _) {
@@ -474,7 +474,7 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('डिलीवरी पता'),
-      bottom: HaridwarWelcomePoster(title: 'आपका भोजन, आपके ठिकाने तक', subtitle: 'डिलीवरी के लिए सही पता भरें।')),
+      bottom: const HaridwarWelcomePoster(title: 'आपका भोजन, आपके ठिकाने तक', subtitle: 'डिलीवरी के लिए सही पता भरें।')),
     body: ListView(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
       children: [
@@ -604,7 +604,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
     final amount = PreviewCart.instance.total;
       return Scaffold(
       appBar: AppBar(title: const Text('सुरक्षित UPI भुगतान'),
-      bottom: HaridwarWelcomePoster(title: 'सहज भुगतान का अनुभव', subtitle: 'राशि और भुगतान विवरण ध्यान से जाँचें।')),
+      bottom: const HaridwarWelcomePoster(title: 'सहज भुगतान का अनुभव', subtitle: 'राशि और भुगतान विवरण ध्यान से जाँचें।')),
       body: ListView(padding: const EdgeInsets.all(20), children: [
         Container(padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(color: AppTheme.forest, borderRadius: BorderRadius.circular(22)),
@@ -685,7 +685,7 @@ class OrderReviewScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('ऑर्डर की समीक्षा'),
-      bottom: HaridwarWelcomePoster(title: 'आपकी पसंद का अंतिम पड़ाव', subtitle: 'ऑर्डर विवरण एक बार ध्यान से देख लें।')),
+      bottom: const HaridwarWelcomePoster(title: 'आपकी पसंद का अंतिम पड़ाव', subtitle: 'ऑर्डर विवरण एक बार ध्यान से देख लें।')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(17, 15, 17, 28),
         children: [
@@ -831,7 +831,7 @@ class PreviewFinishedScreen extends StatelessWidget {
   const PreviewFinishedScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('प्रीव्यू पूरा'),
-      bottom: HaridwarWelcomePoster(title: 'हरिद्वार में आपका स्वागत बना रहे', subtitle: 'स्वाद, सेवा और स्नेह के लिए धन्यवाद।')),
+      bottom: const HaridwarWelcomePoster(title: 'हरिद्वार में आपका स्वागत बना रहे', subtitle: 'स्वाद, सेवा और स्नेह के लिए धन्यवाद।')),
     body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
       const Icon(Icons.check_circle, size: 78, color: AppTheme.emerald),
       const Text('स्क्रीन फ्लो पूरा हुआ!', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: AppTheme.forest)),
