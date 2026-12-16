@@ -8,7 +8,7 @@ class AiProviderDefaults {
 
   /// The owner has tested the Gemini connection on their device.
   /// The API key itself remains in Android Secure Storage.
-  static const bool providerConnectionConfigured = true;
+  static const bool providerConnectionConfigured = false;
 
   /// Routine, reversible app maintenance is delegated to Gemini.
   static const int routineAutonomyPercent = 95;
