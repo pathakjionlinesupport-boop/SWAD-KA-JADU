@@ -69,7 +69,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
           borderRadius: BorderRadius.circular(22),
           border: Border.all(color: AppTheme.gold.withOpacity(.55)),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Icon(Icons.volunteer_activism_rounded, color: AppTheme.gold, size: 34),
           const SizedBox(height: 10),
           const Text('सेवा, श्रद्धा और स्वाद के साथ भंडारा एवं लंगर',
