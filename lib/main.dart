@@ -6,6 +6,7 @@ import 'screens/home_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'screens/customer_flow.dart';
 import 'services/menu_item_store.dart';
+import 'services/app_update_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,7 +31,12 @@ class _SwadAppState extends State<SwadApp> {
       MenuItemStore.instance.load(),
       PreviewCart.instance.load(),
     ]).then((_) {
-      if (mounted) setState(() => _ready = true);
+      if (mounted) {
+        setState(() => _ready = true);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          AppUpdateService.instance.start();
+        });
+      }
     });
   }
 
@@ -52,6 +58,7 @@ class _SwadAppState extends State<SwadApp> {
       valueListenable: AppSettings.instance.language,
       builder: (context, language, _) => MaterialApp(
         debugShowCheckedModeBanner: false,
+        navigatorKey: AppUpdateService.navigatorKey,
         title: 'SWAD KA JADU',
         theme: AppTheme.lightTheme,
         locale: Locale(language),
