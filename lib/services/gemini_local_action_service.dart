@@ -2,6 +2,7 @@ import '../services/admin_draft_store.dart';
 import 'gemini_action_audit_store.dart';
 import '../services/category_visibility_store.dart';
 import '../services/menu_item_store.dart';
+import 'poster_draft_service.dart';
 
 /// Local, allow-listed actions that Gemini may call from the admin app.
 /// No credentials, payment operations, destructive actions, or code writes live here.
@@ -58,6 +59,20 @@ class GeminiLocalActionService {
       'parameters': {
         'type': 'OBJECT',
         'properties': {},
+      },
+    },
+    {
+      'name': 'create_poster_draft',
+      'description': 'Create a polished 4:5 Haridwar-themed illustrated poster image and save it with its Hindi copy in Admin Draft Box. This is graphic poster artwork, not photorealistic AI photo generation.',
+      'parameters': {
+        'type': 'OBJECT',
+        'properties': {
+          'title': {'type': 'STRING', 'description': 'Short poster title'},
+          'headline': {'type': 'STRING', 'description': 'Main Hindi headline'},
+          'message': {'type': 'STRING', 'description': 'Supporting Hindi message'},
+          'theme': {'type': 'STRING', 'enum': ['ganga', 'temple', 'food', 'festival']},
+        },
+        'required': ['title', 'headline', 'message', 'theme'],
       },
     },
     {
@@ -267,6 +282,28 @@ class GeminiLocalActionService {
         };
       case 'create_daily_master_sheet':
         return createDailyMasterSheet();
+      case 'create_poster_draft':
+        final title = (args['title'] ?? '').toString().trim();
+        final headline = (args['headline'] ?? '').toString().trim();
+        final message = (args['message'] ?? '').toString().trim();
+        final theme = (args['theme'] ?? 'ganga').toString();
+        const themes = {'ganga', 'temple', 'food', 'festival'};
+        if (title.isEmpty || headline.isEmpty || message.isEmpty || title.length > 70 || headline.length > 120 || message.length > 240 || !themes.contains(theme)) {
+          return {'ok': false, 'error': 'पोस्टर का शीर्षक, संदेश या विषय मान्य नहीं है।'};
+        }
+        final imagePath = await PosterDraftService.createPoster(title: title, headline: headline, message: message, theme: theme);
+        final id = DateTime.now().microsecondsSinceEpoch.toString();
+        await AdminDraftStore.instance.add(AdminDraft(
+          id: id,
+          title: title,
+          details: 'मुख्य संदेश: $headline\\n$message\\n\\nचित्र शैली: $theme विषय पर तैयार किया गया चित्रयुक्त पोस्टर। यह स्थानीय चित्र-रचना है, वास्तविक फोटो-जनरेशन नहीं।',
+          category: 'डिजाइन',
+          cost: '0',
+          costType: 'मुफ्त',
+          createdAt: DateTime.now(),
+          imagePath: imagePath,
+        ));
+        return {'ok': true, 'saved': true, 'draftId': id, 'imageCreated': true, 'message': 'चित्रयुक्त पोस्टर और हिंदी संदेश प्रस्ताव सूची में सुरक्षित कर दिए गए हैं।'};
       case 'create_admin_draft':
         final title = (args['title'] ?? '').toString().trim();
         final details = (args['details'] ?? '').toString().trim();

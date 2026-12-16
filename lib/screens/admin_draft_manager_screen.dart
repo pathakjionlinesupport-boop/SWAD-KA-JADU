@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import '../services/admin_draft_store.dart';
 import '../services/ai_command_orchestrator.dart';
@@ -77,6 +78,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
         costType: costType,
         createdAt: existing?.createdAt ?? DateTime.now(),
         status: existing?.status ?? 'pending',
+        imagePath: existing?.imagePath,
       );
       if (existing == null) {
         await AdminDraftStore.instance.add(updated);
@@ -217,6 +219,23 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
           if (draft.agentName != null) ...[
             Text('तैयारकर्ता: ${draft.agentName}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.emerald)),
             const SizedBox(height: 6),
+          ],
+          if (draft.imagePath != null && draft.imagePath!.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.file(
+                File(draft.imagePath!),
+                width: double.infinity,
+                height: 300,
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) => const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Text('पोस्टर की तस्वीर इस समय नहीं खुल सकी।'),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
           ],
           Text(draft.details),
           const Divider(height: 22),
