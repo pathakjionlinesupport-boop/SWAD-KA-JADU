@@ -6,10 +6,19 @@ class AiProviderDefaults {
   static const String defaultProviderId = 'gemini';
   static const String requestedDefaultModelId = 'gemini-3.5-flash-lite';
 
-  /// Model ID has been verified by the owner. This flag remains false until
-  /// the app has a secure, working provider connection.
-  static const bool providerConnectionConfigured = false;
+  /// The owner has tested the Gemini connection on their device.
+  /// The API key itself remains in Android Secure Storage.
+  static const bool providerConnectionConfigured = true;
 
-  /// AI-proposed application changes always require explicit owner approval.
+  /// Routine, reversible app maintenance is delegated to Gemini.
+  static const int routineAutonomyPercent = 95;
+  static const bool routineChangesMayProceedWithoutApproval = true;
+
+  /// Owner approval is mandatory for high-impact or protected operations.
+  static const bool highImpactApprovalRequired = true;
+  static const bool protectedSecurityChangesOwnerOnly = true;
+
+  /// Backward-compatible legacy flag: interpreted as approval for sensitive
+  /// changes only, not ordinary maintenance.
   static const bool ownerApprovalRequired = true;
 }
