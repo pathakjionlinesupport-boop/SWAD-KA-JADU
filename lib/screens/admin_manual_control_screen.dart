@@ -5,6 +5,7 @@ import 'admin_chat_center_screen.dart';
 import 'admin_draft_manager_screen.dart';
 import 'admin_gemini_chat_screen.dart';
 import 'admin_gemini_settings_screen.dart';
+import 'gemini_action_audit_screen.dart';
 import 'admin_handover_screen.dart';
 import 'admin_menu_manager_screen.dart';
 import 'admin_model_manager_screen.dart';
@@ -127,6 +128,7 @@ class _AdminManualControlScreenState extends State<AdminManualControlScreen> {
           _module(Icons.restaurant_menu_rounded, 'मेन्यू मैनेजर', 'खाने, कीमत और उपलब्धता', const AdminMenuManagerScreen()),
           _module(Icons.memory_rounded, 'AI मॉडल मैनेजर', 'उपलब्ध AI मॉडल सेटिंग', const AdminModelManagerScreen()),
           _module(Icons.swap_horiz_rounded, 'Handover और गतिविधि', 'कार्य हस्तांतरण का स्थानीय रिकॉर्ड', const AdminHandoverScreen()),
+          _module(Icons.receipt_long_rounded, 'Gemini Action Log', 'AI द्वारा किए गए काम और उनके परिणाम देखें', const GeminiActionAuditScreen()),
           _module(Icons.health_and_safety_rounded, 'ऐप हेल्थ', 'मॉड्यूल और कनेक्शन की स्थिति', const AdminAppHealthScreen(), color: Colors.teal),
           _module(Icons.password_rounded, 'मास्टर कोड बदलें', 'मालिक की सुरक्षा सेटिंग', const ChangeOwnerPinScreen(), color: Colors.deepOrange),
           const SizedBox(height: 14),
