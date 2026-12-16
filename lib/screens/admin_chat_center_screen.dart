@@ -138,6 +138,7 @@ class _AdminChatCenterScreenState extends State<AdminChatCenterScreen> {
                             ]),
                           ],
                         ),
+                      ),
                     ),
                     if (_lastRuns.isNotEmpty)
                       Card(
