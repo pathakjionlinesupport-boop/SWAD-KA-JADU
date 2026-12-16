@@ -90,6 +90,94 @@ class PreviewCart {
   }
 }
 
+
+class CustomerPreviewOrder {
+  const CustomerPreviewOrder({
+    required this.id,
+    required this.createdAt,
+    required this.address,
+    required this.paymentNote,
+    required this.total,
+    required this.items,
+  });
+
+  final String id;
+  final DateTime createdAt;
+  final String address;
+  final String paymentNote;
+  final double total;
+  final List<Map<String, dynamic>> items;
+
+  factory CustomerPreviewOrder.fromJson(Map<String, dynamic> json) =>
+      CustomerPreviewOrder(
+        id: json['id'] as String,
+        createdAt: DateTime.parse(json['createdAt'] as String),
+        address: json['address'] as String? ?? '',
+        paymentNote: json['paymentNote'] as String? ?? '',
+        total: (json['total'] as num?)?.toDouble() ?? 0,
+        items: (json['items'] as List<dynamic>? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .toList(),
+      );
+}
+
+class CustomerOrderHistoryStore {
+  CustomerOrderHistoryStore._();
+  static final instance = CustomerOrderHistoryStore._();
+  static const _storage = FlutterSecureStorage();
+  static const _storageKey = 'swad_customer_preview_orders_v1';
+
+  Future<List<CustomerPreviewOrder>> load() async {
+    final raw = await _storage.read(key: _storageKey);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      final orders = decoded
+          .whereType<Map<String, dynamic>>()
+          .map(CustomerPreviewOrder.fromJson)
+          .toList();
+      orders.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return orders;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> savePreviewOrder({
+    required String address,
+    required String paymentNote,
+    required List<CartLine> lines,
+    required double total,
+  }) async {
+    final orders = await load();
+    final entry = CustomerPreviewOrder(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      createdAt: DateTime.now(),
+      address: address,
+      paymentNote: paymentNote,
+      total: total,
+      items: lines.map((line) => {
+        'name': line.item.name,
+        'price': line.item.price,
+        'quantity': line.quantity,
+        'lineTotal': line.total,
+      }).toList(),
+    );
+    orders.insert(0, entry);
+    await _storage.write(
+      key: _storageKey,
+      value: jsonEncode(orders.map((order) => {
+        'id': order.id,
+        'createdAt': order.createdAt.toIso8601String(),
+        'address': order.address,
+        'paymentNote': order.paymentNote,
+        'total': order.total,
+        'items': order.items,
+      }).toList()),
+    );
+  }
+}
+
 class CustomerLoginScreen extends StatefulWidget {
   const CustomerLoginScreen({super.key});
   @override
@@ -710,7 +798,14 @@ class OrderReviewScreen extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           SizedBox(width: double.infinity, child: ElevatedButton.icon(
-            onPressed: () {
+            onPressed: () async {
+              await CustomerOrderHistoryStore.instance.savePreviewOrder(
+                address: address,
+                paymentNote: method,
+                lines: items,
+                total: total,
+              );
+              if (!context.mounted) return;
               PreviewCart.instance.clear();
               Navigator.pushAndRemoveUntil(context,
                 MaterialPageRoute(builder: (_) => const PreviewFinishedScreen()),
