@@ -167,31 +167,48 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
 
   Widget _card(AdminDraft draft) => Card(
     margin: const EdgeInsets.only(bottom: 12),
-    child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        Expanded(child: Text(draft.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold))),
-        Chip(
-          label: Text(draft.status == 'approved' ? 'मंजूर' : (draft.status == 'rejected' ? 'अस्वीकृत' : 'लंबित')),
-          backgroundColor: draft.status == 'approved' ? Colors.green.shade100 : (draft.status == 'rejected' ? Colors.red.shade100 : AppTheme.gold.withOpacity(0.18)),
-        ),
-      ]),
-      const SizedBox(height: 6),
-      if (draft.agentName != null) ...[\n        Text('तैयारकर्ता: ${draft.agentName}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.emerald)),\n        const SizedBox(height: 6),\n      ],\n      Text(draft.details),\n      const Divider(height: 22),
-      Text('विभाग: ${draft.category}'),
-      Text('लागत: ${draft.costType} · ₹${draft.cost}'),
-      Text('तारीख: ${draft.createdAt.toLocal().toString().substring(0, 16)}', style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
-      if (draft.status == 'pending') ...[
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          children: [
-            OutlinedButton.icon(onPressed: () => _create(draft), icon: const Icon(Icons.edit_outlined), label: const Text('Edit')),
-            OutlinedButton.icon(onPressed: () => _reject(draft), icon: const Icon(Icons.close), label: const Text('Reject')),
-            ElevatedButton.icon(onPressed: () => _approve(draft), icon: const Icon(Icons.check), label: const Text('Accept')),
+    child: Padding(
+      padding: const EdgeInsets.all(15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Expanded(child: Text(draft.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold))),
+            Chip(
+              label: Text(draft.status == 'approved' ? 'मंजूर' : (draft.status == 'rejected' ? 'अस्वीकृत' : 'लंबित')),
+              backgroundColor: draft.status == 'approved' ? Colors.green.shade100 : (draft.status == 'rejected' ? Colors.red.shade100 : AppTheme.gold.withOpacity(0.18)),
+            ),
+          ]),
+          const SizedBox(height: 6),
+          if (draft.agentName != null) ...[
+            Text('तैयारकर्ता: ${draft.agentName}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.emerald)),
+            const SizedBox(height: 6),
           ],
-        ),
-      ],
-    ])),
+          Text(draft.details),
+          const Divider(height: 22),
+          Text('विभाग: ${draft.category}'),
+          Text('लागत: ${draft.costType} · ₹${draft.cost}'),
+          Text('तारीख: ${draft.createdAt.toLocal().toString().substring(0, 16)}', style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => _alternative(draft),
+                icon: const Icon(Icons.auto_awesome),
+                label: const Text('नया विकल्प'),
+              ),
+              if (draft.status == 'pending') ...[
+                OutlinedButton.icon(onPressed: () => _create(draft), icon: const Icon(Icons.edit_outlined), label: const Text('Edit')),
+                OutlinedButton.icon(onPressed: () => _reject(draft), icon: const Icon(Icons.close), label: const Text('Reject')),
+                ElevatedButton.icon(onPressed: () => _approve(draft), icon: const Icon(Icons.check), label: const Text('Accept')),
+              ],
+            ],
+          ),
+        ],
+      ),
+    ),
   );
+}
 }
