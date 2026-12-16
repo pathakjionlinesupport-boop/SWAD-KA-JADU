@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import '../ai/ai_provider_defaults.dart';
+import '../ai/ai_handover_context.dart';
 import 'gemini_local_action_service.dart';
 
 class GeminiApiService {
@@ -89,7 +90,7 @@ class GeminiApiService {
 - रिपोर्ट में बिक्री/आय, खर्च/खरीद, उपलब्ध स्टॉक, कम/अधिक स्टॉक, भुगतान समस्याएँ, ग्राहक feedback, ऐप/डिजाइन समस्याएँ, किए गए बदलाव, जाँच परिणाम, pending drafts, failed tasks और अगले प्राथमिक काम शामिल हों।
 - जहाँ वास्तविक डेटा अनुपलब्ध हो वहाँ "डेटा उपलब्ध नहीं" लिखें; अनुमान को वास्तविक तथ्य न बताएं।
 
-आपका लक्ष्य: काम को स्वयं आगे बढ़ाना, सुरक्षित सीमाओं में निर्णय लेना, हर बदलाव की जाँच करना और मालिक को केवल बड़े/जोखिमपूर्ण निर्णयों पर शामिल करना है।'''}]},
+आपका लक्ष्य: काम को स्वयं आगे बढ़ाना, सुरक्षित सीमाओं में निर्णय लेना, हर बदलाव की जाँच करना और मालिक को केवल बड़े/जोखिमपूर्ण निर्णयों पर शामिल करना है।'''} , {'text': AiHandoverContext.promptContext}]},
           'tools': [
             {'functionDeclarations': GeminiLocalActionService.declarations},
           ],
