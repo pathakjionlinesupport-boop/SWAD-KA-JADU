@@ -70,7 +70,13 @@ WINNER_AGENT: <सूची में से हूबहू एक एजें
           orElse: () => '',
         );
         final winnerName = winnerLine.replaceFirst('WINNER_AGENT:', '').trim();
-        AdminDraft? winner;\n        for (final draft in draftsToSave) {\n          if (draft.agentName == winnerName) {\n            winner = draft;\n            break;\n          }\n        }
+        AdminDraft? winner;
+        for (final draft in draftsToSave) {
+          if (draft.agentName == winnerName) {
+            winner = draft;
+            break;
+          }
+        }
         if (winner != null) {
           for (final draft in draftsToSave) {
             await AdminDraftStore.instance.update(draft.copyWith(
