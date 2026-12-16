@@ -6,6 +6,13 @@ class AiProviderDefaults {
   static const String defaultProviderId = 'gemini';
   static const String requestedDefaultModelId = 'gemini-3.5-flash-lite';
 
+  /// Permanent owner policy: no paid subscriptions, APIs, plugins or tools.
+  static const bool paidToolsAllowed = false;
+  static const bool paidSubscriptionsAllowed = false;
+  static const bool preferOpenSource = true;
+  static const bool preferOfflineAi = true;
+  static const bool existingGeminiAllowedOnlyAtZeroCost = true;
+
   /// The owner has tested the Gemini connection on their device.
   /// The API key itself remains in Android Secure Storage.
   static const bool providerConnectionConfigured = false;
