@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -145,7 +145,7 @@ jobs:
         run: flutter test
 
       - name: Build Signed Release APK
-        run: flutter build apk --release
+        run: flutter build apk --release --build-number "${{ github.run_number }}"
 
       - name: Verify APK Signature
         run: |
@@ -163,3 +163,12 @@ jobs:
           name: SWAD-KA-JADU-SIGNED-APK
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
+
+      - name: Publish Latest Signed APK Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-build-${{ github.run_number }}
+          name: SWAD KA JADU build ${{ github.run_number }}
+          make_latest: true
+          generate_release_notes: true
+          files: build/app/outputs/flutter-apk/app-release.apk
