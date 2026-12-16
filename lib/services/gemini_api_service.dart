@@ -175,8 +175,8 @@ class GeminiApiService {
   String _cleanOwnerFacingHindi(String value) {
     var result = value;
     // Remove raw markup/code that must never be shown in the owner-facing chat.
-    result = result.replaceAll(RegExp(r'<(script|style|div|button|form|p|section|article)\\b[\\s\\S]*?</\\1\\s*>', caseSensitive: false), ' ');
-    result = result.replaceAll(RegExp(r'```[\\s\\S]*?```'), ' ');
+    result = result.replaceAll(RegExp(r'<(script|style|div|button|form|p|section|article)\b[\s\S]*?</\1\s*>', caseSensitive: false), ' ');
+    result = result.replaceAll(RegExp(r'```[\s\S]*?```'), ' ');
     result = result.replaceAll(RegExp(r'<[^>]*>'), ' ');
     result = result.replaceAll(RegExp(r'`([^`]*)`'), r'$1');
     const translations = <String, String>{
@@ -191,10 +191,10 @@ class GeminiApiService {
       result = result.replaceAll(RegExp(RegExp.escape(entry.key), caseSensitive: false), entry.value);
     }
     // Strip remaining inline technical identifiers/English fragments, not Hindi prose.
-    result = result.replaceAll(RegExp(r'(?<![\\u0900-\\u097F])[A-Za-z][A-Za-z0-9_./:-]*'), ' ');
-    result = result.replaceAll(RegExp(r'[ \\t]{2,}'), ' ');
-    result = result.replaceAll(RegExp(r'\\n[ \\t]+'), '\\n');
-    result = result.replaceAll(RegExp(r'\\n{3,}'), '\\n\\n').trim();
+    result = result.replaceAll(RegExp(r'(?<![\u0900-\u097F])[A-Za-z][A-Za-z0-9_./:-]*'), ' ');
+    result = result.replaceAll(RegExp(r'[ \t]{2,}'), ' ');
+    result = result.replaceAll(RegExp(r'\n[ \t]+'), '\n');
+    result = result.replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
     return result;
   }
 
