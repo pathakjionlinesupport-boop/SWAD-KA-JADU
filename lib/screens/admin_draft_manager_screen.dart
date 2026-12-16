@@ -165,8 +165,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
   @override
   Widget build(BuildContext context) {
     final pending = _drafts.where((d) => d.status == 'pending').length;
-    final approved = _drafts.where((d) => d.status == 'approved').length;
-    final rejected = _drafts.where((d) => d.status == 'rejected').length;
+    final applied = _drafts.where((d) => d.status == 'applied').length;
     return Scaffold(
       appBar: AppBar(title: const Text('DRAFT MANAGER')),
       floatingActionButton: FloatingActionButton.extended(onPressed: _create, icon: const Icon(Icons.add), label: const Text('नया Draft')),
@@ -185,8 +184,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
               Card(child: Padding(padding: const EdgeInsets.all(16), child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
                 _count('कुल प्रस्ताव', _drafts.length),
                 _count('लंबित', pending),
-                _count('मंजूर', approved),
-                _count('अस्वीकृत', rejected),
+                _count('लागू', applied),
               ]))),
               ..._drafts.map(_card),
             ]),
