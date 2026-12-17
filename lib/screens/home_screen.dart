@@ -87,59 +87,38 @@ class _HomeScreenState extends State<HomeScreen> {
     ),
   );
 
-  Widget _welcomePage() => LayoutBuilder(
-    builder: (context, constraints) => Center(
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: SizedBox(
-          width: constraints.maxWidth,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const HaridwarWelcomePoster(
-                  title: 'गंगा नगरी में आपका हार्दिक स्वागत है',
-                  subtitle: 'हरिद्वार की यात्रा के साथ, घर जैसा शुद्ध शाकाहारी स्वाद।',
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [Color(0xFF164E50), Color(0xFF28766D)]),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AppTheme.gold.withOpacity(.65)),
-                  ),
-                  child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      Icon(Icons.waves_rounded, color: AppTheme.gold, size: 18),
-                      SizedBox(width: 7),
-                      Text('हरिद्वार की रौनक', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12)),
-                    ]),
-                    SizedBox(height: 5),
-                    Text('हर की पौड़ी • गंगा आरती • मंदिरों की घंटियाँ', style: TextStyle(color: Colors.white70, fontSize: 11)),
-                    SizedBox(height: 7),
-                    Text('हरिद्वार आएँ, तो स्वाद का जादू वाले पंडित जी से मिलकर ज़रूर जाएँ।', style: TextStyle(color: Colors.white, fontSize: 13, height: 1.25, fontWeight: FontWeight.w900)),
-                    SizedBox(height: 4),
-                    Text('अच्छा भोजन केवल पेट नहीं भरता, अपनापन भी देता है।', style: TextStyle(color: Colors.white70, fontSize: 10)),
-                    SizedBox(height: 4),
-                    Text('हर जुबान पर करें काबू', style: TextStyle(color: AppTheme.gold, fontSize: 11, fontWeight: FontWeight.w900)),
-                  ]),
-                ),
-                const SizedBox(height: 8),
-                _actionCard(
-                  icon: Icons.temple_hindu_rounded,
-                  title: 'हरिद्वार यात्रा साथी',
-                  subtitle: 'घाट, आरती, मंदिर, घूमने की जगहें और यात्रा सुझाव',
-                  color: AppTheme.gold,
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HaridwarTravelGuideScreen())),
-                ),
-              ],
-            ),
-          ),
+  Widget _welcomePage() => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const Text(
+          'हरिद्वार की पावन नगरी में आपका स्वागत है',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppTheme.forest, fontSize: 19, fontWeight: FontWeight.w900),
         ),
-      ),
+        const SizedBox(height: 7),
+        const Text(
+          'गंगा नगरी की यात्रा के साथ, शुद्ध शाकाहारी स्वाद और अपनापन।',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppTheme.muted, fontSize: 13, height: 1.4),
+        ),
+        const SizedBox(height: 18),
+        _actionCard(
+          icon: Icons.temple_hindu_rounded,
+          title: 'हरिद्वार यात्रा साथी',
+          subtitle: 'घाट, आरती, मंदिर, घूमने की जगहें और यात्रा सुझाव',
+          color: AppTheme.gold,
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HaridwarTravelGuideScreen())),
+        ),
+        const SizedBox(height: 10),
+        _actionCard(
+          icon: Icons.shopping_bag_rounded,
+          title: 'मेरा कार्ट',
+          subtitle: 'चुने गए व्यंजन देखें और पता व भुगतान की प्रक्रिया पर जाएँ',
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen())),
+        ),
+      ],
     ),
   );
 
@@ -204,6 +183,13 @@ class _HomeScreenState extends State<HomeScreen> {
             title: 'पूरा मेन्यू देखें',
             subtitle: 'सभी उपलब्ध व्यंजन और उनकी जानकारी',
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerMenuScreen())),
+          ),
+          const SizedBox(height: 7),
+          _actionCard(
+            icon: Icons.shopping_bag_rounded,
+            title: 'मेरा कार्ट खोलें',
+            subtitle: 'जोड़े गए व्यंजन, डिलीवरी पता और भुगतान',
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen())),
           ),
         ],
       ),
