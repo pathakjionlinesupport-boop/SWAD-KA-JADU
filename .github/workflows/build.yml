@@ -76,7 +76,32 @@ jobs:
           i = sdk_lines[0]
           indent = re.match(r'^\s*', lines[i]).group(0)
           lines[i] = indent + "compileSdk 35"
-          app.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          source = "\n".join(lines) + "\n"
+
+          source, java_count = re.subn(
+              r'(?ms)(^\s*compileOptions\s*\{).*?^\s*\}',
+              r'\g<1>\n        sourceCompatibility JavaVersion.VERSION_17\n        targetCompatibility JavaVersion.VERSION_17\n    }',
+              source,
+              count=1,
+          )
+          source, kotlin_count = re.subn(
+              r'(?ms)(^\s*kotlinOptions\s*\{).*?^\s*\}',
+              r'\g<1>\n        jvmTarget = "17"\n    }',
+              source,
+              count=1,
+          )
+          source, ndk_count = re.subn(
+              r'(?m)^\s*ndkVersion\s*(?:=)?\s*[^\n]+$',
+              '    ndkVersion "26.1.10909125"',
+              source,
+              count=1,
+          )
+          if java_count != 1 or kotlin_count != 1 or ndk_count != 1:
+              raise SystemExit(
+                  f"Could not safely configure Java/Kotlin 17 and NDK 26.1.10909125 "
+                  f"(java={java_count}, kotlin={kotlin_count}, ndk={ndk_count})"
+              )
+          app.write_text(source, encoding="utf-8")
 
           wrapper = Path("android/gradle/wrapper/gradle-wrapper.properties")
           lines = wrapper.read_text(encoding="utf-8").splitlines()
