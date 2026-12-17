@@ -8,7 +8,11 @@ class CustomerProfileStore {
   static final instance = CustomerProfileStore._();
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  String _formatCustomerId(int number) => 'SKJ${number.toString().padLeft(6, '0')}';
+  // Customer IDs keep the existing centrally allocated sequence, but use a
+  // customer-specific prefix so they can never be confused with other records.
+  // The underlying customerNumber remains unchanged for backward compatibility.
+  String _formatCustomerId(int number) =>
+      'SKJ-CUS-${number.toString().padLeft(6, '0')}';
 
   Future<String> createOrGetProfile({
     required String uid,
