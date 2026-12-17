@@ -13,7 +13,6 @@ class AuthLinkInbox {
   final StreamController<Uri> _controller =
       StreamController<Uri>.broadcast();
   final AppLinks _appLinks = AppLinks();
-  StreamSubscription<Uri>? _sourceSubscription;
   Uri? _pending;
   bool _initialized = false;
 
@@ -23,7 +22,7 @@ class AuthLinkInbox {
     if (_initialized) return;
     _initialized = true;
 
-    _sourceSubscription = _appLinks.uriLinkStream.listen(
+    _appLinks.uriLinkStream.listen(
       _dispatch,
       onError: (Object error) =>
           debugPrint('App authentication link stream error: $error'),
