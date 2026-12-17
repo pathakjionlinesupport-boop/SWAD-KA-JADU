@@ -47,6 +47,54 @@ jobs:
           manifest.write_text(source, encoding="utf-8")
           PY
 
+      - name: Configure Firebase Android Plugin
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+
+          config = Path("android/app/google-services.json")
+          if not config.is_file():
+              raise SystemExit("Missing android/app/google-services.json")
+          data = json.loads(config.read_text(encoding="utf-8"))
+          packages = {
+              client.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              for client in data.get("client", [])
+          }
+          if "com.swadkajadu.swad_ka_jadu" not in packages:
+              raise SystemExit("Firebase Android package name does not match the Flutter application")
+
+          settings = Path("android/settings.gradle")
+          source = settings.read_text(encoding="utf-8")
+          plugin_line = '    id "com.google.gms.google-services" version "4.4.2" apply false'
+          if "com.google.gms.google-services" not in source:
+              match = re.search(r"(?m)^plugins\\s*\\{", source)
+              if not match:
+                  raise SystemExit("Could not locate settings.gradle plugins block")
+              close = source.find("}", match.end())
+              if close < 0:
+                  raise SystemExit("Could not close settings.gradle plugins block")
+              source = source[:close] + plugin_line + "\\n" + source[close:]
+              settings.write_text(source, encoding="utf-8")
+
+          app_gradle = Path("android/app/build.gradle")
+          source = app_gradle.read_text(encoding="utf-8")
+          app_plugin = '    id "com.google.gms.google-services"'
+          if "com.google.gms.google-services" not in source:
+              match = re.search(r"(?m)^plugins\\s*\\{", source)
+              if not match:
+                  raise SystemExit("Could not locate app build.gradle plugins block")
+              close = source.find("}", match.end())
+              if close < 0:
+                  raise SystemExit("Could not close app build.gradle plugins block")
+              source = source[:close] + app_plugin + "\\n" + source[close:]
+              app_gradle.write_text(source, encoding="utf-8")
+
+          print("Firebase Android configuration and package name validated.")
+          PY
+
       - name: Decode and Validate Release Keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
