@@ -46,8 +46,12 @@ class _CategoryScreenState extends State<CategoryScreen> {
             Container(
               width: 48,
               height: 48,
-              decoration: BoxDecoration(color: AppTheme.gold.withOpacity(.18), borderRadius: BorderRadius.circular(15)),
-              child: const Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 26),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: [AppTheme.gold.withOpacity(.28), AppTheme.cream]),
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(color: AppTheme.gold.withOpacity(.55)),
+              ),
+              child: const Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 27),
             ),
             const SizedBox(height: 7),
             Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
@@ -58,7 +62,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                 style: const TextStyle(color: AppTheme.muted, fontSize: 10)),
             ],
             const Spacer(),
-            Text('₹${item.price.toStringAsFixed(2)}', style: const TextStyle(color: AppTheme.emerald, fontWeight: FontWeight.w900, fontSize: 14)),
+            Text('₹${item.price.toStringAsFixed(2)}', style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900, fontSize: 15)),
             const SizedBox(height: 3),
             SizedBox(
               width: double.infinity,
@@ -114,6 +118,8 @@ class _CategoryScreenState extends State<CategoryScreen> {
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]),
                     borderRadius: BorderRadius.circular(17),
+                    border: Border.all(color: AppTheme.gold.withOpacity(.55)),
+                    boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.10), blurRadius: 12, offset: const Offset(0, 5))],
                   ),
                   child: Row(children: [
                     Icon(widget.icon, color: AppTheme.gold, size: 28),
