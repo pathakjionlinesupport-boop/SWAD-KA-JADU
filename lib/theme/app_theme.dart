@@ -29,6 +29,10 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF29242B), labelStyle: const TextStyle(color: Color(0xFFC9BBC4)), hintStyle: const TextStyle(color: Color(0xFFB8AAB4)), border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFF554A53))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: gold, width: 1.6))),
       dividerTheme: const DividerThemeData(color: Color(0xFF494047)),
       snackBarTheme: const SnackBarThemeData(backgroundColor: Color(0xFF302A32), contentTextStyle: TextStyle(color: Colors.white), behavior: SnackBarBehavior.floating),
+      textTheme: ThemeData.dark().textTheme.apply(
+        bodyColor: const Color(0xFFF5EDF2),
+        displayColor: const Color(0xFFFFF7FB),
+      ),
     );
   }
 
@@ -41,8 +45,6 @@ class AppTheme {
       onSecondary: ink,
       error: Color(0xFFB3261E),
       onError: Colors.white,
-      background: cream,
-      onBackground: ink,
       surface: ivory,
       onSurface: ink,
     );
