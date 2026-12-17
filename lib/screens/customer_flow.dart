@@ -12,6 +12,7 @@ import 'package:app_links/app_links.dart';
 import '../theme/app_theme.dart';
 import '../widgets/home_components.dart';
 import '../services/menu_item_store.dart';
+import '../services/customer_profile_store.dart';
 
 class CartLine {
   const CartLine({required this.item, required this.quantity});
