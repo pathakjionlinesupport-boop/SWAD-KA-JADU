@@ -3,8 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import 'record_id_service.dart';
 
-/// Firestore-backed product records. This repository is deliberately separate
-/// from MenuItemStore until the legacy local catalogue can be migrated safely.
+/// Firestore is the authoritative catalogue for both admin and customer views.
 class ProductCloudStore {
   ProductCloudStore._();
 
@@ -22,6 +21,7 @@ class ProductCloudStore {
     required String categoryId,
     required double price,
     bool available = true,
+    String? legacyId,
   }) async {
     final user = _auth.currentUser;
     if (user == null || !user.emailVerified) {
@@ -31,11 +31,21 @@ class ProductCloudStore {
       throw ArgumentError('उत्पाद का नाम, कैटेगरी और सही कीमत जरूरी है।');
     }
 
-    // ID allocation is centralized and collision-safe. If the subsequent
-    // document write fails, a sequence number may be skipped but never reused.
+    // A legacy lookup makes retries safe if the previous upload reached
+    // Firestore but the device lost its response before recording completion.
+    if (legacyId != null && legacyId.trim().isNotEmpty) {
+      final existing = await _products
+          .where('legacyId', isEqualTo: legacyId.trim())
+          .limit(1)
+          .get();
+      if (existing.docs.isNotEmpty) {
+        return existing.docs.first.id;
+      }
+    }
+
     final id = await RecordIdService.instance.nextId(RecordIdType.product);
     final now = FieldValue.serverTimestamp();
-    await _products.doc(id).set({
+    final data = <String, dynamic>{
       'id': id,
       'name': name.trim(),
       'description': description.trim(),
@@ -45,8 +55,30 @@ class ProductCloudStore {
       'createdAt': now,
       'updatedAt': now,
       'createdBy': user.uid,
-    });
+    };
+    if (legacyId != null && legacyId.trim().isNotEmpty) {
+      data['legacyId'] = legacyId.trim();
+    }
+    await _products.doc(id).set(data);
     return id;
+  }
+
+  Future<String> importLegacyProduct({
+    required String legacyId,
+    required String name,
+    required String description,
+    required String categoryId,
+    required double price,
+    required bool available,
+  }) {
+    return addProduct(
+      legacyId: legacyId,
+      name: name,
+      description: description,
+      categoryId: categoryId,
+      price: price,
+      available: available,
+    );
   }
 
   Future<void> updateProduct({
@@ -88,12 +120,15 @@ class ProductCloudStore {
     });
   }
 
-  Stream<List<Map<String, dynamic>>> watchAvailableProducts() {
-    return _products
-        .where('available', isEqualTo: true)
-        .snapshots()
-        .map((snapshot) => snapshot.docs
-            .map((doc) => Map<String, dynamic>.from(doc.data()))
-            .toList(growable: false));
+  Stream<List<Map<String, dynamic>>> watchProducts({
+    required bool availableOnly,
+  }) {
+    Query<Map<String, dynamic>> query = _products;
+    if (availableOnly) {
+      query = query.where('available', isEqualTo: true);
+    }
+    return query.snapshots().map((snapshot) => snapshot.docs
+        .map((doc) => Map<String, dynamic>.from(doc.data()))
+        .toList(growable: false));
   }
 }
