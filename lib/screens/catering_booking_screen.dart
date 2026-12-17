@@ -9,7 +9,6 @@ class CateringBookingScreen extends StatefulWidget {
 }
 
 class _CateringBookingScreenState extends State<CateringBookingScreen> {
-  final _controller = PageController();
   final _name = TextEditingController();
   final _phone = TextEditingController();
   final _guests = TextEditingController();
@@ -36,7 +35,6 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
 
   @override
   void dispose() {
-    _controller.dispose();
     _name.dispose();
     _phone.dispose();
     _guests.dispose();
@@ -88,7 +86,6 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
       return;
     }
     setState(() => _step++);
-    _controller.animateToPage(_step, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic);
   }
 
   void _back() {
@@ -97,7 +94,6 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
       return;
     }
     setState(() => _step--);
-    _controller.animateToPage(_step, duration: const Duration(milliseconds: 220), curve: Curves.easeOutCubic);
   }
 
   void _submit() {
