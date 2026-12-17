@@ -199,12 +199,24 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                   );
                 }
                 if (items.isEmpty) {
-                  return const Center(
+                  return Center(
                     child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                        'अभी क्लाउड में कोई प्रोडक्ट नहीं है।\n“प्रोडक्ट जोड़ें” दबाकर अपने असली प्रोडक्ट जोड़ें।',
-                        textAlign: TextAlign.center,
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (MenuItemStore.instance.migrationWarning != null)
+                            Text(
+                              MenuItemStore.instance.migrationWarning!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Colors.deepOrange),
+                            ),
+                          const SizedBox(height: 12),
+                          const Text(
+                            'अभी क्लाउड में कोई प्रोडक्ट नहीं है।\n“प्रोडक्ट जोड़ें” दबाकर अपने असली प्रोडक्ट जोड़ें।',
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
                       ),
                     ),
                   );
@@ -212,6 +224,17 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
                   children: [
+                    if (MenuItemStore.instance.migrationWarning != null)
+                      Card(
+                        color: Colors.orange.withOpacity(.12),
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Text(
+                            MenuItemStore.instance.migrationWarning!,
+                            style: const TextStyle(color: Colors.deepOrange),
+                          ),
+                        ),
+                      ),
                     Card(
                       child: Padding(
                         padding: const EdgeInsets.all(14),
