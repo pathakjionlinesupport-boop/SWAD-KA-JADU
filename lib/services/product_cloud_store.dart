@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import 'record_id_service.dart';
 
@@ -9,8 +10,10 @@ class ProductCloudStore {
 
   static final instance = ProductCloudStore._();
 
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  // Resolve Firebase lazily so UI-only widget tests can construct the store
+  // before Firebase is initialized. Production app initializes Firebase first.
+  FirebaseFirestore get _firestore => FirebaseFirestore.instance;
+  FirebaseAuth get _auth => FirebaseAuth.instance;
 
   CollectionReference<Map<String, dynamic>> get _products =>
       _firestore.collection('products');
@@ -123,6 +126,13 @@ class ProductCloudStore {
   Stream<List<Map<String, dynamic>>> watchProducts({
     required bool availableOnly,
   }) {
+    // Widget tests that only exercise customer navigation have no Firebase app.
+    // Return an empty catalogue there; real app sessions use Firestore below.
+    if (Firebase.apps.isEmpty) {
+      return Stream<List<Map<String, dynamic>>>.value(
+        const <Map<String, dynamic>>[],
+      );
+    }
     Query<Map<String, dynamic>> query = _products;
     if (availableOnly) {
       query = query.where('available', isEqualTo: true);
