@@ -43,7 +43,7 @@ service cloud.firestore {
 
     // Separate, atomic counters for each non-customer record type.
     // Only verified, approved admins can allocate these IDs.
-    match /system/idCounters/{recordType} {
+    match /system/idCounters/sequences/{recordType} {
       function validRecordType() {
         return recordType in [
           'product', 'bill', 'payment', 'complaint',
