@@ -792,8 +792,11 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
       'pa': upiId, 'pn': 'ANUPAM KUMAR PATHAK', 'am': amount, 'cu': 'INR',
     });
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!opened && mounted) ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('UPI ऐप नहीं खुला। QR कोड स्कैन करके भुगतान करें।')));
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('UPI ऐप नहीं खुला। QR कोड स्कैन करके भुगतान करें।')),
+      );
+    }
   }
 
   Future<void> _chooseScreenshot() async {
@@ -879,8 +882,11 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
             if (_step == 1) const SizedBox(width: 10),
             Expanded(child: ElevatedButton.icon(
               onPressed: () {
-                if (_step == 0) setState(() => _step = 1);
-                else _submit();
+                if (_step == 0) {
+                  setState(() => _step = 1);
+                } else {
+                  _submit();
+                }
               },
               icon: Icon(_step == 0 ? Icons.arrow_forward_rounded : Icons.check_circle_outline_rounded),
               label: Text(_step == 0 ? 'आगे बढ़ें' : 'भुगतान विवरण जमा करें'))),
