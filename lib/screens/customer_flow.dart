@@ -130,10 +130,20 @@ class CustomerOrderHistoryStore {
   CustomerOrderHistoryStore._();
   static final instance = CustomerOrderHistoryStore._();
   static const _storage = FlutterSecureStorage();
-  static const _storageKey = 'swad_customer_preview_orders_v1';
+  static const _legacyStorageKey = 'swad_customer_preview_orders_v1';
+  static const _userStorageKeyPrefix = 'swad_customer_preview_orders_user_v1';
 
-  Future<List<CustomerPreviewOrder>> load() async {
-    final raw = await _storage.read(key: _storageKey);
+  // Keep signed-out preview data separate from every authenticated customer.
+  // Existing legacy preview records remain untouched and are never copied into
+  // a customer's private storage namespace.
+  String get _activeStorageKey {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null || uid.isEmpty) return _legacyStorageKey;
+    return '${_userStorageKeyPrefix}_$uid';
+  }
+
+  Future<List<CustomerPreviewOrder>> _loadFromKey(String key) async {
+    final raw = await _storage.read(key: key);
     if (raw == null || raw.isEmpty) return [];
     try {
       final decoded = jsonDecode(raw) as List<dynamic>;
@@ -148,13 +158,17 @@ class CustomerOrderHistoryStore {
     }
   }
 
+  Future<List<CustomerPreviewOrder>> load() =>
+      _loadFromKey(_activeStorageKey);
+
   Future<void> savePreviewOrder({
     required String address,
     required String paymentNote,
     required List<CartLine> lines,
     required double total,
   }) async {
-    final orders = await load();
+    final key = _activeStorageKey;
+    final orders = await _loadFromKey(key);
     final entry = CustomerPreviewOrder(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       createdAt: DateTime.now(),
@@ -170,7 +184,7 @@ class CustomerOrderHistoryStore {
     );
     orders.insert(0, entry);
     await _storage.write(
-      key: _storageKey,
+      key: key,
       value: jsonEncode(orders.map((order) => {
         'id': order.id,
         'createdAt': order.createdAt.toIso8601String(),
