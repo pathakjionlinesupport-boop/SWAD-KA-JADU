@@ -13,7 +13,7 @@ class HomeHeader extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF241A29), AppTheme.forest, Color(0xFF9D493D)],
+          colors: [Color(0xFF064525), AppTheme.forest, Color(0xFF168447)],
         ),
         borderRadius: BorderRadius.circular(25),
         border: Border.all(color: AppTheme.gold.withOpacity(0.65), width: 1),
@@ -73,12 +73,12 @@ class FeaturedFoodCard extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF302431), Color(0xFF704039), Color(0xFFB6533D)],
+          colors: [Color(0xFF064525), Color(0xFF08743B), Color(0xFF168447)],
         ),
         borderRadius: BorderRadius.circular(28),
         border: Border.all(color: AppTheme.gold.withOpacity(.72), width: 1),
         boxShadow: [
-          BoxShadow(color: const Color(0xFF704039).withOpacity(.20), blurRadius: 22, offset: const Offset(0, 10)),
+          BoxShadow(color: const Color(0xFF07552E).withOpacity(.20), blurRadius: 22, offset: const Offset(0, 10)),
         ],
       ),
       child: Stack(
@@ -138,7 +138,7 @@ class FeaturedFoodCard extends StatelessWidget {
                     ),
                     child: Text(
                       hi ? '✦  स्वाद का खास अनुभव' : '✦  THE SIGNATURE TASTE',
-                      style: const TextStyle(color: Color(0xFF302431), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .35),
+                      style: const TextStyle(color: Color(0xFF07552E), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .35),
                     ),
                   ),
                   const Spacer(),
@@ -292,7 +292,7 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF211A2A), Color(0xFF563344), Color(0xFF9C493B)],
+          colors: [Color(0xFF064525), Color(0xFF07552E), Color(0xFF168447)],
         ),
         borderRadius: BorderRadius.circular(21),
         border: Border.all(color: AppTheme.gold.withOpacity(.78), width: 1),
@@ -371,7 +371,7 @@ class HaridwarGhatPainter extends CustomPainter {
       ..color = const Color(0xFFB8EAF0).withOpacity(.38)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
-    final silhouette = Paint()..color = const Color(0xFF171522).withOpacity(.30);
+    final silhouette = Paint()..color = const Color(0xFF062D1A).withOpacity(.30);
 
     canvas.drawCircle(Offset(w * .84, h * .27), h * .19, gold);
 
