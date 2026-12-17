@@ -24,7 +24,7 @@ class CategoryScreen extends StatefulWidget {
 }
 
 class _CategoryScreenState extends State<CategoryScreen> {
-  static const int _itemsPerPage = 4;
+  static const int _itemsPerPage = 2;
   int _page = 0;
 
   @override
