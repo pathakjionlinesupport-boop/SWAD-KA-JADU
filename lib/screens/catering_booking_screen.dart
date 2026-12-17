@@ -117,7 +117,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('बुकिंग अनुरोध तैयार है'),
-        content: const Text('अनुरोध कॉपी हो गया है। इसे WhatsApp 9877839519 पर भेजें या swadkajaaduindia@gmail.com पर संपर्क करें। कीमत और उपलब्धता की पुष्टि के बाद ही बुकिंग पक्की होगी।'),
+        content: const Text('बुकिंग अनुरोध कॉपी हो गया है। इसे swadkajaaduindia@gmail.com पर ईमेल करें। कीमत, उपलब्धता और भुगतान निर्देश की पुष्टि के बाद ही बुकिंग पक्की होगी।'),
         actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('ठीक है'))],
       ),
     );
@@ -264,6 +264,75 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
     ),
   );
 
+  Widget _paymentInfoStep() => _stepCard(
+    icon: Icons.account_balance_rounded,
+    title: 'बड़े आयोजन की भुगतान जानकारी',
+    subtitle: 'पहले कोटेशन और बुकिंग की पुष्टि होगी। उसके बाद ही भुगतान करें।',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(15),
+          decoration: BoxDecoration(
+            color: AppTheme.cream,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.gold.withOpacity(.45)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('UPI विवरण', style: TextStyle(fontWeight: FontWeight.w900, color: AppTheme.forest)),
+              const SizedBox(height: 6),
+              const SelectableText('9877839519@upi', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppTheme.emerald)),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () async {
+                    await Clipboard.setData(const ClipboardData(text: '9877839519@upi'));
+                    if (!mounted) return;
+                    _showError('UPI ID कॉपी हो गई।');
+                  },
+                  icon: const Icon(Icons.copy_rounded),
+                  label: const Text('UPI ID कॉपी करें'),
+                ),
+              ),
+              const Divider(),
+              const Text('बैंक विवरण — बड़े कैटरिंग ऑर्डर', style: TextStyle(fontWeight: FontWeight.w900, color: AppTheme.forest)),
+              const SizedBox(height: 8),
+              const Text('बैंक: Airtel Payments Bank Limited'),
+              const SizedBox(height: 5),
+              const SelectableText('खाता संख्या: 9877839519'),
+              const SizedBox(height: 5),
+              const SelectableText('IFSC: AIRP0000001'),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () async {
+                    await Clipboard.setData(const ClipboardData(text: 'बैंक: Airtel Payments Bank Limited\\nखाता संख्या: 9877839519\\nIFSC: AIRP0000001'));
+                    if (!mounted) return;
+                    _showError('बैंक विवरण कॉपी हो गए।');
+                  },
+                  icon: const Icon(Icons.copy_rounded),
+                  label: const Text('बैंक विवरण कॉपी करें'),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        const Text(
+          'महत्वपूर्ण: यह सामान्य बचत खाते का विवरण है, व्यापारी भुगतान सत्यापन सुविधा नहीं। यह स्क्रीन भुगतान अपने-आप सत्यापित नहीं करती। पहले हमारी टीम से कोटेशन और लिखित भुगतान निर्देश प्राप्त करें। केवल स्क्रीन पर दिखे विवरण के आधार पर अग्रिम राशि न भेजें।',
+          style: TextStyle(color: AppTheme.muted, fontSize: 11, height: 1.45),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'भुगतान की रसीद और UTR मिलने के बाद मिलान करके ही बुकिंग की पुष्टि की जाएगी।',
+          style: TextStyle(color: AppTheme.forest, fontSize: 12, fontWeight: FontWeight.w800, height: 1.4),
+        ),
+      ],
+    ),
+  );
+
   Widget _reviewStep() {
     final selected = _quantities.entries.where((e) => e.value > 0).toList();
     final date = _eventDate == null ? 'तय नहीं' : '${_eventDate!.day}/${_eventDate!.month}/${_eventDate!.year}';
@@ -312,7 +381,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final titles = ['आयोजन', 'संपर्क', 'नाश्ता', 'दोपहर', 'रात्रि', 'मिठाई', 'सेवा', 'जाँच'];
+    final titles = ['आयोजन', 'संपर्क', 'नाश्ता', 'दोपहर', 'रात्रि', 'मिठाई', 'सेवा', 'भुगतान जानकारी', 'जाँच'];
     return Scaffold(
       appBar: AppBar(
         title: const Text('कैटरिंग एवं हलवाई सेवा'),
@@ -325,14 +394,14 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('चरण ${_step + 1} / 8', style: const TextStyle(color: AppTheme.gold, fontSize: 11, fontWeight: FontWeight.w800)),
+                    Text('चरण ${_step + 1} / 9', style: const TextStyle(color: AppTheme.gold, fontSize: 11, fontWeight: FontWeight.w800)),
                     Text(titles[_step], style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
                   ],
                 ),
                 const SizedBox(height: 6),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: LinearProgressIndicator(value: (_step + 1) / 8, minHeight: 5, backgroundColor: Colors.white24, valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.gold)),
+                  child: LinearProgressIndicator(value: (_step + 1) / 9, minHeight: 5, backgroundColor: Colors.white24, valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.gold)),
                 ),
               ],
             ),
