@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1012305008471",
+    "project_id": "swad-ka-jadu",
+    "storage_bucket": "swad-ka-jadu.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1012305008471:android:56e05adce1794528cd1012",
+        "android_client_info": {
+          "package_name": "com.swadkajadu.swad_ka_jadu"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB4UxgmbMW5CPezfZALTfXbbbvYE9se_3M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
