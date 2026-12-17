@@ -147,35 +147,58 @@ class _HomeScreenState extends State<HomeScreen> {
     final visible = CategoryVisibilityStore.instance.visible.value;
     final categories = _categories.where((c) => visible.contains(c['id'])).toList();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
       child: Column(
         children: [
-          const Text('अपना पसंदीदा स्वाद चुनें', style: TextStyle(color: AppTheme.forest, fontSize: 20, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 5),
-          const Text('हर श्रेणी अलग स्क्रीन पर खुलेगी', style: TextStyle(color: AppTheme.muted, fontSize: 12)),
-          const SizedBox(height: 12),
+          const Text('अपना पसंदीदा स्वाद चुनें', style: TextStyle(color: AppTheme.forest, fontSize: 18, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 3),
+          const Text('हर श्रेणी अलग स्क्रीन पर खुलेगी', style: TextStyle(color: AppTheme.muted, fontSize: 11)),
+          const SizedBox(height: 8),
           Expanded(
             child: GridView.count(
               crossAxisCount: MediaQuery.of(context).size.width >= 600 ? 3 : 2,
               physics: const NeverScrollableScrollPhysics(),
               padding: EdgeInsets.zero,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: MediaQuery.of(context).size.width >= 600 ? 2.5 : 1.25,
-              children: categories.map((category) => CategoryCard(
-                title: category['title'] as String,
-                subtitle: category['subtitle'] as String,
-                icon: category['icon'] as IconData,
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CategoryScreen(
-                  categoryId: category['id'] as String,
-                  categoryName: category['title'] as String,
-                  subtitle: category['subtitle'] as String,
-                  icon: category['icon'] as IconData,
-                ))),
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+              childAspectRatio: MediaQuery.of(context).size.width >= 600 ? 2.7 : 1.35,
+              children: categories.map((category) => Card(
+                margin: EdgeInsets.zero,
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CategoryScreen(
+                    categoryId: category['id'] as String,
+                    categoryName: category['title'] as String,
+                    subtitle: category['subtitle'] as String,
+                    icon: category['icon'] as IconData,
+                  ))),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                    child: Row(children: [
+                      Container(
+                        width: 34, height: 34,
+                        decoration: BoxDecoration(color: AppTheme.gold.withOpacity(.18), borderRadius: BorderRadius.circular(10)),
+                        child: Icon(category['icon'] as IconData, color: AppTheme.emerald, size: 20),
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(category['title'] as String, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: AppTheme.forest, fontSize: 12, fontWeight: FontWeight.w900)),
+                          Text(category['subtitle'] as String, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: AppTheme.muted, fontSize: 9)),
+                        ],
+                      )),
+                      const Icon(Icons.chevron_right_rounded, color: AppTheme.emerald, size: 16),
+                    ]),
+                  ),
+                ),
               )).toList(),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           _actionCard(
             icon: Icons.restaurant_menu_rounded,
             title: 'पूरा मेन्यू देखें',
