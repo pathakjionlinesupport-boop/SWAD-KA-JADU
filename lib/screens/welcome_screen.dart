@@ -39,7 +39,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     final compact = height < 700;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F0E8),
+      backgroundColor: AppTheme.cream,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) => Padding(
@@ -73,7 +73,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             : 'May your journey in the sacred city of Maa Ganga be wonderful.\nTaste, service and warmth — that is our promise.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: const Color(0xFF76666A),
+                          color: AppTheme.muted,
                           fontSize: compact ? 12 : 13,
                           height: 1.55,
                           fontWeight: FontWeight.w500,
@@ -86,10 +86,10 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(19),
-                          border: Border.all(color: const Color(0xFFE8D9C8)),
+                          border: Border.all(color: AppTheme.border),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF49333A).withOpacity(.06),
+                              color: AppTheme.forest.withOpacity(.06),
                               blurRadius: 18,
                               offset: const Offset(0, 7),
                             ),
@@ -113,7 +113,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                               isExpanded: true,
                               decoration: InputDecoration(
                                 filled: true,
-                                fillColor: const Color(0xFFFFFAF5),
+                                fillColor: AppTheme.ivory,
                                 prefixIcon: const Icon(Icons.translate_rounded),
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                 border: OutlineInputBorder(
@@ -141,7 +141,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         child: ElevatedButton(
                           onPressed: _continue,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF56313D),
+                            backgroundColor: AppTheme.forest,
                             foregroundColor: Colors.white,
                             elevation: 2,
                             shape: RoundedRectangleBorder(
@@ -207,14 +207,14 @@ class _HaridwarBrandBanner extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF261F32),
-            Color(0xFF56313D),
-            Color(0xFF9B5746),
+            Color(0xFF064525),
+            Color(0xFF07552E),
+            Color(0xFF168447),
           ],
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF392531).withOpacity(.2),
+            color: AppTheme.forest.withOpacity(.2),
             blurRadius: 22,
             offset: const Offset(0, 9),
           ),
@@ -255,12 +255,12 @@ class _HaridwarBrandBanner extends StatelessWidget {
                       width: 43,
                       height: 43,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF5D9A6),
+                        color: AppTheme.gold,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: const Icon(
                         Icons.temple_hindu_rounded,
-                        color: Color(0xFF56313D),
+                        color: AppTheme.forest,
                         size: 27,
                       ),
                     ),
@@ -284,7 +284,7 @@ class _HaridwarBrandBanner extends StatelessWidget {
                 const Text(
                   'हरिद्वार  •  गंगा नगरी',
                   style: TextStyle(
-                    color: Color(0xFFF4CE8B),
+                    color: AppTheme.gold,
                     fontSize: 12,
                     fontWeight: FontWeight.w900,
                     letterSpacing: .8,
@@ -304,7 +304,7 @@ class _HaridwarBrandBanner extends StatelessWidget {
                 const Text(
                   'शुद्ध शाकाहारी स्वाद • सच्ची मेहमाननवाज़ी',
                   style: TextStyle(
-                    color: Color(0xFFEADBD5),
+                    color: Color(0xFFE3F1E5),
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                   ),
