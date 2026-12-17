@@ -294,6 +294,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const CustomerMenuScreen(),
           const CustomerOrdersScreen(),
           const CustomerProfileScreen(),
+          const CartScreen(),
         ];
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(builder: (_) => pages[index]),
