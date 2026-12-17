@@ -176,7 +176,7 @@ jobs:
           source = source.replace("    buildTypes {", signing_block + "    buildTypes {", 1)
           import re
           source, replacements = re.subn(
-              r"signingConfig\\s*=?\\s*signingConfigs\\.debug",
+              r"signingConfig\s*=?\s*signingConfigs\.debug",
               "signingConfig signingConfigs.release",
               source,
               count=1,
