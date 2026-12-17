@@ -7,6 +7,7 @@ import 'admin_chat_center_screen.dart';
 import 'admin_draft_manager_screen.dart';
 import 'admin_gemini_chat_screen.dart';
 import 'admin_manual_control_screen.dart';
+import 'admin_customer_directory_screen.dart';
 import '../theme/app_theme.dart';
 
 class AdminHomeScreen extends StatefulWidget {
@@ -85,6 +86,19 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               child: AdminGeminiChatScreen(embedded: true),
             ),
             const SizedBox(height: 6),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => _open(const AdminCustomerDirectoryScreen()),
+                icon: const Icon(Icons.people_alt_rounded),
+                label: const Text('पंजीकृत ग्राहक सूची'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(42),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+            ),
+            const SizedBox(height: 5),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
