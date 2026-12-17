@@ -26,7 +26,9 @@ void main() {
       ),
     );
     expect(find.text('SWAD KA JADU'), findsOneWidget);
-    expect(find.text('शुरू करें'), findsOneWidget);
+    expect(find.text('अपनी भाषा चुनें'), findsOneWidget);
+    expect(find.text('आगे बढ़ें'), findsOneWidget);
+    expect(find.text('देश चुनें'), findsNothing);
   });
 
   testWidgets('home screen shows the Swad Ka Jadu brand and welcome', (tester) async {

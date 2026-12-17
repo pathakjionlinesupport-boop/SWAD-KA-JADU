@@ -199,7 +199,7 @@ class _HaridwarBrandBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      height: compact ? 158 : 190,
+      height: compact ? 140 : 190,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(25),
@@ -244,7 +244,7 @@ class _HaridwarBrandBanner extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 21, vertical: 18),
+            padding: EdgeInsets.symmetric(horizontal: 18, vertical: compact ? 9 : 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
@@ -280,7 +280,7 @@ class _HaridwarBrandBanner extends StatelessWidget {
                     ),
                   ],
                 ),
-                SizedBox(height: compact ? 13 : 18),
+                SizedBox(height: compact ? 7 : 18),
                 const Text(
                   'हरिद्वार  •  गंगा नगरी',
                   style: TextStyle(
@@ -290,17 +290,17 @@ class _HaridwarBrandBanner extends StatelessWidget {
                     letterSpacing: .8,
                   ),
                 ),
-                const SizedBox(height: 7),
+                SizedBox(height: compact ? 4 : 7),
                 Text(
                   'स्वाद के साथ, अपनापन भी',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: compact ? 19 : 22,
+                    fontSize: compact ? 17 : 22,
                     fontWeight: FontWeight.w900,
                     height: 1.15,
                   ),
                 ),
-                const SizedBox(height: 6),
+                SizedBox(height: compact ? 3 : 6),
                 const Text(
                   'शुद्ध शाकाहारी स्वाद • सच्ची मेहमाननवाज़ी',
                   style: TextStyle(

@@ -107,7 +107,7 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: EdgeInsets.zero,
               crossAxisSpacing: 8,
               mainAxisSpacing: 8,
-              childAspectRatio: MediaQuery.of(context).size.width >= 600 ? 2.7 : 1.35,
+              childAspectRatio: MediaQuery.of(context).size.width >= 600 ? 3.2 : 1.85,
               children: categories.map((category) => Card(
                 margin: EdgeInsets.zero,
                 clipBehavior: Clip.antiAlias,
@@ -122,11 +122,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                     child: Row(children: [
                       Container(
-                        width: 34, height: 34,
+                        width: 30, height: 30,
                         decoration: BoxDecoration(color: AppTheme.gold.withOpacity(.18), borderRadius: BorderRadius.circular(10)),
-                        child: Icon(category['icon'] as IconData, color: AppTheme.emerald, size: 20),
+                        child: Icon(category['icon'] as IconData, color: AppTheme.emerald, size: 18),
                       ),
-                      const SizedBox(width: 7),
+                      const SizedBox(width: 6),
                       Expanded(child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
