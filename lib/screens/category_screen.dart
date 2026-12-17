@@ -100,7 +100,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
         valueListenable: MenuItemStore.instance.items,
         builder: (context, all, _) {
           final items = all.where((item) => item.categoryId == widget.categoryId && item.available).toList();
-          final pageCount = (items.length / _itemsPerPage).ceil().clamp(1, 999);
+          final pageCount = (items.length / _itemsPerPage).ceil().clamp(1, 999).toInt();
           if (_page >= pageCount) _page = pageCount - 1;
           final start = _page * _itemsPerPage;
           final pageItems = items.skip(start).take(_itemsPerPage).toList();
