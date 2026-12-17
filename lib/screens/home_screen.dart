@@ -50,7 +50,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _goTo(int next) {
-    setState(() => _page = next.clamp(0, 2));
+    setState(() => _page = next.clamp(0, 1));
     _pages.animateToPage(_page, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic);
   }
 
@@ -86,40 +86,6 @@ class _HomeScreenState extends State<HomeScreen> {
     ),
   );
 
-  Widget _welcomePage() => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        const Text(
-          'हरिद्वार की पावन नगरी में आपका स्वागत है',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: AppTheme.forest, fontSize: 19, fontWeight: FontWeight.w900),
-        ),
-        const SizedBox(height: 7),
-        const Text(
-          'गंगा नगरी की यात्रा के साथ, शुद्ध शाकाहारी स्वाद और अपनापन।',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: AppTheme.muted, fontSize: 13, height: 1.4),
-        ),
-        const SizedBox(height: 18),
-        _actionCard(
-          icon: Icons.temple_hindu_rounded,
-          title: 'हरिद्वार यात्रा साथी',
-          subtitle: 'घाट, आरती, मंदिर, घूमने की जगहें और यात्रा सुझाव',
-          color: AppTheme.gold,
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HaridwarTravelGuideScreen())),
-        ),
-        const SizedBox(height: 10),
-        _actionCard(
-          icon: Icons.shopping_bag_rounded,
-          title: 'मेरा कार्ट',
-          subtitle: 'चुने गए व्यंजन देखें और पता व भुगतान की प्रक्रिया पर जाएँ',
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen())),
-        ),
-      ],
-    ),
-  );
 
   Widget _categoryPage() {
     final visible = CategoryVisibilityStore.instance.visible.value;
@@ -128,6 +94,8 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
       child: Column(
         children: [
+          const PermanentAdminBanner(),
+          const SizedBox(height: 10),
           const Text('अपना पसंदीदा स्वाद चुनें', style: TextStyle(color: AppTheme.forest, fontSize: 18, fontWeight: FontWeight.w900)),
           const SizedBox(height: 3),
           const Text('हर श्रेणी अलग स्क्रीन पर खुलेगी', style: TextStyle(color: AppTheme.muted, fontSize: 11)),
@@ -177,19 +145,22 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           const SizedBox(height: 6),
-          _actionCard(
-            icon: Icons.restaurant_menu_rounded,
-            title: 'पूरा मेन्यू देखें',
-            subtitle: 'सभी उपलब्ध व्यंजन और उनकी जानकारी',
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerMenuScreen())),
-          ),
-          const SizedBox(height: 7),
-          _actionCard(
-            icon: Icons.shopping_bag_rounded,
-            title: 'मेरा कार्ट खोलें',
-            subtitle: 'जोड़े गए व्यंजन, डिलीवरी पता और भुगतान',
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen())),
-          ),
+          Row(children: [
+            Expanded(child: _actionCard(
+              icon: Icons.shopping_bag_rounded,
+              title: 'मेरा कार्ट',
+              subtitle: 'चुने गए व्यंजन',
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen())),
+            )),
+            const SizedBox(width: 8),
+            Expanded(child: _actionCard(
+              icon: Icons.volunteer_activism_rounded,
+              title: 'कैटरिंग',
+              subtitle: 'कार्यक्रम और टिफिन',
+              color: AppTheme.gold,
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CateringBookingScreen())),
+            )),
+          ]),
         ],
       ),
     );
@@ -246,15 +217,11 @@ class _HomeScreenState extends State<HomeScreen> {
     body: SafeArea(
       child: Column(
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(18, 8, 18, 0),
-            child: PermanentAdminBanner(),
-          ),
           Expanded(
             child: PageView(
               controller: _pages,
               physics: const NeverScrollableScrollPhysics(),
-              children: [_welcomePage(), _categoryPage(), _servicesPage()],
+              children: [_categoryPage(), _servicesPage()],
             ),
           ),
           Padding(
@@ -269,11 +236,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               const SizedBox(width: 10),
-              Text('${_page + 1} / 3', style: const TextStyle(color: AppTheme.muted, fontWeight: FontWeight.w800)),
+              Text('${_page + 1} / 2', style: const TextStyle(color: AppTheme.muted, fontWeight: FontWeight.w800)),
               const SizedBox(width: 10),
               Expanded(
                 child: ElevatedButton.icon(
-                  onPressed: _page == 2 ? null : () => _goTo(_page + 1),
+                  onPressed: _page == 1 ? null : () => _goTo(_page + 1),
                   icon: const Icon(Icons.arrow_forward_rounded),
                   label: const Text('अगला'),
                   style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
