@@ -187,7 +187,11 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
             Navigator.of(context).popUntil((route) => route.isFirst);
             return;
           }
-          final page = index == 2 ? const CustomerOrdersScreen() : const CustomerProfileScreen();
+          final page = index == 2
+              ? const CustomerOrdersScreen()
+              : index == 3
+                  ? const CustomerProfileScreen()
+                  : const CartScreen();
           Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => page), (route) => route.isFirst);
         },
       ),
@@ -342,7 +346,11 @@ class CustomerOrdersScreen extends StatelessWidget {
           }
           final page = index == 1
               ? const CustomerMenuScreen()
-              : const CustomerProfileScreen();
+              : index == 2
+                  ? const CustomerOrdersScreen()
+                  : index == 3
+                      ? const CustomerProfileScreen()
+                      : const CartScreen();
           Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute(builder: (_) => page),
             (route) => route.isFirst,
@@ -453,7 +461,11 @@ class CustomerProfileScreen extends StatelessWidget {
           }
           final page = index == 1
               ? const CustomerMenuScreen()
-              : const CustomerOrdersScreen();
+              : index == 2
+                  ? const CustomerOrdersScreen()
+                  : index == 3
+                      ? const CustomerProfileScreen()
+                      : const CartScreen();
           Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute(builder: (_) => page),
             (route) => route.isFirst,
