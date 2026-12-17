@@ -574,21 +574,29 @@ class CustomerProfileScreen extends StatelessWidget {
             ),
             const Divider(height: 1),
             ListTile(
+              leading: const Icon(Icons.brightness_6_rounded, color: AppTheme.emerald),
+              title: Text(hi ? 'दिखावट / थीम' : 'Appearance / Theme'),
+              subtitle: Text(AppSettings.instance.themeMode.value == 'light' ? (hi ? 'डे मोड' : 'Day mode') : AppSettings.instance.themeMode.value == 'dark' ? (hi ? 'नाइट मोड' : 'Night mode') : (hi ? 'ऑटो · मोबाइल सेटिंग के अनुसार' : 'Auto · Follow device setting')),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () async {
+                final current = AppSettings.instance.themeMode.value;
+                final selected = await showModalBottomSheet<String>(context: context, builder: (sheetContext) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  ListTile(leading: const Icon(Icons.brightness_auto_rounded), title: Text(hi ? 'ऑटो मोड' : 'Auto mode'), subtitle: Text(hi ? 'मोबाइल की डे/नाइट सेटिंग के अनुसार' : 'Follow device day/night setting'), onTap: () => Navigator.pop(sheetContext, 'system'), trailing: current == 'system' ? const Icon(Icons.check) : null),
+                  ListTile(leading: const Icon(Icons.light_mode_rounded), title: Text(hi ? 'डे मोड' : 'Day mode'), onTap: () => Navigator.pop(sheetContext, 'light'), trailing: current == 'light' ? const Icon(Icons.check) : null),
+                  ListTile(leading: const Icon(Icons.dark_mode_rounded), title: Text(hi ? 'नाइट मोड' : 'Night mode'), onTap: () => Navigator.pop(sheetContext, 'dark'), trailing: current == 'dark' ? const Icon(Icons.check) : null),
+                ])));
+                if (selected != null) await AppSettings.instance.changeThemeMode(selected);
+              },
+            ),
+            const Divider(height: 1),
+            ListTile(
               leading: const Icon(Icons.support_agent_rounded, color: AppTheme.emerald),
               title: Text(hi ? 'ग्राहक सहायता' : 'Customer support'),
               subtitle: const Text('swadkajaaduindia@gmail.com'),
               trailing: const Icon(Icons.open_in_new_rounded, size: 18),
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CustomerSupportScreen())),
             ),
-            const Divider(height: 1),
-            ListTile(
-              leading: const Icon(Icons.person_remove_alt_1_rounded, color: AppTheme.emerald),
-              title: Text(hi ? 'खाता हटाने का अनुरोध' : 'Request account deletion'),
-              subtitle: Text(hi ? 'कारण और संपर्क जानकारी ईमेल करें' : 'Email your reason and contact details'),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CustomerAccountDeletionRequestScreen())),
-            ),
-            const Divider(height: 1),
+
             ListTile(
               leading: const Icon(Icons.info_outline_rounded, color: AppTheme.emerald),
               title: Text(hi ? 'ऐप के बारे में' : 'About the app'),
@@ -641,33 +649,105 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
   final _complaintController = TextEditingController();
   final List<Map<String, String>> _messages = [];
   bool _sending = false;
+  bool _deletionInterviewActive = false;
+  bool _deletionInterviewComplete = false;
+  int _deletionQuestionIndex = 0;
+  final List<String> _deletionAnswers = [];
+
+  static const List<String> _deletionQuestionsHi = [
+    '1/10. आप अपना खाता हटवाना क्यों चाहते हैं? कृपया मुख्य कारण बताइए।',
+    '2/10. ऐप में किस समस्या या अनुभव के कारण आप यह निर्णय ले रहे हैं?',
+    '3/10. क्या आपने इस समस्या के समाधान के लिए पहले ग्राहक सहायता से बात की है?',
+    '4/10. यदि हमारी सहायता टीम आपकी समस्या हल कर दे, तो क्या आप खाता जारी रखना चाहेंगे?',
+    '5/10. क्या आपके किसी ऑर्डर, बुकिंग या भुगतान से जुड़ा मामला अभी लंबित है? कृपया निजी/भुगतान विवरण यहाँ न लिखें।',
+    '6/10. क्या आप समझते हैं कि यह केवल हटाने का अनुरोध होगा और मालिक की जाँच के बाद ही निर्णय होगा?',
+    '7/10. क्या आप समझते हैं कि खाता हटने पर इस खाते से जुड़ी प्रोफाइल और सेव की गई जानकारी तक पहुँच प्रभावित हो सकती है?',
+    '8/10. क्या आपके पास इस खाते के पंजीकृत Gmail तक पहुँच अभी भी है?',
+    '9/10. क्या आपने अपनी जरूरत की कोई जानकारी सुरक्षित कर ली है, जिसे बाद में चाहिए हो सकती है?',
+    '10/10. क्या आप स्वयं अपने खाते को हटाने का अनुरोध जमा करना चाहते हैं? कृपया केवल हाँ या नहीं लिखें।',
+  ];
+  static const List<String> _deletionQuestionsEn = [
+    '1/10. Why would you like to request account deletion? Please share the main reason.',
+    '2/10. Which app issue or experience led to this decision?',
+    '3/10. Have you already contacted customer support to resolve this issue?',
+    '4/10. If our support team resolves the issue, would you prefer to keep your account?',
+    '5/10. Is any order, booking, or payment matter still pending? Do not share private or payment details here.',
+    '6/10. Do you understand this is only a request and the owner will review it before any decision?',
+    '7/10. Do you understand that deleting an account may affect access to its profile and saved information?',
+    '8/10. Do you still have access to the Gmail address registered to this account?',
+    '9/10. Have you saved any information you may need later?',
+    '10/10. Do you personally want to submit an account deletion request? Please answer only Yes or No.',
+  ];
+
+  bool _isDeletionIntent(String value) => RegExp(r'(खाता|अकाउंट|account).*(हट|डिलीट|delete|बंद)|(हट|डिलीट|delete).*(खाता|अकाउंट|account)', caseSensitive: false).hasMatch(value);
+
+  void _startDeletionInterview() {
+    setState(() {
+      _deletionInterviewActive = true;
+      _deletionInterviewComplete = false;
+      _deletionQuestionIndex = 0;
+      _deletionAnswers.clear();
+      _messages.add({'role': 'model', 'text': 'मैं आपकी बात समझ रहा हूँ। अनुरोध फॉर्म खोलने से पहले 10 सवाल एक-एक करके पूछे जाएँगे। पासवर्ड, OTP या भुगतान विवरण कभी न लिखें।'});
+      _messages.add({'role': 'model', 'text': _deletionQuestionsHi[0]});
+    });
+    _scrollToBottom();
+  }
 
   Future<void> _send() async {
     final prompt = _input.text.trim();
     if (prompt.isEmpty || _sending) return;
     _input.clear();
+    if (!_deletionInterviewActive && _isDeletionIntent(prompt)) {
+      setState(() => _messages.add({'role': 'user', 'text': prompt}));
+      _startDeletionInterview();
+      return;
+    }
     final history = List<Map<String, String>>.from(_messages);
+    final wasInInterview = _deletionInterviewActive;
     setState(() {
       _messages.add({'role': 'user', 'text': prompt});
+      if (wasInInterview) _deletionAnswers.add(prompt);
       _sending = true;
     });
     _scrollToBottom();
     try {
-      final answer = await GeminiApiService.instance.sendCustomerMessage(prompt, history: history);
+      final geminiPrompt = wasInInterview
+          ? 'ग्राहक ने खाता हटाने की पूर्व-जाँच के सवाल ${_deletionAnswers.length}/10 का उत्तर दिया है। उत्तर को संक्षेप में स्वीकार करें। कोई पासवर्ड, OTP, भुगतान या अतिरिक्त निजी जानकारी न माँगें। अगला सवाल ऐप स्वयं पूछेगा। उत्तर: $prompt'
+          : prompt;
+      final answer = await GeminiApiService.instance.sendCustomerMessage(geminiPrompt, history: history);
       if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
     } catch (e) {
-      if (mounted) {
-        setState(() => _messages.add({
-          'role': 'error',
-          'text': e.toString().replaceFirst('Exception: ', ''),
-        }));
-      }
+      if (mounted) setState(() => _messages.add({'role': 'error', 'text': e.toString().replaceFirst('Exception: ', '')}));
     } finally {
       if (mounted) {
+        if (wasInInterview && _deletionInterviewActive) {
+          if (_deletionAnswers.length == 10) {
+            final finalAnswer = prompt.trim().toLowerCase();
+            final confirmed = finalAnswer == 'हाँ' || finalAnswer == 'हां' || finalAnswer == 'जी हाँ' || finalAnswer == 'yes' || finalAnswer == 'y' || finalAnswer == 'confirm' || finalAnswer.startsWith('हाँ ') || finalAnswer.startsWith('हां ') || finalAnswer.startsWith('yes ');
+            _deletionInterviewActive = false;
+            if (confirmed) {
+              _deletionInterviewComplete = true;
+              _messages.add({'role': 'model', 'text': 'आपके 10 जवाब पूरे हो गए हैं। अब नीचे अनुरोध फॉर्म खोल सकते हैं। इससे खाता अपने-आप डिलीट नहीं होगा।'});
+            } else {
+              _deletionInterviewComplete = false;
+              _deletionAnswers.clear();
+              _messages.add({'role': 'model', 'text': 'अंतिम जवाब में स्पष्ट “हाँ” नहीं मिला, इसलिए अनुरोध फॉर्म नहीं खोला गया। आप चाहें तो बाद में फिर सहायता से बात कर सकते हैं।'});
+            }
+          } else {
+            _deletionQuestionIndex = _deletionAnswers.length;
+            final questions = Localizations.localeOf(context).languageCode == 'en' ? _deletionQuestionsEn : _deletionQuestionsHi;
+            _messages.add({'role': 'model', 'text': questions[_deletionQuestionIndex]});
+          }
+        }
         setState(() => _sending = false);
         _scrollToBottom();
       }
     }
+  }
+
+  void _openDeletionRequest() {
+    if (!_deletionInterviewComplete || _deletionAnswers.length != 10) return;
+    Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerAccountDeletionRequestScreen(interviewAnswers: List<String>.from(_deletionAnswers))));
   }
 
   Future<void> _createComplaint() async {
@@ -837,6 +917,15 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
                   itemBuilder: (context, index) => _messageBubble(_messages[index]),
                 ),
         ),
+        if (_deletionInterviewComplete)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+            child: SizedBox(width: double.infinity, child: FilledButton.icon(
+              onPressed: _openDeletionRequest,
+              icon: const Icon(Icons.assignment_outlined),
+              label: Text(hi ? '10 सवाल पूरे · अनुरोध फॉर्म खोलें' : '10 answers complete · Open request form'),
+            )),
+          ),
         if (_sending)
           const Padding(
             padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -1261,7 +1350,8 @@ class HaridwarTravelGuideScreen extends StatelessWidget {
 
 
 class CustomerAccountDeletionRequestScreen extends StatefulWidget {
-  const CustomerAccountDeletionRequestScreen({super.key});
+  const CustomerAccountDeletionRequestScreen({super.key, this.interviewAnswers = const []});
+  final List<String> interviewAnswers;
 
   @override
   State<CustomerAccountDeletionRequestScreen> createState() => _CustomerAccountDeletionRequestScreenState();
@@ -1299,6 +1389,9 @@ class _CustomerAccountDeletionRequestScreenState extends State<CustomerAccountDe
       'ग्राहक आईडी (यदि उपलब्ध): ${_customerId.text.trim().isEmpty ? 'नहीं दी गई' : _customerId.text.trim()}',
       'खाता हटाने का कारण:',
       _reason.text.trim(),
+      '',
+      'सहायता बॉक्स के 10 पूर्व-जाँच जवाब:',
+      ...widget.interviewAnswers.asMap().entries.map((entry) => '${entry.key + 1}. ${entry.value}'),
       '',
       'कृपया पहचान और अनुरोध की जाँच करके आवश्यक निर्णय लें। यह ईमेल केवल अनुरोध है; इससे खाता अपने-आप नहीं हटेगा।',
     ].join('\n');

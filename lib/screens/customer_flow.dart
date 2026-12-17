@@ -409,16 +409,6 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
     }
   }
 
-  void _continuePreview() {
-    final customerName = name.text.trim();
-    final mobile = phone.text.trim();
-    if (customerName.isEmpty || !RegExp(r'^[6-9][0-9]{9}$').hasMatch(mobile)) {
-      _showMessage('नाम और सही 10 अंकों का भारतीय मोबाइल नंबर भरें।');
-      return;
-    }
-    Navigator.pushReplacementNamed(context, '/home');
-  }
-
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppTheme.forest,
@@ -505,11 +495,6 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
             const SizedBox(height: 8),
             const Text('अभी असली ग्राहक खाता बनाने के लिए Firebase Console में Email Link sign-in चालू होना आवश्यक है।',
               textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: AppTheme.muted)),
-            const Divider(height: 28),
-            OutlinedButton.icon(onPressed: _continuePreview,
-              icon: const Icon(Icons.visibility_outlined), label: const Text('फिलहाल प्रीव्यू जारी रखें')),
-            TextButton(onPressed: () => Navigator.pushReplacementNamed(context, '/home'),
-              child: const Text('मेहमान के रूप में देखें')),
           ]),
         ),
       ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'services/app_settings.dart';
 import 'theme/app_theme.dart';
@@ -79,16 +80,21 @@ class _SwadAppState extends State<SwadApp> {
     }
     return ValueListenableBuilder<String>(
       valueListenable: AppSettings.instance.language,
-      builder: (context, language, _) => MaterialApp(
-        debugShowCheckedModeBanner: false,
-        navigatorKey: AppUpdateService.navigatorKey,
-        title: 'SWAD KA JADU',
-        theme: AppTheme.lightTheme,
-        locale: Locale(language),
-        supportedLocales: const [Locale('hi'), Locale('en')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: const WelcomeScreen(),
-        routes: {'/home': (_) => const HomeScreen()},
+      builder: (context, language, _) => ValueListenableBuilder<String>(
+        valueListenable: AppSettings.instance.themeMode,
+        builder: (context, selectedTheme, _) => MaterialApp(
+          debugShowCheckedModeBanner: false,
+          navigatorKey: AppUpdateService.navigatorKey,
+          title: 'SWAD KA JADU',
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: selectedTheme == 'light' ? ThemeMode.light : selectedTheme == 'dark' ? ThemeMode.dark : ThemeMode.system,
+          locale: Locale(language),
+          supportedLocales: const [Locale('hi'), Locale('en')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: const WelcomeScreen(),
+          routes: {'/home': (_) => FirebaseAuth.instance.currentUser?.email?.isNotEmpty == true ? const HomeScreen() : const CustomerLoginScreen()},
+        ),
       ),
     );
   }
