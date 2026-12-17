@@ -47,6 +47,459 @@ jobs:
           manifest.write_text(source, encoding="utf-8")
           PY
 
+      - name: Configure Android Build Toolchain for Firebase
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          settings = Path("android/settings.gradle")
+          source = settings.read_text(encoding="utf-8")
+          source, agp = re.subn(
+              r'(id ["']com\\.android\\.application["'] version ["'])[^"']+(["'] apply false)',
+              r'\\g<1>8.6.1\\g<2>',
+              source,
+              count=1,
+          )
+          source, kotlin = re.subn(
+              r'(id ["']org\\.jetbrains\\.kotlin\\.android["'] version ["'])[^"']+(["'] apply false)',
+              r'\\g<1>1.9.24\\g<2>',
+              source,
+              count=1,
+          )
+          if agp != 1 or kotlin != 1:
+              raise SystemExit("Could not safely update generated Android/Kotlin Gradle plugin versions")
+          settings.write_text(source, encoding="utf-8")
+
+          app = Path("android/app/build.gradle")
+          source = app.read_text(encoding="utf-8")
+          source, sdk = re.subn(
+              r'(?m)^(\\s*compileSdk\\s*=\\s*)flutter\\.compileSdkVersion\\s*
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+
+          config = Path("android/app/google-services.json")
+          if not config.is_file():
+              raise SystemExit("Missing android/app/google-services.json")
+          data = json.loads(config.read_text(encoding="utf-8"))
+          packages = {
+              client.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              for client in data.get("client", [])
+          }
+          if "com.swadkajadu.swad_ka_jadu" not in packages:
+              raise SystemExit("Firebase Android package name does not match the Flutter application")
+
+          settings = Path("android/settings.gradle")
+          source = settings.read_text(encoding="utf-8")
+          plugin_line = '    id "com.google.gms.google-services" version "4.4.2" apply false'
+          if "com.google.gms.google-services" not in source:
+              match = re.search(r"(?m)^plugins\s*\{", source)
+              if not match:
+                  raise SystemExit("Could not locate settings.gradle plugins block")
+              close = source.find("}", match.end())
+              if close < 0:
+                  raise SystemExit("Could not close settings.gradle plugins block")
+              source = source[:close] + plugin_line + "\n" + source[close:]
+              settings.write_text(source, encoding="utf-8")
+
+          app_gradle = Path("android/app/build.gradle")
+          source = app_gradle.read_text(encoding="utf-8")
+          default_config = re.search(r"(?ms)(defaultConfig\s*\{)(.*?)(^\s*\})", source)
+          if not default_config:
+              raise SystemExit("Could not locate Android defaultConfig block")
+          config_body = default_config.group(2)
+          min_sdk, count = re.subn(
+              r"(?m)^([ \t]*)(?:minSdkVersion|minSdk)\s*(?:=)?\s*[^\n]+",
+              r"\g<1>minSdk = 23",
+              config_body,
+              count=1,
+          )
+          if count != 1:
+              raise SystemExit("Could not locate minSdkVersion in Android defaultConfig")
+          source = source[:default_config.start(2)] + min_sdk + source[default_config.end(2):]
+          app_plugin = '    id "com.google.gms.google-services"'
+          if "com.google.gms.google-services" not in source:
+              match = re.search(r"(?m)^plugins\s*\{", source)
+              if not match:
+                  raise SystemExit("Could not locate app build.gradle plugins block")
+              close = source.find("}", match.end())
+              if close < 0:
+                  raise SystemExit("Could not close app build.gradle plugins block")
+              source = source[:close] + app_plugin + "\n" + source[close:]
+              app_gradle.write_text(source, encoding="utf-8")
+
+          print("Firebase Android configuration and package name validated.")
+          PY
+
+      - name: Decode and Validate Release Keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "Missing ANDROID_KEYSTORE_PASSWORD"; exit 1; }
+          test -n "$ANDROID_KEY_ALIAS" || { echo "Missing ANDROID_KEY_ALIAS"; exit 1; }
+          test -n "$ANDROID_KEY_PASSWORD" || { echo "Missing ANDROID_KEY_PASSWORD"; exit 1; }
+          echo "All four GitHub Secrets are present."
+
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+          test -s android/app/upload-keystore.jks
+          echo "Keystore file decoded."
+
+          if ! keytool -list -keystore android/app/upload-keystore.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" > /tmp/keystore-list.txt; then
+            echo "::error::The Store Password in ANDROID_KEYSTORE_PASSWORD does not unlock this keystore. Recheck the Store Password from credentials.txt."
+            exit 1
+          fi
+          echo "Store Password accepted. Available key aliases:"
+          grep -E '^[[:space:]]*[A-Za-z0-9_.-]+, ' /tmp/keystore-list.txt || cat /tmp/keystore-list.txt
+
+          if ! keytool -list -keystore android/app/upload-keystore.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null; then
+            echo "::error::Store Password is correct, but ANDROID_KEY_ALIAS does not match the alias shown above. Update only that Secret to the exact alias."
+            exit 1
+          fi
+          echo "Keystore password and alias verified."
+
+      - name: Configure Android Release Signing
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          props = (
+              "storePassword=" + os.environ["ANDROID_KEYSTORE_PASSWORD"] + "\n"
+              "keyPassword=" + os.environ["ANDROID_KEY_PASSWORD"] + "\n"
+              "keyAlias=" + os.environ["ANDROID_KEY_ALIAS"] + "\n"
+              "storeFile=upload-keystore.jks\n"
+          )
+          Path("android/key.properties").write_text(props, encoding="utf-8")
+          print("Temporary signing properties created.")
+
+          gradle = Path("android/app/build.gradle")
+          source = gradle.read_text(encoding="utf-8")
+
+          start = source.find("plugins {")
+          plugins_end = source.find("\n}", start)
+          if start < 0 or plugins_end < 0:
+              raise SystemExit("Could not locate Gradle plugins block")
+          plugins_end += 2
+          signing_properties = """
+          def keystoreProperties = new Properties()
+          def keystorePropertiesFile = rootProject.file('key.properties')
+          keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+          """
+          source = source[:plugins_end] + "\n" + signing_properties + source[plugins_end:]
+
+          signing_block = """    signingConfigs {
+                  release {
+                      keyAlias keystoreProperties['keyAlias']
+                      keyPassword keystoreProperties['keyPassword']
+                      storeFile file(keystoreProperties['storeFile'])
+                      storePassword keystoreProperties['storePassword']
+                  }
+              }
+
+          """
+          if "    buildTypes {" not in source:
+              raise SystemExit("Could not locate Android buildTypes block")
+          source = source.replace("    buildTypes {", signing_block + "    buildTypes {", 1)
+          import re
+          source, replacements = re.subn(
+              r"signingConfig\s*=?\s*signingConfigs\.debug",
+              "signingConfig signingConfigs.release",
+              source,
+              count=1,
+          )
+          if replacements != 1:
+              raise SystemExit("Could not locate the generated release signingConfig line; refusing to guess or modify another build type")
+          gradle.write_text(source, encoding="utf-8")
+          print("Android release signing configured.")
+          PY
+
+      - name: Cache Gradle and Pub
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.pub-cache
+          key: ${{ runner.os }}-flutter-${{ hashFiles('pubspec.yaml', 'android/build.gradle', 'android/app/build.gradle') }}
+          restore-keys: |
+            ${{ runner.os }}-flutter-
+
+      - name: Install Dependencies
+        run: flutter pub get
+
+      - name: Analyze Dart Code
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run Widget Tests
+        run: flutter test
+
+      - name: Build Signed Release APK
+        run: flutter build apk --release --build-number "${{ github.run_number }}"
+
+      - name: Verify APK Signature
+        run: |
+          set -euo pipefail
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK"
+          "$APKSIGNER" verify --print-certs "$APK"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SWAD-KA-JADU-SIGNED-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+      - name: Publish Latest Signed APK Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-build-${{ github.run_number }}
+          name: SWAD KA JADU build ${{ github.run_number }}
+          make_latest: true
+          generate_release_notes: true
+          files: build/app/outputs/flutter-apk/app-release.apk
+,
+              r'\\g<1>35',
+              source,
+              count=1,
+          )
+          if sdk != 1:
+              raise SystemExit("Could not safely set Android compileSdk to 35")
+          app.write_text(source, encoding="utf-8")
+
+          wrapper = Path("android/gradle/wrapper/gradle-wrapper.properties")
+          source = wrapper.read_text(encoding="utf-8")
+          source, gradle = re.subn(
+              r'(?m)^distributionUrl=.*
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+
+          config = Path("android/app/google-services.json")
+          if not config.is_file():
+              raise SystemExit("Missing android/app/google-services.json")
+          data = json.loads(config.read_text(encoding="utf-8"))
+          packages = {
+              client.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              for client in data.get("client", [])
+          }
+          if "com.swadkajadu.swad_ka_jadu" not in packages:
+              raise SystemExit("Firebase Android package name does not match the Flutter application")
+
+          settings = Path("android/settings.gradle")
+          source = settings.read_text(encoding="utf-8")
+          plugin_line = '    id "com.google.gms.google-services" version "4.4.2" apply false'
+          if "com.google.gms.google-services" not in source:
+              match = re.search(r"(?m)^plugins\s*\{", source)
+              if not match:
+                  raise SystemExit("Could not locate settings.gradle plugins block")
+              close = source.find("}", match.end())
+              if close < 0:
+                  raise SystemExit("Could not close settings.gradle plugins block")
+              source = source[:close] + plugin_line + "\n" + source[close:]
+              settings.write_text(source, encoding="utf-8")
+
+          app_gradle = Path("android/app/build.gradle")
+          source = app_gradle.read_text(encoding="utf-8")
+          default_config = re.search(r"(?ms)(defaultConfig\s*\{)(.*?)(^\s*\})", source)
+          if not default_config:
+              raise SystemExit("Could not locate Android defaultConfig block")
+          config_body = default_config.group(2)
+          min_sdk, count = re.subn(
+              r"(?m)^([ \t]*)(?:minSdkVersion|minSdk)\s*(?:=)?\s*[^\n]+",
+              r"\g<1>minSdk = 23",
+              config_body,
+              count=1,
+          )
+          if count != 1:
+              raise SystemExit("Could not locate minSdkVersion in Android defaultConfig")
+          source = source[:default_config.start(2)] + min_sdk + source[default_config.end(2):]
+          app_plugin = '    id "com.google.gms.google-services"'
+          if "com.google.gms.google-services" not in source:
+              match = re.search(r"(?m)^plugins\s*\{", source)
+              if not match:
+                  raise SystemExit("Could not locate app build.gradle plugins block")
+              close = source.find("}", match.end())
+              if close < 0:
+                  raise SystemExit("Could not close app build.gradle plugins block")
+              source = source[:close] + app_plugin + "\n" + source[close:]
+              app_gradle.write_text(source, encoding="utf-8")
+
+          print("Firebase Android configuration and package name validated.")
+          PY
+
+      - name: Decode and Validate Release Keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "Missing ANDROID_KEYSTORE_PASSWORD"; exit 1; }
+          test -n "$ANDROID_KEY_ALIAS" || { echo "Missing ANDROID_KEY_ALIAS"; exit 1; }
+          test -n "$ANDROID_KEY_PASSWORD" || { echo "Missing ANDROID_KEY_PASSWORD"; exit 1; }
+          echo "All four GitHub Secrets are present."
+
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+          test -s android/app/upload-keystore.jks
+          echo "Keystore file decoded."
+
+          if ! keytool -list -keystore android/app/upload-keystore.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" > /tmp/keystore-list.txt; then
+            echo "::error::The Store Password in ANDROID_KEYSTORE_PASSWORD does not unlock this keystore. Recheck the Store Password from credentials.txt."
+            exit 1
+          fi
+          echo "Store Password accepted. Available key aliases:"
+          grep -E '^[[:space:]]*[A-Za-z0-9_.-]+, ' /tmp/keystore-list.txt || cat /tmp/keystore-list.txt
+
+          if ! keytool -list -keystore android/app/upload-keystore.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null; then
+            echo "::error::Store Password is correct, but ANDROID_KEY_ALIAS does not match the alias shown above. Update only that Secret to the exact alias."
+            exit 1
+          fi
+          echo "Keystore password and alias verified."
+
+      - name: Configure Android Release Signing
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          props = (
+              "storePassword=" + os.environ["ANDROID_KEYSTORE_PASSWORD"] + "\n"
+              "keyPassword=" + os.environ["ANDROID_KEY_PASSWORD"] + "\n"
+              "keyAlias=" + os.environ["ANDROID_KEY_ALIAS"] + "\n"
+              "storeFile=upload-keystore.jks\n"
+          )
+          Path("android/key.properties").write_text(props, encoding="utf-8")
+          print("Temporary signing properties created.")
+
+          gradle = Path("android/app/build.gradle")
+          source = gradle.read_text(encoding="utf-8")
+
+          start = source.find("plugins {")
+          plugins_end = source.find("\n}", start)
+          if start < 0 or plugins_end < 0:
+              raise SystemExit("Could not locate Gradle plugins block")
+          plugins_end += 2
+          signing_properties = """
+          def keystoreProperties = new Properties()
+          def keystorePropertiesFile = rootProject.file('key.properties')
+          keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+          """
+          source = source[:plugins_end] + "\n" + signing_properties + source[plugins_end:]
+
+          signing_block = """    signingConfigs {
+                  release {
+                      keyAlias keystoreProperties['keyAlias']
+                      keyPassword keystoreProperties['keyPassword']
+                      storeFile file(keystoreProperties['storeFile'])
+                      storePassword keystoreProperties['storePassword']
+                  }
+              }
+
+          """
+          if "    buildTypes {" not in source:
+              raise SystemExit("Could not locate Android buildTypes block")
+          source = source.replace("    buildTypes {", signing_block + "    buildTypes {", 1)
+          import re
+          source, replacements = re.subn(
+              r"signingConfig\s*=?\s*signingConfigs\.debug",
+              "signingConfig signingConfigs.release",
+              source,
+              count=1,
+          )
+          if replacements != 1:
+              raise SystemExit("Could not locate the generated release signingConfig line; refusing to guess or modify another build type")
+          gradle.write_text(source, encoding="utf-8")
+          print("Android release signing configured.")
+          PY
+
+      - name: Cache Gradle and Pub
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.pub-cache
+          key: ${{ runner.os }}-flutter-${{ hashFiles('pubspec.yaml', 'android/build.gradle', 'android/app/build.gradle') }}
+          restore-keys: |
+            ${{ runner.os }}-flutter-
+
+      - name: Install Dependencies
+        run: flutter pub get
+
+      - name: Analyze Dart Code
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run Widget Tests
+        run: flutter test
+
+      - name: Build Signed Release APK
+        run: flutter build apk --release --build-number "${{ github.run_number }}"
+
+      - name: Verify APK Signature
+        run: |
+          set -euo pipefail
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK"
+          "$APKSIGNER" verify --print-certs "$APK"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SWAD-KA-JADU-SIGNED-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+      - name: Publish Latest Signed APK Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-build-${{ github.run_number }}
+          name: SWAD KA JADU build ${{ github.run_number }}
+          make_latest: true
+          generate_release_notes: true
+          files: build/app/outputs/flutter-apk/app-release.apk
+,
+              'distributionUrl=https\\\\://services.gradle.org/distributions/gradle-8.7-all.zip',
+              source,
+              count=1,
+          )
+          if gradle != 1:
+              raise SystemExit("Could not safely update Gradle wrapper to 8.7")
+          wrapper.write_text(source, encoding="utf-8")
+          print("Configured AGP 8.6.1, Kotlin 1.9.24, compileSdk 35, and Gradle 8.7.")
+          PY
+
       - name: Configure Firebase Android Plugin
         run: |
           set -euo pipefail
