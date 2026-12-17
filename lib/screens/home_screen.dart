@@ -228,16 +228,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    floatingActionButton: FloatingActionButton.extended(
-      backgroundColor: AppTheme.forest,
-      foregroundColor: Colors.white,
-      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen())),
-      icon: const Icon(Icons.shopping_cart_outlined),
-      label: ValueListenableBuilder<int>(
-        valueListenable: PreviewCart.instance.count,
-        builder: (_, count, __) => Text('कार्ट ($count)'),
-      ),
-    ),
     body: SafeArea(
       child: Column(
         children: [
