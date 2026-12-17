@@ -2,6 +2,11 @@ name: Deploy Firebase Hosting and Firestore Rules
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - firestore.rules
 
 permissions:
   contents: read
@@ -46,4 +51,9 @@ jobs:
         run: npm install --global firebase-tools
 
       - name: Deploy Firebase Hosting and Firestore Security Rules
-        run: firebase deploy --only hosting,firestore:rules --project swad-ka-jadu --non-interactive
+        run: |
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            firebase deploy --only hosting,firestore:rules --project swad-ka-jadu --non-interactive
+          else
+            firebase deploy --only firestore:rules --project swad-ka-jadu --non-interactive
+          fi
