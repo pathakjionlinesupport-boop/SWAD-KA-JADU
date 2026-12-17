@@ -42,6 +42,7 @@ service cloud.firestore {
     }
 
     // Separate, atomic counters for each non-customer record type.
+    // Deployment is triggered automatically when this rules file changes.
     // Only verified, approved admins can allocate these IDs.
     match /system/idCounters/sequences/{recordType} {
       function validRecordType() {
