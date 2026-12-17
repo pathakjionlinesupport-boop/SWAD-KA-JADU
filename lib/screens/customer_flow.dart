@@ -202,6 +202,7 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
   bool _sendingLink = false;
   bool _checkingLink = false;
   bool _linkSent = false;
+  bool _profileSavePending = false;
 
   @override
   void initState() {
@@ -215,6 +216,7 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
     }).catchError((Object error) {
       debugPrint('Initial customer sign-in link error: $error');
     });
+    unawaited(_restorePendingProfileSaveState());
   }
 
   @override
@@ -293,6 +295,69 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
     }
   }
 
+  Future<void> _restorePendingProfileSaveState() async {
+    if (Firebase.apps.isEmpty || _auth.currentUser == null) return;
+    final pendingEmail = await _secureStorage.read(key: _pendingEmailKey);
+    if (pendingEmail != null && mounted) {
+      setState(() => _profileSavePending = true);
+    }
+  }
+
+  Future<String> _saveVerifiedCustomerProfile(User user) async {
+    final customerEmail = await _secureStorage.read(key: _pendingEmailKey) ?? user.email ?? '';
+    final customerName = await _secureStorage.read(key: 'swad_customer_pending_name_v1') ?? name.text.trim();
+    final savedPhone = await _secureStorage.read(key: 'swad_customer_pending_phone_v1');
+    final savedDob = await _secureStorage.read(key: 'swad_customer_pending_dob_v1');
+    final savedGender = await _secureStorage.read(key: 'swad_customer_pending_gender_v1');
+    if (customerEmail.isEmpty || customerName.isEmpty || savedPhone == null ||
+        savedDob == null || savedGender == null) {
+      throw StateError('पंजीकरण की जानकारी अधूरी है।');
+    }
+
+    final customerId = await CustomerProfileStore.instance.createOrGetProfile(
+      uid: user.uid,
+      email: customerEmail,
+      name: customerName,
+      phone: savedPhone,
+      dateOfBirth: savedDob,
+      gender: savedGender,
+    );
+
+    await user.updateDisplayName(customerName);
+    await _secureStorage.write(key: 'swad_customer_profile_name_v1', value: customerName);
+    await _secureStorage.write(key: 'swad_customer_profile_phone_v1', value: savedPhone);
+    await _secureStorage.write(key: 'swad_customer_profile_dob_v1', value: savedDob);
+    await _secureStorage.write(key: 'swad_customer_profile_gender_v1', value: savedGender);
+    await _secureStorage.write(key: 'swad_customer_profile_id_v1', value: customerId);
+    await _secureStorage.delete(key: _pendingEmailKey);
+    await _secureStorage.delete(key: 'swad_customer_pending_name_v1');
+    await _secureStorage.delete(key: 'swad_customer_pending_phone_v1');
+    await _secureStorage.delete(key: 'swad_customer_pending_dob_v1');
+    await _secureStorage.delete(key: 'swad_customer_pending_gender_v1');
+    return customerId;
+  }
+
+  Future<void> _retryCloudProfileSave() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      _showMessage('पहले Gmail सत्यापन पूरा करें।');
+      return;
+    }
+    setState(() => _checkingLink = true);
+    try {
+      final customerId = await _saveVerifiedCustomerProfile(user);
+      if (!mounted) return;
+      setState(() => _profileSavePending = false);
+      _showMessage('ग्राहक प्रोफ़ाइल सुरक्षित हुई। आपकी ग्राहक आईडी $customerId है।');
+      Navigator.pushReplacementNamed(context, '/home');
+    } catch (error) {
+      debugPrint('Customer cloud profile retry failed: $error');
+      _showMessage('प्रोफ़ाइल अभी सुरक्षित नहीं हुई। इंटरनेट और Firestore सेटिंग जाँचकर फिर प्रयास करें।');
+    } finally {
+      if (mounted) setState(() => _checkingLink = false);
+    }
+  }
+
   Future<void> _handleIncomingLink(Uri uri) async {
     if (!mounted || _checkingLink || Firebase.apps.isEmpty) return;
     final link = uri.toString();
@@ -309,30 +374,21 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
         email: customerEmail,
         emailLink: link,
       );
-      final customerName = await _secureStorage.read(key: 'swad_customer_pending_name_v1') ?? name.text.trim();
-      final savedPhone = await _secureStorage.read(key: 'swad_customer_pending_phone_v1');
-      final savedDob = await _secureStorage.read(key: 'swad_customer_pending_dob_v1');
-      final savedGender = await _secureStorage.read(key: 'swad_customer_pending_gender_v1');
-      if (customerName.isNotEmpty) {
-        await credential.user?.updateDisplayName(customerName);
-        await _secureStorage.write(key: 'swad_customer_profile_name_v1', value: customerName);
-      }
-      if (savedPhone != null) await _secureStorage.write(key: 'swad_customer_profile_phone_v1', value: savedPhone);
-      if (savedDob != null) await _secureStorage.write(key: 'swad_customer_profile_dob_v1', value: savedDob);
-      if (savedGender != null) await _secureStorage.write(key: 'swad_customer_profile_gender_v1', value: savedGender);
-      await _secureStorage.delete(key: _pendingEmailKey);
-      await _secureStorage.delete(key: 'swad_customer_pending_name_v1');
-      await _secureStorage.delete(key: 'swad_customer_pending_phone_v1');
-      await _secureStorage.delete(key: 'swad_customer_pending_dob_v1');
-      await _secureStorage.delete(key: 'swad_customer_pending_gender_v1');
+      final customerId = await _saveVerifiedCustomerProfile(credential.user!);
       if (!mounted) return;
-      _showMessage('ईमेल सत्यापन सफल हुआ।');
+      setState(() => _profileSavePending = false);
+      _showMessage('ईमेल सत्यापन सफल हुआ। आपकी ग्राहक आईडी $customerId है।');
       Navigator.pushReplacementNamed(context, '/home');
     } on FirebaseAuthException catch (error) {
       _showMessage(error.message ?? 'ईमेल सत्यापन पूरा नहीं हो सका।');
     } catch (error) {
-      debugPrint('Email-link verification failed: $error');
-      _showMessage('ईमेल सत्यापन में समस्या आई। लिंक दोबारा खोलें।');
+      debugPrint('Email-link verification/profile save failed: $error');
+      if (_auth.currentUser != null && mounted) {
+        setState(() => _profileSavePending = true);
+        _showMessage('ईमेल सत्यापित हो गया, लेकिन प्रोफ़ाइल Firestore में सुरक्षित नहीं हुई। सेटिंग जाँचकर नीचे पुनः प्रयास करें।');
+      } else {
+        _showMessage('ईमेल सत्यापन में समस्या आई। लिंक दोबारा खोलें।');
+      }
     } finally {
       if (mounted) setState(() => _checkingLink = false);
     }
@@ -418,6 +474,14 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
             if (_checkingLink)
               const Padding(padding: EdgeInsets.symmetric(vertical: 8),
                 child: Center(child: CircularProgressIndicator())),
+            if (_profileSavePending) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _checkingLink ? null : _retryCloudProfileSave,
+                icon: const Icon(Icons.cloud_upload_outlined),
+                label: const Text('ग्राहक प्रोफ़ाइल फिर से सुरक्षित करें'),
+              ),
+            ],
             const SizedBox(height: 16),
             ElevatedButton.icon(
               onPressed: _sendingLink || _checkingLink ? null : _sendEmailLink,
