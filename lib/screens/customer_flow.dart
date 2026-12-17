@@ -623,6 +623,21 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
               style: TextStyle(color: Colors.white70, fontSize: 11)),
             const SizedBox(height: 8),
             const SelectableText(upiId, style: TextStyle(color: AppTheme.gold, fontSize: 16, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 10),
+            const Divider(color: Colors.white24),
+            const Align(alignment: Alignment.centerLeft, child: Text('खाताधारक: अनुपम कुमार पाठक', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
+            const Align(alignment: Alignment.centerLeft, child: Text('बैंक: Airtel Payments Bank Limited', style: TextStyle(color: Colors.white70, fontSize: 12))),
+            const Align(alignment: Alignment.centerLeft, child: SelectableText('खाता संख्या: 9877839519', style: TextStyle(color: AppTheme.gold, fontWeight: FontWeight.w800))),
+            const Align(alignment: Alignment.centerLeft, child: SelectableText('IFSC: AIRP0000001', style: TextStyle(color: AppTheme.gold, fontWeight: FontWeight.w800))),
+            Align(alignment: Alignment.centerRight, child: TextButton.icon(
+              onPressed: () async {
+                await Clipboard.setData(const ClipboardData(text: 'खाताधारक: अनुपम कुमार पाठक\\nबैंक: Airtel Payments Bank Limited\\nखाता संख्या: 9877839519\\nIFSC: AIRP0000001'));
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('बैंक विवरण कॉपी हो गए।')));
+              },
+              icon: const Icon(Icons.copy, color: AppTheme.gold),
+              label: const Text('बैंक विवरण कॉपी करें', style: TextStyle(color: AppTheme.gold)),
+            )),
             TextButton.icon(onPressed: () async {
               await Clipboard.setData(const ClipboardData(text: upiId));
               if (!context.mounted) return;
