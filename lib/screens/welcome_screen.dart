@@ -55,35 +55,20 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const HaridwarWelcomePoster(title: 'हरिद्वार की पावन धरती पर स्वागत है', subtitle: 'गंगा नगरी की संस्कृति के साथ शुद्ध शाकाहारी स्वाद।'),
-                  const SizedBox(height: 20),
-                  Center(
-                    child: Container(
-                      height: 104,
-                      width: 104,
-                      decoration: BoxDecoration(
-                        color: AppTheme.gold,
-                        borderRadius: BorderRadius.circular(30),
-                        boxShadow: const [
-                          BoxShadow(color: Color(0x55300000), blurRadius: 24, offset: Offset(0, 10)),
-                        ],
-                      ),
-                      child: const Icon(Icons.temple_hindu_rounded, size: 58, color: AppTheme.forest),
-                    ),
-                  ),
-                  const SizedBox(height: 25),
+                  const HomeHeader(),
+                  const SizedBox(height: 24),
                   const Text(
-                    'SWAD KA JADU',
+                    'हरिद्वार की पावन धरती पर आपका हार्दिक स्वागत है',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: 2),
+                    style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900, height: 1.25),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 9),
                   const Text(
-                    'हरिद्वार की पावन नगरी से, शुद्ध शाकाहारी स्वाद',
+                    'माँ गंगा की नगरी में पधारने के लिए धन्यवाद। आपकी यात्रा में शुद्ध शाकाहारी स्वाद और अपनापन हमारा वादा है।',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: AppTheme.gold, fontSize: 16, fontWeight: FontWeight.w700),
+                    style: TextStyle(color: Colors.white70, fontSize: 14, height: 1.5),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 22),
                   Text(
                     hindi ? 'स्वाद की दुनिया में आपका स्वागत है' : 'Welcome to a world of flavour',
                     textAlign: TextAlign.center,
