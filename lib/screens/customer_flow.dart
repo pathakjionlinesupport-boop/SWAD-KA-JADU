@@ -6,6 +6,9 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:app_links/app_links.dart';
 import '../theme/app_theme.dart';
 import '../widgets/home_components.dart';
 import '../services/menu_item_store.dart';
@@ -184,20 +187,135 @@ class CustomerLoginScreen extends StatefulWidget {
   @override
   State<CustomerLoginScreen> createState() => _CustomerLoginScreenState();
 }
+
 class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
   final name = TextEditingController();
   final phone = TextEditingController();
+  final email = TextEditingController();
+  static const _secureStorage = FlutterSecureStorage();
+  static const _pendingEmailKey = 'swad_customer_pending_email_v1';
+  final _auth = FirebaseAuth.instance;
+  final _appLinks = AppLinks();
+  StreamSubscription<Uri>? _linkSubscription;
+  bool _sendingLink = false;
+  bool _checkingLink = false;
+  bool _linkSent = false;
+
   @override
-  void dispose() { name.dispose(); phone.dispose(); super.dispose(); }
-  void _continue() {
+  void initState() {
+    super.initState();
+    _linkSubscription = _appLinks.uriLinkStream.listen(
+      _handleIncomingLink,
+      onError: (Object error) => debugPrint('Customer sign-in link error: $error'),
+    );
+    _appLinks.getInitialLink().then((uri) {
+      if (uri != null) _handleIncomingLink(uri);
+    }).catchError((Object error) {
+      debugPrint('Initial customer sign-in link error: $error');
+    });
+  }
+
+  @override
+  void dispose() {
+    _linkSubscription?.cancel();
+    name.dispose();
+    phone.dispose();
+    email.dispose();
+    super.dispose();
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _sendEmailLink() async {
+    final customerName = name.text.trim();
+    final mobile = phone.text.trim();
+    final customerEmail = email.text.trim().toLowerCase();
+    if (customerName.isEmpty ||
+        !RegExp(r'^[6-9][0-9]{9}$').hasMatch(mobile) ||
+        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(customerEmail)) {
+      _showMessage('पूरा नाम, सही 10 अंकों का मोबाइल नंबर और सही Gmail/ईमेल भरें।');
+      return;
+    }
+    if (Firebase.apps.isEmpty) {
+      _showMessage('Firebase अभी उपलब्ध नहीं है। कृपया कुछ देर बाद पुनः प्रयास करें।');
+      return;
+    }
+    setState(() {
+      _sendingLink = true;
+      _linkSent = false;
+    });
+    try {
+      await _secureStorage.write(key: _pendingEmailKey, value: customerEmail);
+      await _auth.sendSignInLinkToEmail(
+        email: customerEmail,
+        actionCodeSettings: ActionCodeSettings(
+          url: 'https://swad-ka-jadu.firebaseapp.com',
+          handleCodeInApp: true,
+          androidPackageName: 'com.swadkajadu.swad_ka_jadu',
+          androidInstallApp: true,
+          androidMinimumVersion: '23',
+        ),
+      );
+      if (!mounted) return;
+      setState(() => _linkSent = true);
+      _showMessage('सत्यापन लिंक आपके ईमेल पर भेज दी गई है। उसी ईमेल में लिंक खोलें।');
+    } on FirebaseAuthException catch (error) {
+      _showMessage(error.message ?? 'ईमेल लिंक नहीं भेजी जा सकी। Firebase सेटिंग जाँचें।');
+    } catch (error) {
+      debugPrint('Email-link send failed: $error');
+      _showMessage('ईमेल लिंक भेजने में समस्या आई। इंटरनेट और Firebase सेटिंग जाँचें।');
+    } finally {
+      if (mounted) setState(() => _sendingLink = false);
+    }
+  }
+
+  Future<void> _handleIncomingLink(Uri uri) async {
+    if (!mounted || _checkingLink || Firebase.apps.isEmpty) return;
+    final link = uri.toString();
+    if (!_auth.isSignInWithEmailLink(link)) return;
+    setState(() => _checkingLink = true);
+    try {
+      final savedEmail = await _secureStorage.read(key: _pendingEmailKey);
+      final customerEmail = savedEmail ?? email.text.trim().toLowerCase();
+      if (customerEmail.isEmpty) {
+        _showMessage('सुरक्षा के लिए उसी डिवाइस पर पंजीकृत ईमेल पता दर्ज करें।');
+        return;
+      }
+      final credential = await _auth.signInWithEmailLink(
+        email: customerEmail,
+        emailLink: link,
+      );
+      final customerName = name.text.trim();
+      if (customerName.isNotEmpty) {
+        await credential.user?.updateDisplayName(customerName);
+      }
+      await _secureStorage.delete(key: _pendingEmailKey);
+      if (!mounted) return;
+      _showMessage('ईमेल सत्यापन सफल हुआ।');
+      Navigator.pushReplacementNamed(context, '/home');
+    } on FirebaseAuthException catch (error) {
+      _showMessage(error.message ?? 'ईमेल सत्यापन पूरा नहीं हो सका।');
+    } catch (error) {
+      debugPrint('Email-link verification failed: $error');
+      _showMessage('ईमेल सत्यापन में समस्या आई। लिंक दोबारा खोलें।');
+    } finally {
+      if (mounted) setState(() => _checkingLink = false);
+    }
+  }
+
+  void _continuePreview() {
     final customerName = name.text.trim();
     final mobile = phone.text.trim();
     if (customerName.isEmpty || !RegExp(r'^[6-9][0-9]{9}$').hasMatch(mobile)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('नाम और सही 10 अंकों का भारतीय मोबाइल नंबर भरें।')));
+      _showMessage('नाम और सही 10 अंकों का भारतीय मोबाइल नंबर भरें।');
       return;
     }
     Navigator.pushReplacementNamed(context, '/home');
   }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppTheme.forest,
@@ -221,10 +339,10 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
             const Text('स्वाद का जादू', textAlign: TextAlign.center,
               style: TextStyle(color: AppTheme.forest, fontSize: 27, fontWeight: FontWeight.w900)),
             const SizedBox(height: 6),
-            const Text('प्रीव्यू प्रवेश', textAlign: TextAlign.center,
+            const Text('ग्राहक पंजीकरण और Gmail सत्यापन', textAlign: TextAlign.center,
               style: TextStyle(color: AppTheme.emerald, fontSize: 17, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
-            const Text('यह अभी वास्तविक ग्राहक खाता नहीं है। नाम और मोबाइल नंबर सत्यापित या खाते में सुरक्षित नहीं किए जाते।', textAlign: TextAlign.center,
+            const Text('अपना नाम, मोबाइल नंबर और ईमेल भरें। सत्यापन लिंक ईमेल पर आएगी; मोबाइल पर कोई OTP नहीं भेजा जाएगा।', textAlign: TextAlign.center,
               style: TextStyle(color: AppTheme.muted, fontSize: 13)),
             const SizedBox(height: 24),
             TextField(controller: name, textCapitalization: TextCapitalization.words,
@@ -232,15 +350,34 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
               decoration: const InputDecoration(labelText: 'पूरा नाम', prefixIcon: Icon(Icons.person_outline_rounded))),
             const SizedBox(height: 14),
             TextField(controller: phone, keyboardType: TextInputType.phone, maxLength: 10,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly], textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _continue(),
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly], textInputAction: TextInputAction.next,
               decoration: const InputDecoration(labelText: '10 अंकों का मोबाइल नंबर',
                 prefixIcon: Icon(Icons.phone_iphone_rounded), prefixText: '+91  ', counterText: '')),
+            const SizedBox(height: 14),
+            TextField(controller: email, keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _sendEmailLink(),
+              decoration: const InputDecoration(labelText: 'Gmail / ईमेल पता', prefixIcon: Icon(Icons.email_outlined))),
             const SizedBox(height: 8),
-            const Text('यह केवल प्रीव्यू है: OTP सत्यापन नहीं होता और यहाँ भरा नाम/मोबाइल नंबर खाते में सुरक्षित नहीं किया जाता।', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
-            const SizedBox(height: 18),
-            ElevatedButton.icon(onPressed: _continue, icon: const Icon(Icons.arrow_forward_rounded), label: const Text('प्रीव्यू खोलें')),
-            TextButton(onPressed: () => Navigator.pushReplacementNamed(context, '/home'), child: const Text('मेहमान के रूप में देखें')),
+            if (_linkSent)
+              const Text('लिंक भेज दी गई है। अपने ईमेल ऐप में वही लिंक खोलें; सत्यापन इसी डिवाइस पर पूरा होगा।',
+                style: TextStyle(fontSize: 12, color: AppTheme.emerald, fontWeight: FontWeight.w700)),
+            if (_checkingLink)
+              const Padding(padding: EdgeInsets.symmetric(vertical: 8),
+                child: Center(child: CircularProgressIndicator())),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              onPressed: _sendingLink || _checkingLink ? null : _sendEmailLink,
+              icon: _sendingLink ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.mark_email_read_outlined),
+              label: Text(_sendingLink ? 'लिंक भेजी जा रही है…' : 'Gmail सत्यापन लिंक भेजें')),
+            const SizedBox(height: 8),
+            const Text('अभी असली ग्राहक खाता बनाने के लिए Firebase Console में Email Link sign-in चालू होना आवश्यक है।',
+              textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: AppTheme.muted)),
+            const Divider(height: 28),
+            OutlinedButton.icon(onPressed: _continuePreview,
+              icon: const Icon(Icons.visibility_outlined), label: const Text('फिलहाल प्रीव्यू जारी रखें')),
+            TextButton(onPressed: () => Navigator.pushReplacementNamed(context, '/home'),
+              child: const Text('मेहमान के रूप में देखें')),
           ]),
         ),
       ),
