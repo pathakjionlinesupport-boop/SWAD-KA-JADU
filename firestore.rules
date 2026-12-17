@@ -76,12 +76,13 @@ service cloud.firestore {
       allow create: if isApprovedAdmin()
         && request.resource.data.keys().hasOnly([
           'id', 'name', 'description', 'categoryId', 'price',
-          'available', 'createdAt', 'updatedAt', 'createdBy'
+          'available', 'createdAt', 'updatedAt', 'createdBy', 'legacyId'
         ])
         && request.resource.data.keys().hasAll([
           'id', 'name', 'description', 'categoryId', 'price',
           'available', 'createdAt', 'updatedAt', 'createdBy'
         ])
+        && (!request.resource.data.keys().hasAny(['legacyId']) || request.resource.data.legacyId is string)
         && request.resource.data.id == productId
         && request.resource.data.name is string
         && request.resource.data.description is string
