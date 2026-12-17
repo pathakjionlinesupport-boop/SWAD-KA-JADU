@@ -93,7 +93,25 @@ class MenuItemStore {
           items.value = List<MenuItem>.from(_starterMenu);
           await _save();
         } else {
-          items.value = saved;
+          // Preserve existing owner-entered dishes and fill only categories
+          // that have fewer than two items. Never overwrite custom entries.
+          final merged = List<MenuItem>.from(saved);
+          for (final categoryId in const [
+            'breakfast', 'indian', 'fast_food',
+            'chinese', 'south_indian', 'snacks',
+          ]) {
+            final existingCount = merged.where((item) => item.categoryId == categoryId).length;
+            final missingCount = 2 - existingCount;
+            if (missingCount > 0) {
+              final additions = _starterMenu
+                  .where((item) => item.categoryId == categoryId &&
+                      !merged.any((savedItem) => savedItem.id == item.id))
+                  .take(missingCount);
+              merged.addAll(additions);
+            }
+          }
+          items.value = merged;
+          if (merged.length != saved.length) await _save();
         }
       }
     } catch (_) {
