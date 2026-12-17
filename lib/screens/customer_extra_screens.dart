@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/app_settings.dart';
+import '../services/gemini_api_service.dart';
 import '../services/menu_item_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/home_components.dart';
@@ -469,149 +470,227 @@ class CustomerProfileScreen extends StatelessWidget {
           Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute(builder: (_) => page),
             (route) => route.isFirst,
-          );
-        },
+  class CustomerSupportScreen extends StatefulWidget {
+  const CustomerSupportScreen({super.key});
+
+  @override
+  State<CustomerSupportScreen> createState() => _CustomerSupportScreenState();
+}
+
+class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
+  final _input = TextEditingController();
+  final _scroll = ScrollController();
+  final List<Map<String, String>> _messages = [];
+  bool _sending = false;
+
+  Future<void> _send() async {
+    final prompt = _input.text.trim();
+    if (prompt.isEmpty || _sending) return;
+    _input.clear();
+    final history = List<Map<String, String>>.from(_messages);
+    setState(() {
+      _messages.add({'role': 'user', 'text': prompt});
+      _sending = true;
+    });
+    _scrollToBottom();
+    try {
+      final answer = await GeminiApiService.instance.sendCustomerMessage(
+        prompt,
+        history: history,
+      );
+      if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
+    } catch (e) {
+      if (mounted) {
+        final message = e.toString().replaceFirst('Exception: ', '');
+        setState(() => _messages.add({'role': 'error', 'text': message}));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _sending = false);
+        _scrollToBottom();
+      }
+    }
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) {
+        _scroll.animateTo(
+          _scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  Widget _messageBubble(Map<String, String> message) {
+    final role = message['role'];
+    final isUser = role == 'user';
+    final isError = role == 'error';
+    return Align(
+      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 330),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isUser ? AppTheme.forest : (isError ? Colors.red.shade50 : Colors.white),
+          borderRadius: BorderRadius.circular(17),
+          border: Border.all(color: isError ? Colors.red.shade200 : AppTheme.border),
+          boxShadow: isUser ? null : [
+            BoxShadow(color: Colors.black.withOpacity(.035), blurRadius: 8, offset: const Offset(0, 3)),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              isUser ? 'आप' : (isError ? 'सहायता संदेश' : 'स्वाद का जादू सहायता'),
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                color: isUser ? Colors.white : (isError ? Colors.red.shade700 : AppTheme.emerald),
+                fontSize: 12,
+              ),
+            ),
+            const SizedBox(height: 6),
+            SelectableText(
+              message['text'] ?? '',
+              style: TextStyle(color: isUser ? Colors.white : AppTheme.ink, height: 1.5),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _input.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(hi ? 'ग्राहक सहायता' : 'Customer Support'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(54),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Row(
+              children: [
+                const Icon(Icons.support_agent_rounded, color: AppTheme.gold, size: 22),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    hi ? 'अपने सवाल यहाँ लिखें — हम मदद करेंगे।' : 'Ask anything about the app and we will help.',
+                    style: const TextStyle(color: AppTheme.muted, fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: _messages.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(28),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 76,
+                            height: 76,
+                            decoration: BoxDecoration(
+                              color: AppTheme.gold.withOpacity(.16),
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            child: const Icon(Icons.chat_bubble_rounded, color: AppTheme.emerald, size: 38),
+                          ),
+                          const SizedBox(height: 18),
+                          Text(
+                            hi ? 'नमस्ते! मैं आपकी कैसे मदद कर सकता हूँ?' : 'Hello! How can I help you?',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: AppTheme.forest, fontSize: 18, fontWeight: FontWeight.w900),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            hi
+                                ? 'मेन्यू, ऑर्डर, भुगतान, कैटरिंग और ऐप से जुड़े किसी भी सवाल को लिखें।'
+                                : 'Ask about the menu, orders, payments, catering or using the app.',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: AppTheme.muted, height: 1.5),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : ListView.builder(
+                    controller: _scroll,
+                    padding: const EdgeInsets.fromLTRB(14, 16, 14, 12),
+                    itemCount: _messages.length,
+                    itemBuilder: (context, index) => _messageBubble(_messages[index]),
+                  ),
+          ),
+          if (_sending)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Row(
+                children: [
+                  SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                  SizedBox(width: 9),
+                  Text('जवाब तैयार हो रहा है…', style: TextStyle(color: AppTheme.muted, fontSize: 12)),
+                ],
+              ),
+            ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _input,
+                      minLines: 1,
+                      maxLines: 5,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => _send(),
+                      decoration: InputDecoration(
+                        hintText: hi ? 'अपना सवाल लिखें…' : 'Write your question…',
+                        border: const OutlineInputBorder(),
+                        filled: true,
+                        fillColor: Colors.white,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    onPressed: _sending ? null : _send,
+                    icon: const Icon(Icons.send_rounded),
+                    style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
 
-class CustomerSupportScreen extends StatelessWidget {
-  const CustomerSupportScreen({super.key});
-
-  Future<void> _openBusinessEmail() async {
-    final uri = Uri(
-      scheme: 'mailto',
-      path: 'swadkajaaduindia@gmail.com',
-      queryParameters: {'subject': 'स्वाद का जादू – ग्राहक सहायता'},
-    );
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final hi = Localizations.localeOf(context).languageCode != 'en';
-    final questions = hi
-        ? <(String, String)>[
-            ('मैं मेन्यू और कीमतें कहाँ देख सकता हूँ?', 'होम स्क्रीन से कैटेगरी चुनें या पूरा मेन्यू खोलें। दिखाई गई कीमतें ऐप में उपलब्ध मेन्यू के अनुसार हैं।'),
-            ('क्या ऐप से ऑर्डर सीधे दुकान तक पहुँचता है?', 'अभी ऑर्डर, भुगतान और लाइव ट्रैकिंग की ऑनलाइन सुविधा सक्रिय नहीं है। कार्ट और चेकआउट फिलहाल प्रीव्यू हैं।'),
-            ('कैटरिंग या बड़े ऑर्डर के लिए कैसे संपर्क करें?', 'होम स्क्रीन पर कैटरिंग एवं हलवाई बुकिंग खोलें। अतिरिक्त सहायता के लिए बिजनेस ईमेल पर लिखें।'),
-            ('ऐप की भाषा कैसे बदलें?', 'प्रोफाइल स्क्रीन में ऐप की भाषा चुनें। हिन्दी और English उपलब्ध हैं।'),
-          ]
-        : <(String, String)>[
-            ('Where can I see the menu and prices?', 'Choose a category on Home or open the full menu. Displayed prices follow the menu available in the app.'),
-            ('Does an order go directly to the shop?', 'Online ordering, payment and live tracking are not active yet. Cart and checkout are previews only.'),
-            ('How can I ask about catering or bulk orders?', 'Open Catering & Halwai Booking from Home. You can also email our business support team.'),
-            ('How do I change the app language?', 'Open App Language in your Profile. Hindi and English are available.'),
-          ];
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(hi ? 'ग्राहक सहायता' : 'Customer Support'),
-      
-      bottom: const HaridwarWelcomePoster(title: 'सेवा और सहायता में हम साथ हैं', subtitle: 'आपकी सुविधा और संतुष्टि हमारी प्राथमिकता।')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [AppTheme.forest, AppTheme.emerald],
-              ),
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(Icons.support_agent_rounded,
-                    color: AppTheme.gold, size: 38),
-                const SizedBox(height: 12),
-                Text(
-                  hi ? 'हम आपकी मदद के लिए हैं' : 'We are here to help',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 21,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 7),
-                Text(
-                  hi
-                      ? 'सामान्य सवालों के जवाब नीचे देखें या हमें बिजनेस ईमेल पर लिखें।'
-                      : 'Find answers below or email our business support team.',
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(.82),
-                    height: 1.45,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 22),
-          Text(
-            hi ? 'अक्सर पूछे जाने वाले सवाल' : 'Frequently asked questions',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 10),
-          Card(
-            child: Column(
-              children: [
-                for (var i = 0; i < questions.length; i++) ...[
-                  if (i > 0) const Divider(height: 1),
-                  ExpansionTile(
-                    leading: const Icon(Icons.help_outline_rounded,
-                        color: AppTheme.emerald),
-                    title: Text(
-                      questions[i].$1,
-                      style: const TextStyle(
-                        color: AppTheme.forest,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                      ),
-                    ),
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            questions[i].$2,
-                            style: const TextStyle(
-                              color: AppTheme.muted,
-                              height: 1.5,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: _openBusinessEmail,
-              icon: const Icon(Icons.email_outlined),
-              label: Text(
-                hi ? 'बिजनेस ईमेल पर संपर्क करें' : 'Email business support',
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            hi
-                ? 'ईमेल आपके फोन के मेल ऐप में खुलेगा।'
-                : 'Your email app will open with the business support address.',
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: AppTheme.muted, fontSize: 12),
-          ),
+        ),
         ],
       ),
     );
