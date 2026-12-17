@@ -93,7 +93,7 @@ class _SwadAppState extends State<SwadApp> {
           supportedLocales: const [Locale('hi'), Locale('en')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           home: const WelcomeScreen(),
-          routes: {'/home': (_) => FirebaseAuth.instance.currentUser?.email?.isNotEmpty == true ? const HomeScreen() : const CustomerLoginScreen()},
+          routes: {'/home': (_) { final user = FirebaseAuth.instance.currentUser; return user?.emailVerified == true && user?.email?.isNotEmpty == true ? const HomeScreen() : const CustomerLoginScreen(); }},
         ),
       ),
     );
