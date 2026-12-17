@@ -5,6 +5,17 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Admin authorization is enforced by Firebase-issued, verified email
+    // claims. The app's local PIN is an additional UI gate, not the server role.
+    function isApprovedAdmin() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'swadkajaaduindia@gmail.com',
+          'pathakjionlinesupport@gmail.com'
+        ];
+    }
+
     function ownCustomerAfterWrite() {
       return getAfter(
         /databases/$(database)/documents/customers/$(request.auth.uid)
@@ -31,7 +42,10 @@ service cloud.firestore {
     }
 
     match /customers/{uid} {
-      allow read: if signedIn() && request.auth.uid == uid;
+      // Customers can read only their own profile. Verified approved admins
+      // may read customer profiles for owner-side administration.
+      allow get: if (signedIn() && request.auth.uid == uid) || isApprovedAdmin();
+      allow list: if isApprovedAdmin();
 
       allow create: if signedIn()
         && request.auth.uid == uid
@@ -56,14 +70,26 @@ service cloud.firestore {
         ).data.value == request.resource.data.customerNumber
         && request.resource.data.createdAt == request.time;
 
-      allow update: if signedIn()
-        && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['name', 'phone', 'dateOfBirth', 'gender'])
-        && request.resource.data.name is string
-        && request.resource.data.phone is string
-        && request.resource.data.dateOfBirth is string
-        && request.resource.data.gender in ['महिला', 'पुरुष', 'अन्य', 'बताना नहीं चाहते'];
+      // Both the owner and an approved admin may correct profile fields only.
+      // UID, email, sequential customer number and creation timestamp stay immutable.
+      allow update: if (
+          signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'phone', 'dateOfBirth', 'gender'])
+          && request.resource.data.name is string
+          && request.resource.data.phone is string
+          && request.resource.data.dateOfBirth is string
+          && request.resource.data.gender in ['महिला', 'पुरुष', 'अन्य', 'बताना नहीं चाहते']
+        ) || (
+          isApprovedAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'phone', 'dateOfBirth', 'gender'])
+          && request.resource.data.name is string
+          && request.resource.data.phone is string
+          && request.resource.data.dateOfBirth is string
+          && request.resource.data.gender in ['महिला', 'पुरुष', 'अन्य', 'बताना नहीं चाहते']
+        );
 
       allow delete: if false;
     }
