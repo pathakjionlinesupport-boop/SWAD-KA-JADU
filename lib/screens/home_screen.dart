@@ -6,7 +6,6 @@ import '../widgets/home_components.dart';
 import '../widgets/permanent_admin_banner.dart';
 import '../widgets/customer_bottom_navigation.dart';
 import 'category_screen.dart';
-import 'customer_dish_detail_screen.dart';
 import 'customer_flow.dart';
 import 'catering_booking_screen.dart';
 import 'customer_extra_screens.dart';
