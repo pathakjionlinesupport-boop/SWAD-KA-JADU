@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/app_settings.dart';
 import '../services/gemini_api_service.dart';
@@ -377,12 +378,62 @@ class CustomerProfileScreen extends StatelessWidget {
       storage.read(key: 'swad_customer_profile_dob_v1'),
       storage.read(key: 'swad_customer_profile_gender_v1'),
     ]);
+
+    var name = values[0] ?? user?.displayName;
+    var customerId = values[1];
+    var phone = values[2];
+    var dob = values[3];
+    var gender = values[4];
+
+    // Always request only the signed-in customer's own document. If Firestore
+    // is not configured or temporarily unavailable, keep the secure local
+    // profile cache so the profile screen remains usable.
+    if (user != null) {
+      try {
+        final snapshot = await FirebaseFirestore.instance
+            .collection('customers')
+            .doc(user.uid)
+            .get();
+        if (snapshot.exists) {
+          final data = snapshot.data() ?? <String, dynamic>{};
+          final cloudName = data['name'];
+          final cloudPhone = data['phone'];
+          final cloudDob = data['dateOfBirth'];
+          final cloudGender = data['gender'];
+          final cloudNumber = data['customerNumber'];
+
+          if (cloudName is String && cloudName.isNotEmpty) {
+            name = cloudName;
+            await storage.write(key: 'swad_customer_profile_name_v1', value: cloudName);
+          }
+          if (cloudPhone is String && cloudPhone.isNotEmpty) {
+            phone = cloudPhone;
+            await storage.write(key: 'swad_customer_profile_phone_v1', value: cloudPhone);
+          }
+          if (cloudDob is String && cloudDob.isNotEmpty) {
+            dob = cloudDob;
+            await storage.write(key: 'swad_customer_profile_dob_v1', value: cloudDob);
+          }
+          if (cloudGender is String && cloudGender.isNotEmpty) {
+            gender = cloudGender;
+            await storage.write(key: 'swad_customer_profile_gender_v1', value: cloudGender);
+          }
+          if (cloudNumber is int && cloudNumber > 0) {
+            customerId = 'SKJ${cloudNumber.toString().padLeft(6, '0')}';
+            await storage.write(key: 'swad_customer_profile_id_v1', value: customerId);
+          }
+        }
+      } catch (error) {
+        debugPrint('Customer profile cloud refresh unavailable: $error');
+      }
+    }
+
     return {
-      'name': values[0] ?? user?.displayName,
-      'id': values[1],
-      'phone': values[2],
-      'dob': values[3],
-      'gender': values[4],
+      'name': name,
+      'id': customerId,
+      'phone': phone,
+      'dob': dob,
+      'gender': gender,
       'email': user?.email,
     };
   }
