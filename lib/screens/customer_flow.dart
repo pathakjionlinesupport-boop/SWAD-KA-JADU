@@ -408,153 +408,110 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
   final address = TextEditingController();
   final landmark = TextEditingController();
   final pincode = TextEditingController();
+  int _step = 0;
 
   @override
   void dispose() {
-    name.dispose();
-    phone.dispose();
-    address.dispose();
-    landmark.dispose();
-    pincode.dispose();
+    name.dispose(); phone.dispose(); address.dispose(); landmark.dispose(); pincode.dispose();
     super.dispose();
   }
 
-  void _continue() {
-    final customerName = name.text.trim();
-    final mobile = phone.text.trim();
+  void _error(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+
+  InputDecoration _decoration(String label, IconData icon) => InputDecoration(
+    labelText: label, prefixIcon: Icon(icon, color: AppTheme.emerald),
+    isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+    filled: true, fillColor: Colors.white,
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(13)),
+  );
+
+  void _next() {
+    if (_step == 0) {
+      if (name.text.trim().isEmpty) return _error('कृपया अपना नाम लिखें।');
+      if (!RegExp(r'^[6-9][0-9]{9}$').hasMatch(phone.text.trim())) return _error('कृपया सही 10 अंकों का मोबाइल नंबर लिखें।');
+      setState(() => _step = 1);
+      return;
+    }
     final fullAddress = address.text.trim();
     final pin = pincode.text.trim();
-    if (customerName.isEmpty) {
-      _showError('कृपया अपना नाम लिखें।');
-      return;
-    }
-    if (!RegExp(r'^[6-9][0-9]{9}$').hasMatch(mobile)) {
-      _showError('कृपया सही 10 अंकों का मोबाइल नंबर लिखें।');
-      return;
-    }
-    if (fullAddress.length < 8) {
-      _showError('कृपया पूरा डिलीवरी पता लिखें।');
-      return;
-    }
-    if (!RegExp(r'^[1-9][0-9]{5}$').hasMatch(pin)) {
-      _showError('कृपया सही 6 अंकों का पिन कोड लिखें।');
-      return;
-    }
+    if (fullAddress.length < 8) return _error('कृपया पूरा डिलीवरी पता लिखें।');
+    if (!RegExp(r'^[1-9][0-9]{5}$').hasMatch(pin)) return _error('कृपया सही 6 अंकों का पिन कोड लिखें।');
     final completeAddress = [
-      customerName,
-      '+91 $mobile',
-      fullAddress,
+      name.text.trim(), '+91 ${phone.text.trim()}', fullAddress,
       if (landmark.text.trim().isNotEmpty) 'लैंडमार्क: ${landmark.text.trim()}',
       'पिन कोड: $pin',
     ].join(', ');
-    Navigator.push(context, MaterialPageRoute(
-      builder: (_) => PaymentPreviewScreen(address: completeAddress),
-    ));
+    Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentPreviewScreen(address: completeAddress)));
   }
-
-  void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  InputDecoration _decoration(String label, IconData icon, {String? hint}) =>
-      InputDecoration(
-        labelText: label,
-        hintText: hint,
-        prefixIcon: Icon(icon, color: AppTheme.emerald),
-        filled: true,
-        fillColor: Colors.white,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(15),
-          borderSide: BorderSide(color: AppTheme.gold.withOpacity(0.35))),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15),
-          borderSide: BorderSide(color: AppTheme.gold.withOpacity(0.35))),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15),
-          borderSide: const BorderSide(color: AppTheme.emerald, width: 1.6)),
-      );
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('डिलीवरी पता'),
-      bottom: const HaridwarWelcomePoster(title: 'आपका भोजन, आपके ठिकाने तक', subtitle: 'डिलीवरी के लिए सही पता भरें।')),
-    body: ListView(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [AppTheme.forest, AppTheme.emerald],
-              begin: Alignment.topLeft, end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(23),
-          ),
+    appBar: AppBar(
+      title: const Text('डिलीवरी पता'),
+      bottom: const HaridwarWelcomePoster(title: 'आपका भोजन, आपके ठिकाने तक', subtitle: 'डिलीवरी की जानकारी दो छोटे चरणों में भरें।'),
+    ),
+    body: SafeArea(
+      child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 6),
           child: Row(children: [
-            Container(width: 54, height: 54,
-              decoration: BoxDecoration(color: AppTheme.gold.withOpacity(0.18),
-                borderRadius: BorderRadius.circular(17)),
-              child: const Icon(Icons.location_on_rounded, color: AppTheme.gold, size: 30)),
-            const SizedBox(width: 14),
-            const Expanded(child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('डिलीवरी की जानकारी',
-                  style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
-                SizedBox(height: 4),
-                Text('जहाँ आपका ऑर्डर पहुँचाना है, वह पता भरें।',
-                  style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.4)),
-              ],
-            )),
+            Expanded(child: LinearProgressIndicator(value: _step == 0 ? .5 : 1, minHeight: 5, borderRadius: BorderRadius.circular(8))),
+            const SizedBox(width: 10),
+            Text('${_step + 1}/2', style: const TextStyle(color: AppTheme.muted, fontWeight: FontWeight.w800)),
           ]),
         ),
-        const SizedBox(height: 20),
-        const Text('ग्राहक की जानकारी',
-          style: TextStyle(color: AppTheme.forest, fontSize: 16, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 12),
-        TextField(controller: name, textCapitalization: TextCapitalization.words,
-          textInputAction: TextInputAction.next,
-          decoration: _decoration('पूरा नाम', Icons.person_outline_rounded)),
-        const SizedBox(height: 12),
-        TextField(controller: phone, keyboardType: TextInputType.phone, maxLength: 10,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          textInputAction: TextInputAction.next,
-          decoration: _decoration('मोबाइल नंबर', Icons.phone_iphone_rounded).copyWith(
-            prefixText: '+91  ', counterText: '')),
-        const SizedBox(height: 20),
-        const Text('डिलीवरी लोकेशन',
-          style: TextStyle(color: AppTheme.forest, fontSize: 16, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 12),
-        TextField(controller: address, minLines: 3, maxLines: 4,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: _decoration('मकान नंबर, गली, क्षेत्र और शहर',
-            Icons.home_outlined, hint: 'अपना पूरा पता लिखें')),
-        const SizedBox(height: 12),
-        TextField(controller: landmark, textCapitalization: TextCapitalization.sentences,
-          textInputAction: TextInputAction.next,
-          decoration: _decoration('लैंडमार्क (वैकल्पिक)', Icons.place_outlined)),
-        const SizedBox(height: 12),
-        TextField(controller: pincode, keyboardType: TextInputType.number, maxLength: 6,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: _decoration('6 अंकों का पिन कोड', Icons.markunread_mailbox_outlined)
-            .copyWith(counterText: '')),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(color: AppTheme.gold.withOpacity(0.13),
-            borderRadius: BorderRadius.circular(14)),
-          child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(Icons.info_outline_rounded, color: AppTheme.emerald, size: 19),
-            SizedBox(width: 9),
-            Expanded(child: Text(
-              'यह जानकारी अभी केवल इस प्रीव्यू प्रक्रिया में उपयोग होगी; पता सर्वर पर सेव नहीं होता।',
-              style: TextStyle(color: AppTheme.muted, fontSize: 11, height: 1.45))),
-          ]),
-        ),
-        const SizedBox(height: 18),
-        SizedBox(width: double.infinity, child: ElevatedButton.icon(
-          onPressed: _continue,
-          icon: const Icon(Icons.arrow_forward_rounded),
-          label: const Text('पेमेंट पर जाएँ'),
+        Expanded(child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
+          child: _step == 0
+            ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const Icon(Icons.person_pin_circle_rounded, color: AppTheme.emerald, size: 48),
+                const Text('ग्राहक की जानकारी', textAlign: TextAlign.center,
+                  style: TextStyle(color: AppTheme.forest, fontSize: 18, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 18),
+                TextField(controller: name, textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.next, decoration: _decoration('पूरा नाम', Icons.person_outline_rounded)),
+                const SizedBox(height: 14),
+                TextField(controller: phone, keyboardType: TextInputType.phone, maxLength: 10,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly], textInputAction: TextInputAction.done,
+                  decoration: _decoration('मोबाइल नंबर', Icons.phone_iphone_rounded).copyWith(prefixText: '+91  ', counterText: '')),
+                const Spacer(),
+                const Text('आपकी जानकारी इस प्रीव्यू प्रक्रिया में ही उपयोग होगी।',
+                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
+              ])
+            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const Icon(Icons.location_on_rounded, color: AppTheme.emerald, size: 48),
+                const Text('डिलीवरी लोकेशन', textAlign: TextAlign.center,
+                  style: TextStyle(color: AppTheme.forest, fontSize: 18, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 16),
+                TextField(controller: address, minLines: 2, maxLines: 2,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: _decoration('मकान नंबर, गली, क्षेत्र और शहर', Icons.home_outlined)),
+                const SizedBox(height: 12),
+                TextField(controller: landmark, textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.next, decoration: _decoration('लैंडमार्क (वैकल्पिक)', Icons.place_outlined)),
+                const SizedBox(height: 12),
+                TextField(controller: pincode, keyboardType: TextInputType.number, maxLength: 6,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: _decoration('6 अंकों का पिन कोड', Icons.markunread_mailbox_outlined).copyWith(counterText: '')),
+                const Spacer(),
+                const Text('पता सर्वर पर सेव नहीं होता; यह केवल प्रीव्यू के लिए है।',
+                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
+              ]),
         )),
-      ],
+        SafeArea(top: false, child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
+          child: Row(children: [
+            if (_step == 1) Expanded(child: OutlinedButton.icon(
+              onPressed: () => setState(() => _step = 0),
+              icon: const Icon(Icons.arrow_back_rounded), label: const Text('पिछला चरण'))),
+            if (_step == 1) const SizedBox(width: 10),
+            Expanded(child: ElevatedButton.icon(
+              onPressed: _next,
+              icon: Icon(_step == 0 ? Icons.arrow_forward_rounded : Icons.account_balance_wallet_rounded),
+              label: Text(_step == 0 ? 'आगे बढ़ें' : 'पेमेंट पर जाएँ'))),
+          ]),
+        )),
+      ]),
     ),
   );
 }
@@ -565,29 +522,32 @@ class PaymentPreviewScreen extends StatefulWidget {
   @override
   State<PaymentPreviewScreen> createState() => _PaymentPreviewScreenState();
 }
+
 class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
   static const upiId = '9877839519@upi';
   final utr = TextEditingController();
   String? screenshotPath;
+  int _step = 0;
+
   @override
   void dispose() { utr.dispose(); super.dispose(); }
+
   Future<void> _openUpiApp() async {
     final amount = PreviewCart.instance.total.toStringAsFixed(2);
     final uri = Uri(scheme: 'upi', host: 'pay', queryParameters: {
       'pa': upiId, 'pn': 'ANUPAM KUMAR PATHAK', 'am': amount, 'cu': 'INR',
     });
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('UPI ऐप नहीं खुला। QR कोड स्कैन करके भुगतान करें।')),
-      );
-    }
+    if (!opened && mounted) ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('UPI ऐप नहीं खुला। QR कोड स्कैन करके भुगतान करें।')));
   }
+
   Future<void> _chooseScreenshot() async {
     final image = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82);
     if (image != null && mounted) setState(() => screenshotPath = image.path);
   }
-  void _continue() {
+
+  void _submit() {
     if (!RegExp(r'^[0-9]{8,20}$').hasMatch(utr.text.trim())) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कृपया सही UTR / Transaction Number दर्ज करें।')));
       return;
@@ -599,79 +559,80 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
     Navigator.push(context, MaterialPageRoute(builder: (_) =>
       OrderReviewScreen(address: widget.address, method: 'UPI • UTR: ${utr.text.trim()}', paymentScreenshotPath: screenshotPath)));
   }
+
   @override
   Widget build(BuildContext context) {
     final amount = PreviewCart.instance.total;
-      return Scaffold(
-      appBar: AppBar(title: const Text('सुरक्षित UPI भुगतान'),
-      bottom: const HaridwarWelcomePoster(title: 'सहज भुगतान का अनुभव', subtitle: 'राशि और भुगतान विवरण ध्यान से जाँचें।')),
-      body: ListView(padding: const EdgeInsets.all(20), children: [
-        Container(padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(color: AppTheme.forest, borderRadius: BorderRadius.circular(22)),
-          child: Column(children: [
-            const Text('भुगतान योग्य राशि', style: TextStyle(color: Colors.white70)),
-            const SizedBox(height: 5),
-            Text('₹${amount.toStringAsFixed(2)}', style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 16),
-            Container(padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
-              child: Image.asset('assets/images/payment_qr.png', width: 210, height: 210, fit: BoxFit.contain)),
-            const SizedBox(height: 12),
-            const Text('QR कोड स्कैन करके भुगतान करें', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 4),
-            const Text('QR स्कैन करने के बाद ऊपर दिखाई गई राशि भरें।', textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white70, fontSize: 11)),
-            const SizedBox(height: 8),
-            const SelectableText(upiId, style: TextStyle(color: AppTheme.gold, fontSize: 16, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 10),
-            const Divider(color: Colors.white24),
-            const Align(alignment: Alignment.centerLeft, child: Text('खाताधारक: अनुपम कुमार पाठक', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
-            const Align(alignment: Alignment.centerLeft, child: Text('बैंक: Airtel Payments Bank Limited', style: TextStyle(color: Colors.white70, fontSize: 12))),
-            const Align(alignment: Alignment.centerLeft, child: SelectableText('खाता संख्या: 9877839519', style: TextStyle(color: AppTheme.gold, fontWeight: FontWeight.w800))),
-            const Align(alignment: Alignment.centerLeft, child: SelectableText('IFSC: AIRP0000001', style: TextStyle(color: AppTheme.gold, fontWeight: FontWeight.w800))),
-            Align(alignment: Alignment.centerRight, child: TextButton.icon(
-              onPressed: () async {
-                await Clipboard.setData(const ClipboardData(text: 'खाताधारक: अनुपम कुमार पाठक\\nबैंक: Airtel Payments Bank Limited\\nखाता संख्या: 9877839519\\nIFSC: AIRP0000001'));
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('बैंक विवरण कॉपी हो गए।')));
-              },
-              icon: const Icon(Icons.copy, color: AppTheme.gold),
-              label: const Text('बैंक विवरण कॉपी करें', style: TextStyle(color: AppTheme.gold)),
-            )),
-            TextButton.icon(onPressed: () async {
-              await Clipboard.setData(const ClipboardData(text: upiId));
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('UPI ID कॉपी हो गई।')),
-              );
-            }, icon: const Icon(Icons.copy, color: AppTheme.gold),
-              label: const Text('UPI ID कॉपी करें', style: TextStyle(color: AppTheme.gold))),
+    return Scaffold(
+      appBar: AppBar(title: const Text('UPI भुगतान'),
+        bottom: const HaridwarWelcomePoster(title: 'सहज भुगतान का अनुभव', subtitle: 'भुगतान के चरण पूरे करें।')),
+      body: SafeArea(child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 6),
+          child: Row(children: [
+            Expanded(child: LinearProgressIndicator(value: _step == 0 ? .5 : 1, minHeight: 5, borderRadius: BorderRadius.circular(8))),
+            const SizedBox(width: 10),
+            Text('${_step + 1}/2', style: const TextStyle(color: AppTheme.muted, fontWeight: FontWeight.w800)),
           ]),
         ),
-        const SizedBox(height: 14),
-        ElevatedButton.icon(onPressed: _openUpiApp, icon: const Icon(Icons.account_balance_wallet_outlined),
-          label: const Text('UPI ऐप से भुगतान करें')),
-        const SizedBox(height: 20),
-        TextField(controller: utr, keyboardType: TextInputType.number, maxLength: 20,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(labelText: 'UTR / Transaction Number',
-            prefixIcon: Icon(Icons.receipt_long_rounded), helperText: 'भुगतान पूरा होने के बाद UTR दर्ज करें।')),
-        OutlinedButton.icon(onPressed: _chooseScreenshot, icon: const Icon(Icons.upload_file_rounded),
-          label: Text(screenshotPath == null ? 'पेमेंट स्क्रीनशॉट चुनें' : 'स्क्रीनशॉट चुना गया')),
-        if (screenshotPath != null) ...[
-          const SizedBox(height: 10),
-          ClipRRect(borderRadius: BorderRadius.circular(14),
-            child: Image.file(File(screenshotPath!), height: 170, fit: BoxFit.contain)),
-        ],
-        const SizedBox(height: 12),
-        const Text('भुगतान की पुष्टि UTR और बैंक रिकॉर्ड के मिलान के बाद ही होगी। स्क्रीनशॉट या UTR अकेले भुगतान सत्यापित नहीं करते।',
-          style: TextStyle(color: AppTheme.muted, fontSize: 12, height: 1.45)),
-        const SizedBox(height: 14),
-        ElevatedButton(onPressed: _continue, child: const Text('भुगतान विवरण जमा करें')),
-        const SizedBox(height: 12),
-        const Text('ग्राहक सहायता: swadkajaaduindia@gmail.com',
-          textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 12)),
-      ]),
+        Expanded(child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
+          child: _step == 0
+            ? Column(children: [
+                const Text('भुगतान योग्य राशि', style: TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800)),
+                Text('₹${amount.toStringAsFixed(2)}', style: const TextStyle(color: AppTheme.emerald, fontSize: 28, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 8),
+                Expanded(child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.border)),
+                  child: Image.asset('assets/images/payment_qr.png', fit: BoxFit.contain),
+                )),
+                const SizedBox(height: 7),
+                const Text('QR स्कैन करें या UPI ऐप से भुगतान करें',
+                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                const SelectableText(upiId, style: TextStyle(color: AppTheme.emerald, fontSize: 15, fontWeight: FontWeight.w900)),
+                TextButton.icon(onPressed: _openUpiApp,
+                  icon: const Icon(Icons.account_balance_wallet_outlined), label: const Text('UPI ऐप से भुगतान करें')),
+              ])
+            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const Icon(Icons.receipt_long_rounded, color: AppTheme.emerald, size: 45),
+                const Text('भुगतान का प्रमाण', textAlign: TextAlign.center,
+                  style: TextStyle(color: AppTheme.forest, fontSize: 18, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 16),
+                TextField(controller: utr, keyboardType: TextInputType.number, maxLength: 20,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(labelText: 'UTR / Transaction Number',
+                    prefixIcon: Icon(Icons.receipt_long_rounded), helperText: 'भुगतान पूरा होने के बाद UTR दर्ज करें।', counterText: '')),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(onPressed: _chooseScreenshot, icon: const Icon(Icons.upload_file_rounded),
+                  label: Text(screenshotPath == null ? 'पेमेंट स्क्रीनशॉट चुनें' : 'स्क्रीनशॉट चुना गया')),
+                if (screenshotPath != null) ...[
+                  const SizedBox(height: 8),
+                  Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(12),
+                    child: Image.file(File(screenshotPath!), fit: BoxFit.contain))),
+                ] else const Spacer(),
+                const Text('भुगतान की पुष्टि UTR और बैंक रिकॉर्ड के मिलान के बाद ही होगी।',
+                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
+              ]),
+        )),
+        SafeArea(top: false, child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
+          child: Row(children: [
+            if (_step == 1) Expanded(child: OutlinedButton.icon(
+              onPressed: () => setState(() => _step = 0),
+              icon: const Icon(Icons.arrow_back_rounded), label: const Text('पिछला चरण'))),
+            if (_step == 1) const SizedBox(width: 10),
+            Expanded(child: ElevatedButton.icon(
+              onPressed: () {
+                if (_step == 0) setState(() => _step = 1);
+                else _submit();
+              },
+              icon: Icon(_step == 0 ? Icons.arrow_forward_rounded : Icons.check_circle_outline_rounded),
+              label: Text(_step == 0 ? 'आगे बढ़ें' : 'भुगतान विवरण जमा करें'))),
+          ]),
+        )),
+      ])),
     );
   }
 }
