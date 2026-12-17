@@ -374,11 +374,15 @@ class CustomerProfileScreen extends StatelessWidget {
       storage.read(key: 'swad_customer_profile_name_v1'),
       storage.read(key: 'swad_customer_profile_id_v1'),
       storage.read(key: 'swad_customer_profile_phone_v1'),
+      storage.read(key: 'swad_customer_profile_dob_v1'),
+      storage.read(key: 'swad_customer_profile_gender_v1'),
     ]);
     return {
       'name': values[0] ?? user?.displayName,
       'id': values[1],
       'phone': values[2],
+      'dob': values[3],
+      'gender': values[4],
       'email': user?.email,
     };
   }
@@ -427,7 +431,16 @@ class CustomerProfileScreen extends StatelessWidget {
                   final customerId = profile['id'];
                   final email = profile['email'];
                   final phone = profile['phone'];
+                  final dob = profile['dob'];
+                  final gender = profile['gender'];
                   final isRegistered = customerId != null && customerId.isNotEmpty;
+                  String displayDob = '';
+                  if (dob != null && dob.isNotEmpty) {
+                    final parsedDob = DateTime.tryParse(dob);
+                    if (parsedDob != null) {
+                      displayDob = '${parsedDob.day.toString().padLeft(2, '0')}/${parsedDob.month.toString().padLeft(2, '0')}/${parsedDob.year}';
+                    }
+                  }
                   return Column(children: [
                     Text(
                       name?.isNotEmpty == true
@@ -449,12 +462,19 @@ class CustomerProfileScreen extends StatelessWidget {
                         padding: EdgeInsets.only(top: 8),
                         child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
                       ),
-                    if (email?.isNotEmpty == true || phone?.isNotEmpty == true) ...[
+                    if (email?.isNotEmpty == true || phone?.isNotEmpty == true ||
+                        displayDob.isNotEmpty || gender?.isNotEmpty == true) ...[
                       const SizedBox(height: 8),
                       if (email?.isNotEmpty == true)
                         Text(email!, textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withOpacity(.82), fontSize: 12)),
                       if (phone?.isNotEmpty == true)
                         Text(phone!, textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withOpacity(.82), fontSize: 12)),
+                      if (displayDob.isNotEmpty)
+                        Text(hi ? 'जन्मतिथि: $displayDob' : 'Date of birth: $displayDob',
+                          textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withOpacity(.82), fontSize: 12)),
+                      if (gender?.isNotEmpty == true)
+                        Text(hi ? 'जेंडर: $gender' : 'Gender: $gender',
+                          textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withOpacity(.82), fontSize: 12)),
                     ],
                   ]);
                 },
@@ -508,8 +528,8 @@ class CustomerProfileScreen extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             hi
-                ? 'नोट: वास्तविक OTP अकाउंट, सेव की गई प्रोफाइल और ऑर्डर डेटा अभी जुड़े नहीं हैं।'
-                : 'Note: Real OTP accounts, saved profiles and order data are not connected yet.',
+                ? 'नोट: लॉगिन के लिए Gmail लिंक से सत्यापन होता है, मोबाइल OTP नहीं। प्रोफाइल का ऑनलाइन सेव होना Firebase Firestore सेटअप पर निर्भर है। ऑर्डर अभी पूर्वावलोकन में हैं।'
+                : 'Note: Sign-in uses Gmail link verification, not mobile OTP. Online profile saving depends on Firebase Firestore setup. Orders remain preview-only.',
             textAlign: TextAlign.center,
             style: const TextStyle(color: AppTheme.muted, fontSize: 12, height: 1.45),
           ),
