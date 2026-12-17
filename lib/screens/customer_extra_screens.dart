@@ -443,6 +443,14 @@ class CustomerProfileScreen extends StatelessWidget {
             ),
             const Divider(height: 1),
             ListTile(
+              leading: const Icon(Icons.person_remove_alt_1_rounded, color: AppTheme.emerald),
+              title: Text(hi ? 'खाता हटाने का अनुरोध' : 'Request account deletion'),
+              subtitle: Text(hi ? 'कारण और संपर्क जानकारी ईमेल करें' : 'Email your reason and contact details'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CustomerAccountDeletionRequestScreen())),
+            ),
+            const Divider(height: 1),
+            ListTile(
               leading: const Icon(Icons.info_outline_rounded, color: AppTheme.emerald),
               title: Text(hi ? 'ऐप के बारे में' : 'About the app'),
               subtitle: Text(hi ? 'स्वाद का जादू · शाकाहारी स्वाद' : 'Swad Ka Jadu · Vegetarian flavours'),
@@ -1107,6 +1115,151 @@ class HaridwarTravelGuideScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+
+class CustomerAccountDeletionRequestScreen extends StatefulWidget {
+  const CustomerAccountDeletionRequestScreen({super.key});
+
+  @override
+  State<CustomerAccountDeletionRequestScreen> createState() => _CustomerAccountDeletionRequestScreenState();
+}
+
+class _CustomerAccountDeletionRequestScreenState extends State<CustomerAccountDeletionRequestScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _email = TextEditingController();
+  final _customerId = TextEditingController();
+  final _reason = TextEditingController();
+  bool _openingEmail = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    _email.dispose();
+    _customerId.dispose();
+    _reason.dispose();
+    super.dispose();
+  }
+
+  Future<void> _prepareRequest() async {
+    if (!_formKey.currentState!.validate() || _openingEmail) return;
+    setState(() => _openingEmail = true);
+    final requestId = 'SKJ-DEL-${DateTime.now().millisecondsSinceEpoch}';
+    final body = [
+      'खाता हटाने का अनुरोध',
+      'अनुरोध आईडी: $requestId',
+      'ग्राहक का नाम: ${_name.text.trim()}',
+      'पंजीकृत मोबाइल: ${_phone.text.trim()}',
+      'ईमेल: ${_email.text.trim()}',
+      'ग्राहक आईडी (यदि उपलब्ध): ${_customerId.text.trim().isEmpty ? 'नहीं दी गई' : _customerId.text.trim()}',
+      'खाता हटाने का कारण:',
+      _reason.text.trim(),
+      '',
+      'कृपया पहचान और अनुरोध की जाँच करके आवश्यक निर्णय लें। यह ईमेल केवल अनुरोध है; इससे खाता अपने-आप नहीं हटेगा।',
+    ].join('\n');
+    final uri = Uri(
+      scheme: 'mailto',
+      path: 'swadkajaaduindia@gmail.com',
+      query: Uri(queryParameters: {
+        'subject': 'खाता हटाने का अनुरोध $requestId',
+        'body': body,
+      }).query,
+    );
+    try {
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!mounted) return;
+      if (opened) {
+        showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('ईमेल तैयार है'),
+            content: const Text('ईमेल ऐप में भेजें दबाने के बाद ही अनुरोध हमें मिलेगा। खाता इस फॉर्म से नहीं हटेगा; जाँच और निर्णय मालिक द्वारा अलग से किया जाएगा।'),
+            actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('ठीक है'))],
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('ईमेल ऐप नहीं खुला। कृपया swadkajaaduindia@gmail.com पर अनुरोध भेजें।')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _openingEmail = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('खाता हटाने का अनुरोध')),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(18),
+          children: [
+            const HaridwarWelcomePoster(
+              title: 'आपकी जानकारी सुरक्षित रहे',
+              subtitle: 'खाता हटाने के अनुरोध की जाँच मालिक द्वारा की जाएगी।',
+            ),
+            const SizedBox(height: 14),
+            const Text(
+              'कृपया सभी जरूरी जानकारी और खाता हटाने का कारण भरें। यह अनुरोध है, तत्काल खाता हटाने की सुविधा नहीं।',
+              style: TextStyle(color: AppTheme.muted, height: 1.5),
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _name,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(labelText: 'पूरा नाम'),
+              validator: (value) => value == null || value.trim().length < 2 ? 'अपना पूरा नाम भरें।' : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _phone,
+              keyboardType: TextInputType.phone,
+              maxLength: 10,
+              decoration: const InputDecoration(labelText: 'पंजीकृत मोबाइल नंबर', prefixText: '+91  ', counterText: ''),
+              validator: (value) => value == null || !RegExp(r'^[6-9][0-9]{9}$').hasMatch(value.trim()) ? 'सही 10 अंकों का मोबाइल नंबर भरें।' : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(labelText: 'संपर्क ईमेल'),
+              validator: (value) => value == null || !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value.trim()) ? 'सही ईमेल पता भरें।' : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _customerId,
+              decoration: const InputDecoration(labelText: 'ग्राहक आईडी (यदि मिली हो)'),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _reason,
+              minLines: 3,
+              maxLines: 6,
+              decoration: const InputDecoration(labelText: 'खाता हटाने का कारण', hintText: 'कृपया कारण विस्तार से लिखें।'),
+              validator: (value) => value == null || value.trim().length < 10 ? 'कम-से-कम 10 अक्षरों में कारण लिखें।' : null,
+            ),
+            const SizedBox(height: 18),
+            FilledButton.icon(
+              onPressed: _openingEmail ? null : _prepareRequest,
+              icon: _openingEmail ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.email_outlined),
+              label: const Text('अनुरोध ईमेल तैयार करें'),
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'ध्यान दें: ईमेल ऐप में स्वयं भेजना जरूरी है। इस अनुरोध से खाता अपने-आप नहीं मिटेगा। अभी ऐप में वास्तविक पंजीकृत खाते और स्थायी ग्राहक आईडी की व्यवस्था सक्रिय नहीं है।',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppTheme.muted, fontSize: 12, height: 1.5),
+            ),
+          ],
+        ),
       ),
     );
   }
