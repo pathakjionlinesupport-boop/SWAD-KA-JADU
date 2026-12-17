@@ -419,7 +419,7 @@ class CustomerProfileScreen extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.support_agent_rounded, color: AppTheme.emerald),
               title: Text(hi ? 'ग्राहक सहायता' : 'Customer support'),
-              subtitle: const Text('WhatsApp · 9877839519'),
+              subtitle: const Text('swadkajaaduindia@gmail.com'),
               trailing: const Icon(Icons.open_in_new_rounded, size: 18),
               onTap: () => Navigator.push(
                 context,
@@ -468,8 +468,12 @@ class CustomerProfileScreen extends StatelessWidget {
 class CustomerSupportScreen extends StatelessWidget {
   const CustomerSupportScreen({super.key});
 
-  Future<void> _openWhatsApp() async {
-    final uri = Uri.parse('https://wa.me/919877839519');
+  Future<void> _openBusinessEmail() async {
+    final uri = Uri(
+      scheme: 'mailto',
+      path: 'swadkajaaduindia@gmail.com',
+      queryParameters: {'subject': 'स्वाद का जादू – ग्राहक सहायता'},
+    );
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
@@ -480,13 +484,13 @@ class CustomerSupportScreen extends StatelessWidget {
         ? <(String, String)>[
             ('मैं मेन्यू और कीमतें कहाँ देख सकता हूँ?', 'होम स्क्रीन से कैटेगरी चुनें या पूरा मेन्यू खोलें। दिखाई गई कीमतें ऐप में उपलब्ध मेन्यू के अनुसार हैं।'),
             ('क्या ऐप से ऑर्डर सीधे दुकान तक पहुँचता है?', 'अभी ऑर्डर, भुगतान और लाइव ट्रैकिंग की ऑनलाइन सुविधा सक्रिय नहीं है। कार्ट और चेकआउट फिलहाल प्रीव्यू हैं।'),
-            ('कैटरिंग या बड़े ऑर्डर के लिए कैसे संपर्क करें?', 'होम स्क्रीन पर कैटरिंग एवं हलवाई बुकिंग खोलें। अतिरिक्त सहायता के लिए WhatsApp पर संपर्क करें।'),
+            ('कैटरिंग या बड़े ऑर्डर के लिए कैसे संपर्क करें?', 'होम स्क्रीन पर कैटरिंग एवं हलवाई बुकिंग खोलें। अतिरिक्त सहायता के लिए बिजनेस ईमेल पर लिखें।'),
             ('ऐप की भाषा कैसे बदलें?', 'प्रोफाइल स्क्रीन में ऐप की भाषा चुनें। हिन्दी और English उपलब्ध हैं।'),
           ]
         : <(String, String)>[
             ('Where can I see the menu and prices?', 'Choose a category on Home or open the full menu. Displayed prices follow the menu available in the app.'),
             ('Does an order go directly to the shop?', 'Online ordering, payment and live tracking are not active yet. Cart and checkout are previews only.'),
-            ('How can I ask about catering or bulk orders?', 'Open Catering & Halwai Booking from Home. You can also contact support on WhatsApp.'),
+            ('How can I ask about catering or bulk orders?', 'Open Catering & Halwai Booking from Home. You can also email our business support team.'),
             ('How do I change the app language?', 'Open App Language in your Profile. Hindi and English are available.'),
           ];
 
@@ -525,8 +529,8 @@ class CustomerSupportScreen extends StatelessWidget {
                 const SizedBox(height: 7),
                 Text(
                   hi
-                      ? 'सामान्य सवालों के जवाब नीचे देखें या WhatsApp पर संदेश भेजें।'
-                      : 'Find answers to common questions below or send us a message on WhatsApp.',
+                      ? 'सामान्य सवालों के जवाब नीचे देखें या हमें बिजनेस ईमेल पर लिखें।'
+                      : 'Find answers below or email our business support team.',
                   style: TextStyle(
                     color: Colors.white.withOpacity(.82),
                     height: 1.45,
@@ -581,18 +585,18 @@ class CustomerSupportScreen extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: _openWhatsApp,
-              icon: const Icon(Icons.chat_rounded),
+              onPressed: _openBusinessEmail,
+              icon: const Icon(Icons.email_outlined),
               label: Text(
-                hi ? 'WhatsApp पर संपर्क करें · 9877839519' : 'Contact on WhatsApp · 9877839519',
+                hi ? 'बिजनेस ईमेल पर संपर्क करें' : 'Email business support',
               ),
             ),
           ),
           const SizedBox(height: 10),
           Text(
             hi
-                ? 'नोट: WhatsApp संदेश आपके फोन के WhatsApp ऐप में खुलेगा।'
-                : 'Note: The WhatsApp message will open in the WhatsApp app on your phone.',
+                ? 'ईमेल आपके फोन के मेल ऐप में खुलेगा।'
+                : 'Your email app will open with the business support address.',
             textAlign: TextAlign.center,
             style: const TextStyle(color: AppTheme.muted, fontSize: 12),
           ),
