@@ -2,36 +2,37 @@ import 'package:flutter/material.dart';
 
 class AppTheme {
   // SWAD KA JADU — premium plum, terracotta, saffron and warm ivory palette.
-  static const Color forest = Color(0xFF302431);
-  static const Color emerald = Color(0xFFB6533D);
-  static const Color gold = Color(0xFFE7A33E);
-  static const Color cream = Color(0xFFFFF7F0);
+  static const Color forest = Color(0xFF07552E);
+  static const Color emerald = Color(0xFF168447);
+  static const Color crimson = Color(0xFFB51F2B);
+  static const Color gold = Color(0xFFFFC928);
+  static const Color cream = Color(0xFFFFF8E5);
   static const Color ivory = Color(0xFFFFFFFF);
-  static const Color ink = Color(0xFF352B32);
-  static const Color muted = Color(0xFF82767D);
-  static const Color border = Color(0xFFEADFD8);
+  static const Color ink = Color(0xFF26352B);
+  static const Color muted = Color(0xFF68766B);
+  static const Color border = Color(0xFFE9D9A8);
 
   static ThemeData get darkTheme {
     final scheme = ColorScheme.fromSeed(
       seedColor: gold,
       brightness: Brightness.dark,
-      primary: const Color(0xFFE7A33E),
-      secondary: const Color(0xFFDC8069),
-      surface: const Color(0xFF211D22),
+      primary: const Color(0xFFFFC928),
+      secondary: const Color(0xFF168447),
+      surface: const Color(0xFF14291D),
     );
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
       colorScheme: scheme,
-      scaffoldBackgroundColor: const Color(0xFF151317),
-      appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF211D22), foregroundColor: Colors.white, surfaceTintColor: Colors.transparent, elevation: 0, iconTheme: IconThemeData(color: gold)),
-      cardTheme: CardTheme(color: const Color(0xFF211D22), surfaceTintColor: Colors.transparent, elevation: 2, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFF494047), width: 0.65)), margin: EdgeInsets.zero),
-      inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF29242B), labelStyle: const TextStyle(color: Color(0xFFC9BBC4)), hintStyle: const TextStyle(color: Color(0xFFB8AAB4)), border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFF554A53))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: gold, width: 1.6))),
+      scaffoldBackgroundColor: const Color(0xFF101B14),
+      appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF07552E), foregroundColor: Colors.white, surfaceTintColor: Colors.transparent, elevation: 0, iconTheme: IconThemeData(color: gold)),
+      cardTheme: CardTheme(color: const Color(0xFF182D20), surfaceTintColor: Colors.transparent, elevation: 2, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFF385542), width: 0.65)), margin: EdgeInsets.zero),
+      inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF21392A), labelStyle: const TextStyle(color: Color(0xFFC9BBC4)), hintStyle: const TextStyle(color: Color(0xFFB8AAB4)), border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFF45634D))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: gold, width: 1.6))),
       dividerTheme: const DividerThemeData(color: Color(0xFF494047)),
-      snackBarTheme: const SnackBarThemeData(backgroundColor: Color(0xFF302A32), contentTextStyle: TextStyle(color: Colors.white), behavior: SnackBarBehavior.floating),
+      snackBarTheme: const SnackBarThemeData(backgroundColor: Color(0xFF07552E), contentTextStyle: TextStyle(color: Colors.white), behavior: SnackBarBehavior.floating),
       textTheme: ThemeData.dark().textTheme.apply(
-        bodyColor: const Color(0xFFF5EDF2),
-        displayColor: const Color(0xFFFFF7FB),
+        bodyColor: const Color(0xFFF2F7EF),
+        displayColor: const Color(0xFFFFF8E5),
       ),
     );
   }
