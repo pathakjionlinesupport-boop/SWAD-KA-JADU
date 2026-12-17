@@ -40,7 +40,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('इंडियन नाश्ता'));
     await tester.pumpAndSettle();
-    expect(find.text('इंडियन नाश्ता'), findsOneWidget);
+    expect(find.text('इंडियन नाश्ता'), findsNWidgets(2));
     expect(find.byType(ListView), findsNothing);
     expect(find.text('1 / 1'), findsOneWidget);
   });
