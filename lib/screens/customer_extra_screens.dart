@@ -25,6 +25,25 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
   String _selectedCategory = 'all';
   int _page = 0;
 
+  IconData _categoryIcon(String categoryId) {
+    switch (categoryId) {
+      case 'breakfast':
+        return Icons.free_breakfast_rounded;
+      case 'indian':
+        return Icons.dinner_dining_rounded;
+      case 'fast_food':
+        return Icons.fastfood_rounded;
+      case 'chinese':
+        return Icons.ramen_dining_rounded;
+      case 'south_indian':
+        return Icons.breakfast_dining_rounded;
+      case 'snacks':
+        return Icons.tapas_rounded;
+      default:
+        return Icons.restaurant_rounded;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -132,7 +151,7 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
                                   Container(
                                     width: 42, height: 42,
                                     decoration: BoxDecoration(color: AppTheme.gold.withOpacity(.18), borderRadius: BorderRadius.circular(13)),
-                                    child: const Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 23),
+                                    child: Icon(_categoryIcon(item.categoryId), color: AppTheme.emerald, size: 23),
                                   ),
                                   const SizedBox(width: 9),
                                   Expanded(child: InkWell(
