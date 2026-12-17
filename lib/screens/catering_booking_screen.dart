@@ -81,7 +81,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
 
   void _next() {
     if (!_validateStep()) return;
-    if (_step == 7) {
+    if (_step == 8) {
       _submit();
       return;
     }
@@ -375,6 +375,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
       case 4: return _menuStep(sections[2].key, sections[2].value, Icons.dinner_dining_rounded);
       case 5: return _menuStep(sections[3].key, sections[3].value, Icons.icecream_rounded);
       case 6: return _serviceStep();
+      case 7: return _paymentInfoStep();
       default: return _reviewStep();
     }
   }
@@ -434,8 +435,8 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
               flex: 2,
               child: ElevatedButton.icon(
                 onPressed: _next,
-                icon: Icon(_step == 7 ? Icons.send_rounded : Icons.arrow_forward_rounded),
-                label: Text(_step == 7 ? 'अनुरोध तैयार करें' : 'अगला चरण'),
+                icon: Icon(_step == 8 ? Icons.send_rounded : Icons.arrow_forward_rounded),
+                label: Text(_step == 8 ? 'अनुरोध तैयार करें' : 'अगला चरण'),
                 style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
               ),
             ),
