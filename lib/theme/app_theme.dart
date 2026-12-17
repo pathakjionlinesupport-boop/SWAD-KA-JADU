@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  // SWAD KA JADU — premium plum, terracotta, saffron and warm ivory palette.
+  // SWAD KA JADU — brand palette inspired by the green, gold and ivory identity.
   static const Color forest = Color(0xFF07552E);
   static const Color emerald = Color(0xFF168447);
   static const Color crimson = Color(0xFFB51F2B);
