@@ -98,7 +98,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             gradient: const LinearGradient(colors: [Color(0xFF164E50), Color(0xFF28766D)]),
             borderRadius: BorderRadius.circular(20),
@@ -116,6 +116,8 @@ class _HomeScreenState extends State<HomeScreen> {
             Text('हरिद्वार आएँ, तो स्वाद का जादू वाले पंडित जी से मिलकर ज़रूर जाएँ।', style: TextStyle(color: Colors.white, fontSize: 15, height: 1.35, fontWeight: FontWeight.w900)),
             SizedBox(height: 5),
             Text('अच्छा भोजन केवल पेट नहीं भरता, अपनापन भी देता है।', style: TextStyle(color: Colors.white70, fontSize: 11)),
+            SizedBox(height: 4),
+            Text('हर जुबान पर करें काबू', style: TextStyle(color: AppTheme.gold, fontSize: 12, fontWeight: FontWeight.w900)),
           ]),
         ),
         _actionCard(
