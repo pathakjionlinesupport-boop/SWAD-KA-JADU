@@ -654,7 +654,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
         const SizedBox(height: 14),
         ElevatedButton(onPressed: _continue, child: const Text('भुगतान विवरण जमा करें')),
         const SizedBox(height: 12),
-        const Text('सहायता: WhatsApp 9877839519 • swadkajaaduindia@gmail.com',
+        const Text('ग्राहक सहायता: swadkajaaduindia@gmail.com',
           textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 12)),
       ]),
     );
