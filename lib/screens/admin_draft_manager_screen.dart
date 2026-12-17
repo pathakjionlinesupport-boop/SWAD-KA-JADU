@@ -183,26 +183,36 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
               Text('नया Draft बनाकर बदलाव, विभाग और लागत का विवरण सुरक्षित करें।', textAlign: TextAlign.center),
             ])
           : ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 90), children: [
-              Card(child: Padding(padding: const EdgeInsets.all(16), child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-                _count('कुल प्रस्ताव', _drafts.length),
-                _count('लंबित', pending),
-                _count('लागू', applied),
-              ]))),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppTheme.forest, AppTheme.emerald]),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppTheme.gold.withOpacity(.75)),
+                  boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.14), blurRadius: 14, offset: const Offset(0, 5))],
+                ),
+                child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+                  _count('कुल प्रस्ताव', _drafts.length, AppTheme.gold),
+                  _count('लंबित', pending, const Color(0xFFFFD98A)),
+                  _count('लागू', applied, const Color(0xFFB8F0C8)),
+                ]),
+              ),
               ..._drafts.map(_card),
             ]),
       ),
     );
   }
 
-  Widget _count(String label, int value) => Column(children: [
-    Text('$value', style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: AppTheme.forest)),
-    Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.muted)),
+  Widget _count(String label, int value, Color color) => Column(children: [
+    Text('$value', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, color: color)),
+    Text(label, style: const TextStyle(fontSize: 12, color: Colors.white70)),
   ]);
 
   Widget _card(AdminDraft draft) {
     final busy = _busyDraftIds.contains(draft.id);
     return Card(
     margin: const EdgeInsets.only(bottom: 12),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: AppTheme.gold.withOpacity(.55))),
     child: Padding(
       padding: const EdgeInsets.all(15),
       child: Column(
