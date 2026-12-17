@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:app_links/app_links.dart';
 import 'dart:async';
 import '../services/owner_security_service.dart';
 import '../services/owner_pin_policy.dart';
+import '../services/auth_link_inbox.dart';
 import '../theme/app_theme.dart';
 import 'admin_home_screen.dart';
 
@@ -168,21 +168,21 @@ class _AdminSecondCheckScreenState extends State<AdminSecondCheckScreen> {
   bool _linkSent = false;
   String? _error;
   StreamSubscription<Uri>? _linkSubscription;
-  final _appLinks = AppLinks();
 
   @override
   void initState() {
     super.initState();
     _email = _approvedAdmins.values.first;
-    _linkSubscription = _appLinks.uriLinkStream.listen(
+    _linkSubscription = AuthLinkInbox.instance.links.listen(
       _handleIncomingLink,
       onError: (Object error) => debugPrint('Admin sign-in link error: $error'),
     );
-    _appLinks.getInitialLink().then((uri) {
-      if (uri != null) _handleIncomingLink(uri);
-    }).catchError((Object error) {
-      debugPrint('Initial admin sign-in link error: $error');
-    });
+    final pendingLink = AuthLinkInbox.instance.takePending();
+    if (pendingLink != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _handleIncomingLink(pendingLink);
+      });
+    }
   }
 
   @override

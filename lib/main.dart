@@ -9,6 +9,7 @@ import 'screens/customer_flow.dart';
 import 'services/menu_item_store.dart';
 import 'services/app_update_service.dart';
 import 'services/daily_master_sheet_scheduler.dart';
+import 'services/auth_link_inbox.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,6 +22,7 @@ Future<void> main() async {
     debugPrint('Firebase initialization failed: $error');
     debugPrintStack(stackTrace: stackTrace);
   }
+  await AuthLinkInbox.instance.initialize();
   runApp(const SwadApp());
 }
 

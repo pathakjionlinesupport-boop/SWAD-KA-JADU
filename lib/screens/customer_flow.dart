@@ -8,11 +8,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:app_links/app_links.dart';
 import '../theme/app_theme.dart';
 import '../widgets/home_components.dart';
 import '../services/menu_item_store.dart';
 import '../services/customer_profile_store.dart';
+import '../services/auth_link_inbox.dart';
 
 class CartLine {
   const CartLine({required this.item, required this.quantity});
@@ -198,7 +198,6 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
   static const _secureStorage = FlutterSecureStorage();
   static const _pendingEmailKey = 'swad_customer_pending_email_v1';
   final _auth = FirebaseAuth.instance;
-  final _appLinks = AppLinks();
   StreamSubscription<Uri>? _linkSubscription;
   bool _sendingLink = false;
   bool _checkingLink = false;
@@ -208,15 +207,16 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
   @override
   void initState() {
     super.initState();
-    _linkSubscription = _appLinks.uriLinkStream.listen(
+    _linkSubscription = AuthLinkInbox.instance.links.listen(
       _handleIncomingLink,
       onError: (Object error) => debugPrint('Customer sign-in link error: $error'),
     );
-    _appLinks.getInitialLink().then((uri) {
-      if (uri != null) _handleIncomingLink(uri);
-    }).catchError((Object error) {
-      debugPrint('Initial customer sign-in link error: $error');
-    });
+    final pendingLink = AuthLinkInbox.instance.takePending();
+    if (pendingLink != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _handleIncomingLink(pendingLink);
+      });
+    }
     unawaited(_restorePendingProfileSaveState());
   }
 
