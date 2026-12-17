@@ -41,6 +41,31 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Separate, atomic counters for each non-customer record type.
+    // Only verified, approved admins can allocate these IDs.
+    match /system/idCounters/{recordType} {
+      function validRecordType() {
+        return recordType in [
+          'product', 'bill', 'payment', 'complaint',
+          'refund', 'supplier', 'stock', 'expense'
+        ];
+      }
+
+      allow read: if isApprovedAdmin() && validRecordType();
+      allow create: if isApprovedAdmin()
+        && validRecordType()
+        && request.resource.data.keys().hasOnly(['value'])
+        && request.resource.data.value is int
+        && request.resource.data.value == 1;
+      allow update: if isApprovedAdmin()
+        && validRecordType()
+        && request.resource.data.keys().hasOnly(['value'])
+        && request.resource.data.value is int
+        && resource.data.value is int
+        && request.resource.data.value == resource.data.value + 1;
+      allow delete: if false;
+    }
+
     match /customers/{uid} {
       // Customers can read only their own profile. Verified approved admins
       // may read customer profiles for owner-side administration.
