@@ -8,7 +8,7 @@ class HomeHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     return Container(
-      padding: const EdgeInsets.fromLTRB(18, 17, 16, 17),
+      padding: const EdgeInsets.fromLTRB(20, 25, 18, 25),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
@@ -22,24 +22,24 @@ class HomeHeader extends StatelessWidget {
         ],
       ),
       child: Stack(children: [
-        Positioned(right: -8, top: -22, child: Icon(Icons.restaurant_rounded, size: 112, color: Colors.white.withOpacity(0.055))),
-        Positioned(right: 42, bottom: -25, child: Icon(Icons.spa_rounded, size: 76, color: AppTheme.gold.withOpacity(0.08))),
+        Positioned(right: -8, top: -22, child: Icon(Icons.restaurant_rounded, size: 132, color: Colors.white.withOpacity(0.055))),
+        Positioned(right: 42, bottom: -25, child: Icon(Icons.spa_rounded, size: 88, color: AppTheme.gold.withOpacity(0.08))),
         Row(children: [
           Container(
-            height: 58, width: 58,
+            height: 68, width: 68,
             decoration: BoxDecoration(
               gradient: const LinearGradient(colors: [Color(0xFFFFE6A8), AppTheme.gold]),
-              borderRadius: BorderRadius.circular(19),
+              borderRadius: BorderRadius.circular(21),
               border: Border.all(color: Colors.white.withOpacity(0.7), width: 1.2),
               boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.16), blurRadius: 12, offset: const Offset(0, 5))],
             ),
-            child: const Icon(Icons.temple_hindu_rounded, color: AppTheme.forest, size: 34),
+            child: const Icon(Icons.temple_hindu_rounded, color: AppTheme.forest, size: 40),
           ),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('SWAD KA JADU', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+            const Text('SWAD KA JADU', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: 1.15)),
             const SizedBox(height: 5),
-            Text(hi ? 'हरिद्वार की पावन नगरी से' : 'A sacred welcome from Haridwar', style: const TextStyle(color: AppTheme.gold, fontSize: 12, fontWeight: FontWeight.w700)),
+            Text(hi ? 'हरिद्वार की पावन नगरी से' : 'A sacred welcome from Haridwar', style: const TextStyle(color: AppTheme.gold, fontSize: 13, fontWeight: FontWeight.w700)),
             const SizedBox(height: 9),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
