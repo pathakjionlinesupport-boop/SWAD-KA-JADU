@@ -81,6 +81,19 @@ jobs:
 
           app_gradle = Path("android/app/build.gradle")
           source = app_gradle.read_text(encoding="utf-8")
+          default_config = re.search(r"(?ms)(defaultConfig\s*\{)(.*?)(^\s*\})", source)
+          if not default_config:
+              raise SystemExit("Could not locate Android defaultConfig block")
+          config_body = default_config.group(2)
+          min_sdk, count = re.subn(
+              r"(?m)^(\s*minSdkVersion\s+)([^\n]+)",
+              r"\g<1>23",
+              config_body,
+              count=1,
+          )
+          if count != 1:
+              raise SystemExit("Could not locate minSdkVersion in Android defaultConfig")
+          source = source[:default_config.start(2)] + min_sdk + source[default_config.end(2):]
           app_plugin = '    id "com.google.gms.google-services"'
           if "com.google.gms.google-services" not in source:
               match = re.search(r"(?m)^plugins\s*\{", source)
