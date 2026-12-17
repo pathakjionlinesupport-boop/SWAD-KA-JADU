@@ -84,12 +84,31 @@ jobs:
               source,
               count=1,
           )
-          source, kotlin_count = re.subn(
-              r'(?ms)(^\s*kotlinOptions\s*\{).*?^\s*\}',
-              r'\g<1>\n        jvmTarget = "17"\n    }',
+          # Flutter 3.22 templates may omit kotlinOptions entirely.
+          # Remove any generated block, then insert one explicitly inside android {}.
+          source = re.sub(
+              r'(?ms)^\s*kotlinOptions\s*\{.*?^\s*\}\s*',
+              '',
               source,
               count=1,
           )
+          android_match = re.search(r'(?m)^\s*android\s*\{', source)
+          if not android_match:
+              raise SystemExit("Could not locate Android configuration block")
+          depth = 0
+          android_end = None
+          for pos in range(android_match.end() - 1, len(source)):
+              if source[pos] == "{":
+                  depth += 1
+              elif source[pos] == "}":
+                  depth -= 1
+                  if depth == 0:
+                      android_end = pos
+                      break
+          if android_end is None:
+              raise SystemExit("Could not safely locate end of Android configuration block")
+          source = source[:android_end] + '    kotlinOptions {\n        jvmTarget = "17"\n    }\n' + source[android_end:]
+          kotlin_count = 1
           source, ndk_count = re.subn(
               r'(?m)^\s*ndkVersion\s*(?:=)?\s*[^\n]+$',
               '    ndkVersion "26.1.10909125"',
