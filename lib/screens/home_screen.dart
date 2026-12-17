@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../services/app_settings.dart';
 import '../services/category_visibility_store.dart';
 import '../services/menu_item_store.dart';
 import '../theme/app_theme.dart';
@@ -11,22 +10,6 @@ import 'customer_dish_detail_screen.dart';
 import 'customer_flow.dart';
 import 'catering_booking_screen.dart';
 import 'customer_extra_screens.dart';
-
-class _HaridwarPromiseChip extends StatelessWidget {
-  final String label;
-  const _HaridwarPromiseChip({required this.label});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-    decoration: BoxDecoration(
-      color: Colors.white.withOpacity(.12),
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: AppTheme.gold.withOpacity(.35)),
-    ),
-    child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
-  );
-}
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
