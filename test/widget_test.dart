@@ -15,29 +15,34 @@ Future<void> pumpHindiHome(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('home screen shows the Swad Ka Jadu brand', (tester) async {
+  testWidgets('home screen shows the Swad Ka Jadu brand and welcome', (tester) async {
     await pumpHindiHome(tester);
     expect(find.text('SWAD KA JADU'), findsOneWidget);
     expect(find.text('हर जुबान पर करें काबू'), findsOneWidget);
+    expect(find.text('हरिद्वार की रौनक'), findsOneWidget);
   });
 
-  testWidgets('search filters the visible categories', (tester) async {
+  testWidgets('customer home uses fixed pages instead of vertical scrolling', (tester) async {
     await pumpHindiHome(tester);
-    await tester.enterText(find.byType(TextField), 'चाइनीज');
+    expect(find.byType(SingleChildScrollView), findsNothing);
+    expect(find.byType(ListView), findsNothing);
+    expect(find.text('1 / 3'), findsOneWidget);
+    await tester.tap(find.text('अगला'));
     await tester.pumpAndSettle();
-    expect(find.text('चाइनीज'), findsNWidgets(2));
-    expect(find.text('मसालेदार मजा'), findsOneWidget);
-    expect(find.text('इंडियन नाश्ता'), findsNothing);
+    expect(find.text('2 / 3'), findsOneWidget);
+    expect(find.text('इंडियन नाश्ता'), findsOneWidget);
+    expect(find.text('चाइनीज'), findsOneWidget);
   });
 
-  testWidgets('tapping a category opens its menu screen', (tester) async {
+  testWidgets('tapping a category opens its separate card menu screen', (tester) async {
     await pumpHindiHome(tester);
-    final category = find.text('इंडियन नाश्ता');
-    await tester.ensureVisible(category);
-    await tester.tap(category);
+    await tester.tap(find.text('अगला'));
     await tester.pumpAndSettle();
-    expect(find.text('इस कैटेगरी का मेन्यू'), findsOneWidget);
-    expect(find.text('अभी इस कैटेगरी में डिश उपलब्ध नहीं है'), findsOneWidget);
+    await tester.tap(find.text('इंडियन नाश्ता'));
+    await tester.pumpAndSettle();
+    expect(find.text('इंडियन नाश्ता'), findsOneWidget);
+    expect(find.byType(ListView), findsNothing);
+    expect(find.text('1 / 1'), findsOneWidget);
   });
 
   testWidgets('owner banner opens verification only after seven taps', (tester) async {
