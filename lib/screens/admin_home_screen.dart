@@ -119,17 +119,21 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                 final pending = drafts.where((draft) => draft.status == 'pending').length;
                 final approved = drafts.where((draft) => draft.status == 'approved' || draft.status == 'applied').length;
                 final rejected = drafts.where((draft) => draft.status == 'rejected').length;
-                return Card(
-                  margin: EdgeInsets.zero,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
-                    child: Row(
+                return Container(
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppTheme.forest, AppTheme.emerald]),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppTheme.gold.withOpacity(.7)),
+                    boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.13), blurRadius: 14, offset: const Offset(0, 5))],
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                  child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
-                        _summaryCount('कुल', drafts.length),
-                        _summaryCount('लंबित', pending, color: Colors.orange),
-                        _summaryCount('मंजूर', approved, color: AppTheme.emerald),
-                        _summaryCount('अस्वीकृत', rejected, color: Colors.red),
+                        _summaryCount('कुल', drafts.length, color: AppTheme.gold),
+                        _summaryCount('लंबित', pending, color: const Color(0xFFFFD98A)),
+                        _summaryCount('मंजूर', approved, color: const Color(0xFFB8F0C8)),
+                        _summaryCount('अस्वीकृत', rejected, color: const Color(0xFFFFB8B8)),
                       ],
                     ),
                   ),
@@ -146,7 +150,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     mainAxisSize: MainAxisSize.min,
     children: [
       Text('$value', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: color)),
-      Text(label, style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
+      Text(label, style: const TextStyle(fontSize: 11, color: Colors.white70)),
     ],
   );
 
