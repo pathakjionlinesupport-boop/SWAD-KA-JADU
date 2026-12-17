@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'product_cloud_store.dart';
 
 class MenuItem {
   const MenuItem({
@@ -51,6 +53,15 @@ class MenuItem {
     price: (json['price'] as num).toDouble(),
     available: json['available'] as bool? ?? true,
   );
+
+  factory MenuItem.fromCloud(Map<String, dynamic> data) => MenuItem(
+    id: data['id'] as String,
+    name: data['name'] as String,
+    description: data['description'] as String? ?? '',
+    categoryId: data['categoryId'] as String,
+    price: (data['price'] as num).toDouble(),
+    available: data['available'] as bool? ?? true,
+  );
 }
 
 class MenuItemStore {
@@ -60,7 +71,9 @@ class MenuItemStore {
   static const _key = 'swad_owner_menu_items_v1';
 
   final items = ValueNotifier<List<MenuItem>>([]);
-  bool _loaded = false;
+  StreamSubscription<List<Map<String, dynamic>>>? _cloudSubscription;
+  bool _localLoaded = false;
+  String? cloudError;
 
   static const List<MenuItem> _starterMenu = [
     MenuItem(id: 'starter_breakfast_01', name: 'आलू पराठा', description: 'दही और अचार के साथ गरमागरम पराठा', categoryId: 'breakfast', price: 60),
@@ -77,69 +90,132 @@ class MenuItemStore {
     MenuItem(id: 'starter_snacks_02', name: 'जलेबी', description: 'गरमागरम चाशनी वाली जलेबी', categoryId: 'snacks', price: 50),
   ];
 
-  Future<void> load() async {
-    if (_loaded) return;
+  Future<void> _loadLocalPreservingData() async {
+    if (_localLoaded) return;
     try {
       final raw = await _storage.read(key: _key);
       if (raw == null || raw.trim().isEmpty) {
         items.value = List<MenuItem>.from(_starterMenu);
-        await _save();
+        await _saveLocal();
       } else {
-        final decoded = jsonDecode(raw) as List<dynamic>;
-        final saved = decoded
+        final saved = (jsonDecode(raw) as List<dynamic>)
             .map((entry) => MenuItem.fromJson(entry as Map<String, dynamic>))
             .toList();
-        if (saved.isEmpty) {
-          items.value = List<MenuItem>.from(_starterMenu);
-          await _save();
-        } else {
-          // Preserve existing owner-entered dishes and fill only categories
-          // that have fewer than two items. Never overwrite custom entries.
-          final merged = List<MenuItem>.from(saved);
-          for (final categoryId in const [
-            'breakfast', 'indian', 'fast_food',
-            'chinese', 'south_indian', 'snacks',
-          ]) {
-            final existingCount = merged.where((item) => item.categoryId == categoryId).length;
-            final missingCount = 2 - existingCount;
-            if (missingCount > 0) {
-              final additions = _starterMenu
-                  .where((item) => item.categoryId == categoryId &&
-                      !merged.any((savedItem) => savedItem.id == item.id))
-                  .take(missingCount);
-              merged.addAll(additions);
-            }
+        final merged = List<MenuItem>.from(saved);
+        if (merged.isEmpty) merged.addAll(_starterMenu);
+        for (final categoryId in const [
+          'breakfast', 'indian', 'fast_food',
+          'chinese', 'south_indian', 'snacks',
+        ]) {
+          final count = merged.where((item) => item.categoryId == categoryId).length;
+          if (count < 2) {
+            merged.addAll(_starterMenu.where((item) =>
+              item.categoryId == categoryId &&
+              !merged.any((savedItem) => savedItem.id == item.id)
+            ).take(2 - count));
           }
-          items.value = merged;
-          if (merged.length != saved.length) await _save();
         }
+        items.value = merged;
+        if (merged.length != saved.length) await _saveLocal();
       }
     } catch (_) {
-      items.value = List<MenuItem>.from(_starterMenu);
-      await _save();
+      // Keep the original local catalogue intact if storage parsing fails.
+      try {
+        final raw = await _storage.read(key: _key);
+        if (raw != null && raw.trim().isNotEmpty) {
+          items.value = (jsonDecode(raw) as List<dynamic>)
+              .map((entry) => MenuItem.fromJson(entry as Map<String, dynamic>))
+              .toList();
+        } else {
+          items.value = List<MenuItem>.from(_starterMenu);
+        }
+      } catch (_) {
+        items.value = List<MenuItem>.from(_starterMenu);
+      }
     }
-    _loaded = true;
+    _localLoaded = true;
   }
 
-  Future<void> _save() async {
+  Future<void> _saveLocal() async {
     await _storage.write(
       key: _key,
       value: jsonEncode(items.value.map((item) => item.toJson()).toList()),
     );
   }
 
+  /// Customer catalogue: only products currently available in Firestore.
+  Future<void> load() async {
+    await _cloudSubscription?.cancel();
+    cloudError = null;
+    items.value = [];
+    _cloudSubscription = ProductCloudStore.instance.watchProducts(availableOnly: true).listen(
+      (records) {
+        cloudError = null;
+        items.value = records.map(MenuItem.fromCloud).toList(growable: false);
+      },
+      onError: (Object error) {
+        cloudError = error.toString();
+        items.value = [];
+      },
+    );
+  }
+
+  /// Admin catalogue: imports owner-created legacy items once, then watches all
+  /// cloud products. Starter/demo entries are deliberately not published.
+  Future<void> loadForAdmin() async {
+    await _loadLocalPreservingData();
+    cloudError = null;
+    final legacyItems = items.value.where((item) =>
+      !item.id.startsWith('starter_') &&
+      !item.id.startsWith('SKJ-PRD-')
+    ).toList(growable: false);
+    for (final item in legacyItems) {
+      await ProductCloudStore.instance.importLegacyProduct(
+        legacyId: item.id,
+        name: item.name,
+        description: item.description,
+        categoryId: item.categoryId,
+        price: item.price,
+        available: item.available,
+      );
+    }
+    await _cloudSubscription?.cancel();
+    items.value = [];
+    _cloudSubscription = ProductCloudStore.instance.watchProducts(availableOnly: false).listen(
+      (records) {
+        cloudError = null;
+        items.value = records.map(MenuItem.fromCloud).toList(growable: false);
+      },
+      onError: (Object error) {
+        cloudError = error.toString();
+        items.value = [];
+      },
+    );
+  }
+
   Future<void> add(MenuItem item) async {
-    items.value = [...items.value, item];
-    await _save();
+    await ProductCloudStore.instance.addProduct(
+      name: item.name,
+      description: item.description,
+      categoryId: item.categoryId,
+      price: item.price,
+      available: item.available,
+    );
   }
 
   Future<void> update(MenuItem item) async {
-    items.value = items.value.map((entry) => entry.id == item.id ? item : entry).toList();
-    await _save();
+    await ProductCloudStore.instance.updateProduct(
+      id: item.id,
+      name: item.name,
+      description: item.description,
+      categoryId: item.categoryId,
+      price: item.price,
+      available: item.available,
+    );
   }
 
+  /// Products are archived by making them unavailable; records are never deleted.
   Future<void> delete(String id) async {
-    items.value = items.value.where((entry) => entry.id != id).toList();
-    await _save();
+    await ProductCloudStore.instance.setAvailability(id, false);
   }
 }
