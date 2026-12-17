@@ -174,13 +174,15 @@ jobs:
           if "    buildTypes {" not in source:
               raise SystemExit("Could not locate Android buildTypes block")
           source = source.replace("    buildTypes {", signing_block + "    buildTypes {", 1)
-          if "signingConfig signingConfigs.debug" not in source:
-              raise SystemExit("Could not locate default release signing configuration")
-          source = source.replace(
-              "signingConfig signingConfigs.debug",
+          import re
+          source, replacements = re.subn(
+              r"signingConfig\\s*=?\\s*signingConfigs\\.debug",
               "signingConfig signingConfigs.release",
-              1
+              source,
+              count=1,
           )
+          if replacements != 1:
+              raise SystemExit("Could not locate the generated release signingConfig line; refusing to guess or modify another build type")
           gradle.write_text(source, encoding="utf-8")
           print("Android release signing configured.")
           PY
