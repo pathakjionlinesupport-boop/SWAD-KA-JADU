@@ -11,6 +11,8 @@ import '../widgets/home_components.dart';
 import 'customer_flow.dart';
 import 'customer_dish_detail_screen.dart';
 import '../widgets/customer_bottom_navigation.dart';
+import '../widgets/customer_profile_avatar.dart';
+import 'customer_settings_screen.dart';
 
 class CustomerMenuScreen extends StatefulWidget {
   const CustomerMenuScreen({super.key});
@@ -463,6 +465,7 @@ class CustomerProfileScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(hi ? 'मेरा प्रोफाइल' : 'My Profile'),
+        actions: [IconButton(tooltip: hi ? 'सभी सेटिंग्स' : 'All settings', icon: const Icon(Icons.settings_rounded), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerSettingsScreen())))],
         bottom: const HaridwarWelcomePoster(
           title: 'आपकी पसंद, आपका अपना खाता',
           subtitle: 'अपनी जानकारी और पसंद सँभालें।',
@@ -482,16 +485,7 @@ class CustomerProfileScreen extends StatelessWidget {
               borderRadius: BorderRadius.circular(24),
             ),
             child: Column(children: [
-              Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  color: AppTheme.gold.withOpacity(.2),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppTheme.gold.withOpacity(.7)),
-                ),
-                child: const Icon(Icons.person_rounded, color: AppTheme.gold, size: 38),
-              ),
+              const CustomerProfileAvatar(size: 94),
               const SizedBox(height: 12),
               FutureBuilder<Map<String, String?>>(
                 future: _loadCustomerProfile(),

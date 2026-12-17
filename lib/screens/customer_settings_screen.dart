@@ -1,0 +1,66 @@
+import 'package:flutter/material.dart';
+import '../services/app_settings.dart';
+import '../theme/app_theme.dart';
+import 'customer_extra_screens.dart';
+
+class CustomerSettingsScreen extends StatelessWidget {
+  const CustomerSettingsScreen({super.key});
+  Future<void> _chooseLanguage(BuildContext context) async {
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(leading: const Icon(Icons.language_rounded), title: const Text('हिन्दी'), onTap: () => Navigator.pop(sheetContext, 'hi')),
+        ListTile(leading: const Icon(Icons.language_rounded), title: const Text('English'), onTap: () => Navigator.pop(sheetContext, 'en')),
+      ])),
+    );
+    if (selected != null) await AppSettings.instance.changeLanguage(selected);
+  }
+  Future<void> _chooseTheme(BuildContext context, bool hi) async {
+    final current = AppSettings.instance.themeMode.value;
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(leading: const Icon(Icons.brightness_auto_rounded), title: Text(hi ? 'ऑटो मोड' : 'Auto mode'), subtitle: Text(hi ? 'मोबाइल की सेटिंग के अनुसार' : 'Follow device setting'), trailing: current == 'system' ? const Icon(Icons.check) : null, onTap: () => Navigator.pop(sheetContext, 'system')),
+        ListTile(leading: const Icon(Icons.light_mode_rounded), title: Text(hi ? 'डे मोड' : 'Day mode'), trailing: current == 'light' ? const Icon(Icons.check) : null, onTap: () => Navigator.pop(sheetContext, 'light')),
+        ListTile(leading: const Icon(Icons.dark_mode_rounded), title: Text(hi ? 'नाइट मोड' : 'Night mode'), trailing: current == 'dark' ? const Icon(Icons.check) : null, onTap: () => Navigator.pop(sheetContext, 'dark')),
+      ])),
+    );
+    if (selected != null) await AppSettings.instance.changeThemeMode(selected);
+  }
+  @override
+  Widget build(BuildContext context) {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    final theme = AppSettings.instance.themeMode.value;
+    return Scaffold(
+      appBar: AppBar(title: Text(hi ? 'सेटिंग्स' : 'Settings')),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(gradient: const LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]), borderRadius: BorderRadius.circular(18)),
+          child: Row(children: [
+            const Icon(Icons.settings_rounded, color: AppTheme.gold, size: 34),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(hi ? 'आपकी ऐप सेटिंग्स' : 'Your app settings', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17)),
+              Text(hi ? 'सभी जरूरी विकल्प एक ही जगह' : 'All essential options in one place', style: TextStyle(color: Colors.white.withOpacity(.8), fontSize: 12)),
+            ])),
+          ]),
+        ),
+        const SizedBox(height: 14),
+        Card(child: Column(children: [
+          ListTile(leading: const Icon(Icons.person_rounded, color: AppTheme.emerald), title: Text(hi ? 'मेरा प्रोफाइल' : 'My profile'), subtitle: Text(hi ? 'प्रोफाइल और कैमरा फोटो' : 'Profile and camera photo'), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerProfileScreen()))),
+          const Divider(height: 1),
+          ListTile(leading: const Icon(Icons.language_rounded, color: AppTheme.emerald), title: Text(hi ? 'ऐप की भाषा' : 'App language'), subtitle: Text(AppSettings.instance.language.value == 'hi' ? 'हिन्दी' : 'English'), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => _chooseLanguage(context)),
+          const Divider(height: 1),
+          ListTile(leading: const Icon(Icons.brightness_6_rounded, color: AppTheme.emerald), title: Text(hi ? 'दिखावट और थीम' : 'Appearance and theme'), subtitle: Text(theme == 'light' ? (hi ? 'डे मोड' : 'Day mode') : theme == 'dark' ? (hi ? 'नाइट मोड' : 'Night mode') : (hi ? 'ऑटो मोड' : 'Auto mode')), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => _chooseTheme(context, hi)),
+          const Divider(height: 1),
+          ListTile(leading: const Icon(Icons.support_agent_rounded, color: AppTheme.emerald), title: Text(hi ? 'ग्राहक सहायता' : 'Customer support'), subtitle: const Text('swadkajaaduindia@gmail.com'), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerSupportScreen()))),
+          const Divider(height: 1),
+          ListTile(leading: const Icon(Icons.info_outline_rounded, color: AppTheme.emerald), title: Text(hi ? 'ऐप के बारे में' : 'About the app'), subtitle: Text(hi ? 'स्वाद का जादू · शुद्ध शाकाहारी स्वाद' : 'Swad Ka Jadu · Pure vegetarian food'), onTap: () => showAboutDialog(context: context, applicationName: 'SWAD KA JADU', applicationVersion: '1.0.1', applicationLegalese: hi ? 'हरिद्वार की पावन नगरी से' : 'A warm welcome from Haridwar')),
+        ])),
+        const SizedBox(height: 12),
+        Text(hi ? 'आपकी थीम और भाषा की पसंद इसी डिवाइस में सुरक्षित रहती है।' : 'Your theme and language preferences are saved on this device.', textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
+      ]),
+    );
+  }
+}

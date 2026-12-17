@@ -8,6 +8,7 @@ import 'category_screen.dart';
 import 'customer_flow.dart';
 import 'catering_booking_screen.dart';
 import 'customer_extra_screens.dart';
+import 'customer_settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -94,6 +95,10 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
       child: Column(
         children: [
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            const Text('कस्टमर पैनल', style: TextStyle(color: AppTheme.forest, fontSize: 16, fontWeight: FontWeight.w900)),
+            IconButton(tooltip: 'सेटिंग्स', icon: const Icon(Icons.settings_rounded, color: AppTheme.emerald, size: 27), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerSettingsScreen()))),
+          ]),
           const PermanentAdminBanner(),
           const SizedBox(height: 10),
           const Text('अपना पसंदीदा स्वाद चुनें', style: TextStyle(color: AppTheme.forest, fontSize: 18, fontWeight: FontWeight.w900)),
