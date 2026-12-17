@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../services/owner_security_service.dart';
 import '../services/admin_draft_store.dart';
 import '../services/gemini_api_service.dart';
@@ -17,6 +18,7 @@ class AdminHomeScreen extends StatefulWidget {
 
 class _AdminHomeScreenState extends State<AdminHomeScreen> {
   late Future<List<AdminDraft>> _draftsFuture;
+  bool _locking = false;
 
   @override
   void initState() {
@@ -26,6 +28,25 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
 
   void _refreshDashboard() {
     _draftsFuture = AdminDraftStore.instance.load();
+  }
+
+  Future<void> _lockAdmin() async {
+    if (_locking) return;
+    setState(() => _locking = true);
+    try {
+      await FirebaseAuth.instance.signOut();
+      if (!mounted) return;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } catch (error) {
+      debugPrint('Admin sign-out failed: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('सुरक्षित लॉक नहीं हो सका। दोबारा प्रयास करें।')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _locking = false);
+    }
   }
 
   Future<void> _open(Widget screen) async {
@@ -50,7 +71,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         ),
         IconButton(
           tooltip: 'लॉक करें',
-          onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
+          onPressed: _locking ? null : _lockAdmin,
           icon: const Icon(Icons.lock_rounded),
         ),
       ],
