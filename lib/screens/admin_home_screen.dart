@@ -136,7 +136,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                         _summaryCount('अस्वीकृत', rejected, color: const Color(0xFFFFB8B8)),
                       ],
                     ),
-                  ),
                 );
               },
             ),
