@@ -12,7 +12,15 @@ import 'services/daily_master_sheet_scheduler.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+  // Firebase must not prevent the public app UI from starting. If its
+  // configuration is temporarily unavailable, keep the app usable and log
+  // the initialization failure for diagnosis.
+  try {
+    await Firebase.initializeApp();
+  } catch (error, stackTrace) {
+    debugPrint('Firebase initialization failed: $error');
+    debugPrintStack(stackTrace: stackTrace);
+  }
   runApp(const SwadApp());
 }
 
@@ -30,9 +38,18 @@ class _SwadAppState extends State<SwadApp> {
   void initState() {
     super.initState();
     Future.wait<void>([
-      AppSettings.instance.load(),
-      MenuItemStore.instance.load(),
-      PreviewCart.instance.load(),
+      AppSettings.instance.load().catchError((Object error, StackTrace stackTrace) {
+        debugPrint('App settings load failed: $error');
+        debugPrintStack(stackTrace: stackTrace);
+      }),
+      MenuItemStore.instance.load().catchError((Object error, StackTrace stackTrace) {
+        debugPrint('Menu data load failed: $error');
+        debugPrintStack(stackTrace: stackTrace);
+      }),
+      PreviewCart.instance.load().catchError((Object error, StackTrace stackTrace) {
+        debugPrint('Cart data load failed: $error');
+        debugPrintStack(stackTrace: stackTrace);
+      }),
     ]).then((_) {
       if (mounted) {
         setState(() => _ready = true);
