@@ -156,12 +156,12 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 12),
           Expanded(
             child: GridView.count(
-              crossAxisCount: 2,
+              crossAxisCount: MediaQuery.of(context).size.width >= 600 ? 3 : 2,
               physics: const NeverScrollableScrollPhysics(),
               padding: EdgeInsets.zero,
               crossAxisSpacing: 10,
               mainAxisSpacing: 10,
-              childAspectRatio: 1.25,
+              childAspectRatio: MediaQuery.of(context).size.width >= 600 ? 2.5 : 1.25,
               children: categories.map((category) => CategoryCard(
                 title: category['title'] as String,
                 subtitle: category['subtitle'] as String,
