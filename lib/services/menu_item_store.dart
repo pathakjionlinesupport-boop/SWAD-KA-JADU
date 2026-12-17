@@ -74,6 +74,7 @@ class MenuItemStore {
   StreamSubscription<List<Map<String, dynamic>>>? _cloudSubscription;
   bool _localLoaded = false;
   String? cloudError;
+  String? migrationWarning;
 
   static const List<MenuItem> _starterMenu = [
     MenuItem(id: 'starter_breakfast_01', name: 'आलू पराठा', description: 'दही और अचार के साथ गरमागरम पराठा', categoryId: 'breakfast', price: 60),
@@ -165,19 +166,31 @@ class MenuItemStore {
   Future<void> loadForAdmin() async {
     await _loadLocalPreservingData();
     cloudError = null;
+    migrationWarning = null;
     final legacyItems = items.value.where((item) =>
       !item.id.startsWith('starter_') &&
       !item.id.startsWith('SKJ-PRD-')
     ).toList(growable: false);
+    final failedLegacyIds = <String>[];
     for (final item in legacyItems) {
-      await ProductCloudStore.instance.importLegacyProduct(
-        legacyId: item.id,
-        name: item.name,
-        description: item.description,
-        categoryId: item.categoryId,
-        price: item.price,
-        available: item.available,
-      );
+      try {
+        await ProductCloudStore.instance.importLegacyProduct(
+          legacyId: item.id,
+          name: item.name,
+          description: item.description,
+          categoryId: item.categoryId,
+          price: item.price,
+          available: item.available,
+        );
+      } catch (_) {
+        // Keep going so one bad legacy record cannot block the cloud catalogue.
+        failedLegacyIds.add(item.id);
+      }
+    }
+    if (failedLegacyIds.isNotEmpty) {
+      migrationWarning =
+          '${failedLegacyIds.length} पुराने प्रोडक्ट क्लाउड में नहीं जा सके। '
+          'पुराना डेटा फोन में सुरक्षित है; इंटरनेट/एडमिन अनुमति जाँचकर दोबारा खोलें।';
     }
     await _cloudSubscription?.cancel();
     items.value = [];
