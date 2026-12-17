@@ -66,9 +66,7 @@ class _SwadAppState extends State<SwadApp> {
         locale: Locale(language),
         supportedLocales: const [Locale('hi'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: AppSettings.instance.welcomeCompleted
-            ? const CustomerLoginScreen()
-            : const WelcomeScreen(),
+        home: const WelcomeScreen(),
         routes: {'/home': (_) => const HomeScreen()},
       ),
     );
