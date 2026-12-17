@@ -230,6 +230,13 @@ class _HomeScreenState extends State<HomeScreen> {
           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen())),
         ),
         _actionCard(
+          icon: Icons.location_on_rounded,
+          title: 'पता और भुगतान प्रक्रिया',
+          subtitle: 'कार्ट से डिलीवरी पता, UPI QR, UTR और रसीद की जाँच तक जाएँ',
+          color: AppTheme.gold,
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen())),
+        ),
+        _actionCard(
           icon: Icons.support_agent_rounded,
           title: 'ग्राहक सहायता',
           subtitle: 'सवालों के जवाब और संपर्क सहायता',
