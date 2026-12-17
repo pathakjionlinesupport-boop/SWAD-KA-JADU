@@ -237,7 +237,7 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
               decoration: const InputDecoration(labelText: '10 अंकों का मोबाइल नंबर',
                 prefixIcon: Icon(Icons.phone_iphone_rounded), prefixText: '+91  ', counterText: '')),
             const SizedBox(height: 8),
-            const Text('प्रीव्यू लॉगिन: वास्तविक OTP सत्यापन अभी सक्रिय नहीं है।', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
+            const Text('यह केवल प्रीव्यू है: OTP सत्यापन नहीं होता और यहाँ भरा नाम/मोबाइल नंबर खाते में सुरक्षित नहीं किया जाता।', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
             const SizedBox(height: 18),
             ElevatedButton.icon(onPressed: _continue, icon: const Icon(Icons.arrow_forward_rounded), label: const Text('प्रीव्यू खोलें')),
             TextButton(onPressed: () => Navigator.pushReplacementNamed(context, '/home'), child: const Text('मेहमान के रूप में देखें')),
