@@ -192,6 +192,8 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
   final name = TextEditingController();
   final phone = TextEditingController();
   final email = TextEditingController();
+  DateTime? _dateOfBirth;
+  String? _gender;
   static const _secureStorage = FlutterSecureStorage();
   static const _pendingEmailKey = 'swad_customer_pending_email_v1';
   final _auth = FirebaseAuth.instance;
@@ -229,14 +231,29 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  String _formatDate(DateTime date) => '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+
+  Future<void> _pickDateOfBirth() async {
+    final today = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _dateOfBirth ?? DateTime(today.year - 18, today.month, today.day),
+      firstDate: DateTime(1900),
+      lastDate: today,
+      helpText: 'जन्मतिथि चुनें',
+    );
+    if (picked != null && mounted) setState(() => _dateOfBirth = picked);
+  }
+
   Future<void> _sendEmailLink() async {
     final customerName = name.text.trim();
     final mobile = phone.text.trim();
     final customerEmail = email.text.trim().toLowerCase();
     if (customerName.isEmpty ||
         !RegExp(r'^[6-9][0-9]{9}$').hasMatch(mobile) ||
-        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(customerEmail)) {
-      _showMessage('पूरा नाम, सही 10 अंकों का मोबाइल नंबर और सही Gmail/ईमेल भरें।');
+        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(customerEmail) ||
+        _dateOfBirth == null || _gender == null) {
+      _showMessage('नाम, सही मोबाइल, ईमेल, जन्मतिथि और जेंडर सभी भरें।');
       return;
     }
     if (Firebase.apps.isEmpty) {
@@ -249,6 +266,10 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
     });
     try {
       await _secureStorage.write(key: _pendingEmailKey, value: customerEmail);
+      await _secureStorage.write(key: 'swad_customer_pending_name_v1', value: customerName);
+      await _secureStorage.write(key: 'swad_customer_pending_phone_v1', value: mobile);
+      await _secureStorage.write(key: 'swad_customer_pending_dob_v1', value: _dateOfBirth!.toIso8601String());
+      await _secureStorage.write(key: 'swad_customer_pending_gender_v1', value: _gender!);
       await _auth.sendSignInLinkToEmail(
         email: customerEmail,
         actionCodeSettings: ActionCodeSettings(
@@ -288,11 +309,22 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
         email: customerEmail,
         emailLink: link,
       );
-      final customerName = name.text.trim();
+      final customerName = await _secureStorage.read(key: 'swad_customer_pending_name_v1') ?? name.text.trim();
+      final savedPhone = await _secureStorage.read(key: 'swad_customer_pending_phone_v1');
+      final savedDob = await _secureStorage.read(key: 'swad_customer_pending_dob_v1');
+      final savedGender = await _secureStorage.read(key: 'swad_customer_pending_gender_v1');
       if (customerName.isNotEmpty) {
         await credential.user?.updateDisplayName(customerName);
+        await _secureStorage.write(key: 'swad_customer_profile_name_v1', value: customerName);
       }
+      if (savedPhone != null) await _secureStorage.write(key: 'swad_customer_profile_phone_v1', value: savedPhone);
+      if (savedDob != null) await _secureStorage.write(key: 'swad_customer_profile_dob_v1', value: savedDob);
+      if (savedGender != null) await _secureStorage.write(key: 'swad_customer_profile_gender_v1', value: savedGender);
       await _secureStorage.delete(key: _pendingEmailKey);
+      await _secureStorage.delete(key: 'swad_customer_pending_name_v1');
+      await _secureStorage.delete(key: 'swad_customer_pending_phone_v1');
+      await _secureStorage.delete(key: 'swad_customer_pending_dob_v1');
+      await _secureStorage.delete(key: 'swad_customer_pending_gender_v1');
       if (!mounted) return;
       _showMessage('ईमेल सत्यापन सफल हुआ।');
       Navigator.pushReplacementNamed(context, '/home');
@@ -342,7 +374,7 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
             const Text('ग्राहक पंजीकरण और Gmail सत्यापन', textAlign: TextAlign.center,
               style: TextStyle(color: AppTheme.emerald, fontSize: 17, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
-            const Text('अपना नाम, मोबाइल नंबर और ईमेल भरें। सत्यापन लिंक ईमेल पर आएगी; मोबाइल पर कोई OTP नहीं भेजा जाएगा।', textAlign: TextAlign.center,
+            const Text('अपना नाम, मोबाइल, जन्मतिथि, जेंडर और ईमेल भरें। सत्यापन लिंक केवल ईमेल पर आएगी; मोबाइल OTP नहीं आएगा।', textAlign: TextAlign.center,
               style: TextStyle(color: AppTheme.muted, fontSize: 13)),
             const SizedBox(height: 24),
             TextField(controller: name, textCapitalization: TextCapitalization.words,
@@ -353,6 +385,27 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
               inputFormatters: [FilteringTextInputFormatter.digitsOnly], textInputAction: TextInputAction.next,
               decoration: const InputDecoration(labelText: '10 अंकों का मोबाइल नंबर',
                 prefixIcon: Icon(Icons.phone_iphone_rounded), prefixText: '+91  ', counterText: '')),
+            const SizedBox(height: 14),
+            InkWell(
+              onTap: _pickDateOfBirth,
+              borderRadius: BorderRadius.circular(12),
+              child: InputDecorator(
+                decoration: const InputDecoration(labelText: 'जन्मतिथि', prefixIcon: Icon(Icons.calendar_month_outlined)),
+                child: Text(_dateOfBirth == null ? 'जन्मतिथि चुनें' : _formatDate(_dateOfBirth!)),
+              ),
+            ),
+            const SizedBox(height: 14),
+            DropdownButtonFormField<String>(
+              value: _gender,
+              decoration: const InputDecoration(labelText: 'जेंडर', prefixIcon: Icon(Icons.person_outline_rounded)),
+              items: const [
+                DropdownMenuItem(value: 'महिला', child: Text('महिला')),
+                DropdownMenuItem(value: 'पुरुष', child: Text('पुरुष')),
+                DropdownMenuItem(value: 'अन्य', child: Text('अन्य')),
+                DropdownMenuItem(value: 'बताना नहीं चाहते', child: Text('बताना नहीं चाहते')),
+              ],
+              onChanged: (value) => setState(() => _gender = value),
+            ),
             const SizedBox(height: 14),
             TextField(controller: email, keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.done,
