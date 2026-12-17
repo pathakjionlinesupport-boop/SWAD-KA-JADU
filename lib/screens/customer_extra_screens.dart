@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/app_settings.dart';
 import '../services/gemini_api_service.dart';
@@ -365,6 +367,22 @@ class CustomerOrdersScreen extends StatelessWidget {
 class CustomerProfileScreen extends StatelessWidget {
   const CustomerProfileScreen({super.key});
 
+  Future<Map<String, String?>> _loadCustomerProfile() async {
+    const storage = FlutterSecureStorage();
+    final user = FirebaseAuth.instance.currentUser;
+    final values = await Future.wait<String?>([
+      storage.read(key: 'swad_customer_profile_name_v1'),
+      storage.read(key: 'swad_customer_profile_id_v1'),
+      storage.read(key: 'swad_customer_profile_phone_v1'),
+    ]);
+    return {
+      'name': values[0] ?? user?.displayName,
+      'id': values[1],
+      'phone': values[2],
+      'email': user?.email,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
@@ -401,14 +419,45 @@ class CustomerProfileScreen extends StatelessWidget {
                 child: const Icon(Icons.person_rounded, color: AppTheme.gold, size: 38),
               ),
               const SizedBox(height: 12),
-              Text(
-                hi ? 'स्वाद का जादू ग्राहक' : 'Swad Ka Jadu Customer',
-                style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                hi ? 'अतिथि प्रोफाइल' : 'Guest profile',
-                style: TextStyle(color: Colors.white.withOpacity(.78), fontSize: 13),
+              FutureBuilder<Map<String, String?>>(
+                future: _loadCustomerProfile(),
+                builder: (context, snapshot) {
+                  final profile = snapshot.data ?? const <String, String?>{};
+                  final name = profile['name'];
+                  final customerId = profile['id'];
+                  final email = profile['email'];
+                  final phone = profile['phone'];
+                  final isRegistered = customerId != null && customerId.isNotEmpty;
+                  return Column(children: [
+                    Text(
+                      name?.isNotEmpty == true
+                          ? name!
+                          : (hi ? 'स्वाद का जादू ग्राहक' : 'Swad Ka Jadu Customer'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      isRegistered
+                          ? (hi ? 'पंजीकृत ग्राहक · $customerId' : 'Registered customer · $customerId')
+                          : (hi ? 'पूर्वावलोकन खाता' : 'Preview account'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white.withOpacity(.78), fontSize: 13),
+                    ),
+                    if (snapshot.connectionState == ConnectionState.waiting)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 8),
+                        child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
+                      ),
+                    if (email?.isNotEmpty == true || phone?.isNotEmpty == true) ...[
+                      const SizedBox(height: 8),
+                      if (email?.isNotEmpty == true)
+                        Text(email!, textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withOpacity(.82), fontSize: 12)),
+                      if (phone?.isNotEmpty == true)
+                        Text(phone!, textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withOpacity(.82), fontSize: 12)),
+                    ],
+                  ]);
+                },
               ),
             ]),
           ),
