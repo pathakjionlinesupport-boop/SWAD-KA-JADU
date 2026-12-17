@@ -1,4 +1,4 @@
-name: Deploy Firebase Hosting
+name: Deploy Firebase Hosting and Firestore Rules
 
 on:
   workflow_dispatch:
@@ -45,5 +45,5 @@ jobs:
       - name: Install Firebase CLI
         run: npm install --global firebase-tools
 
-      - name: Deploy Firebase Hosting
-        run: firebase deploy --only hosting --project swad-ka-jadu --non-interactive
+      - name: Deploy Firebase Hosting and Firestore Security Rules
+        run: firebase deploy --only hosting,firestore:rules --project swad-ka-jadu --non-interactive
