@@ -70,26 +70,26 @@ jobs:
           source = settings.read_text(encoding="utf-8")
           plugin_line = '    id "com.google.gms.google-services" version "4.4.2" apply false'
           if "com.google.gms.google-services" not in source:
-              match = re.search(r"(?m)^plugins\\s*\\{", source)
+              match = re.search(r"(?m)^plugins\s*\{", source)
               if not match:
                   raise SystemExit("Could not locate settings.gradle plugins block")
               close = source.find("}", match.end())
               if close < 0:
                   raise SystemExit("Could not close settings.gradle plugins block")
-              source = source[:close] + plugin_line + "\\n" + source[close:]
+              source = source[:close] + plugin_line + "\n" + source[close:]
               settings.write_text(source, encoding="utf-8")
 
           app_gradle = Path("android/app/build.gradle")
           source = app_gradle.read_text(encoding="utf-8")
           app_plugin = '    id "com.google.gms.google-services"'
           if "com.google.gms.google-services" not in source:
-              match = re.search(r"(?m)^plugins\\s*\\{", source)
+              match = re.search(r"(?m)^plugins\s*\{", source)
               if not match:
                   raise SystemExit("Could not locate app build.gradle plugins block")
               close = source.find("}", match.end())
               if close < 0:
                   raise SystemExit("Could not close app build.gradle plugins block")
-              source = source[:close] + app_plugin + "\\n" + source[close:]
+              source = source[:close] + app_plugin + "\n" + source[close:]
               app_gradle.write_text(source, encoding="utf-8")
 
           print("Firebase Android configuration and package name validated.")
