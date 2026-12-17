@@ -25,6 +25,70 @@ class GeminiApiService {
 
   Future<void> deleteApiKey() => _storage.delete(key: _keyName);
 
+  /// Customer chat reuses the one API key saved in Admin Gemini settings.
+  /// It has its own customer-safe instructions and deliberately exposes no local admin actions.
+  Future<String> sendCustomerMessage(
+    String prompt, {
+    List<Map<String, String>> history = const [],
+  }) async {
+    final key = await _storage.read(key: _keyName);
+    if (key == null || key.trim().isEmpty) {
+      throw Exception('ग्राहक सहायता अभी तैयार नहीं है। कृपया कुछ देर बाद फिर प्रयास करें।');
+    }
+    final contents = <Map<String, dynamic>>[];
+    for (final item in history) {
+      final role = item['role'];
+      final value = item['text'];
+      if ((role == 'user' || role == 'model') && value != null && value.isNotEmpty) {
+        contents.add({'role': role, 'parts': [{'text': value}]});
+      }
+    }
+    contents.add({'role': 'user', 'parts': [{'text': prompt}]});
+    final path = '/v1beta/models/${Uri.encodeComponent(AiProviderDefaults.requestedDefaultModelId)}:generateContent';
+    final response = await _postWithRetry(
+      Uri.https('generativelanguage.googleapis.com', path),
+      headers: {'Content-Type': 'application/json', 'x-goog-api-key': key.trim()},
+      body: jsonEncode({
+        'systemInstruction': {'parts': [{'text': '''
+आप SWAD KA JADU ऐप के ग्राहक सहायता सहायक हैं। ग्राहक से हमेशा सरल, विनम्र हिंदी में बात करें। ग्राहक जिस भाषा में सवाल करे, उसी भाषा में उत्तर दें।
+आप हरिद्वार से शुरू हुए शुद्ध शाकाहारी भोजन और कैटरिंग ऐप के बारे में मदद करते हैं।
+ऐप के मेन्यू, कैटेगरी, कार्ट, पता, भुगतान स्क्रीन, कैटरिंग/टिफिन/शादी-विवाह/जन्मदिन/भंडारा बुकिंग, ग्राहक सहायता और ऐप इस्तेमाल करने के तरीके समझाएँ।
+ऐप में जो सुविधा वास्तव में सक्रिय होने की पुष्टि नहीं है, उसे उपलब्ध होने का दावा न करें। ऑनलाइन ऑर्डर, भुगतान की स्वतः पुष्टि, लाइव ट्रैकिंग, डिलीवरी समय, स्टॉक, कीमत, दुकान का समय या बुकिंग की पुष्टि अपने-आप होने का दावा न करें। कीमत और उपलब्धता बदल सकती है; ग्राहक को ऐप में दिख रही जानकारी या बिजनेस ईमेल swadkajaaduindia@gmail.com से पुष्टि करने को कहें।
+भुगतान के बारे में ग्राहक को कभी भी केवल स्क्रीनशॉट या एसएमएस को अंतिम प्रमाण न मानने दें। भुगतान पुष्टि के लिए वास्तविक बैंक लेनदेन मिलान आवश्यक है। ग्राहक से पासवर्ड, ओटीपी, कार्ड विवरण, एपीआई कुंजी या अन्य गोपनीय जानकारी न माँगें।
+मालिक के निजी प्रशासनिक काम, आंतरिक सेटिंग, सुरक्षा मार्ग, कोड या गोपनीय जानकारी न बताएँ। आप ऐप में कोई ऑर्डर, भुगतान, पता या खाता परिवर्तन स्वयं लागू नहीं कर सकते; केवल जानकारी और मार्गदर्शन दें।
+जवाब साफ, संक्षिप्त, उपयोगी और ग्राहक के सवाल पर केंद्रित रखें। यदि जानकारी उपलब्ध न हो तो ईमानदारी से बताएँ और बिजनेस ईमेल swadkajaaduindia@gmail.com दें।
+'''}]},
+        'contents': contents,
+        'generationConfig': {'temperature': 0.45, 'maxOutputTokens': 1800},
+      }),
+    );
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } catch (_) {
+      throw Exception('अभी जवाब पढ़ा नहीं जा सका। कृपया फिर प्रयास करें।');
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      if (response.statusCode == 503) throw Exception('सहायता सेवा अभी व्यस्त है। थोड़ी देर बाद फिर प्रयास करें।');
+      if (response.statusCode == 429) throw Exception('अभी बहुत सारे सवाल आ रहे हैं। थोड़ी देर बाद फिर प्रयास करें।');
+      if (response.statusCode == 401 || response.statusCode == 403) throw Exception('सहायता सेवा की अनुमति में समस्या है। कृपया बिजनेस ईमेल पर संपर्क करें।');
+      throw Exception('अभी जवाब नहीं मिल पाया। कृपया कुछ देर बाद फिर प्रयास करें।');
+    }
+    final candidates = decoded is Map ? decoded['candidates'] : null;
+    if (candidates is! List || candidates.isEmpty) throw Exception('अभी जवाब उपलब्ध नहीं है। कृपया फिर प्रयास करें।');
+    final candidate = candidates.first;
+    final modelContent = candidate is Map ? candidate['content'] : null;
+    final parts = modelContent is Map ? modelContent['parts'] : null;
+    if (parts is! List) throw Exception('अभी जवाब उपलब्ध नहीं है। कृपया फिर प्रयास करें।');
+    final answer = parts
+        .where((part) => part is Map && part['text'] is String)
+        .map((part) => part['text'] as String)
+        .join('\\n')
+        .trim();
+    if (answer.isEmpty) throw Exception('अभी जवाब उपलब्ध नहीं है। कृपया फिर प्रयास करें।');
+    return answer;
+  }
+
   Future<String> sendMessage(String prompt, {List<Map<String, String>> history = const [], Set<String>? allowedActionNames}) async {
     final key = await _storage.read(key: _keyName);
     if (key == null || key.trim().isEmpty) throw Exception('पहले Gemini API Settings में API Key सेव करें।');
