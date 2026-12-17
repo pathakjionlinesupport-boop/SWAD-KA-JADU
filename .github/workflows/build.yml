@@ -86,8 +86,8 @@ jobs:
               raise SystemExit("Could not locate Android defaultConfig block")
           config_body = default_config.group(2)
           min_sdk, count = re.subn(
-              r"(?m)^(\s*minSdkVersion\s+)([^\n]+)",
-              r"\g<1>23",
+              r"(?m)^([ \t]*)(?:minSdkVersion|minSdk)\s*(?:=)?\s*[^\n]+",
+              r"\g<1>minSdk = 23",
               config_body,
               count=1,
           )
