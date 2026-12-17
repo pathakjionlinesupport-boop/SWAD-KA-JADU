@@ -274,11 +274,6 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
     if (image != null && mounted) setState(() => _paymentScreenshotPath = image.path);
   }
 
-  Future<void> _pickPaymentScreenshot() async {
-    final image = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82);
-    if (image != null && mounted) setState(() => _paymentScreenshotPath = image.path);
-  }
-
   Widget _paymentInfoStep() => _stepCard(
     icon: Icons.account_balance_rounded,
     title: 'बड़े आयोजन की भुगतान जानकारी',
