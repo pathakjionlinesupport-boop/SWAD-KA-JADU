@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
-import '../widgets/home_components.dart';
 
 class CateringBookingScreen extends StatefulWidget {
   const CateringBookingScreen({super.key});
   @override
   State<CateringBookingScreen> createState() => _CateringBookingScreenState();
 }
+
 class _CateringBookingScreenState extends State<CateringBookingScreen> {
+  final _controller = PageController();
   final _name = TextEditingController();
   final _phone = TextEditingController();
   final _guests = TextEditingController();
@@ -18,123 +19,364 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
   String _eventType = 'भंडारा';
   DateTime? _eventDate;
   bool _needHalwai = true;
+  int _step = 0;
+
   static const _menu = {
     'नाश्ता': ['चाय', 'कॉफी', 'पूरी-सब्जी', 'कचौड़ी', 'जलेबी', 'इडली-सांभर', 'पोहा'],
     'दोपहर का भोजन': ['दाल', 'मटर पनीर', 'शाही पनीर', 'मिक्स वेज', 'आलू दम', 'रायता', 'सलाद', 'रोटी', 'पूरी', 'चावल'],
     'रात्रि भोजन': ['दाल मखनी', 'पनीर की सब्जी', 'मौसमी सब्जी', 'नान', 'रोटी', 'पुलाव', 'रायता'],
     'मिठाई एवं स्नैक्स': ['गुलाब जामुन', 'रसगुल्ला', 'लड्डू', 'बर्फी', 'समोसा', 'पकौड़ी'],
   };
+
+  static const _eventTypes = [
+    'भंडारा', 'लंगर सेवा', 'प्रसाद वितरण', 'कथा / सत्संग / धार्मिक आयोजन',
+    'तीर्थयात्री समूह का भोजन', 'शादी / विवाह', 'जन्मदिन / पार्टी',
+    'सगाई / सालगिरह', 'अन्य',
+  ];
+
   @override
   void dispose() {
-    _name.dispose(); _phone.dispose(); _guests.dispose(); _address.dispose(); _notes.dispose();
+    _controller.dispose();
+    _name.dispose();
+    _phone.dispose();
+    _guests.dispose();
+    _address.dispose();
+    _notes.dispose();
     super.dispose();
   }
+
   Future<void> _pickDate() async {
     final now = DateTime.now();
-    final picked = await showDatePicker(context: context,
-      firstDate: DateTime(now.year, now.month, now.day), lastDate: DateTime(now.year + 2),
-      initialDate: _eventDate ?? now.add(const Duration(days: 7)));
+    final picked = await showDatePicker(
+      context: context,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: DateTime(now.year + 2),
+      initialDate: _eventDate ?? now.add(const Duration(days: 7)),
+    );
     if (picked != null) setState(() => _eventDate = picked);
   }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  bool _validateStep() {
+    if (_step == 0) {
+      if (_eventDate == null || (int.tryParse(_guests.text.trim()) ?? 0) < 1) {
+        _showError('कार्यक्रम की तारीख और मेहमानों की संख्या भरें।');
+        return false;
+      }
+    }
+    if (_step == 1) {
+      if (_name.text.trim().isEmpty ||
+          !RegExp(r'^[6-9][0-9]{9}$').hasMatch(_phone.text.trim())) {
+        _showError('अपना नाम और सही 10 अंकों का मोबाइल नंबर भरें।');
+        return false;
+      }
+    }
+    if (_step == 6 && _address.text.trim().length < 8) {
+      _showError('कार्यक्रम का पूरा पता भरें।');
+      return false;
+    }
+    return true;
+  }
+
+  void _next() {
+    if (!_validateStep()) return;
+    if (_step == 7) {
+      _submit();
+      return;
+    }
+    setState(() => _step++);
+    _controller.animateToPage(_step, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic);
+  }
+
+  void _back() {
+    if (_step == 0) {
+      Navigator.of(context).maybePop();
+      return;
+    }
+    setState(() => _step--);
+    _controller.animateToPage(_step, duration: const Duration(milliseconds: 220), curve: Curves.easeOutCubic);
+  }
+
   void _submit() {
     final phone = _phone.text.trim();
     final guests = int.tryParse(_guests.text.trim()) ?? 0;
-    if (_name.text.trim().isEmpty || !RegExp(r'^[6-9][0-9]{9}$').hasMatch(phone) ||
+    if (_name.text.trim().isEmpty ||
+        !RegExp(r'^[6-9][0-9]{9}$').hasMatch(phone) ||
         guests < 1 || _address.text.trim().length < 8 || _eventDate == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('नाम, सही मोबाइल, मेहमानों की संख्या, तारीख और पूरा पता भरें।')));
+      _showError('कृपया सभी जरूरी जानकारी पूरी करें।');
       return;
     }
     if (_quantities.values.every((q) => q == 0) && !_needHalwai) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('मेन्यू में आइटम चुनें या हलवाई सेवा चुनें।')));
+      _showError('मेन्यू में आइटम चुनें या हलवाई सेवा चुनें।');
       return;
     }
-    final menu = _quantities.entries.where((e) => e.value > 0).map((e) => '${e.key}: ${e.value}').join(', ');
+    final menu = _quantities.entries.where((e) => e.value > 0)
+        .map((e) => '${e.key}: ${e.value}').join(', ');
     final message = 'नमस्ते, मुझे कैटरिंग / हलवाई बुकिंग चाहिए। नाम: ${_name.text.trim()} | मोबाइल: $phone | कार्यक्रम: $_eventType | तारीख: ${_eventDate!.day}/${_eventDate!.month}/${_eventDate!.year} | मेहमान: $guests | हलवाई: ${_needHalwai ? 'हाँ' : 'नहीं'} | मेन्यू: $menu | पता: ${_address.text.trim()} | निर्देश: ${_notes.text.trim()}';
     Clipboard.setData(ClipboardData(text: message));
-    showDialog<void>(context: context, builder: (context) => AlertDialog(
-      title: const Text('बुकिंग अनुरोध तैयार है'),
-      content: const Text('अनुरोध कॉपी हो गया है। इसे WhatsApp 9877839519 पर भेजें या swadkajaaduindia@gmail.com पर संपर्क करें। कीमत और उपलब्धता की पुष्टि के बाद ही बुकिंग पक्की होगी।'),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('ठीक है'))]));
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('बुकिंग अनुरोध तैयार है'),
+        content: const Text('अनुरोध कॉपी हो गया है। इसे WhatsApp 9877839519 पर भेजें या swadkajaaduindia@gmail.com पर संपर्क करें। कीमत और उपलब्धता की पुष्टि के बाद ही बुकिंग पक्की होगी।'),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('ठीक है'))],
+      ),
+    );
   }
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('भंडारा, लंगर एवं कैटरिंग'),
-      bottom: const HaridwarWelcomePoster(title: 'हर आयोजन में स्वाद और सात्विकता', subtitle: 'हरिद्वार में भंडारा, लंगर और प्रसाद सेवा के लिए।')),
-    body: ListView(padding: const EdgeInsets.all(18), children: [
-      Container(padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-            colors: [Color(0xFF29202E), Color(0xFF654039), Color(0xFF8D493B)]),
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: AppTheme.gold.withOpacity(.55)),
+
+  Widget _stepCard({required IconData icon, required String title, required String subtitle, required Widget child}) {
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: AppTheme.gold.withOpacity(.35))),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Icon(icon, color: AppTheme.emerald, size: 34),
+            const SizedBox(height: 7),
+            Text(title, textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.forest, fontSize: 19, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
+            const SizedBox(height: 16),
+            child,
+          ],
         ),
-        child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.volunteer_activism_rounded, color: AppTheme.gold, size: 34),
-          SizedBox(height: 10),
-          Text('सेवा, श्रद्धा और स्वाद के साथ भंडारा एवं लंगर',
-            style: TextStyle(color: Colors.white, fontSize: 19, height: 1.25, fontWeight: FontWeight.w900)),
-          SizedBox(height: 8),
-          Text('हरिद्वार में गंगा मैया के दर्शन, कथा, सत्संग, मंदिर सेवा या तीर्थयात्रियों के लिए भंडारा आयोजित कर रहे हैं? भोजन की व्यवस्था की योजना हमसे साझा करें।',
-            style: TextStyle(color: Colors.white, height: 1.45, fontSize: 12)),
-          SizedBox(height: 10),
-          Text('लंगर • भंडारा • प्रसाद वितरण • संत-सेवा • तीर्थयात्री समूह • विवाह एवं पारिवारिक आयोजन',
-            style: TextStyle(color: AppTheme.gold, height: 1.45, fontSize: 11, fontWeight: FontWeight.w800)),
-          SizedBox(height: 8),
-          Text('मेहमानों की संख्या, तारीख, स्थान और भोजन की जरूरत बताइए। मेन्यू, सेवा और अनुमानित लागत पर बातचीत करके व्यवस्था तय की जाएगी।',
-            style: TextStyle(color: Colors.white70, height: 1.4, fontSize: 11)),
-        ])),
-      const SizedBox(height: 18),
-      TextField(controller: _name, decoration: const InputDecoration(labelText: 'आपका नाम', prefixIcon: Icon(Icons.person_outline))),
-      const SizedBox(height: 12),
-      TextField(controller: _phone, keyboardType: TextInputType.phone, maxLength: 10,
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        decoration: const InputDecoration(labelText: 'मोबाइल नंबर', prefixIcon: Icon(Icons.phone), counterText: '')),
-      const SizedBox(height: 12),
-      DropdownButtonFormField<String>(value: _eventType, decoration: const InputDecoration(labelText: 'कार्यक्रम का प्रकार'),
-        items: ['भंडारा', 'लंगर सेवा', 'प्रसाद वितरण', 'कथा / सत्संग / धार्मिक आयोजन', 'तीर्थयात्री समूह का भोजन', 'शादी / विवाह', 'जन्मदिन / पार्टी', 'सगाई / सालगिरह', 'अन्य']
-          .map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
-        onChanged: (v) { if (v != null) setState(() => _eventType = v); }),
-      const SizedBox(height: 12),
-      TextField(controller: _guests, keyboardType: TextInputType.number,
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        decoration: const InputDecoration(labelText: 'कुल मेहमानों की संख्या', prefixIcon: Icon(Icons.groups_outlined))),
-      const SizedBox(height: 12),
-      OutlinedButton.icon(onPressed: _pickDate, icon: const Icon(Icons.calendar_month_rounded),
-        label: Text(_eventDate == null ? 'कार्यक्रम की तारीख चुनें' : 'तारीख: ${_eventDate!.day}/${_eventDate!.month}/${_eventDate!.year}')),
-      const SizedBox(height: 12),
-      TextField(controller: _address, minLines: 2, maxLines: 4,
-        decoration: const InputDecoration(labelText: 'कार्यक्रम का पूरा पता', prefixIcon: Icon(Icons.location_on_outlined))),
-      const SizedBox(height: 18),
-      Text('अपना मेन्यू चुनें', style: Theme.of(context).textTheme.titleLarge),
-      const SizedBox(height: 8),
-      ..._menu.entries.map((section) => Card(margin: const EdgeInsets.only(bottom: 10),
-        child: ExpansionTile(initiallyExpanded: section.key == 'नाश्ता',
-          title: Text(section.key, style: const TextStyle(fontWeight: FontWeight.w800, color: AppTheme.forest)),
-          children: section.value.map((item) {
-            final qty = _quantities[item] ?? 0;
-            return ListTile(dense: true, title: Text(item),
-              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                IconButton(onPressed: qty == 0 ? null : () => setState(() => _quantities[item] = qty - 1), icon: const Icon(Icons.remove_circle_outline)),
-                SizedBox(width: 28, child: Text('$qty', textAlign: TextAlign.center)),
-                IconButton(onPressed: () => setState(() => _quantities[item] = qty + 1), icon: const Icon(Icons.add_circle_outline)),
-              ]));
-          }).toList()))),
-      SwitchListTile(contentPadding: EdgeInsets.zero, value: _needHalwai,
-        onChanged: (v) => setState(() => _needHalwai = v),
-        title: const Text('हलवाई / कुकिंग टीम चाहिए'),
-        subtitle: const Text('हलवाई, रसोई टीम और आयोजन के अनुसार सेवा की जरूरत बताएं')),
-      const SizedBox(height: 8),
-      TextField(controller: _notes, minLines: 2, maxLines: 4,
-        decoration: const InputDecoration(labelText: 'विशेष निर्देश (वैकल्पिक)', alignLabelWithHint: true)),
-      const SizedBox(height: 18),
-      ElevatedButton.icon(onPressed: _submit, icon: const Icon(Icons.send_rounded), label: const Text('भंडारा / लंगर / कैटरिंग अनुरोध तैयार करें')),
-      const SizedBox(height: 10),
-      const Text('पहले आपकी जरूरत और मेन्यू समझकर कोटेशन दिया जाएगा। आपकी स्वीकृति के बाद ही UPI भुगतान होगा।',
-        textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 12, height: 1.45)),
-      const SizedBox(height: 14),
-      const Text('WhatsApp: 9877839519\nEmail: swadkajaaduindia@gmail.com',
-        textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 12)),
+      ),
+    );
+  }
+
+  Widget _eventStep() => _stepCard(
+    icon: Icons.temple_hindu_rounded,
+    title: 'आपका आयोजन',
+    subtitle: 'सबसे पहले आयोजन की बुनियादी जानकारी दें।',
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        DropdownButtonFormField<String>(
+          value: _eventType,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'कार्यक्रम का प्रकार', prefixIcon: Icon(Icons.celebration_outlined)),
+          items: _eventTypes.map((v) => DropdownMenuItem(value: v, child: Text(v, overflow: TextOverflow.ellipsis))).toList(),
+          onChanged: (v) { if (v != null) setState(() => _eventType = v); },
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _guests,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: const InputDecoration(labelText: 'कुल मेहमानों की संख्या', prefixIcon: Icon(Icons.groups_outlined)),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: _pickDate,
+          icon: const Icon(Icons.calendar_month_rounded),
+          label: Text(_eventDate == null ? 'कार्यक्रम की तारीख चुनें' : 'तारीख: ${_eventDate!.day}/${_eventDate!.month}/${_eventDate!.year}'),
+        ),
+      ],
+    ),
+  );
+
+  Widget _contactStep() => _stepCard(
+    icon: Icons.person_pin_circle_rounded,
+    title: 'आपसे संपर्क',
+    subtitle: 'ताकि हम आपकी जरूरत के अनुसार बात कर सकें।',
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'आपका नाम', prefixIcon: Icon(Icons.person_outline))),
+        const SizedBox(height: 14),
+        TextField(
+          controller: _phone,
+          keyboardType: TextInputType.phone,
+          maxLength: 10,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: const InputDecoration(labelText: 'मोबाइल नंबर', prefixIcon: Icon(Icons.phone), counterText: ''),
+        ),
+        const SizedBox(height: 8),
+        const Text('आपका नंबर केवल इस अनुरोध पर संपर्क करने के लिए दिया जा रहा है।', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
+      ],
+    ),
+  );
+
+  Widget _menuStep(String section, List<String> items, IconData icon) => _stepCard(
+    icon: icon,
+    title: section,
+    subtitle: 'जरूरत के अनुसार मात्रा चुनें। नहीं चाहिए तो 0 रहने दें।',
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: items.map((item) {
+        final qty = _quantities[item] ?? 0;
+        return Container(
+          height: 39,
+          margin: const EdgeInsets.only(bottom: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 9),
+          decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(11)),
+          child: Row(
+            children: [
+              Expanded(child: Text(item, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.forest))),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                onPressed: qty == 0 ? null : () => setState(() => _quantities[item] = qty - 1),
+                icon: const Icon(Icons.remove_circle_outline, size: 20),
+              ),
+              SizedBox(width: 22, child: Text('$qty', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900))),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                onPressed: () => setState(() => _quantities[item] = qty + 1),
+                icon: const Icon(Icons.add_circle_outline, size: 20, color: AppTheme.emerald),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    ),
+  );
+
+  Widget _serviceStep() => _stepCard(
+    icon: Icons.location_on_rounded,
+    title: 'सेवा और स्थान',
+    subtitle: 'आयोजन कहाँ है और आपको किस प्रकार की सहायता चाहिए?',
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _needHalwai,
+          onChanged: (v) => setState(() => _needHalwai = v),
+          title: const Text('हलवाई / कुकिंग टीम चाहिए', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+          subtitle: const Text('रसोई टीम और आयोजन के अनुसार सेवा', style: TextStyle(fontSize: 11)),
+        ),
+        TextField(
+          controller: _address,
+          minLines: 2,
+          maxLines: 2,
+          decoration: const InputDecoration(labelText: 'कार्यक्रम का पूरा पता', prefixIcon: Icon(Icons.location_on_outlined)),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _notes,
+          minLines: 2,
+          maxLines: 2,
+          decoration: const InputDecoration(labelText: 'विशेष निर्देश (वैकल्पिक)', alignLabelWithHint: true, prefixIcon: Icon(Icons.notes_rounded)),
+        ),
+      ],
+    ),
+  );
+
+  Widget _reviewStep() {
+    final selected = _quantities.entries.where((e) => e.value > 0).toList();
+    final date = _eventDate == null ? 'तय नहीं' : '${_eventDate!.day}/${_eventDate!.month}/${_eventDate!.year}';
+    return _stepCard(
+      icon: Icons.fact_check_rounded,
+      title: 'अनुरोध की जाँच',
+      subtitle: 'भेजने से पहले अपनी जानकारी देख लें।',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _reviewLine('आयोजन', _eventType),
+          _reviewLine('तारीख / मेहमान', '$date · ${_guests.text}'),
+          _reviewLine('संपर्क', '${_name.text} · ${_phone.text}'),
+          _reviewLine('हलवाई सेवा', _needHalwai ? 'हाँ' : 'नहीं'),
+          _reviewLine('चुने गए मेन्यू', selected.isEmpty ? 'अभी कोई आइटम नहीं' : selected.map((e) => '${e.key} × ${e.value}').join(', ')),
+          _reviewLine('स्थान', _address.text),
+          const SizedBox(height: 8),
+          const Text('यह केवल अनुरोध तैयार करेगा। कीमत, उपलब्धता और बुकिंग की पुष्टि बातचीत के बाद होगी।', style: TextStyle(color: AppTheme.muted, fontSize: 11, height: 1.4)),
+        ],
+      ),
+    );
+  }
+
+  Widget _reviewLine(String label, String value) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SizedBox(width: 112, child: Text(label, style: const TextStyle(color: AppTheme.muted, fontSize: 11, fontWeight: FontWeight.w700))),
+      Expanded(child: Text(value.isEmpty ? '—' : value, style: const TextStyle(color: AppTheme.forest, fontSize: 12, fontWeight: FontWeight.w700))),
     ]),
   );
+
+  Widget _currentStep() {
+    final sections = _menu.entries.toList();
+    switch (_step) {
+      case 0: return _eventStep();
+      case 1: return _contactStep();
+      case 2: return _menuStep(sections[0].key, sections[0].value, Icons.free_breakfast_rounded);
+      case 3: return _menuStep(sections[1].key, sections[1].value, Icons.lunch_dining_rounded);
+      case 4: return _menuStep(sections[2].key, sections[2].value, Icons.dinner_dining_rounded);
+      case 5: return _menuStep(sections[3].key, sections[3].value, Icons.icecream_rounded);
+      case 6: return _serviceStep();
+      default: return _reviewStep();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final titles = ['आयोजन', 'संपर्क', 'नाश्ता', 'दोपहर', 'रात्रि', 'मिठाई', 'सेवा', 'जाँच'];
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('कैटरिंग एवं हलवाई सेवा'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(42),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 9),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('चरण ${_step + 1} / 8', style: const TextStyle(color: AppTheme.gold, fontSize: 11, fontWeight: FontWeight.w800)),
+                    Text(titles[_step], style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: LinearProgressIndicator(value: (_step + 1) / 8, minHeight: 5, backgroundColor: Colors.white24, valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.gold)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            child: KeyedSubtree(key: ValueKey<int>(_step), child: _currentStep()),
+          ),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _back,
+                icon: const Icon(Icons.arrow_back_rounded),
+                label: Text(_step == 0 ? 'वापस' : 'पिछला'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 2,
+              child: ElevatedButton.icon(
+                onPressed: _next,
+                icon: Icon(_step == 7 ? Icons.send_rounded : Icons.arrow_forward_rounded),
+                label: Text(_step == 7 ? 'अनुरोध तैयार करें' : 'अगला चरण'),
+                style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
