@@ -637,168 +637,210 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
   }
 }
 
-class OrderReviewScreen extends StatelessWidget {
+class OrderReviewScreen extends StatefulWidget {
   const OrderReviewScreen({super.key, required this.address, required this.method, this.paymentScreenshotPath});
   final String address;
   final String method;
   final String? paymentScreenshotPath;
 
   @override
+  State<OrderReviewScreen> createState() => _OrderReviewScreenState();
+}
+
+class _OrderReviewScreenState extends State<OrderReviewScreen> {
+  int _step = 0;
+  static const int _itemsPerPage = 4;
+  int _itemPage = 0;
+
+  @override
   Widget build(BuildContext context) {
     final items = PreviewCart.instance.items.value.values.toList();
     final total = PreviewCart.instance.total;
     final itemCount = items.fold<int>(0, (sum, line) => sum + line.quantity);
+    final itemPageCount = (items.length / _itemsPerPage).ceil().clamp(1, 999).toInt();
+    if (_itemPage >= itemPageCount) _itemPage = itemPageCount - 1;
+    final pageItems = items.skip(_itemPage * _itemsPerPage).take(_itemsPerPage).toList();
 
-    Widget sectionTitle(String title, IconData icon) => Padding(
-      padding: const EdgeInsets.only(bottom: 11),
-      child: Row(children: [
-        Icon(icon, color: AppTheme.emerald, size: 20),
-        const SizedBox(width: 8),
-        Text(title, style: const TextStyle(
-          color: AppTheme.forest, fontSize: 15, fontWeight: FontWeight.w900)),
-      ]),
+    Widget heading(String title, IconData icon) => Row(children: [
+      Icon(icon, color: AppTheme.emerald, size: 20),
+      const SizedBox(width: 8),
+      Expanded(child: Text(title, style: const TextStyle(
+        color: AppTheme.forest, fontSize: 15, fontWeight: FontWeight.w900))),
+    ]);
+
+    Widget infoCard(String title, IconData icon, String value) => Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: AppTheme.gold.withOpacity(.28))),
+      child: Padding(padding: const EdgeInsets.all(13), child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          heading(title, icon),
+          const SizedBox(height: 8),
+          Expanded(child: SingleChildScrollView(
+            physics: const NeverScrollableScrollPhysics(),
+            child: Text(value, maxLines: 5, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: AppTheme.muted, fontSize: 12, height: 1.4)),
+          )),
+        ],
+      )),
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('ऑर्डर की समीक्षा'),
-      bottom: const HaridwarWelcomePoster(title: 'आपकी पसंद का अंतिम पड़ाव', subtitle: 'ऑर्डर विवरण एक बार ध्यान से देख लें।')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(17, 15, 17, 28),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [AppTheme.forest, AppTheme.emerald],
-                begin: Alignment.topLeft, end: Alignment.bottomRight),
-              borderRadius: BorderRadius.circular(23)),
-            child: Column(children: [
-              Container(width: 58, height: 58,
-                decoration: BoxDecoration(color: AppTheme.gold.withOpacity(0.18),
-                  borderRadius: BorderRadius.circular(19)),
-                child: const Icon(Icons.receipt_long_rounded,
-                  color: AppTheme.gold, size: 31)),
-              const SizedBox(height: 11),
-              const Text('आपकी पसंद, एक नज़र में',
-                style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 5),
-              Text('$itemCount आइटम • कुल ₹${total.toStringAsFixed(2)}',
-                style: const TextStyle(color: Colors.white70, fontSize: 13)),
-              const SizedBox(height: 12),
-              Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(color: AppTheme.gold.withOpacity(0.18),
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(color: AppTheme.gold.withOpacity(0.55))),
-                child: const Text('PREVIEW ONLY',
-                  style: TextStyle(color: AppTheme.gold, fontSize: 10,
-                    fontWeight: FontWeight.w900, letterSpacing: 1.1))),
-            ]),
-          ),
-          const SizedBox(height: 18),
-          Card(
-            elevation: 0,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(19),
-              side: BorderSide(color: AppTheme.gold.withOpacity(0.28))),
-            child: Padding(padding: const EdgeInsets.all(16), child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start, children: [
-                sectionTitle('डिलीवरी की जानकारी', Icons.location_on_outlined),
-                Text(address, style: const TextStyle(color: AppTheme.muted,
-                  fontSize: 13, height: 1.55)),
-              ])),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            elevation: 0,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(19),
-              side: BorderSide(color: AppTheme.gold.withOpacity(0.28))),
-            child: Padding(padding: const EdgeInsets.all(16), child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start, children: [
-                sectionTitle('भुगतान विवरण', Icons.account_balance_wallet_outlined),
-                Text(method, style: const TextStyle(color: AppTheme.muted,
-                  fontSize: 13, height: 1.5)),
-                if (paymentScreenshotPath != null) ...[
-                  const SizedBox(height: 12),
-                  const Text('चुना गया भुगतान स्क्रीनशॉट', style: TextStyle(
-                    color: AppTheme.forest, fontSize: 12, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 8),
-                  ClipRRect(borderRadius: BorderRadius.circular(12),
-                    child: Image.file(File(paymentScreenshotPath!), height: 190,
-                      width: double.infinity, fit: BoxFit.contain)),
-                ],
-              ])),
-          ),
-          const SizedBox(height: 18),
-          sectionTitle('आपका ऑर्डर', Icons.shopping_bag_outlined),
-          Card(
-            elevation: 0,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(19),
-              side: BorderSide(color: AppTheme.gold.withOpacity(0.28))),
-            child: Padding(padding: const EdgeInsets.all(15), child: Column(
-              children: [
-                ...items.map((line) => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 9),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Container(width: 34, height: 34,
-                      decoration: BoxDecoration(color: AppTheme.emerald.withOpacity(0.09),
-                        borderRadius: BorderRadius.circular(11)),
-                      child: const Icon(Icons.restaurant_rounded,
-                        color: AppTheme.emerald, size: 18)),
-                    const SizedBox(width: 10),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(line.item.name, style: const TextStyle(
-                          color: AppTheme.forest, fontWeight: FontWeight.w800, fontSize: 13)),
-                        const SizedBox(height: 3),
-                        Text('₹${line.item.price.toStringAsFixed(2)} × ${line.quantity}',
-                          style: const TextStyle(color: AppTheme.muted, fontSize: 11)),
-                      ])),
-                    Text('₹${line.total.toStringAsFixed(2)}',
-                      style: const TextStyle(color: AppTheme.forest,
-                        fontWeight: FontWeight.w900, fontSize: 13)),
-                  ]),
-                )),
-                const Divider(height: 22),
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  const Text('कुल राशि', style: TextStyle(
-                    color: AppTheme.forest, fontSize: 16, fontWeight: FontWeight.w900)),
-                  Text('₹${total.toStringAsFixed(2)}', style: const TextStyle(
-                    color: AppTheme.emerald, fontSize: 20, fontWeight: FontWeight.w900)),
-                ]),
-              ],
-            )),
-          ),
-          const SizedBox(height: 14),
-          Container(padding: const EdgeInsets.all(13),
-            decoration: BoxDecoration(color: AppTheme.gold.withOpacity(0.13),
-              borderRadius: BorderRadius.circular(15)),
-            child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(Icons.info_outline_rounded, color: AppTheme.emerald, size: 20),
-              SizedBox(width: 9),
-              Expanded(child: Text(
-                'यह केवल स्क्रीन फ्लो का परीक्षण है। कोई वास्तविक ऑर्डर दुकान तक नहीं भेजा जाएगा और भुगतान सत्यापित नहीं होगा।',
-                style: TextStyle(color: AppTheme.muted, fontSize: 11, height: 1.5))),
-            ]),
-          ),
-          const SizedBox(height: 18),
-          SizedBox(width: double.infinity, child: ElevatedButton.icon(
-            onPressed: () async {
-              await CustomerOrderHistoryStore.instance.savePreviewOrder(
-                address: address,
-                paymentNote: method,
-                lines: items,
-                total: total,
-              );
-              if (!context.mounted) return;
-              PreviewCart.instance.clear();
-              Navigator.pushAndRemoveUntil(context,
-                MaterialPageRoute(builder: (_) => const PreviewFinishedScreen()),
-                (route) => route.isFirst);
-            },
-            icon: const Icon(Icons.check_circle_outline_rounded),
-            label: const Text('प्रीव्यू पूरा करें'),
-          )),
-        ],
+      appBar: AppBar(
+        title: const Text('ऑर्डर की समीक्षा'),
+        bottom: const HaridwarWelcomePoster(
+          title: 'आपकी पसंद का अंतिम पड़ाव',
+          subtitle: 'विवरण जाँचने के लिए छोटे पेजों में आगे बढ़ें।',
+        ),
       ),
+      body: SafeArea(child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+          child: Row(children: [
+            Expanded(child: LinearProgressIndicator(
+              value: _step == 0 ? .5 : 1,
+              minHeight: 5,
+              borderRadius: BorderRadius.circular(8),
+            )),
+            const SizedBox(width: 10),
+            Text(_step == 0 ? '1/2' : '2/2',
+              style: const TextStyle(color: AppTheme.muted, fontWeight: FontWeight.w800)),
+          ]),
+        ),
+        Expanded(child: Padding(
+          padding: const EdgeInsets.fromLTRB(15, 6, 15, 8),
+          child: _step == 0
+            ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Row(children: [
+                    const Icon(Icons.receipt_long_rounded, color: AppTheme.gold, size: 30),
+                    const SizedBox(width: 12),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Text('आपकी पसंद, एक नज़र में',
+                        style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
+                      Text('$itemCount आइटम • कुल ₹${total.toStringAsFixed(2)}',
+                        style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                    ])),
+                    const Text('PREVIEW', style: TextStyle(color: AppTheme.gold,
+                      fontSize: 9, fontWeight: FontWeight.w900)),
+                  ]),
+                ),
+                const SizedBox(height: 10),
+                Expanded(child: infoCard('डिलीवरी की जानकारी',
+                  Icons.location_on_outlined, widget.address)),
+                const SizedBox(height: 10),
+                Expanded(child: infoCard('भुगतान विवरण',
+                  Icons.account_balance_wallet_outlined, widget.method)),
+                if (widget.paymentScreenshotPath != null) ...[
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    const Icon(Icons.image_outlined, color: AppTheme.emerald, size: 18),
+                    const SizedBox(width: 7),
+                    const Expanded(child: Text('भुगतान स्क्रीनशॉट संलग्न है',
+                      style: TextStyle(color: AppTheme.muted, fontSize: 11))),
+                    ClipRRect(borderRadius: BorderRadius.circular(7),
+                      child: Image.file(File(widget.paymentScreenshotPath!), width: 42, height: 42, fit: BoxFit.cover)),
+                  ]),
+                ],
+              ])
+            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                heading('आपका ऑर्डर', Icons.shopping_bag_outlined),
+                const SizedBox(height: 5),
+                Text('आइटम पेज ${_itemPage + 1}/$itemPageCount',
+                  style: const TextStyle(color: AppTheme.muted, fontSize: 11)),
+                const SizedBox(height: 7),
+                Expanded(child: pageItems.isEmpty
+                  ? const Center(child: Text('कार्ट में कोई आइटम नहीं है।'))
+                  : Column(children: pageItems.map((line) => Expanded(
+                      child: Card(
+                        margin: const EdgeInsets.only(bottom: 6),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13),
+                          side: BorderSide(color: AppTheme.gold.withOpacity(.25))),
+                        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                          child: Row(children: [
+                            const Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 21),
+                            const SizedBox(width: 9),
+                            Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text(line.item.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800, fontSize: 12)),
+                                Text('₹${line.item.price.toStringAsFixed(2)} × ${line.quantity}',
+                                  style: const TextStyle(color: AppTheme.muted, fontSize: 10)),
+                              ])),
+                            Text('₹${line.total.toStringAsFixed(2)}',
+                              style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900, fontSize: 12)),
+                          ]),
+                        ),
+                      ),
+                    )).toList()),
+                ),
+                if (itemPageCount > 1) Row(children: [
+                  Expanded(child: OutlinedButton(
+                    onPressed: _itemPage == 0 ? null : () => setState(() => _itemPage--),
+                    child: const Text('पिछले आइटम'),
+                  )),
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Text('${_itemPage + 1}/$itemPageCount',
+                      style: const TextStyle(color: AppTheme.muted, fontSize: 11))),
+                  Expanded(child: OutlinedButton(
+                    onPressed: _itemPage + 1 >= itemPageCount ? null : () => setState(() => _itemPage++),
+                    child: const Text('अगले आइटम'),
+                  )),
+                ]),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(14)),
+                  child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    const Text('कुल राशि', style: TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900)),
+                    Text('₹${total.toStringAsFixed(2)}',
+                      style: const TextStyle(color: AppTheme.emerald, fontSize: 19, fontWeight: FontWeight.w900)),
+                  ]),
+                ),
+                const SizedBox(height: 7),
+                const Text('यह अभी स्क्रीन-फ्लो प्रीव्यू है; वास्तविक ऑर्डर या भुगतान पुष्टि नहीं होती।',
+                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 10)),
+              ]),
+        )),
+        SafeArea(top: false, child: Padding(
+          padding: const EdgeInsets.fromLTRB(15, 5, 15, 10),
+          child: Row(children: [
+            if (_step == 1) Expanded(child: OutlinedButton.icon(
+              onPressed: () => setState(() => _step = 0),
+              icon: const Icon(Icons.arrow_back_rounded), label: const Text('पिछला पेज'))),
+            if (_step == 1) const SizedBox(width: 9),
+            Expanded(child: ElevatedButton.icon(
+              onPressed: () async {
+                if (_step == 0) {
+                  setState(() { _step = 1; _itemPage = 0; });
+                  return;
+                }
+                await CustomerOrderHistoryStore.instance.savePreviewOrder(
+                  address: widget.address,
+                  paymentNote: widget.method,
+                  lines: items,
+                  total: total,
+                );
+                if (!context.mounted) return;
+                PreviewCart.instance.clear();
+                Navigator.pushAndRemoveUntil(context,
+                  MaterialPageRoute(builder: (_) => const PreviewFinishedScreen()),
+                  (route) => route.isFirst);
+              },
+              icon: Icon(_step == 0 ? Icons.arrow_forward_rounded : Icons.check_circle_outline_rounded),
+              label: Text(_step == 0 ? 'ऑर्डर देखें' : 'प्रीव्यू पूरा करें'),
+            )),
+          ]),
+        )),
+      ])),
     );
   }
 }
