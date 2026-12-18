@@ -3,7 +3,6 @@ import '../theme/app_theme.dart';
 import '../widgets/customer_bottom_navigation.dart';
 import 'customer_extra_screens.dart';
 import 'customer_flow.dart';
-import 'home_screen.dart';
 import 'catering_booking_screen.dart';
 
 class CateringServicesScreen extends StatelessWidget {
@@ -73,10 +72,12 @@ class CateringServicesScreen extends StatelessWidget {
       selectedIndex: 3,
       onDestinationSelected: (index) {
         if (index == 3) return;
-        final Widget page = index == 0 ? const HomeScreen()
-          : index == 1 ? const CustomerMenuScreen()
-          : index == 2 ? const CustomerOrdersScreen()
-          : const CartScreen();
+        if (index == 0) {
+          Navigator.of(context).popUntil((route) => route.isFirst);
+          return;
+        }
+        final Widget page = index == 1 ? const CustomerMenuScreen()
+          : index == 2 ? const CustomerOrdersScreen() : const CartScreen();
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(builder: (_) => page), (route) => route.isFirst);
       },
