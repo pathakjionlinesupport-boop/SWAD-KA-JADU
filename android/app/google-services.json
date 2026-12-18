@@ -12,7 +12,20 @@
           "package_name": "com.swadkajadu.swad_ka_jadu"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1012305008471-lc525vsfh5v68np0bob3p2a28jofqelm.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.swadkajadu.swad_ka_jadu",
+            "certificate_hash": "8d976fbb7df192156e0c60d1d00dccb713300135"
+          }
+        },
+        {
+          "client_id": "1012305008471-3hl8hn0fjkh9nitclmrkb5a0sdo10qoi.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyB4UxgmbMW5CPezfZALTfXbbbvYE9se_3M"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1012305008471-3hl8hn0fjkh9nitclmrkb5a0sdo10qoi.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
