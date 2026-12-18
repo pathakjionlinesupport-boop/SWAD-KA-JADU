@@ -35,25 +35,35 @@ void main() {
     await pumpHindiHome(tester);
     expect(find.text('SWAD KA JADU'), findsOneWidget);
     expect(find.byKey(const ValueKey('permanent_owner_entry_banner')), findsOneWidget);
-    expect(find.text('अपना पसंदीदा स्वाद चुनें'), findsOneWidget);
+    expect(find.text('स्वाद का जादू'), findsOneWidget);
+    expect(find.text('सभी व्यंजन'), findsOneWidget);
+    expect(find.text('कैटरिंग और टिफिन सेवाएँ'), findsNothing);
+    expect(find.text('इंडियन नाश्ता'), findsNothing);
   });
 
-  testWidgets('customer home pages support vertical scrolling', (tester) async {
+  testWidgets('customer home shows only dishes and supports vertical scrolling', (tester) async {
     await pumpHindiHome(tester);
     expect(find.byType(ListView), findsOneWidget);
-    expect(find.text('1 / 2'), findsOneWidget);
-    await tester.tap(find.text('अगला'));
+    expect(find.text('सभी व्यंजन'), findsOneWidget);
+    expect(find.text('कैटरिंग और टिफिन सेवाएँ'), findsNothing);
+    expect(find.text('इंडियन नाश्ता'), findsNothing);
+    await tester.drag(find.byType(ListView), const Offset(0, -450));
     await tester.pumpAndSettle();
-    expect(find.text('2 / 2'), findsOneWidget);
-    expect(find.text('कैटरिंग और टिफिन सेवाएँ'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
-  testWidgets('tapping a category opens its own scrollable dish list', (tester) async {
+  testWidgets('menu groups dishes inside collapsed categories', (tester) async {
     await pumpHindiHome(tester);
+    await tester.tap(find.text('मेन्यू'));
+    await tester.pumpAndSettle();
+    expect(find.text('श्रेणी के अनुसार व्यंजन'), findsOneWidget);
+    expect(find.byType(ExpansionTile), findsWidgets);
+    expect(find.text('इंडियन नाश्ता'), findsOneWidget);
+    expect(find.text('पोहा'), findsNothing);
     await tester.tap(find.text('इंडियन नाश्ता'));
     await tester.pumpAndSettle();
-    expect(find.text('इंडियन नाश्ता'), findsNWidgets(2));
-    expect(find.byType(ListView), findsOneWidget);
+    expect(find.text('पोहा'), findsOneWidget);
+    expect(find.byType(CustomScrollView), findsOneWidget);
   });
 
   testWidgets('owner banner opens verification only after seven taps', (tester) async {
