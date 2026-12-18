@@ -52,18 +52,15 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('menu groups dishes inside collapsed categories', (tester) async {
+  testWidgets('menu screen opens with category search and scroll container', (tester) async {
     await pumpHindiHome(tester);
     await tester.tap(find.text('मेन्यू'));
     await tester.pumpAndSettle();
+    expect(find.text('पूरा मेन्यू'), findsOneWidget);
     expect(find.text('श्रेणी के अनुसार व्यंजन'), findsOneWidget);
-    expect(find.byType(ExpansionTile), findsWidgets);
-    expect(find.text('इंडियन नाश्ता'), findsOneWidget);
-    expect(find.text('पोहा'), findsNothing);
-    await tester.tap(find.text('इंडियन नाश्ता'));
-    await tester.pumpAndSettle();
-    expect(find.text('पोहा'), findsOneWidget);
     expect(find.byType(CustomScrollView), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('owner banner opens verification only after seven taps', (tester) async {
