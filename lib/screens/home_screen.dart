@@ -199,54 +199,28 @@ class _HomeScreenState extends State<HomeScreen> {
   );
 
   Widget _categoryPage() {
-    final visible = CategoryVisibilityStore.instance.visible.value;
-    final categories = _categories.where((c) => visible.contains(c['id'])).toList();
-    final width = MediaQuery.sizeOf(context).width;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxHeight < 650;
-        final horizontal = width < 360 ? 12.0 : 16.0;
-        return Padding(
-          padding: EdgeInsets.fromLTRB(horizontal, compact ? 4 : 10, horizontal, compact ? 4 : 10),
-          child: ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('कस्टमर पैनल', style: TextStyle(color: AppTheme.forest, fontSize: compact ? 15 : 17, fontWeight: FontWeight.w900)),
-                  const SizedBox(height: 2),
-                  const Text('स्वाद, सेवा और अपनापन', style: TextStyle(color: AppTheme.muted, fontSize: 10)),
-                ]),
-                IconButton(
-                  tooltip: 'सेटिंग्स',
-                  visualDensity: VisualDensity.compact,
-                  style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppTheme.forest),
-                  icon: const Icon(Icons.settings_rounded),
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerSettingsScreen())),
-                ),
-              ]),
-              SizedBox(height: compact ? 4 : 8),
-              const PermanentAdminBanner(),
-              SizedBox(height: compact ? 6 : 9),
-              SizedBox(height: compact ? 7 : 12),
-              Text('अपना पसंदीदा स्वाद चुनें',
-                style: TextStyle(color: AppTheme.forest, fontSize: compact ? 16 : 19, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 2),
-              const Text('हर श्रेणी में आपके लिए कुछ खास है',
-                style: TextStyle(color: AppTheme.muted, fontSize: 10)),
-              SizedBox(height: compact ? 5 : 8),
-              Column(children: categories.map(_categoryTile).toList()),
-              _allDishesSection(),
-              SizedBox(height: compact ? 5 : 9),
-              _actionCard(
-                icon: Icons.volunteer_activism_rounded, title: 'कैटरिंग',
-                subtitle: 'कार्यक्रम और टिफिन', color: AppTheme.crimson,
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CateringServicesScreen())),
-              ),
-            ],
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+      children: [
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('स्वाद का जादू', style: TextStyle(
+              color: AppTheme.forest, fontSize: 20, fontWeight: FontWeight.w900)),
+            Text('हर निवाले में खुशियों का स्वाद',
+              style: TextStyle(color: AppTheme.muted, fontSize: 11)),
+          ]),
+          IconButton(
+            tooltip: 'सेटिंग्स',
+            style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppTheme.forest),
+            icon: const Icon(Icons.settings_rounded),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const CustomerSettingsScreen())),
           ),
-        );
-      },
+        ]),
+        const SizedBox(height: 10),
+        const PermanentAdminBanner(),
+        _allDishesSection(),
+      ],
     );
   }
 
@@ -300,52 +274,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: Column(
-        children: [
-          Expanded(child: PageView(
-            controller: _pages,
-            physics: const NeverScrollableScrollPhysics(),
-            children: [_categoryPage(), _servicesPage()],
-          )),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: Row(children: [
-              Expanded(child: OutlinedButton.icon(
-                onPressed: _page == 0 ? null : () => _goTo(_page - 1),
-                icon: const Icon(Icons.arrow_back_rounded), label: const Text('पिछला'),
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
-              )),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text('${_page + 1} / 2',
-                  style: const TextStyle(color: AppTheme.muted, fontWeight: FontWeight.w800)),
-              ),
-              Expanded(child: ElevatedButton.icon(
-                onPressed: _page == 1 ? null : () => _goTo(_page + 1),
-                icon: const Icon(Icons.arrow_forward_rounded), label: const Text('अगला'),
-                style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
-              )),
-            ]),
-          ),
-        ],
-      ),
-    ),
+    body: SafeArea(child: _categoryPage()),
     bottomNavigationBar: CustomerBottomNavigationBar(
       selectedIndex: 0,
       onDestinationSelected: (index) {
         if (index == 0) return;
-        final pages = <Widget>[
-          const SizedBox.shrink(),
-          const CustomerMenuScreen(),
-          const CustomerOrdersScreen(),
-          const CustomerProfileScreen(),
-          const CartScreen(),
-        ];
+        final Widget page = index == 1 ? const CustomerMenuScreen()
+          : index == 2 ? const CustomerOrdersScreen()
+          : index == 3 ? const CateringServicesScreen()
+          : const CartScreen();
         Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => pages[index]),
-          (route) => route.isFirst,
-        );
+          MaterialPageRoute(builder: (_) => page), (route) => route.isFirst);
       },
     ),
   );
