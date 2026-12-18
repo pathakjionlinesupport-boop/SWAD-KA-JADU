@@ -113,7 +113,7 @@ class ProductCloudStore {
       'categoryId': categoryId.trim(),
       'price': price,
       'available': available,
-      if (imageUrl.trim().isNotEmpty) 'imageUrl': imageUrl.trim(),
+      'imageUrl': imageUrl.trim(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
   }

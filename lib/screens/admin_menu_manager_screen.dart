@@ -81,6 +81,7 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                   ),
                   TextFormField(
                     controller: imageUrl,
+                    onChanged: (_) => refresh(() {}),
                     keyboardType: TextInputType.url,
                     decoration: const InputDecoration(
                       labelText: 'प्रोडक्ट फोटो का HTTPS लिंक (वैकल्पिक)',
@@ -94,6 +95,25 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                           ? null : 'फोटो का सही HTTPS लिंक डालें';
                     },
                   ),
+                  if (imageUrl.text.trim().isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          height: 120,
+                          width: double.infinity,
+                          color: Colors.white,
+                          child: Image.network(
+                            imageUrl.text.trim(),
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => const Center(
+                              child: Text('फोटो लोड नहीं हुई — लिंक जाँचें'),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   DropdownButtonFormField<String>(
                     value: cat,
                     decoration: const InputDecoration(labelText: 'कैटेगरी'),
@@ -271,6 +291,24 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                           child: Column(
                             children: [
                               ListTile(
+                                leading: ClipRRect(
+                                  borderRadius: BorderRadius.circular(9),
+                                  child: Container(
+                                    width: 54,
+                                    height: 54,
+                                    color: Colors.white,
+                                    child: item.imageUrl.trim().isEmpty
+                                        ? const Icon(Icons.restaurant_rounded,
+                                            color: AppTheme.forest)
+                                        : Image.network(
+                                            item.imageUrl,
+                                            fit: BoxFit.contain,
+                                            errorBuilder: (_, __, ___) =>
+                                                const Icon(Icons.broken_image_outlined,
+                                                    color: AppTheme.muted),
+                                          ),
+                                  ),
+                                ),
                                 title: Text(
                                   item.name,
                                   style: const TextStyle(fontWeight: FontWeight.bold),
