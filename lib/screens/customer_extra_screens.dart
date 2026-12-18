@@ -400,7 +400,7 @@ class CustomerOrdersScreen extends StatelessWidget {
               : index == 2
                   ? const CustomerOrdersScreen()
                   : index == 3
-                      ? const CustomerProfileScreen()
+                      ? const CateringServicesScreen()
                       : const CartScreen();
           Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute(builder: (_) => page),
@@ -633,25 +633,6 @@ class CustomerProfileScreen extends StatelessWidget {
           ])),
           const SizedBox(height: 14),
         ],
-      ),
-      bottomNavigationBar: CustomerBottomNavigationBar(
-        selectedIndex: 3,
-        onDestinationSelected: (index) {
-          if (index == 3) return;
-          if (index == 0) {
-            Navigator.of(context).popUntil((route) => route.isFirst);
-            return;
-          }
-          final page = index == 1
-              ? const CustomerMenuScreen()
-              : index == 2
-                  ? const CustomerOrdersScreen()
-                  : const CartScreen();
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => page),
-            (route) => route.isFirst,
-          );
-        },
       ),
     );
   }
