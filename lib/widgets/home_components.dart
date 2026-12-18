@@ -313,7 +313,7 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
                   width: 53, height: 53,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: const LinearGradient(colors: [Color(0xFFFFE9B8), AppTheme.gold]),
+                    gradient: const LinearGradient(colors: [Colors.white, AppTheme.gold]),
                     border: Border.all(color: Colors.white.withOpacity(.8), width: 1.5),
                     boxShadow: [BoxShadow(color: Colors.black.withOpacity(.18), blurRadius: 9, offset: const Offset(0, 3))],
                   ),
