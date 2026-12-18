@@ -76,6 +76,11 @@ class LocalSecurityService {
     await _store.write(key: _key(scope, 'recovery'), value: jsonEncode(list));
     return true;
   }
+  Future<void> clear(String scope) async {
+    for (final part in ['bio', 'totp', 'recovery']) {
+      await _store.delete(key: _key(scope, part));
+    }
+  }
   String _b32(List<int> bytes) {
     var buffer=0, bits=0; final out=StringBuffer();
     for(final b in bytes) { buffer=(buffer<<8)|b; bits+=8; while(bits>=5){out.write(_alphabet[(buffer>>(bits-5))&31]);bits-=5;} }

@@ -11,6 +11,7 @@ import 'services/menu_item_store.dart';
 import 'services/app_update_service.dart';
 import 'services/daily_master_sheet_scheduler.dart';
 import 'services/auth_link_inbox.dart';
+import 'screens/customer_local_security_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -92,8 +93,8 @@ class _SwadAppState extends State<SwadApp> {
           locale: Locale(language),
           supportedLocales: const [Locale('hi'), Locale('en')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          home: FirebaseAuth.instance.currentUser?.emailVerified == true ? const HomeScreen() : const WelcomeScreen(),
-          routes: {'/home': (_) { final user = FirebaseAuth.instance.currentUser; return user?.emailVerified == true && user?.email?.isNotEmpty == true ? const HomeScreen() : const CustomerLoginScreen(); }},
+          home: FirebaseAuth.instance.currentUser?.emailVerified == true ? const CustomerSecurityGate(child: HomeScreen()) : const WelcomeScreen(),
+          routes: {'/home': (_) { final user = FirebaseAuth.instance.currentUser; return user?.emailVerified == true && user?.email?.isNotEmpty == true ? const CustomerSecurityGate(child: HomeScreen()) : const CustomerLoginScreen(); }},
         ),
       ),
     );

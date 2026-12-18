@@ -4,6 +4,8 @@ import 'welcome_screen.dart';
 import '../services/app_settings.dart';
 import '../theme/app_theme.dart';
 import 'customer_extra_screens.dart';
+import 'customer_local_security_screen.dart';
+import '../services/local_security_service.dart';
 
 class CustomerSettingsScreen extends StatelessWidget {
   const CustomerSettingsScreen({super.key});
@@ -76,6 +78,17 @@ class CustomerSettingsScreen extends StatelessWidget {
           ListTile(leading: const Icon(Icons.language_rounded, color: AppTheme.emerald), title: Text(hi ? 'ऐप की भाषा' : 'App language'), subtitle: Text(AppSettings.instance.language.value == 'hi' ? 'हिन्दी' : 'English'), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => _chooseLanguage(context)),
           const Divider(height: 1),
           ListTile(leading: const Icon(Icons.brightness_6_rounded, color: AppTheme.emerald), title: Text(hi ? 'दिखावट और थीम' : 'Appearance and theme'), subtitle: Text(theme == 'light' ? (hi ? 'डे मोड' : 'Day mode') : theme == 'dark' ? (hi ? 'नाइट मोड' : 'Night mode') : (hi ? 'ऑटो मोड' : 'Auto mode')), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => _chooseTheme(context, hi)),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.shield_rounded, color: AppTheme.emerald),
+            title: Text(hi ? 'अतिरिक्त सुरक्षा' : 'Extra security'),
+            subtitle: Text(hi ? 'फिंगरप्रिंट, Authenticator या बैकअप कोड' : 'Biometrics, Authenticator or backup codes'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () {
+              final uid = FirebaseAuth.instance.currentUser?.uid ?? 'local';
+              Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerLocalSecurityScreen(scope: 'customer_$uid')));
+            },
+          ),
           const Divider(height: 1),
           ListTile(leading: const Icon(Icons.support_agent_rounded, color: AppTheme.emerald), title: Text(hi ? 'ग्राहक सहायता' : 'Customer support'), subtitle: const Text('swadkajaaduindia@gmail.com'), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerSupportScreen()))),
           const Divider(height: 1),
