@@ -102,7 +102,7 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
               const Text('आगे बढ़ने के लिए 6 अंकों का मास्टर कोड डालें।', textAlign: TextAlign.center),
               const SizedBox(height: 22),
               TextField(controller: _pin, keyboardType: TextInputType.number, obscureText: true, maxLength: 6, decoration: const InputDecoration(labelText: '6 अंकों का मास्टर कोड', border: OutlineInputBorder())),
-              if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(_error!, style: const TextStyle(color: Colors.red))),
+              if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(_error!, style: const TextStyle(color: Colors.black))),
               SizedBox(width: double.infinity, child: ElevatedButton(onPressed: _busy ? null : _continue, child: Text(_busy ? 'जाँच हो रही है…' : 'आगे बढ़ें'))),
               const SizedBox(height: 12),
               const Text('कोड डिवाइस के सुरक्षित स्टोरेज में रखा जाता है।', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: AppTheme.muted)),
@@ -153,7 +153,7 @@ class _SetOwnerPinScreenState extends State<_SetOwnerPinScreen> {
           const SizedBox(height: 20),
           TextField(controller: _first, keyboardType: TextInputType.number, obscureText: true, maxLength: 6, decoration: const InputDecoration(labelText: 'नया मास्टर कोड', border: OutlineInputBorder())),
           TextField(controller: _second, keyboardType: TextInputType.number, obscureText: true, maxLength: 6, decoration: const InputDecoration(labelText: 'दोबारा कोड डालें', border: OutlineInputBorder())),
-          if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red)),
+          if (_error != null) Text(_error!, style: const TextStyle(color: Colors.black)),
           SizedBox(width: double.infinity, child: ElevatedButton(onPressed: _save, child: const Text('कोड सुरक्षित करें'))),
         ],
       ),
@@ -354,7 +354,7 @@ class _AdminSecondCheckScreenState extends State<AdminSecondCheckScreen> {
               ],
               if (_error != null) ...[
                 const SizedBox(height: 12),
-                Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
+                Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.black)),
               ],
               const SizedBox(height: 18),
               SizedBox(
