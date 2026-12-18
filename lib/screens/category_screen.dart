@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/menu_item_store.dart';
+import '../services/catalogue_defaults.dart';
 import '../theme/app_theme.dart';
 import '../widgets/home_components.dart';
 import 'customer_flow.dart';
@@ -49,14 +50,21 @@ class _CategoryScreenState extends State<CategoryScreen> {
                 width: double.infinity,
                 height: 94,
                 color: AppTheme.cream,
-                child: item.imageUrl.trim().isEmpty
-                    ? const Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34)
-                    : Image.network(
-                        item.imageUrl,
+                child: catalogueDishAsset(item.name) != null
+                    ? Image.asset(
+                        catalogueDishAsset(item.name)!,
                         fit: BoxFit.contain,
                         errorBuilder: (_, __, ___) => const Icon(
                           Icons.restaurant_rounded, color: AppTheme.forest, size: 34),
-                      ),
+                      )
+                    : item.imageUrl.trim().isNotEmpty
+                        ? Image.network(
+                            item.imageUrl,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => const Icon(
+                              Icons.restaurant_rounded, color: AppTheme.forest, size: 34),
+                          )
+                        : const Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34),
               ),
             ),
             const SizedBox(height: 7),

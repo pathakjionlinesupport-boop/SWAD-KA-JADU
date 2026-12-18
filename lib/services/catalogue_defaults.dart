@@ -46,3 +46,11 @@ const catalogueDefaults = <CatalogueDefault>[
   CatalogueDefault('paratha_04','अमृतसरी कुलचा','मसालेदार आलू भरावन वाला कुलचा, छोले और प्याज़ के साथ।','paratha_kulcha',125),
   CatalogueDefault('paratha_05','छोले कुलचे','मुलायम कुलचे के साथ मसालेदार पंजाबी छोले।','paratha_kulcha',115),
 ];
+
+
+/// Returns the bundled photo path for one of the 40 default catalogue dishes.
+String? catalogueDishAsset(String name) {
+  final index = catalogueDefaults.indexWhere((dish) => dish.name == name);
+  if (index < 0) return null;
+  return 'assets/images/dishes/dish_${(index + 1).toString().padLeft(2, '0')}.jpg';
+}

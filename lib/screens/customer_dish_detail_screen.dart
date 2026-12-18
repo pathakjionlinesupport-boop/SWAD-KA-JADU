@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/menu_item_store.dart';
+import '../services/catalogue_defaults.dart';
 import '../theme/app_theme.dart';
 import '../widgets/home_components.dart';
 import 'customer_flow.dart';
@@ -39,16 +40,24 @@ class CustomerDishDetailScreen extends StatelessWidget {
               height: compact ? 170 : 220,
               width: double.infinity,
               color: Colors.white,
-              child: item.imageUrl.trim().isEmpty
-                  ? const Center(child: Icon(Icons.restaurant_rounded,
-                      color: AppTheme.forest, size: 64))
-                  : Image.network(
-                      item.imageUrl,
+              child: catalogueDishAsset(item.name) != null
+                  ? Image.asset(
+                      catalogueDishAsset(item.name)!,
                       fit: BoxFit.contain,
                       errorBuilder: (_, __, ___) => const Center(
                         child: Icon(Icons.restaurant_rounded,
                             color: AppTheme.forest, size: 64)),
-                    ),
+                    )
+                  : item.imageUrl.trim().isNotEmpty
+                      ? Image.network(
+                          item.imageUrl,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => const Center(
+                            child: Icon(Icons.restaurant_rounded,
+                                color: AppTheme.forest, size: 64)),
+                        )
+                      : const Center(child: Icon(Icons.restaurant_rounded,
+                          color: AppTheme.forest, size: 64)),
             ),
           ),
           SizedBox(height: compact ? 12 : 18),
