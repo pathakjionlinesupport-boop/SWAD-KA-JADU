@@ -66,11 +66,11 @@ void main() {
       await tester.tap(banner);
       await tester.pump(const Duration(milliseconds: 50));
     }
-    expect(find.text('OWNER VERIFICATION'), findsNothing);
+    expect(find.text('एडमिन Google सुरक्षा'), findsNothing);
     await tester.tap(banner);
     await tester.pumpAndSettle();
-    expect(find.text('OWNER VERIFICATION'), findsOneWidget);
-    expect(find.text('एडमिन मास्टर सुरक्षा'), findsOneWidget);
+    expect(find.text('एडमिन Google सुरक्षा'), findsOneWidget);
+    expect(find.text('Google से सुरक्षित प्रवेश करें'), findsOneWidget);
   });
 
   testWidgets('owner banner tap count resets after the three-second window', (tester) async {
@@ -85,6 +85,6 @@ void main() {
     );
     await tester.tap(banner);
     await tester.pumpAndSettle();
-    expect(find.text('OWNER VERIFICATION'), findsNothing);
+    expect(find.text('एडमिन Google सुरक्षा'), findsNothing);
   });
 }

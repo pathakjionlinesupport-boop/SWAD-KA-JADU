@@ -38,11 +38,18 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
 
   Future<void> _continueExistingSession() async {
     if (!mounted) return;
-    final user = FirebaseAuth.instance.currentUser;
-    if (_isApprovedGoogleAdmin(user)) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const AdminHomeScreen()),
-      );
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (_isApprovedGoogleAdmin(user)) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const AdminHomeScreen()),
+        );
+      }
+    } on FirebaseException catch (error) {
+      // Keep the gate usable in isolated widget tests or if Firebase
+      // initialization is temporarily unavailable. Sign-in will show
+      // a clear error instead of crashing the screen.
+      debugPrint('Admin session restore unavailable: ' + error.code);
     }
   }
 
