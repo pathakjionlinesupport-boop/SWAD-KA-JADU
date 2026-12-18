@@ -78,7 +78,7 @@ class FeaturedFoodCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(28),
         border: Border.all(color: AppTheme.gold.withOpacity(.72), width: 1),
         boxShadow: [
-          BoxShadow(color: const Colors.black.withOpacity(.20), blurRadius: 22, offset: const Offset(0, 10)),
+          BoxShadow(color: Colors.black.withOpacity(.20), blurRadius: 22, offset: const Offset(0, 10)),
         ],
       ),
       child: Stack(
@@ -113,7 +113,7 @@ class FeaturedFoodCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: LinearGradient(
-                      colors: [const Colors.white, AppTheme.gold.withOpacity(.88)],
+                      colors: [Colors.white, AppTheme.gold.withOpacity(.88)],
                     ),
                     border: Border.all(color: Colors.white.withOpacity(.85), width: 5),
                     boxShadow: [BoxShadow(color: Colors.black.withOpacity(.18), blurRadius: 18, offset: const Offset(0, 8))],
@@ -297,7 +297,7 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
         borderRadius: BorderRadius.circular(21),
         border: Border.all(color: AppTheme.gold.withOpacity(.78), width: 1),
         boxShadow: [
-          BoxShadow(color: const Colors.black.withOpacity(.2), blurRadius: 12, offset: const Offset(0, 5)),
+          BoxShadow(color: Colors.black.withOpacity(.2), blurRadius: 12, offset: const Offset(0, 5)),
         ],
       ),
       child: Stack(
@@ -365,13 +365,13 @@ class HaridwarGhatPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    final gold = Paint()..color = const Colors.white.withOpacity(.22);
-    final river = Paint()..color = const Colors.white.withOpacity(.22);
+    final gold = Paint()..color = Colors.white.withOpacity(.22);
+    final river = Paint()..color = Colors.white.withOpacity(.22);
     final riverLine = Paint()
-      ..color = const Colors.white.withOpacity(.38)
+      ..color = Colors.white.withOpacity(.38)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
-    final silhouette = Paint()..color = const Colors.black.withOpacity(.30);
+    final silhouette = Paint()..color = Colors.black.withOpacity(.30);
 
     canvas.drawCircle(Offset(w * .84, h * .27), h * .19, gold);
 

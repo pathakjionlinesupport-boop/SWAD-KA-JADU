@@ -131,9 +131,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
                         _summaryCount('कुल', drafts.length, color: AppTheme.gold),
-                        _summaryCount('लंबित', pending, color: const Colors.white),
-                        _summaryCount('मंजूर', approved, color: const Colors.white),
-                        _summaryCount('अस्वीकृत', rejected, color: const Colors.white),
+                        _summaryCount('लंबित', pending, color: Colors.white),
+                        _summaryCount('मंजूर', approved, color: Colors.white),
+                        _summaryCount('अस्वीकृत', rejected, color: Colors.white),
                       ],
                     ),
                 );

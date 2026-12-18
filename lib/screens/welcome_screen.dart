@@ -240,7 +240,7 @@ class _HaridwarBrandBanner extends StatelessWidget {
             child: Icon(
               Icons.waves_rounded,
               size: 145,
-              color: const Colors.white.withOpacity(.13),
+              color: Colors.white.withOpacity(.13),
             ),
           ),
           Padding(
