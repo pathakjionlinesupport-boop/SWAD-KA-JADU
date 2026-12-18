@@ -613,13 +613,6 @@ class CustomerProfileScreen extends StatelessWidget {
             ),
           ])),
           const SizedBox(height: 14),
-          Text(
-            hi
-                ? 'नोट: लॉगिन के लिए Gmail लिंक से सत्यापन होता है, मोबाइल OTP नहीं। प्रोफाइल का ऑनलाइन सेव होना Firebase Firestore सेटअप पर निर्भर है। ऑर्डर अभी पूर्वावलोकन में हैं।'
-                : 'Note: Sign-in uses Gmail link verification, not mobile OTP. Online profile saving depends on Firebase Firestore setup. Orders remain preview-only.',
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: AppTheme.muted, fontSize: 12, height: 1.45),
-          ),
         ],
       ),
       bottomNavigationBar: CustomerBottomNavigationBar(

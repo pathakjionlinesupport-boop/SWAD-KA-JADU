@@ -639,9 +639,6 @@ class CartScreen extends StatelessWidget {
                   MaterialPageRoute(builder: (_) => const DeliveryAddressScreen())),
                 icon: const Icon(Icons.arrow_forward_rounded),
                 label: const Text('पता और पेमेंट आगे बढ़ाएँ')),
-              const SizedBox(height: 7),
-              const Text('यह अभी प्रीव्यू कार्ट है; वास्तविक ऑर्डर/भुगतान सेवा जुड़ी नहीं है।',
-                textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
             ]),
           )),
         ]);

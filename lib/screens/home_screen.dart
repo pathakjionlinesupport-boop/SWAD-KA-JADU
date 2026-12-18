@@ -112,7 +112,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final visible = CategoryVisibilityStore.instance.visible.value;
     final categories = _categories.where((c) => visible.contains(c['id'])).toList();
     final width = MediaQuery.sizeOf(context).width;
-    final columns = width >= 700 ? 3 : 2;
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxHeight < 650;
