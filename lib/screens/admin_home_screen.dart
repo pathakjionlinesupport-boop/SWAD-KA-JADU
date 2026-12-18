@@ -131,9 +131,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
                         _summaryCount('कुल', drafts.length, color: AppTheme.gold),
-                        _summaryCount('लंबित', pending, color: const Color(0xFFFFD98A)),
-                        _summaryCount('मंजूर', approved, color: const Color(0xFFB8F0C8)),
-                        _summaryCount('अस्वीकृत', rejected, color: const Color(0xFFFFB8B8)),
+                        _summaryCount('लंबित', pending, color: const Colors.white),
+                        _summaryCount('मंजूर', approved, color: const Colors.white),
+                        _summaryCount('अस्वीकृत', rejected, color: const Colors.white),
                       ],
                     ),
                 );
@@ -227,10 +227,10 @@ class _AdminAppHealthScreenState extends State<AdminAppHealthScreen> {
 
   static Widget _healthItem(IconData icon, String title, String detail, bool available, {String? status}) => Card(
     child: ListTile(
-      leading: Icon(icon, color: available ? AppTheme.emerald : Colors.orange),
+      leading: Icon(icon, color: available ? AppTheme.emerald : Colors.black),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text(detail),
-      trailing: Text(status ?? (available ? 'उपलब्ध' : 'बाकी'), style: TextStyle(fontSize: 11, color: available ? AppTheme.emerald : Colors.orange, fontWeight: FontWeight.bold)),
+      trailing: Text(status ?? (available ? 'उपलब्ध' : 'बाकी'), style: TextStyle(fontSize: 11, color: available ? AppTheme.emerald : Colors.black, fontWeight: FontWeight.bold)),
     ),
   );
 }
