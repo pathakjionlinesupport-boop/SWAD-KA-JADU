@@ -71,8 +71,7 @@ service cloud.firestore {
     // Cloud product catalogue. Only approved admins may create or modify
     // products; signed-in customers may read products marked available.
     match /products/{productId} {
-      allow read: if isApprovedAdmin()
-        || (signedIn() && resource.data.available == true);
+      allow read: if isApprovedAdmin() || resource.data.available == true;
       allow create: if isApprovedAdmin()
         && request.resource.data.keys().hasOnly([
           'id', 'name', 'description', 'categoryId', 'price',
