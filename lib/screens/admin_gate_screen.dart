@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../theme/app_theme.dart';
-import 'admin_home_screen.dart';
+import 'admin_local_security_screen.dart';
 
 const Set<String> _approvedAdminEmails = {
   'swadkajaaduindia@gmail.com',
@@ -42,7 +42,7 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
       final user = FirebaseAuth.instance.currentUser;
       if (_isApprovedGoogleAdmin(user)) {
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const AdminHomeScreen()),
+          MaterialPageRoute(builder: (_) => const AdminLocalSecurityScreen()),
         );
       }
     } on FirebaseException catch (error) {
@@ -103,7 +103,7 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
 
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const AdminHomeScreen()),
+        MaterialPageRoute(builder: (_) => const AdminLocalSecurityScreen()),
       );
     } on FirebaseAuthException catch (error) {
       debugPrint('Admin Google sign-in failed: ' + error.code + ' ' + (error.message ?? ''));
