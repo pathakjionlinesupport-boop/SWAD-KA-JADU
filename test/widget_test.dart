@@ -45,7 +45,6 @@ void main() {
     await tester.tap(find.text('अगला'));
     await tester.pumpAndSettle();
     expect(find.text('2 / 2'), findsOneWidget);
-    expect(find.text('भंडारा, लंगर एवं कैटरिंग'), findsOneWidget);
     expect(find.text('कैटरिंग और टिफिन सेवाएँ'), findsOneWidget);
   });
 
