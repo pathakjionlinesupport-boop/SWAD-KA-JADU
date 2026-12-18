@@ -46,11 +46,11 @@ class _CustomerLocalSecurityScreenState extends State<CustomerLocalSecurityScree
   void dispose(){otp.dispose();recovery.dispose();super.dispose();}
   Future<void> _load() async {
     final c=await security.isConfigured(widget.scope), b=await security.hasBiometric(widget.scope), t=await security.hasTotp(widget.scope), a=await security.canUseBiometrics();
-    if(!mounted)return;setState(()=>{loading=false,configured=c,bio=b,totp=t,bioAvailable=a});
+    if(!mounted)return;setState(() { loading=false;configured=c;bio=b;totp=t;bioAvailable=a; });
   }
   void _done(){if(!mounted)return;if(widget.asGate){Navigator.of(context).pushReplacement(MaterialPageRoute(builder:(_)=>const HomeScreen()));}else{Navigator.of(context).pop();}}
   Future<void> _save() async {
-    setState(()=>{busy=true,error=null});
+    setState(() { busy=true;error=null; });
     try{
       if(!bio&&!totp)throw StateError('कम-से-कम एक सुरक्षा तरीका चुनें।');
       if(bio&&!await security.canUseBiometrics())throw StateError('इस फोन में बायोमेट्रिक उपलब्ध नहीं है।');
@@ -70,15 +70,15 @@ class _CustomerLocalSecurityScreenState extends State<CustomerLocalSecurityScree
     finally{if(mounted)setState(()=>busy=false);}
   }
   Future<void> _verifyBio() async {
-    setState(()=>{busy=true,error=null});final ok=await security.authenticate();
+    setState(() { busy=true;error=null; });final ok=await security.authenticate();
     if(!mounted)return;setState(()=>busy=false);if(ok)_done();else setState(()=>error='बायोमेट्रिक पूरा नहीं हुआ। दूसरा तरीका चुनें।');
   }
   Future<void> _verifyOtp() async {
-    setState(()=>{busy=true,error=null});final s=await security.secret(widget.scope);final ok=s!=null&&security.verifyTotp(s,otp.text);
+    setState(() { busy=true;error=null; });final s=await security.secret(widget.scope);final ok=s!=null&&security.verifyTotp(s,otp.text);
     if(!mounted)return;setState(()=>busy=false);if(ok)_done();else setState(()=>error='Authenticator कोड गलत है।');
   }
   Future<void> _verifyRecovery() async {
-    setState(()=>{busy=true,error=null});final ok=await security.verifyRecovery(widget.scope,recovery.text);
+    setState(() { busy=true;error=null; });final ok=await security.verifyRecovery(widget.scope,recovery.text);
     if(!mounted)return;setState(()=>busy=false);if(ok)_done();else setState(()=>error='बैकअप कोड गलत है या पहले इस्तेमाल हो चुका है।');
   }
   Future<void> _disable() async {

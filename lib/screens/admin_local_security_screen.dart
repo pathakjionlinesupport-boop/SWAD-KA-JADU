@@ -22,11 +22,11 @@ class _AdminLocalSecurityScreenState extends State<AdminLocalSecurityScreen> {
   void dispose(){otp.dispose();recovery.dispose();super.dispose();}
   Future<void> _load() async {
     final c=await security.isConfigured('admin'), b=await security.hasBiometric('admin'), t=await security.hasTotp('admin'), a=await security.canUseBiometrics();
-    if(!mounted)return; setState(()=>{loading=false,configured=c,bio=b,totp=t,bioAvailable=a});
+    if(!mounted)return; setState(() { loading=false;configured=c;bio=b;totp=t;bioAvailable=a; });
   }
   void _enter()=>Navigator.of(context).pushReplacement(MaterialPageRoute(builder:(_)=>const AdminHomeScreen()));
   Future<void> _setup() async {
-    setState(()=>{busy=true,error=null});
+    setState(() { busy=true;error=null; });
     try{
       if(bio && !await security.canUseBiometrics()) throw StateError('इस फोन में बायोमेट्रिक उपलब्ध नहीं है।');
       if(totp && (secret==null || !security.verifyTotp(secret!,otp.text))) throw StateError('Authenticator का 6 अंकों का कोड सही नहीं है।');
@@ -45,18 +45,18 @@ class _AdminLocalSecurityScreenState extends State<AdminLocalSecurityScreen> {
     finally{if(mounted)setState(()=>busy=false);}
   }
   Future<void> _bioLogin() async {
-    setState(()=>{busy=true,error=null}); final ok=await security.authenticate();
+    setState(() { busy=true;error=null; }); final ok=await security.authenticate();
     if(!mounted)return; setState(()=>busy=false);
     if(ok)_enter();else setState(()=>error='बायोमेट्रिक पूरा नहीं हुआ। दूसरा तरीका चुनें।');
   }
   Future<void> _otpLogin() async {
-    setState(()=>{busy=true,error=null}); final s=await security.secret('admin');
+    setState(() { busy=true;error=null; }); final s=await security.secret('admin');
     final ok=s!=null&&security.verifyTotp(s,otp.text);
     if(!mounted)return;setState(()=>busy=false);
     if(ok)_enter();else setState(()=>error='Authenticator कोड गलत है।');
   }
   Future<void> _recoveryLogin() async {
-    setState(()=>{busy=true,error=null}); final ok=await security.verifyRecovery('admin',recovery.text);
+    setState(() { busy=true;error=null; }); final ok=await security.verifyRecovery('admin',recovery.text);
     if(!mounted)return;setState(()=>busy=false);
     if(ok)_enter();else setState(()=>error='बैकअप कोड गलत है या इस्तेमाल हो चुका है।');
   }
@@ -73,7 +73,7 @@ class _AdminLocalSecurityScreenState extends State<AdminLocalSecurityScreen> {
       const Text('कम-से-कम एक तरीका चुनें',textAlign:TextAlign.center,style:TextStyle(fontSize:22,fontWeight:FontWeight.bold,color:AppTheme.forest)),
       const Text('Google पहचान के बाद नीचे उपलब्ध तरीकों में से कोई एक पर्याप्त होगा। बैकअप कोड अपने-आप बनेंगे。',textAlign:TextAlign.center),
       SwitchListTile(value:bio,onChanged:bioAvailable?(v)=>setState(()=>bio=v):null,title:const Text('फिंगरप्रिंट / फेस लॉक'),subtitle:Text(bioAvailable?'इस फोन में उपलब्ध':'इस फोन में उपलब्ध नहीं')),
-      SwitchListTile(value:totp,onChanged:(v){setState(()=>{totp=v,secret=v?(secret??security.newSecret()):secret});},title:const Text('Google Authenticator'),subtitle:const Text('QR स्कैन कर 6 अंकों का कोड इस्तेमाल करें')),
+      SwitchListTile(value:totp,onChanged:(v){setState(() { totp=v;secret=v?(secret??security.newSecret()):secret; });},title:const Text('Google Authenticator'),subtitle:const Text('QR स्कैन कर 6 अंकों का कोड इस्तेमाल करें')),
       if(totp&&secret!=null)...[
         Center(child:QrImageView(data:security.qrUri(secret!,email),size:190)),
         const Text('Authenticator में QR स्कैन करें। मैनुअल सेटअप Key:',textAlign:TextAlign.center),

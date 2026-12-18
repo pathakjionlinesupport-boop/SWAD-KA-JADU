@@ -10,7 +10,7 @@ class LocalSecurityService {
   LocalSecurityService._();
   static final instance = LocalSecurityService._();
   static const _store = FlutterSecureStorage();
-  static const _auth = LocalAuthentication();
+  static final _auth = LocalAuthentication();
   static const _alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   String _key(String scope, String part) => 'swad_local_${scope}_security_v1_$part';
 
