@@ -27,11 +27,14 @@ class CustomerDishDetailScreen extends StatelessWidget {
         ],
       
       bottom: const HaridwarWelcomePoster(title: 'हर व्यंजन में सादगी और स्वाद', subtitle: 'साफ-सुथरा, शुद्ध शाकाहारी भोजन चुनें।')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 18, 18, 30),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxHeight < 560;
+          return ListView(
+        padding: EdgeInsets.fromLTRB(18, compact ? 10 : 18, 18, 18),
         children: [
           Container(
-            height: 190,
+            height: compact ? 132 : 176,
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
@@ -48,28 +51,30 @@ class CustomerDishDetailScreen extends StatelessWidget {
                   right: 14,
                   top: 8,
                   child: Icon(Icons.restaurant_rounded,
-                    size: 150, color: Colors.white.withOpacity(.08)),
+                    size: compact ? 112 : 140, color: Colors.white.withOpacity(.08)),
                 ),
                 Container(
-                  height: 94,
-                  width: 94,
+                  height: compact ? 76 : 88,
+                  width: compact ? 76 : 88,
                   decoration: BoxDecoration(
                     color: AppTheme.gold.withOpacity(.18),
                     borderRadius: BorderRadius.circular(28),
                     border: Border.all(color: AppTheme.gold.withOpacity(.65)),
                   ),
                   child: const Icon(Icons.restaurant_menu_rounded,
-                    color: AppTheme.gold, size: 52),
+                    color: AppTheme.gold, size: compact ? 42 : 48),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 22),
+          SizedBox(height: compact ? 12 : 18),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Text(item.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.headlineMedium),
               ),
               Container(
@@ -93,7 +98,7 @@ class CustomerDishDetailScreen extends StatelessWidget {
           Text('₹${item.price.toStringAsFixed(2)}',
             style: const TextStyle(color: AppTheme.emerald,
               fontSize: 23, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 22),
+          SizedBox(height: compact ? 12 : 18),
           Text(hi ? 'डिश के बारे में' : 'About this dish',
             style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 9),
@@ -137,8 +142,15 @@ class CustomerDishDetailScreen extends StatelessWidget {
               )),
             ]),
           ),
-          const SizedBox(height: 22),
-          SizedBox(
+        ],
+      );
+        },
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
+          child: SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
               onPressed: item.available ? () {
@@ -151,7 +163,7 @@ class CustomerDishDetailScreen extends StatelessWidget {
               label: Text(hi ? 'कार्ट में जोड़ें' : 'Add to cart'),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
