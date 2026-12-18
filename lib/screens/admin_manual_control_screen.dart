@@ -130,7 +130,6 @@ class _AdminManualControlScreenState extends State<AdminManualControlScreen> {
           _module(Icons.swap_horiz_rounded, 'Handover और गतिविधि', 'कार्य हस्तांतरण का स्थानीय रिकॉर्ड', const AdminHandoverScreen()),
           _module(Icons.receipt_long_rounded, 'Gemini Action Log', 'AI द्वारा किए गए काम और उनके परिणाम देखें', const GeminiActionAuditScreen()),
           _module(Icons.health_and_safety_rounded, 'ऐप हेल्थ', 'मॉड्यूल और कनेक्शन की स्थिति', const AdminAppHealthScreen(), color: Colors.teal),
-          _module(Icons.password_rounded, 'मास्टर कोड बदलें', 'मालिक की सुरक्षा सेटिंग', const ChangeOwnerPinScreen(), color: Colors.deepOrange),
           const SizedBox(height: 14),
           const Card(child: Padding(padding: EdgeInsets.all(14), child: Text(
             'सुरक्षा: Gemini को सीमित स्थानीय एक्शन मिले हैं—वह मेन्यू का नाम/विवरण और कैटेगरी दृश्यता बदल सकता है तथा Draft बना सकता है। ये बदलाव केवल इसी फोन के स्थानीय डेटा पर लागू होते हैं, सभी ग्राहकों के साझा डेटा पर नहीं। वह ऐप कोड, कीमत, भुगतान, पासवर्ड या ग्राहक के निजी डेटा में बदलाव नहीं कर सकता। बड़े और संवेदनशील बदलावों के लिए मालिक की मंजूरी जरूरी है।',

@@ -5,11 +5,11 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Admin authorization is enforced by Firebase-issued, verified email
-    // claims. The app's local PIN is an additional UI gate, not the server role.
+    // Admin access requires a verified Google identity and one of the two owner Gmail accounts.
     function isApprovedAdmin() {
       return signedIn()
         && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
         && request.auth.token.email in [
           'swadkajaaduindia@gmail.com',
           'pathakjionlinesupport@gmail.com'

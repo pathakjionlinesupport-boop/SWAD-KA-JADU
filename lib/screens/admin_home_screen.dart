@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import '../services/owner_security_service.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../services/admin_draft_store.dart';
 import '../services/gemini_api_service.dart';
 import 'admin_chat_center_screen.dart';
@@ -36,6 +36,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     setState(() => _locking = true);
     try {
       await FirebaseAuth.instance.signOut();
+      try {
+        await GoogleSignIn().signOut();
+      } catch (error) {
+        debugPrint('Google picker sign-out failed: ' + error.toString());
+      }
       if (!mounted) return;
       Navigator.of(context).popUntil((route) => route.isFirst);
     } catch (error) {
@@ -71,9 +76,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           icon: const Icon(Icons.settings_rounded),
         ),
         IconButton(
-          tooltip: 'लॉक करें',
+          tooltip: 'लॉगआउट करें',
           onPressed: _locking ? null : _lockAdmin,
-          icon: const Icon(Icons.lock_rounded),
+          icon: const Icon(Icons.logout_rounded),
         ),
       ],
     ),
@@ -192,7 +197,7 @@ class _AdminAppHealthScreenState extends State<AdminAppHealthScreen> {
           ),
         ),
         _healthItem(Icons.check_circle, 'Welcome और भाषा चयन', 'स्क्रीन उपलब्ध · चयन सुरक्षित रहता है', true),
-        _healthItem(Icons.check_circle, 'गुप्त Admin Gate', '7 टैप, निजी 6-अंकीय PIN और अतिरिक्त पुष्टि', true),
+        _healthItem(Icons.check_circle, 'गुप्त Admin Gate', '7 टैप और केवल स्वीकृत दो Google Gmail से प्रवेश', true),
         _healthItem(Icons.check_circle, 'AI Chat और Draft रिकॉर्ड', 'निर्देश व ड्राफ्ट स्थानीय रूप से सुरक्षित होते हैं', true),
         _healthItem(Icons.check_circle, 'AI Model Manager', 'केवल gemini-3.5-flash-lite मॉडल उपलब्ध', true),
         _healthItem(Icons.check_circle, 'Handover रजिस्टर', 'मालिक द्वारा दर्ज स्थानीय रिकॉर्ड', true),
@@ -231,64 +236,6 @@ class _AdminAppHealthScreenState extends State<AdminAppHealthScreen> {
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text(detail),
       trailing: Text(status ?? (available ? 'उपलब्ध' : 'बाकी'), style: TextStyle(fontSize: 11, color: available ? AppTheme.emerald : Colors.black, fontWeight: FontWeight.bold)),
-    ),
-  );
-}
-
-class ChangeOwnerPinScreen extends StatefulWidget {
-  const ChangeOwnerPinScreen({super.key});
-
-  @override
-  State<ChangeOwnerPinScreen> createState() => _ChangeOwnerPinScreenState();
-}
-
-class _ChangeOwnerPinScreenState extends State<ChangeOwnerPinScreen> {
-  final TextEditingController _old = TextEditingController();
-  final TextEditingController _new = TextEditingController();
-  final TextEditingController _confirm = TextEditingController();
-  String? _error;
-
-  Future<void> _change() async {
-    final security = OwnerSecurityService.instance;
-    if (await security.isAttemptLocked()) {
-      setState(() => _error = 'बहुत प्रयास हुए। एक मिनट बाद कोशिश करें।');
-      return;
-    }
-    if (!await security.verify(_old.text)) {
-      final locked = await security.recordFailedPinAttempt();
-      setState(() => _error = locked
-          ? '5 गलत प्रयास हो चुके हैं। एक मिनट के लिए प्रवेश लॉक है।'
-          : 'वर्तमान मास्टर कोड गलत है।');
-      return;
-    }
-    if (_new.text != _confirm.text || !RegExp(r'^\d{6}$').hasMatch(_new.text)) {
-      setState(() => _error = 'नया कोड दोनों जगह समान 6 अंकों का होना चाहिए।');
-      return;
-    }
-    await OwnerSecurityService.instance.setPin(_new.text);
-    if (mounted) Navigator.pop(context);
-  }
-
-  @override
-  void dispose() {
-    _old.dispose();
-    _new.dispose();
-    _confirm.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('मास्टर कोड बदलें')),
-    body: ListView(
-      padding: const EdgeInsets.all(22),
-      children: [
-        TextField(controller: _old, keyboardType: TextInputType.number, obscureText: true, maxLength: 6, decoration: const InputDecoration(labelText: 'वर्तमान कोड', border: OutlineInputBorder())),
-        TextField(controller: _new, keyboardType: TextInputType.number, obscureText: true, maxLength: 6, decoration: const InputDecoration(labelText: 'नया 6 अंकों का कोड', border: OutlineInputBorder())),
-        TextField(controller: _confirm, keyboardType: TextInputType.number, obscureText: true, maxLength: 6, decoration: const InputDecoration(labelText: 'नया कोड दोबारा', border: OutlineInputBorder())),
-        if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red)),
-        ElevatedButton(onPressed: _change, child: const Text('कोड अपडेट करें')),
-      ],
     ),
   );
 }
