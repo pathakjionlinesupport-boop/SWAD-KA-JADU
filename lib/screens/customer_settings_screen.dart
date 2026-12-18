@@ -1,10 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'welcome_screen.dart';
 import '../services/app_settings.dart';
 import '../theme/app_theme.dart';
 import 'customer_extra_screens.dart';
 
 class CustomerSettingsScreen extends StatelessWidget {
   const CustomerSettingsScreen({super.key});
+  Future<void> _logout(BuildContext context, bool hi) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(hi ? 'लॉगआउट करें?' : 'Log out?'),
+        content: Text(hi ? 'आपकी लॉगिन स्थिति इस डिवाइस से हट जाएगी। दोबारा आने पर फिर लॉगिन करना होगा।' : 'Your login will be cleared from this device. You will need to sign in again next time.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(hi ? 'रद्द करें' : 'Cancel')),
+          ElevatedButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(hi ? 'लॉगआउट' : 'Log out')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await FirebaseAuth.instance.signOut();
+    if (!context.mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+      (route) => false,
+    );
+  }
+
   Future<void> _chooseLanguage(BuildContext context) async {
     final selected = await showModalBottomSheet<String>(
       context: context,
@@ -57,6 +80,8 @@ class CustomerSettingsScreen extends StatelessWidget {
           ListTile(leading: const Icon(Icons.support_agent_rounded, color: AppTheme.emerald), title: Text(hi ? 'ग्राहक सहायता' : 'Customer support'), subtitle: const Text('swadkajaaduindia@gmail.com'), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerSupportScreen()))),
           const Divider(height: 1),
           ListTile(leading: const Icon(Icons.info_outline_rounded, color: AppTheme.emerald), title: Text(hi ? 'ऐप के बारे में' : 'About the app'), subtitle: Text(hi ? 'स्वाद का जादू · शुद्ध शाकाहारी स्वाद' : 'Swad Ka Jadu · Pure vegetarian food'), onTap: () => showAboutDialog(context: context, applicationName: 'SWAD KA JADU', applicationVersion: '1.0.1', applicationLegalese: hi ? 'हरिद्वार की पावन नगरी से' : 'A warm welcome from Haridwar')),
+          const Divider(height: 1),
+          ListTile(leading: const Icon(Icons.logout_rounded, color: AppTheme.ink), title: Text(hi ? 'लॉगआउट करें' : 'Log out'), subtitle: Text(hi ? 'इस डिवाइस से अपने खाते से बाहर निकलें' : 'Sign out of your account on this device'), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => _logout(context, hi)),
         ])),
         const SizedBox(height: 12),
         Text(hi ? 'आपकी थीम और भाषा की पसंद इसी डिवाइस में सुरक्षित रहती है।' : 'Your theme and language preferences are saved on this device.', textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
