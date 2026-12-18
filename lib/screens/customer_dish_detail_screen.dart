@@ -61,7 +61,7 @@ class CustomerDishDetailScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(28),
                     border: Border.all(color: AppTheme.gold.withOpacity(.65)),
                   ),
-                  child: const Icon(Icons.restaurant_menu_rounded,
+                  child: Icon(Icons.restaurant_menu_rounded,
                     color: AppTheme.gold, size: compact ? 42 : 48),
                 ),
               ],
