@@ -290,10 +290,13 @@ class CustomerOrdersScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
               Container(
-                padding: const EdgeInsets.all(13),
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: AppTheme.gold.withOpacity(.13),
-                  borderRadius: BorderRadius.circular(14),
+                  gradient: LinearGradient(
+                    colors: [AppTheme.cream, AppTheme.gold.withOpacity(.13)],
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppTheme.gold.withOpacity(.38)),
                 ),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Icon(Icons.info_outline_rounded, color: AppTheme.emerald),
@@ -309,7 +312,18 @@ class CustomerOrdersScreen extends StatelessWidget {
               const SizedBox(height: 12),
               ...orders.map((order) => Card(
                 margin: const EdgeInsets.only(bottom: 12),
+                elevation: 2,
+                clipBehavior: Clip.antiAlias,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  side: BorderSide(color: AppTheme.gold.withOpacity(.32)),
+                ),
                 child: ExpansionTile(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                  collapsedShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                  iconColor: AppTheme.emerald,
+                  collapsedIconColor: AppTheme.muted,
+                  tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
                   leading: const CircleAvatar(
                     backgroundColor: AppTheme.cream,
                     child: Icon(Icons.receipt_long_rounded, color: AppTheme.emerald),
@@ -483,6 +497,14 @@ class CustomerProfileScreen extends StatelessWidget {
                 colors: [AppTheme.forest, AppTheme.emerald],
               ),
               borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: AppTheme.gold.withOpacity(.62)),
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.forest.withOpacity(.12),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
             child: Column(children: [
               const CustomerProfileAvatar(size: 94),
