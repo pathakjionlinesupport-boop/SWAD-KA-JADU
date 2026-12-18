@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../services/menu_item_store.dart';
 import '../services/catalogue_defaults.dart';
 import '../theme/app_theme.dart';
-import '../widgets/home_components.dart';
 import 'customer_flow.dart';
 import 'customer_dish_detail_screen.dart';
 
