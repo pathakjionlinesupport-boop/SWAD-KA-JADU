@@ -13,6 +13,7 @@ class MenuItem {
     required this.categoryId,
     required this.price,
     this.available = true,
+    this.imageUrl = '',
   });
 
   final String id;
@@ -21,6 +22,7 @@ class MenuItem {
   final String categoryId;
   final double price;
   final bool available;
+  final String imageUrl;
 
   MenuItem copyWith({
     String? name,
@@ -28,6 +30,7 @@ class MenuItem {
     String? categoryId,
     double? price,
     bool? available,
+    String? imageUrl,
   }) => MenuItem(
     id: id,
     name: name ?? this.name,
@@ -35,6 +38,7 @@ class MenuItem {
     categoryId: categoryId ?? this.categoryId,
     price: price ?? this.price,
     available: available ?? this.available,
+    imageUrl: imageUrl ?? this.imageUrl,
   );
 
   Map<String, dynamic> toJson() => {
@@ -44,6 +48,7 @@ class MenuItem {
     'categoryId': categoryId,
     'price': price,
     'available': available,
+    'imageUrl': imageUrl,
   };
 
   factory MenuItem.fromJson(Map<String, dynamic> json) => MenuItem(
@@ -53,6 +58,7 @@ class MenuItem {
     categoryId: json['categoryId'] as String,
     price: (json['price'] as num).toDouble(),
     available: json['available'] as bool? ?? true,
+    imageUrl: json['imageUrl'] as String? ?? '',
   );
 
   factory MenuItem.fromCloud(Map<String, dynamic> data) => MenuItem(
@@ -62,6 +68,7 @@ class MenuItem {
     categoryId: data['categoryId'] as String,
     price: (data['price'] as num).toDouble(),
     available: data['available'] as bool? ?? true,
+    imageUrl: data['imageUrl'] as String? ?? '',
   );
 }
 
@@ -182,6 +189,7 @@ class MenuItemStore {
           categoryId: item.categoryId,
           price: item.price,
           available: item.available,
+          imageUrl: item.imageUrl,
         );
       } catch (_) {
         // Keep going so one bad legacy record cannot block the cloud catalogue.
@@ -240,6 +248,7 @@ class MenuItemStore {
       categoryId: item.categoryId,
       price: item.price,
       available: item.available,
+      imageUrl: item.imageUrl,
     );
   }
 
@@ -251,6 +260,7 @@ class MenuItemStore {
       categoryId: item.categoryId,
       price: item.price,
       available: item.available,
+      imageUrl: item.imageUrl,
     );
   }
 

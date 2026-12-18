@@ -95,6 +95,7 @@ class ProductCloudStore {
     required String categoryId,
     required double price,
     required bool available,
+    String imageUrl = '',
   }) async {
     final user = _auth.currentUser;
     if (user == null || !user.emailVerified) {
@@ -112,6 +113,7 @@ class ProductCloudStore {
       'categoryId': categoryId.trim(),
       'price': price,
       'available': available,
+      if (imageUrl.trim().isNotEmpty) 'imageUrl': imageUrl.trim(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
   }

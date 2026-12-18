@@ -50,6 +50,7 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
     final price = TextEditingController(
       text: old?.price.toStringAsFixed(2) ?? '',
     );
+    final imageUrl = TextEditingController(text: old?.imageUrl ?? '');
     final key = GlobalKey<FormState>();
     String cat = old?.categoryId ?? 'breakfast';
 
@@ -77,6 +78,21 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                     maxLength: 180,
                     maxLines: 2,
                     decoration: const InputDecoration(labelText: 'विवरण (वैकल्पिक)'),
+                  ),
+                  TextFormField(
+                    controller: imageUrl,
+                    keyboardType: TextInputType.url,
+                    decoration: const InputDecoration(
+                      labelText: 'प्रोडक्ट फोटो का HTTPS लिंक (वैकल्पिक)',
+                      hintText: 'https://...'
+                    ),
+                    validator: (v) {
+                      final value = (v ?? '').trim();
+                      if (value.isEmpty) return null;
+                      final uri = Uri.tryParse(value);
+                      return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty
+                          ? null : 'फोटो का सही HTTPS लिंक डालें';
+                    },
                   ),
                   DropdownButtonFormField<String>(
                     value: cat,
@@ -127,6 +143,7 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
           categoryId: cat,
           price: double.parse(price.text),
           available: old?.available ?? true,
+          imageUrl: imageUrl.text.trim(),
         );
         if (old == null) {
           await MenuItemStore.instance.add(item);
@@ -142,6 +159,7 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
     name.dispose();
     desc.dispose();
     price.dispose();
+    imageUrl.dispose();
   }
 
   Future<void> _archive(MenuItem item) async {

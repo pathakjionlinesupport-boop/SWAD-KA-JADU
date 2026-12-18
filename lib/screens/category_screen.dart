@@ -43,15 +43,21 @@ class _CategoryScreenState extends State<CategoryScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [AppTheme.gold.withOpacity(.28), AppTheme.cream]),
-                borderRadius: BorderRadius.circular(15),
-                border: Border.all(color: AppTheme.gold.withOpacity(.55)),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                width: double.infinity,
+                height: 94,
+                color: AppTheme.cream,
+                child: item.imageUrl.trim().isEmpty
+                    ? const Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34)
+                    : Image.network(
+                        item.imageUrl,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const Icon(
+                          Icons.restaurant_rounded, color: AppTheme.forest, size: 34),
+                      ),
               ),
-              child: const Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 27),
             ),
             const SizedBox(height: 7),
             Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,

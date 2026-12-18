@@ -33,38 +33,22 @@ class CustomerDishDetailScreen extends StatelessWidget {
           return ListView(
         padding: EdgeInsets.fromLTRB(18, compact ? 10 : 18, 18, 18),
         children: [
-          Container(
-            height: compact ? 132 : 176,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [AppTheme.forest, AppTheme.emerald],
-              ),
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: AppTheme.gold.withOpacity(.55)),
-            ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Positioned(
-                  right: 14,
-                  top: 8,
-                  child: Icon(Icons.restaurant_rounded,
-                    size: compact ? 112 : 140, color: Colors.white.withOpacity(.08)),
-                ),
-                Container(
-                  height: compact ? 76 : 88,
-                  width: compact ? 76 : 88,
-                  decoration: BoxDecoration(
-                    color: AppTheme.gold.withOpacity(.18),
-                    borderRadius: BorderRadius.circular(28),
-                    border: Border.all(color: AppTheme.gold.withOpacity(.65)),
-                  ),
-                  child: Icon(Icons.restaurant_menu_rounded,
-                    color: AppTheme.gold, size: compact ? 42 : 48),
-                ),
-              ],
+          ClipRRect(
+            borderRadius: BorderRadius.circular(22),
+            child: Container(
+              height: compact ? 170 : 220,
+              width: double.infinity,
+              color: Colors.white,
+              child: item.imageUrl.trim().isEmpty
+                  ? const Center(child: Icon(Icons.restaurant_rounded,
+                      color: AppTheme.forest, size: 64))
+                  : Image.network(
+                      item.imageUrl,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => const Center(
+                        child: Icon(Icons.restaurant_rounded,
+                            color: AppTheme.forest, size: 64)),
+                    ),
             ),
           ),
           SizedBox(height: compact ? 12 : 18),
