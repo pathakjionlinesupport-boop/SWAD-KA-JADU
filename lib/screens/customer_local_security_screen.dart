@@ -102,7 +102,7 @@ class _CustomerLocalSecurityScreenState extends State<CustomerLocalSecurityScree
       const Text('अपनी सुविधा से सुरक्षा चुनें',textAlign:TextAlign.center,style:TextStyle(fontSize:21,fontWeight:FontWeight.bold,color:AppTheme.forest)),
       const Text('यह वैकल्पिक है। ग्राहक ईमेल लॉगिन और ऑर्डर पर कोई बदलाव नहीं होगा।',textAlign:TextAlign.center),
       SwitchListTile(value:bio,onChanged:bioAvailable?(v)=>setState(()=>bio=v):null,title:const Text('फिंगरप्रिंट / फेस लॉक'),subtitle:Text(bioAvailable?'इस फोन में उपलब्ध':'इस फोन में उपलब्ध नहीं')),
-      SwitchListTile(value:totp,onChanged:(v)=>setState(()=>{totp=v,secret=v?(secret??security.newSecret()):secret}),title:const Text('Google Authenticator')),
+      SwitchListTile(value:totp,onChanged:(v)=>setState(() { totp=v; secret=v?(secret??security.newSecret()):secret; }),title:const Text('Google Authenticator')),
       if(totp&&secret!=null)...[
         Center(child:QrImageView(data:security.qrUri(secret!,email),size:180)),
         const Text('Authenticator ऐप से QR स्कैन करें। मैनुअल Key:',textAlign:TextAlign.center),
