@@ -14,6 +14,7 @@ import 'customer_dish_detail_screen.dart';
 import '../widgets/customer_bottom_navigation.dart';
 import '../widgets/customer_profile_avatar.dart';
 import 'customer_settings_screen.dart';
+import 'catering_services_screen.dart';
 
 class CustomerMenuScreen extends StatefulWidget {
   const CustomerMenuScreen({super.key});
@@ -24,7 +25,6 @@ class CustomerMenuScreen extends StatefulWidget {
 
 class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
   String _query = '';
-  String _selectedCategory = 'all';
 
   IconData _categoryIcon(String categoryId) {
     switch (categoryId) {
@@ -104,12 +104,10 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
         valueListenable: MenuItemStore.instance.items,
         builder: (context, all, _) {
           final available = all.where((item) => item.available).toList();
-          final categoryIds = available.map((item) => item.categoryId).toSet().toList()..sort();
           final query = _query.trim().toLowerCase();
           final items = available.where((item) {
-            final matchesQuery = query.isEmpty ||
+            return query.isEmpty ||
               '${item.name} ${item.description} ${item.categoryId}'.toLowerCase().contains(query);
-            return matchesQuery && (_selectedCategory == 'all' || item.categoryId == _selectedCategory);
           }).toList()
             ..sort((a, b) {
               final ai = catalogueDefaults.indexWhere((dish) => dish.name == a.name);
@@ -153,25 +151,10 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
                           icon: const Icon(Icons.close_rounded)),
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    DropdownButtonFormField<String>(
-                      value: categoryIds.contains(_selectedCategory) || _selectedCategory == 'all'
-                        ? _selectedCategory : 'all',
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: hi ? 'मेन्यू श्रेणी' : 'Menu category',
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10)),
-                      items: [
-                        DropdownMenuItem(value: 'all', child: Text(hi ? 'सभी श्रेणियाँ' : 'All categories')),
-                        ...categoryIds.map((id) => DropdownMenuItem(value: id,
-                          child: Text(id.replaceAll('_', ' ').toUpperCase()))),
-                      ],
-                      onChanged: (value) => setState(() => _selectedCategory = value ?? 'all'),
-                    ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(2, 12, 2, 4),
                       child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                        Text(hi ? 'व्यंजन चुनें' : 'Choose dishes',
+                        Text(hi ? 'श्रेणी के अनुसार व्यंजन' : 'Dishes by category',
                           style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900, fontSize: 16)),
                         Text('${items.length} ${hi ? 'मिले' : 'found'}',
                           style: const TextStyle(color: AppTheme.muted, fontSize: 11)),
@@ -192,11 +175,43 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(14, 0, 14, 24),
                   sliver: SliverList(delegate: SliverChildBuilderDelegate(
-                    (context, index) => Column(children: [
-                      _dishRow(context, items[index], hi),
-                      if (index != items.length - 1) const Divider(height: 1),
-                    ]),
-                    childCount: items.length,
+                    (context, index) {
+                      final groups = <String, List<MenuItem>>{};
+                      for (final item in items) {
+                        groups.putIfAbsent(item.categoryId, () => []).add(item);
+                      }
+                      final entries = groups.entries.toList();
+                      final entry = entries[index];
+                      final names = <String, String>{
+                        'breakfast': 'इंडियन नाश्ता',
+                        'indian': 'इंडियन फूड',
+                        'fast_food': 'फास्ट फूड',
+                        'chinese': 'चाइनीज',
+                        'south_indian': 'साउथ इंडियन',
+                        'snacks': 'स्नैक्स',
+                        'chaat_street_food': 'चाट एवं स्ट्रीट फूड',
+                        'paratha_kulcha': 'पराठा एवं कुलचा',
+                      };
+                      return Column(children: [
+                        ExpansionTile(
+                          tilePadding: const EdgeInsets.symmetric(horizontal: 4),
+                          leading: Icon(_categoryIcon(entry.key), color: AppTheme.emerald),
+                          title: Text(names[entry.key] ?? entry.key.replaceAll('_', ' '),
+                            style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900)),
+                          subtitle: Text('${entry.value.length} डिश',
+                            style: const TextStyle(color: AppTheme.muted, fontSize: 11)),
+                          children: entry.value.map((item) => Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: Column(children: [
+                              _dishRow(context, item, hi),
+                              const Divider(height: 1),
+                            ]),
+                          )).toList(),
+                        ),
+                        const Divider(height: 1),
+                      ]);
+                    },
+                    childCount: items.map((item) => item.categoryId).toSet().length,
                   )),
                 ),
             ],
@@ -212,7 +227,7 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
             return;
           }
           final page = index == 2 ? const CustomerOrdersScreen()
-            : index == 3 ? const CustomerProfileScreen() : const CartScreen();
+            : index == 3 ? const CateringServicesScreen() : const CartScreen();
           Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute(builder: (_) => page), (route) => route.isFirst);
         },
