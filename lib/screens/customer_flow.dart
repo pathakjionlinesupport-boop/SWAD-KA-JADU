@@ -11,6 +11,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../theme/app_theme.dart';
 import '../widgets/home_components.dart';
 import '../services/menu_item_store.dart';
+import '../services/catalogue_defaults.dart';
 import '../services/customer_profile_store.dart';
 import '../services/auth_link_inbox.dart';
 
@@ -582,9 +583,19 @@ class CartScreen extends StatelessWidget {
                     boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(0.045),
                       blurRadius: 12, offset: const Offset(0, 4))]),
                   child: Row(children: [
-                    Container(width: 48, height: 48,
-                      decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(14)),
-                      child: const Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 25)),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        width: 72, height: 72, color: Colors.white,
+                        child: catalogueDishAsset(line.item.name) != null
+                            ? Image.asset(catalogueDishAsset(line.item.name)!, fit: BoxFit.contain,
+                                errorBuilder: (_, __, ___) => const Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 27))
+                            : line.item.imageUrl.trim().isNotEmpty
+                                ? Image.network(line.item.imageUrl, fit: BoxFit.contain,
+                                    errorBuilder: (_, __, ___) => const Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 27))
+                                : const Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 27),
+                      ),
+                    ),
                     const SizedBox(width: 12),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(line.item.name, maxLines: 2, overflow: TextOverflow.ellipsis,
