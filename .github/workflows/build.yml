@@ -37,6 +37,13 @@ jobs:
           from pathlib import Path
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           source = manifest.read_text(encoding="utf-8")
+          biometric_permission = '    <uses-permission android:name="android.permission.USE_BIOMETRIC" />'
+          if biometric_permission not in source:
+              source = source.replace(
+                  '    <uses-permission android:name="android.permission.INTERNET" />',
+                  '    <uses-permission android:name="android.permission.INTERNET" />\\n' + biometric_permission,
+                  1,
+              )
           permission = '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />'
           if permission not in source:
               source = source.replace(
@@ -45,6 +52,19 @@ jobs:
                   1,
               )
           manifest.write_text(source, encoding="utf-8")
+          # local_auth Android implementation requires FragmentActivity.
+          kotlin_files = list(Path("android/app/src/main/kotlin").rglob("MainActivity.kt"))
+          if len(kotlin_files) != 1:
+              raise SystemExit("Could not uniquely locate generated MainActivity.kt")
+          activity = kotlin_files[0]
+          activity_source = activity.read_text(encoding="utf-8")
+          activity_source = activity_source.replace(
+              "import io.flutter.embedding.android.FlutterActivity",
+              "import io.flutter.embedding.android.FlutterFragmentActivity",
+          ).replace("class MainActivity: FlutterActivity()", "class MainActivity: FlutterFragmentActivity()")
+          if "FlutterFragmentActivity" not in activity_source:
+              raise SystemExit("Could not configure MainActivity for biometric authentication")
+          activity.write_text(activity_source, encoding="utf-8")
           PY
 
       - name: Configure Android Build Toolchain for Firebase

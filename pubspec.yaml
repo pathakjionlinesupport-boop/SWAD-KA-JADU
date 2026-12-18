@@ -2,10 +2,8 @@ name: swad_ka_jadu
 description: Swad Ka Jadu App
 publish_to: 'none'
 version: 1.0.1+2
-
 environment:
   sdk: '>=3.0.0 <4.0.0'
-
 dependencies:
   flutter:
     sdk: flutter
@@ -25,12 +23,12 @@ dependencies:
   google_sign_in: ^6.2.2
   cloud_firestore: 5.6.7
   app_links: 6.3.3
-
+  local_auth: ^2.3.0
+  crypto: ^3.0.3
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^3.0.1
-
 flutter:
   uses-material-design: true
   assets:
