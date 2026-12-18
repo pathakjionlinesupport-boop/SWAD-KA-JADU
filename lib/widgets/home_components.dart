@@ -7,8 +7,10 @@ class HomeHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
+    final compact = MediaQuery.sizeOf(context).width < 360;
+    final logoSize = compact ? 54.0 : 62.0;
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 25, 18, 25),
+      padding: EdgeInsets.fromLTRB(compact ? 14 : 18, compact ? 16 : 19, 12, compact ? 16 : 19),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
@@ -22,37 +24,42 @@ class HomeHeader extends StatelessWidget {
         ],
       ),
       child: Stack(children: [
-        Positioned(right: -8, top: -22, child: Icon(Icons.restaurant_rounded, size: 132, color: Colors.white.withOpacity(0.055))),
-        Positioned(right: 42, bottom: -25, child: Icon(Icons.spa_rounded, size: 88, color: AppTheme.gold.withOpacity(0.08))),
+        Positioned(right: -8, top: -22, child: Icon(Icons.restaurant_rounded, size: compact ? 96 : 112, color: Colors.white.withOpacity(0.055))),
+        Positioned(right: 42, bottom: -25, child: Icon(Icons.spa_rounded, size: compact ? 66 : 78, color: AppTheme.gold.withOpacity(0.08))),
         Row(children: [
           Container(
-            height: 68, width: 68,
+            height: logoSize, width: logoSize,
             decoration: BoxDecoration(
               gradient: const LinearGradient(colors: [Colors.white, AppTheme.gold]),
-              borderRadius: BorderRadius.circular(21),
+              borderRadius: BorderRadius.circular(18),
               border: Border.all(color: Colors.white.withOpacity(0.7), width: 1.2),
               boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.16), blurRadius: 12, offset: const Offset(0, 5))],
             ),
-            child: const Icon(Icons.temple_hindu_rounded, color: AppTheme.forest, size: 40),
+            child: Icon(Icons.temple_hindu_rounded, color: AppTheme.forest, size: compact ? 32 : 36),
           ),
-          const SizedBox(width: 14),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('SWAD KA JADU', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: 1.15)),
-            const SizedBox(height: 5),
-            Text(hi ? 'हरिद्वार की पावन नगरी से' : 'A sacred welcome from Haridwar', style: const TextStyle(color: AppTheme.gold, fontSize: 13, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 9),
+          SizedBox(width: compact ? 9 : 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text('SWAD KA JADU', maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: Colors.white, fontSize: compact ? 17 : 19, fontWeight: FontWeight.w900, letterSpacing: compact ? .5 : .9)),
+            const SizedBox(height: 4),
+            Text(hi ? 'हरिद्वार की पावन नगरी से' : 'A sacred welcome from Haridwar',
+              maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: AppTheme.gold, fontSize: compact ? 11 : 12, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 7),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              constraints: const BoxConstraints(maxWidth: 220),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(color: Colors.white.withOpacity(0.13), borderRadius: BorderRadius.circular(30), border: Border.all(color: Colors.white.withOpacity(0.16))),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.auto_awesome_rounded, color: AppTheme.gold, size: 12),
-                const SizedBox(width: 5),
-                Text(hi ? 'केवल शुद्ध शाकाहारी भोजन' : 'PURE VEGETARIAN FOOD', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 0.45)),
+                const Icon(Icons.auto_awesome_rounded, color: AppTheme.gold, size: 11),
+                const SizedBox(width: 4),
+                Flexible(child: Text(hi ? 'केवल शुद्ध शाकाहारी भोजन' : 'PURE VEGETARIAN FOOD', maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 0.35))),
               ]),
             ),
           ])),
-          const SizedBox(width: 4),
-          const Icon(Icons.eco_rounded, color: AppTheme.gold, size: 25),
+          const SizedBox(width: 3),
+          Icon(Icons.eco_rounded, color: AppTheme.gold, size: compact ? 20 : 23),
         ]),
       ]),
     );
@@ -65,112 +72,125 @@ class FeaturedFoodCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
-    return Container(
-      width: double.infinity,
-      height: 224,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Colors.black, Colors.black, Colors.black],
-        ),
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: AppTheme.gold.withOpacity(.72), width: 1),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(.20), blurRadius: 22, offset: const Offset(0, 10)),
-        ],
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -54,
-            top: -66,
-            child: Container(
-              width: 230,
-              height: 230,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white.withOpacity(.09), width: 22),
-              ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width;
+        final compact = width < 360;
+        final cardHeight = compact ? 190.0 : 210.0;
+        final artworkSize = width * (compact ? .36 : .38);
+        return Container(
+          width: double.infinity,
+          height: cardHeight,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Colors.black, Colors.black, Colors.black],
             ),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: AppTheme.gold.withOpacity(.72), width: 1),
+            boxShadow: [
+              BoxShadow(color: Colors.black.withOpacity(.20), blurRadius: 18, offset: const Offset(0, 8)),
+            ],
           ),
-          Positioned(
-            right: 12,
-            bottom: -26,
-            child: Container(
-              width: 168,
-              height: 168,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppTheme.gold.withOpacity(.10),
-                border: Border.all(color: AppTheme.gold.withOpacity(.28), width: 1.5),
-              ),
-              child: Center(
+          child: Stack(
+            children: [
+              Positioned(
+                right: -width * .16,
+                top: -cardHeight * .30,
                 child: Container(
-                  width: 116,
-                  height: 116,
+                  width: artworkSize * 1.55,
+                  height: artworkSize * 1.55,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      colors: [Colors.white, AppTheme.gold.withOpacity(.88)],
-                    ),
-                    border: Border.all(color: Colors.white.withOpacity(.85), width: 5),
-                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(.18), blurRadius: 18, offset: const Offset(0, 8))],
+                    border: Border.all(color: Colors.white.withOpacity(.09), width: 18),
                   ),
-                  child: const Icon(Icons.ramen_dining_rounded, color: Colors.black, size: 66),
                 ),
               ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 19, 18, 18),
-            child: SizedBox(
-              width: MediaQuery.of(context).size.width * .57,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: AppTheme.gold,
-                      borderRadius: BorderRadius.circular(30),
+              Positioned(
+                right: 8,
+                bottom: -artworkSize * .18,
+                child: Container(
+                  width: artworkSize,
+                  height: artworkSize,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppTheme.gold.withOpacity(.10),
+                    border: Border.all(color: AppTheme.gold.withOpacity(.28), width: 1.5),
+                  ),
+                  child: Center(
+                    child: Container(
+                      width: artworkSize * .70,
+                      height: artworkSize * .70,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          colors: [Colors.white, AppTheme.gold.withOpacity(.88)],
+                        ),
+                        border: Border.all(color: Colors.white.withOpacity(.85), width: 4),
+                        boxShadow: [BoxShadow(color: Colors.black.withOpacity(.18), blurRadius: 14, offset: const Offset(0, 6))],
+                      ),
+                      child: Icon(Icons.ramen_dining_rounded, color: Colors.black, size: artworkSize * .39),
                     ),
-                    child: Text(
-                      hi ? '✦  स्वाद का खास अनुभव' : '✦  THE SIGNATURE TASTE',
-                      style: const TextStyle(color: Colors.black, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .35),
-                    ),
                   ),
-                  const Spacer(),
-                  Text(
-                    hi ? 'हर निवाले में\nकुछ खास!' : 'A little magic\nin every bite.',
-                    style: const TextStyle(color: Colors.white, fontSize: 27, height: 1.12, fontWeight: FontWeight.w900, letterSpacing: -.4),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    hi ? 'प्यार से बना स्वाद, जो याद रह जाए।' : 'Made with love. Remembered forever.',
-                    maxLines: 2,
-                    style: TextStyle(color: Colors.white.withOpacity(.84), fontSize: 11, height: 1.35, fontWeight: FontWeight.w500),
-                  ),
-                  const SizedBox(height: 13),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(compact ? 14 : 18, 15, 12, 14),
+                child: SizedBox(
+                  width: width * .55,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.auto_awesome_rounded, color: AppTheme.gold, size: 15),
-                      const SizedBox(width: 5),
-                      Text(hi ? 'शुद्ध शाकाहारी' : 'PURE VEGETARIAN', style: const TextStyle(color: AppTheme.gold, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .7)),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: AppTheme.gold,
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                        child: Text(
+                          hi ? '✦  स्वाद का खास अनुभव' : '✦  THE SIGNATURE TASTE',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.black, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .25),
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        hi ? 'हर निवाले में\nकुछ खास!' : 'A little magic\nin every bite.',
+                        style: TextStyle(color: Colors.white, fontSize: compact ? 23 : 25, height: 1.1, fontWeight: FontWeight.w900, letterSpacing: -.4),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        hi ? 'प्यार से बना स्वाद, जो याद रह जाए।' : 'Made with love. Remembered forever.',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: Colors.white.withOpacity(.84), fontSize: compact ? 10 : 11, height: 1.3, fontWeight: FontWeight.w500),
+                      ),
+                      const SizedBox(height: 9),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.auto_awesome_rounded, color: AppTheme.gold, size: 14),
+                          const SizedBox(width: 4),
+                          Flexible(child: Text(hi ? 'शुद्ध शाकाहारी' : 'PURE VEGETARIAN', maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: AppTheme.gold, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .5))),
+                        ],
+                      ),
                     ],
                   ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
-
 class CategoryCard extends StatelessWidget {
   final String title;
   final String subtitle;
