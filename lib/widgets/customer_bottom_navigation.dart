@@ -15,9 +15,10 @@ class CustomerBottomNavigationBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     return NavigationBar(
-      backgroundColor: Colors.white,
+      backgroundColor: AppTheme.ivory,
       indicatorColor: AppTheme.gold.withOpacity(0.22),
-      height: 68,
+      elevation: 5,
+      height: 70,
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       selectedIndex: selectedIndex,
       onDestinationSelected: onDestinationSelected,

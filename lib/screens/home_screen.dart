@@ -12,7 +12,6 @@ import 'customer_settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
-
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -62,7 +61,7 @@ class _HomeScreenState extends State<HomeScreen> {
     required VoidCallback onTap,
     Color color = AppTheme.emerald,
   }) => Card(
-    margin: EdgeInsets.zero,
+    clipBehavior: Clip.antiAlias,
     child: InkWell(
       borderRadius: BorderRadius.circular(18),
       onTap: onTap,
@@ -70,99 +69,125 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: const EdgeInsets.all(13),
         child: Row(children: [
           Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(color: color.withOpacity(.12), borderRadius: BorderRadius.circular(14)),
-            child: Icon(icon, color: color, size: 25),
+            width: 44, height: 44,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(colors: [color.withOpacity(.16), color.withOpacity(.07)]),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(icon, color: color, size: 24),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 11),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900, fontSize: 14)),
+            Text(title, style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900, fontSize: 13)),
             const SizedBox(height: 3),
-            Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppTheme.muted, fontSize: 11, height: 1.3)),
+            Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: AppTheme.muted, fontSize: 10.5, height: 1.3)),
           ])),
-          const Icon(Icons.arrow_forward_ios_rounded, color: AppTheme.emerald, size: 15),
+          const Icon(Icons.arrow_forward_ios_rounded, color: AppTheme.emerald, size: 14),
         ]),
       ),
     ),
   );
 
+  Widget _categoryTile(Map<String, dynamic> category) {
+    final icon = category['icon'] as IconData;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CategoryScreen(
+          categoryId: category['id'] as String,
+          categoryName: category['title'] as String,
+          subtitle: category['subtitle'] as String,
+          icon: icon,
+        ))),
+        child: Ink(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft, end: Alignment.bottomRight,
+              colors: [Colors.white, AppTheme.ivory],
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+            child: Row(children: [
+              Container(
+                width: 40, height: 40,
+                decoration: BoxDecoration(
+                  color: AppTheme.cream, borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: AppTheme.gold.withOpacity(.35)),
+                ),
+                child: Icon(icon, color: AppTheme.emerald, size: 22),
+              ),
+              const SizedBox(width: 9),
+              Expanded(child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(category['title'] as String, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: AppTheme.forest, fontSize: 12, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 3),
+                  Text(category['subtitle'] as String, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: AppTheme.muted, fontSize: 9.5)),
+                ],
+              )),
+              const Icon(Icons.chevron_right_rounded, color: AppTheme.gold, size: 20),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _categoryPage() {
     final visible = CategoryVisibilityStore.instance.visible.value;
     final categories = _categories.where((c) => visible.contains(c['id'])).toList();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+    final width = MediaQuery.sizeOf(context).width;
+    final columns = width >= 700 ? 3 : 2;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            const Text('कस्टमर पैनल', style: TextStyle(color: AppTheme.forest, fontSize: 16, fontWeight: FontWeight.w900)),
-            IconButton(tooltip: 'सेटिंग्स', icon: const Icon(Icons.settings_rounded, color: AppTheme.emerald, size: 27), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerSettingsScreen()))),
-          ]),
-          const PermanentAdminBanner(),
-          const SizedBox(height: 10),
-          const Text('अपना पसंदीदा स्वाद चुनें', style: TextStyle(color: AppTheme.forest, fontSize: 18, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 3),
-          const Text('हर श्रेणी अलग स्क्रीन पर खुलेगी', style: TextStyle(color: AppTheme.muted, fontSize: 11)),
-          const SizedBox(height: 8),
-          Expanded(
-            child: GridView.count(
-              crossAxisCount: MediaQuery.of(context).size.width >= 600 ? 3 : 2,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: EdgeInsets.zero,
-              crossAxisSpacing: 8,
-              mainAxisSpacing: 8,
-              childAspectRatio: MediaQuery.of(context).size.width >= 600 ? 3.2 : 1.85,
-              children: categories.map((category) => Card(
-                margin: EdgeInsets.zero,
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CategoryScreen(
-                    categoryId: category['id'] as String,
-                    categoryName: category['title'] as String,
-                    subtitle: category['subtitle'] as String,
-                    icon: category['icon'] as IconData,
-                  ))),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                    child: Row(children: [
-                      Container(
-                        width: 30, height: 30,
-                        decoration: BoxDecoration(color: AppTheme.gold.withOpacity(.18), borderRadius: BorderRadius.circular(10)),
-                        child: Icon(category['icon'] as IconData, color: AppTheme.emerald, size: 18),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(category['title'] as String, maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: AppTheme.forest, fontSize: 12, fontWeight: FontWeight.w900)),
-                          Text(category['subtitle'] as String, maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: AppTheme.muted, fontSize: 9)),
-                        ],
-                      )),
-                      const Icon(Icons.chevron_right_rounded, color: AppTheme.emerald, size: 16),
-                    ]),
-                  ),
-                ),
-              )).toList(),
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
+              Text('कस्टमर पैनल', style: TextStyle(color: AppTheme.forest, fontSize: 17, fontWeight: FontWeight.w900)),
+              SizedBox(height: 2),
+              Text('स्वाद, सेवा और अपनापन', style: TextStyle(color: AppTheme.muted, fontSize: 10)),
+            ]),
+            IconButton(
+              tooltip: 'सेटिंग्स',
+              style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppTheme.forest),
+              icon: const Icon(Icons.settings_rounded),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerSettingsScreen())),
             ),
+          ]),
+          const SizedBox(height: 8),
+          const PermanentAdminBanner(),
+          const SizedBox(height: 16),
+          const Text('अपना पसंदीदा स्वाद चुनें',
+            style: TextStyle(color: AppTheme.forest, fontSize: 19, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 3),
+          const Text('हर श्रेणी में आपके लिए कुछ खास है',
+            style: TextStyle(color: AppTheme.muted, fontSize: 11)),
+          const SizedBox(height: 11),
+          GridView.count(
+            crossAxisCount: columns, shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.zero, crossAxisSpacing: 10, mainAxisSpacing: 10,
+            childAspectRatio: width >= 700 ? 2.65 : 2.0,
+            children: categories.map(_categoryTile).toList(),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 13),
           Row(children: [
             Expanded(child: _actionCard(
-              icon: Icons.shopping_bag_rounded,
-              title: 'मेरा कार्ट',
+              icon: Icons.shopping_bag_rounded, title: 'मेरा कार्ट',
               subtitle: 'चुने गए व्यंजन',
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen())),
             )),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             Expanded(child: _actionCard(
-              icon: Icons.volunteer_activism_rounded,
-              title: 'कैटरिंग',
-              subtitle: 'कार्यक्रम और टिफिन',
-              color: AppTheme.gold,
+              icon: Icons.volunteer_activism_rounded, title: 'कैटरिंग',
+              subtitle: 'कार्यक्रम और टिफिन', color: AppTheme.crimson,
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CateringBookingScreen())),
             )),
           ]),
@@ -171,46 +196,53 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _servicesPage() => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+  Widget _servicesPage() => SingleChildScrollView(
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
     child: Column(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('आपकी सुविधा के लिए', style: TextStyle(color: AppTheme.forest, fontSize: 20, fontWeight: FontWeight.w900)),
+        const Text('आपकी सुविधा के लिए', textAlign: TextAlign.center,
+          style: TextStyle(color: AppTheme.forest, fontSize: 20, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 16),
         _actionCard(
-          icon: Icons.volunteer_activism_rounded,
-          title: 'भंडारा, लंगर एवं कैटरिंग',
+          icon: Icons.volunteer_activism_rounded, title: 'भंडारा, लंगर एवं कैटरिंग',
           subtitle: 'शादी, पार्टी, प्रसाद और बड़े आयोजनों की भोजन व्यवस्था',
-          color: AppTheme.gold,
+          color: AppTheme.crimson,
           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CateringBookingScreen())),
         ),
+        const SizedBox(height: 10),
         _actionCard(
-          icon: Icons.shopping_bag_rounded,
-          title: 'मेरा कार्ट',
+          icon: Icons.shopping_bag_rounded, title: 'मेरा कार्ट',
           subtitle: 'चुने गए व्यंजन और ऑर्डर का पूर्वावलोकन',
           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen())),
         ),
+        const SizedBox(height: 10),
         _actionCard(
-          icon: Icons.location_on_rounded,
-          title: 'पता और भुगतान प्रक्रिया',
+          icon: Icons.location_on_rounded, title: 'पता और भुगतान प्रक्रिया',
           subtitle: 'कार्ट से डिलीवरी पता, UPI QR, UTR और रसीद की जाँच तक जाएँ',
           color: AppTheme.gold,
           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen())),
         ),
+        const SizedBox(height: 10),
         _actionCard(
-          icon: Icons.support_agent_rounded,
-          title: 'ग्राहक सहायता',
+          icon: Icons.support_agent_rounded, title: 'ग्राहक सहायता',
           subtitle: 'सवालों के जवाब और संपर्क सहायता',
           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerSupportScreen())),
         ),
+        const SizedBox(height: 16),
         Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: AppTheme.gold.withOpacity(.14), borderRadius: BorderRadius.circular(18)),
+          width: double.infinity, padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]),
+            borderRadius: BorderRadius.circular(20),
+          ),
           child: const Column(children: [
-            Text('स्वाद का जादू', style: TextStyle(color: AppTheme.forest, fontSize: 19, fontWeight: FontWeight.w900)),
+            Icon(Icons.temple_hindu_rounded, color: AppTheme.gold, size: 30),
+            SizedBox(height: 7),
+            Text('स्वाद का जादू', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
             SizedBox(height: 4),
-            Text('हरिद्वार की पावन नगरी में स्वाद और अपनापन।', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
+            Text('हरिद्वार की पावन नगरी में स्वाद और अपनापन।',
+              textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontSize: 11)),
           ]),
         ),
       ],
@@ -222,35 +254,29 @@ class _HomeScreenState extends State<HomeScreen> {
     body: SafeArea(
       child: Column(
         children: [
-          Expanded(
-            child: PageView(
-              controller: _pages,
-              physics: const NeverScrollableScrollPhysics(),
-              children: [_categoryPage(), _servicesPage()],
-            ),
-          ),
+          Expanded(child: PageView(
+            controller: _pages,
+            physics: const NeverScrollableScrollPhysics(),
+            children: [_categoryPage(), _servicesPage()],
+          )),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: Row(children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _page == 0 ? null : () => _goTo(_page - 1),
-                  icon: const Icon(Icons.arrow_back_rounded),
-                  label: const Text('पिछला'),
-                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
-                ),
+              Expanded(child: OutlinedButton.icon(
+                onPressed: _page == 0 ? null : () => _goTo(_page - 1),
+                icon: const Icon(Icons.arrow_back_rounded), label: const Text('पिछला'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+              )),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text('${_page + 1} / 2',
+                  style: const TextStyle(color: AppTheme.muted, fontWeight: FontWeight.w800)),
               ),
-              const SizedBox(width: 10),
-              Text('${_page + 1} / 2', style: const TextStyle(color: AppTheme.muted, fontWeight: FontWeight.w800)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: _page == 1 ? null : () => _goTo(_page + 1),
-                  icon: const Icon(Icons.arrow_forward_rounded),
-                  label: const Text('अगला'),
-                  style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
-                ),
-              ),
+              Expanded(child: ElevatedButton.icon(
+                onPressed: _page == 1 ? null : () => _goTo(_page + 1),
+                icon: const Icon(Icons.arrow_forward_rounded), label: const Text('अगला'),
+                style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+              )),
             ]),
           ),
         ],

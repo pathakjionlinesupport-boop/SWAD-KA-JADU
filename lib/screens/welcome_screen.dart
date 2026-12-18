@@ -174,7 +174,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     hindi ? 'स्वाद का जादू • हरिद्वार' : 'SWAD KA JADU • HARIDWAR',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      color: Colors.black,
+                      color: AppTheme.forest,
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.1,
@@ -207,9 +207,9 @@ class _HaridwarBrandBanner extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.black,
-            Colors.black,
-            Colors.black,
+            AppTheme.forest,
+            AppTheme.emerald,
+            AppTheme.forest,
           ],
         ),
         boxShadow: [

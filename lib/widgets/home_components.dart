@@ -15,7 +15,7 @@ class HomeHeader extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Colors.black, AppTheme.forest, Colors.black],
+          colors: [AppTheme.forest, AppTheme.emerald, AppTheme.forest],
         ),
         borderRadius: BorderRadius.circular(25),
         border: Border.all(color: AppTheme.gold.withOpacity(0.65), width: 1),
@@ -88,7 +88,7 @@ class FeaturedFoodCard extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Colors.black, Colors.black, Colors.black],
+              colors: [AppTheme.forest, AppTheme.emerald, AppTheme.forest],
             ),
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: AppTheme.gold.withOpacity(.72), width: 1),
@@ -133,7 +133,7 @@ class FeaturedFoodCard extends StatelessWidget {
                         border: Border.all(color: Colors.white.withOpacity(.85), width: 4),
                         boxShadow: [BoxShadow(color: Colors.black.withOpacity(.18), blurRadius: 14, offset: const Offset(0, 6))],
                       ),
-                      child: Icon(Icons.ramen_dining_rounded, color: Colors.black, size: artworkSize * .39),
+                      child: Icon(Icons.ramen_dining_rounded, color: AppTheme.forest, size: artworkSize * .39),
                     ),
                   ),
                 ),
@@ -155,7 +155,7 @@ class FeaturedFoodCard extends StatelessWidget {
                           hi ? '✦  स्वाद का खास अनुभव' : '✦  THE SIGNATURE TASTE',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.black, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .25),
+                          style: const TextStyle(color: AppTheme.forest, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .25),
                         ),
                       ),
                       const Spacer(),
@@ -315,7 +315,7 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Colors.black, Colors.black, Colors.black],
+              colors: [AppTheme.forest, AppTheme.emerald, AppTheme.forest],
             ),
             borderRadius: BorderRadius.circular(21),
             border: Border.all(color: AppTheme.gold.withOpacity(.78), width: 1),
@@ -341,7 +341,7 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
                         border: Border.all(color: Colors.white.withOpacity(.8), width: 1.5),
                         boxShadow: [BoxShadow(color: Colors.black.withOpacity(.18), blurRadius: 9, offset: const Offset(0, 3))],
                       ),
-                      child: Icon(Icons.temple_hindu_rounded, color: Colors.black, size: compact ? 26 : 29),
+                      child: Icon(Icons.temple_hindu_rounded, color: AppTheme.forest, size: compact ? 26 : 29),
                     ),
                     SizedBox(width: compact ? 8 : 10),
                     Expanded(
@@ -397,7 +397,7 @@ class HaridwarGhatPainter extends CustomPainter {
       ..color = Colors.white.withOpacity(.38)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
-    final silhouette = Paint()..color = Colors.black.withOpacity(.30);
+    final silhouette = Paint()..color = AppTheme.forest.withOpacity(.38);
 
     canvas.drawCircle(Offset(w * .84, h * .27), h * .19, gold);
 
