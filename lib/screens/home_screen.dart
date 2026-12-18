@@ -5,6 +5,8 @@ import '../theme/app_theme.dart';
 import '../widgets/permanent_admin_banner.dart';
 import '../widgets/customer_bottom_navigation.dart';
 import 'category_screen.dart';
+import 'customer_dish_detail_screen.dart';
+import '../services/catalogue_defaults.dart';
 import 'customer_flow.dart';
 import 'catering_services_screen.dart';
 import 'customer_extra_screens.dart';
@@ -108,6 +110,94 @@ class _HomeScreenState extends State<HomeScreen> {
     ]);
   }
 
+  Widget _homeDishRow(MenuItem item) {
+    final asset = catalogueDishAsset(item.name);
+    return InkWell(
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => CustomerDishDetailScreen(item: item),
+      )),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              width: 92, height: 92, color: Colors.white,
+              child: asset != null
+                  ? Image.asset(asset, fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => const Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34))
+                  : item.imageUrl.trim().isNotEmpty
+                      ? Image.network(item.imageUrl, fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => const Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34))
+                      : const Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(item.name, style: const TextStyle(
+              color: AppTheme.forest, fontSize: 15, fontWeight: FontWeight.w900)),
+            if (item.description.trim().isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(item.description, softWrap: true,
+                style: const TextStyle(color: AppTheme.muted, fontSize: 11, height: 1.35)),
+            ],
+            const SizedBox(height: 7),
+            Row(children: [
+              Text('₹${item.price.toStringAsFixed(2)}',
+                style: const TextStyle(color: AppTheme.forest, fontSize: 15, fontWeight: FontWeight.w900)),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: () {
+                  PreviewCart.instance.add(item);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('${item.name} कार्ट में जोड़ा गया')),
+                  );
+                },
+                icon: const Icon(Icons.add_shopping_cart_rounded, size: 15),
+                label: const Text('जोड़ें'),
+              ),
+            ]),
+          ])),
+        ]),
+      ),
+    );
+  }
+
+  Widget _allDishesSection() => ValueListenableBuilder<List<MenuItem>>(
+    valueListenable: MenuItemStore.instance.items,
+    builder: (context, allItems, _) {
+      final dishes = allItems.where((item) => item.available).toList()
+        ..sort((a, b) {
+          final ai = catalogueDefaults.indexWhere((dish) => dish.name == a.name);
+          final bi = catalogueDefaults.indexWhere((dish) => dish.name == b.name);
+          if (ai < 0 && bi < 0) return a.name.compareTo(b.name);
+          if (ai < 0) return 1;
+          if (bi < 0) return -1;
+          return ai.compareTo(bi);
+        });
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SizedBox(height: 14),
+        Text('सभी व्यंजन', style: const TextStyle(
+          color: AppTheme.forest, fontSize: 19, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 3),
+        Text('${dishes.length} उपलब्ध डिश • फोटो, पूरी जानकारी और कीमत',
+          style: const TextStyle(color: AppTheme.muted, fontSize: 11)),
+        const SizedBox(height: 6),
+        if (dishes.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 22),
+            child: Center(child: Text('मेन्यू लोड हो रहा है…',
+              style: TextStyle(color: AppTheme.muted))),
+          )
+        else
+          ...dishes.map((item) => Column(children: [
+            _homeDishRow(item),
+            const Divider(height: 1),
+          ])),
+      ]);
+    },
+  );
+
   Widget _categoryPage() {
     final visible = CategoryVisibilityStore.instance.visible.value;
     final categories = _categories.where((c) => visible.contains(c['id'])).toList();
@@ -146,6 +236,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 style: TextStyle(color: AppTheme.muted, fontSize: 10)),
               SizedBox(height: compact ? 5 : 8),
               Column(children: categories.map(_categoryTile).toList()),
+              _allDishesSection(),
               SizedBox(height: compact ? 5 : 9),
               _actionCard(
                 icon: Icons.volunteer_activism_rounded, title: 'कैटरिंग',
