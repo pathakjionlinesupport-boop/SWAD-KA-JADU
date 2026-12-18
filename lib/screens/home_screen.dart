@@ -27,6 +27,8 @@ class _HomeScreenState extends State<HomeScreen> {
     {'id': 'chinese', 'title': 'चाइनीज', 'subtitle': 'मसालेदार मजा', 'icon': Icons.ramen_dining_rounded},
     {'id': 'south_indian', 'title': 'साउथ इंडियन', 'subtitle': 'दक्षिण भारतीय स्वाद', 'icon': Icons.dinner_dining_rounded},
     {'id': 'snacks', 'title': 'स्नैक्स', 'subtitle': 'हल्की भूख का साथी', 'icon': Icons.tapas_rounded},
+    {'id': 'chaat_street_food', 'title': 'चाट एवं स्ट्रीट फूड', 'subtitle': 'चटपटा स्ट्रीट स्वाद', 'icon': Icons.ramen_dining_rounded},
+    {'id': 'paratha_kulcha', 'title': 'पराठा एवं कुलचा', 'subtitle': 'पंजाबी स्वाद', 'icon': Icons.breakfast_dining_rounded}, 
   ];
 
   @override

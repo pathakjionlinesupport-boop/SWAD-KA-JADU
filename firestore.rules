@@ -76,13 +76,14 @@ service cloud.firestore {
       allow create: if isApprovedAdmin()
         && request.resource.data.keys().hasOnly([
           'id', 'name', 'description', 'categoryId', 'price',
-          'available', 'createdAt', 'updatedAt', 'createdBy', 'legacyId'
+          'available', 'imageUrl', 'createdAt', 'updatedAt', 'createdBy', 'legacyId'
         ])
         && request.resource.data.keys().hasAll([
           'id', 'name', 'description', 'categoryId', 'price',
           'available', 'createdAt', 'updatedAt', 'createdBy'
         ])
         && (!request.resource.data.keys().hasAny(['legacyId']) || request.resource.data.legacyId is string)
+        && (!request.resource.data.keys().hasAny(['imageUrl']) || request.resource.data.imageUrl is string)
         && request.resource.data.id == productId
         && request.resource.data.name is string
         && request.resource.data.description is string
@@ -95,7 +96,7 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
       allow update: if isApprovedAdmin()
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['name', 'description', 'categoryId', 'price', 'available', 'updatedAt'])
+          .hasOnly(['name', 'description', 'categoryId', 'price', 'available', 'imageUrl', 'updatedAt'])
         && request.resource.data.id == resource.data.id
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.createdBy == resource.data.createdBy
@@ -105,6 +106,7 @@ service cloud.firestore {
         && request.resource.data.price is number
         && request.resource.data.price > 0
         && request.resource.data.available is bool
+        && (!request.resource.data.keys().hasAny(['imageUrl']) || request.resource.data.imageUrl is string)
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }

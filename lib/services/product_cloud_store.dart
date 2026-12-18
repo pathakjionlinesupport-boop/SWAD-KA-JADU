@@ -25,6 +25,7 @@ class ProductCloudStore {
     required double price,
     bool available = true,
     String? legacyId,
+    String imageUrl = '',
   }) async {
     final user = _auth.currentUser;
     if (user == null || !user.emailVerified) {
@@ -55,6 +56,7 @@ class ProductCloudStore {
       'categoryId': categoryId.trim(),
       'price': price,
       'available': available,
+      if (imageUrl.trim().isNotEmpty) 'imageUrl': imageUrl.trim(),
       'createdAt': now,
       'updatedAt': now,
       'createdBy': user.uid,
@@ -73,6 +75,7 @@ class ProductCloudStore {
     required String categoryId,
     required double price,
     required bool available,
+    String imageUrl = '',
   }) {
     return addProduct(
       legacyId: legacyId,
@@ -81,6 +84,7 @@ class ProductCloudStore {
       categoryId: categoryId,
       price: price,
       available: available,
+      imageUrl: imageUrl,
     );
   }
 
@@ -121,6 +125,13 @@ class ProductCloudStore {
       'available': available,
       'updatedAt': FieldValue.serverTimestamp(),
     });
+  }
+
+  Future<List<Map<String, dynamic>>> getProductsForAdmin() async {
+    final user = _auth.currentUser;
+    if (user == null || !user.emailVerified) throw StateError('सत्यापित एडमिन लॉगिन जरूरी है।');
+    final snapshot = await _products.get();
+    return snapshot.docs.map((doc) => Map<String, dynamic>.from(doc.data())).toList(growable: false);
   }
 
   Stream<List<Map<String, dynamic>>> watchProducts({

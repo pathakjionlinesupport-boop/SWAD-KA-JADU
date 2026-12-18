@@ -18,6 +18,8 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
     'chinese': 'चाइनीज',
     'south_indian': 'साउथ इंडियन',
     'snacks': 'स्नैक्स',
+    'chaat_street_food': 'चाट एवं स्ट्रीट फूड',
+    'paratha_kulcha': 'पराठा एवं कुलचा',
   };
 
   @override

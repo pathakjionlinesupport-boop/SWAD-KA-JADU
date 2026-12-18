@@ -7,7 +7,7 @@ class CategoryVisibilityStore {
   static final CategoryVisibilityStore instance = CategoryVisibilityStore._();
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
   static const String _key = 'swad_category_visibility_v1';
-  static const Set<String> categoryIds = {'breakfast', 'indian', 'fast_food', 'chinese', 'south_indian', 'snacks'};
+  static const Set<String> categoryIds = {'breakfast', 'indian', 'fast_food', 'chinese', 'south_indian', 'snacks', 'chaat_street_food', 'paratha_kulcha'};
   final ValueNotifier<Set<String>> visible = ValueNotifier<Set<String>>({...categoryIds});
 
   Future<void> load() async {

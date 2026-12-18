@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'product_cloud_store.dart';
+import 'catalogue_defaults.dart';
 
 class MenuItem {
   const MenuItem({
@@ -192,6 +193,7 @@ class MenuItemStore {
           '${failedLegacyIds.length} पुराने प्रोडक्ट क्लाउड में नहीं जा सके। '
           'पुराना डेटा फोन में सुरक्षित है; इंटरनेट/एडमिन अनुमति जाँचकर दोबारा खोलें।';
     }
+    await _ensureDefaultCatalogue();
     await _cloudSubscription?.cancel();
     items.value = [];
     _cloudSubscription = ProductCloudStore.instance.watchProducts(availableOnly: false).listen(
@@ -204,6 +206,31 @@ class MenuItemStore {
         items.value = [];
       },
     );
+  }
+
+  Future<void> _ensureDefaultCatalogue() async {
+    final existing = await ProductCloudStore.instance.getProductsForAdmin();
+    final usedNames = existing.map((e) => (e['name'] as String? ?? '').trim().toLowerCase()).toSet();
+    final counts = <String, int>{};
+    for (final record in existing) {
+      final category = record['categoryId'] as String? ?? '';
+      counts[category] = (counts[category] ?? 0) + 1;
+    }
+    for (final category in const ['breakfast','indian','fast_food','chinese','south_indian','snacks','chaat_street_food','paratha_kulcha']) {
+      var remaining = 5 - (counts[category] ?? 0);
+      if (remaining <= 0) continue;
+      for (final dish in catalogueDefaults.where((d) => d.categoryId == category)) {
+        if (remaining <= 0) break;
+        if (usedNames.contains(dish.name.toLowerCase())) continue;
+        await ProductCloudStore.instance.importLegacyProduct(
+          legacyId: 'catalogue_v1_${dish.id}', name: dish.name,
+          description: dish.description, categoryId: dish.categoryId,
+          price: dish.price, available: true,
+        );
+        usedNames.add(dish.name.toLowerCase());
+        remaining--;
+      }
+    }
   }
 
   Future<void> add(MenuItem item) async {
