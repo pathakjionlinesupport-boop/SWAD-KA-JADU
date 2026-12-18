@@ -140,6 +140,57 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _brandHero(bool compact) => Container(
+    height: compact ? 104 : 132,
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(20),
+      gradient: const LinearGradient(
+        begin: Alignment.centerLeft, end: Alignment.centerRight,
+        colors: [Color(0xFF8E1717), Color(0xFFD93620), Color(0xFFFF9D25)],
+      ),
+      boxShadow: [BoxShadow(color: Color(0xFF9A2A1D).withOpacity(.18), blurRadius: 12, offset: Offset(0, 5))],
+    ),
+    child: Stack(children: [
+      Positioned.fill(
+        child: Image.network(
+          'https://images.unsplash.com/photo-1777613112957-a43891adf2fd?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=80&w=1400',
+          fit: BoxFit.cover,
+          alignment: Alignment.centerRight,
+          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+        ),
+      ),
+      Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.centerLeft, end: Alignment.centerRight,
+          colors: [Color(0xFF7D1010).withOpacity(.98), Color(0xFF9B1C14).withOpacity(.88), Color(0xFF9B1C14).withOpacity(.12)],
+          stops: [0, .58, 1],
+        ),
+      ))),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 245),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('स्वाद का जादू', style: TextStyle(color: Colors.white, fontSize: compact ? 22 : 27, fontWeight: FontWeight.w900, letterSpacing: .3)),
+              const SizedBox(height: 3),
+              Text('हर निवाले में खुशियों का स्वाद', maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: Color(0xFFFFE7B0), fontSize: compact ? 11 : 13, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 7),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(color: Color(0xFFFFD36B), borderRadius: BorderRadius.circular(20)),
+                child: Text('ताज़ा • शुद्ध शाकाहारी • स्वादिष्ट', style: TextStyle(color: Color(0xFF672014), fontSize: compact ? 9 : 10, fontWeight: FontWeight.w900)),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    ]),
+  );
+
   Widget _categoryPage() {
     final visible = CategoryVisibilityStore.instance.visible.value;
     final categories = _categories.where((c) => visible.contains(c['id'])).toList();
@@ -170,6 +221,8 @@ class _HomeScreenState extends State<HomeScreen> {
               ]),
               SizedBox(height: compact ? 4 : 8),
               const PermanentAdminBanner(),
+              SizedBox(height: compact ? 6 : 9),
+              _brandHero(compact),
               SizedBox(height: compact ? 7 : 12),
               Text('अपना पसंदीदा स्वाद चुनें',
                 style: TextStyle(color: AppTheme.forest, fontSize: compact ? 16 : 19, fontWeight: FontWeight.w900)),
