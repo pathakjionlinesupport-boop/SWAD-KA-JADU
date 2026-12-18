@@ -187,19 +187,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               SizedBox(height: compact ? 5 : 9),
-              Row(children: [
-                Expanded(child: _actionCard(
-                  icon: Icons.shopping_bag_rounded, title: 'मेरा कार्ट',
-                  subtitle: 'चुने गए व्यंजन',
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen())),
-                )),
-                const SizedBox(width: 8),
-                Expanded(child: _actionCard(
-                  icon: Icons.volunteer_activism_rounded, title: 'कैटरिंग',
-                  subtitle: 'कार्यक्रम और टिफिन', color: AppTheme.crimson,
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CateringBookingScreen())),
-                )),
-              ]),
+              _actionCard(
+                icon: Icons.volunteer_activism_rounded, title: 'कैटरिंग',
+                subtitle: 'कार्यक्रम और टिफिन', color: AppTheme.crimson,
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CateringBookingScreen())),
+              ),
             ],
           ),
         );
@@ -224,12 +216,6 @@ class _HomeScreenState extends State<HomeScreen> {
               subtitle: 'शादी, पार्टी, प्रसाद और बड़े आयोजनों की भोजन व्यवस्था',
               color: AppTheme.crimson,
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CateringBookingScreen())),
-            ),
-            SizedBox(height: compact ? 5 : 8),
-            _actionCard(
-              icon: Icons.shopping_bag_rounded, title: 'मेरा कार्ट',
-              subtitle: 'चुने गए व्यंजन और ऑर्डर का पूर्वावलोकन',
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen())),
             ),
             SizedBox(height: compact ? 5 : 8),
             _actionCard(

@@ -58,13 +58,6 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(hi ? 'पूरा मेन्यू' : 'Full Menu'),
-        actions: [
-          IconButton(
-            tooltip: hi ? 'कार्ट खोलें' : 'Open cart',
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CartScreen())),
-            icon: const Icon(Icons.shopping_bag_outlined),
-          ),
-        ],
       ),
       body: ValueListenableBuilder<List<MenuItem>>(
         valueListenable: MenuItemStore.instance.items,
