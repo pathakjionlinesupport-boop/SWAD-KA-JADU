@@ -300,82 +300,88 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
   });
 
   @override
-  Size get preferredSize => const Size.fromHeight(118);
+  Size get preferredSize => const Size.fromHeight(124);
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-    child: Container(
-      height: 106,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Colors.black, Colors.black, Colors.black],
-        ),
-        borderRadius: BorderRadius.circular(21),
-        border: Border.all(color: AppTheme.gold.withOpacity(.78), width: 1),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(.2), blurRadius: 12, offset: const Offset(0, 5)),
-        ],
-      ),
-      child: Stack(
-        children: [
-          const Positioned.fill(
-            child: CustomPaint(painter: HaridwarGhatPainter()),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 13, 9),
-            child: Row(
-              children: [
-                Container(
-                  width: 53, height: 53,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: const LinearGradient(colors: [Colors.white, AppTheme.gold]),
-                    border: Border.all(color: Colors.white.withOpacity(.8), width: 1.5),
-                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(.18), blurRadius: 9, offset: const Offset(0, 3))],
-                  ),
-                  child: const Icon(Icons.temple_hindu_rounded, color: Colors.black, size: 31),
-                ),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.waves_rounded, color: Colors.white, size: 12),
-                        SizedBox(width: 4),
-                        Text('हरिद्वार  •  गंगा नगरी',
-                          style: TextStyle(color: AppTheme.gold, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .65)),
-                      ]),
-                      const SizedBox(height: 4),
-                      Text(title, maxLines: 2, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.13, fontWeight: FontWeight.w900)),
-                      const SizedBox(height: 4),
-                      Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: Colors.white.withOpacity(.82), fontSize: 9, height: 1.2, fontWeight: FontWeight.w500)),
-                      const SizedBox(height: 5),
-                      const Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.eco_rounded, color: Colors.white, size: 12),
-                        SizedBox(width: 4),
-                        Text('केवल शुद्ध शाकाहारी भोजन',
-                          style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900)),
-                      ]),
-                    ],
-                  ),
-                ),
-              ],
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final compact = constraints.maxWidth < 360;
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        child: Container(
+          height: 112,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Colors.black, Colors.black, Colors.black],
             ),
+            borderRadius: BorderRadius.circular(21),
+            border: Border.all(color: AppTheme.gold.withOpacity(.78), width: 1),
+            boxShadow: [
+              BoxShadow(color: Colors.black.withOpacity(.2), blurRadius: 12, offset: const Offset(0, 5)),
+            ],
           ),
-        ],
-      ),
-    ),
+          child: Stack(
+            children: [
+              const Positioned.fill(
+                child: CustomPaint(painter: HaridwarGhatPainter()),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(compact ? 10 : 13, 8, 10, 8),
+                child: Row(
+                  children: [
+                    Container(
+                      width: compact ? 44 : 49,
+                      height: compact ? 44 : 49,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: const LinearGradient(colors: [Colors.white, AppTheme.gold]),
+                        border: Border.all(color: Colors.white.withOpacity(.8), width: 1.5),
+                        boxShadow: [BoxShadow(color: Colors.black.withOpacity(.18), blurRadius: 9, offset: const Offset(0, 3))],
+                      ),
+                      child: Icon(Icons.temple_hindu_rounded, color: Colors.black, size: compact ? 26 : 29),
+                    ),
+                    SizedBox(width: compact ? 8 : 10),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(mainAxisSize: MainAxisSize.min, children: [
+                            const Icon(Icons.waves_rounded, color: Colors.white, size: 11),
+                            const SizedBox(width: 4),
+                            Flexible(child: Text('हरिद्वार  •  गंगा नगरी', maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: AppTheme.gold, fontSize: compact ? 8 : 9, fontWeight: FontWeight.w900, letterSpacing: .45))),
+                          ]),
+                          const SizedBox(height: 3),
+                          Text(title, maxLines: 2, overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: Colors.white, fontSize: compact ? 12 : 13, height: 1.12, fontWeight: FontWeight.w900)),
+                          const SizedBox(height: 3),
+                          Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: Colors.white.withOpacity(.82), fontSize: compact ? 8 : 8.5, height: 1.15, fontWeight: FontWeight.w500)),
+                          const SizedBox(height: 4),
+                          const Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(Icons.eco_rounded, color: Colors.white, size: 11),
+                            SizedBox(width: 4),
+                            Flexible(child: Text('केवल शुद्ध शाकाहारी भोजन', maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.w900))),
+                          ]),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
   );
 }
-
 
 /// Soft, decorative illustration of Haridwar's riverfront ghats.
 class HaridwarGhatPainter extends CustomPainter {

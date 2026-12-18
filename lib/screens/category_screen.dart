@@ -125,8 +125,8 @@ class _CategoryScreenState extends State<CategoryScreen> {
                     Icon(widget.icon, color: AppTheme.gold, size: 28),
                     const SizedBox(width: 10),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(widget.categoryName, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
-                      Text(widget.subtitle, style: const TextStyle(color: Colors.white70, fontSize: 10)),
+                      Text(widget.categoryName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
+                      Text(widget.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 10)),
                     ])),
                     Text('${items.length} डिश', style: const TextStyle(color: AppTheme.gold, fontSize: 11, fontWeight: FontWeight.w800)),
                   ]),
