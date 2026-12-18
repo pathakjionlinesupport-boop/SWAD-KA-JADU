@@ -56,8 +56,24 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
 
     await OwnerSecurityService.instance.clearFailedAttempts();
     if (!mounted) return;
+    // Keep the approved Firebase admin session between app launches.
+    // Once this device has a valid, verified admin session, the owner PIN
+    // is the only interactive check on subsequent admin entries.
+    const approvedAdminEmails = {
+      'swadkajaaduindia@gmail.com',
+      'pathakjionlinesupport@gmail.com',
+    };
+    final currentUser = FirebaseAuth.instance.currentUser;
+    final hasVerifiedAdminSession = currentUser != null &&
+        currentUser.emailVerified &&
+        approvedAdminEmails.contains(currentUser.email?.trim().toLowerCase());
+
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const AdminSecondCheckScreen()),
+      MaterialPageRoute(
+        builder: (_) => hasVerifiedAdminSession
+            ? const AdminHomeScreen()
+            : const AdminSecondCheckScreen(),
+      ),
     );
   }
 
