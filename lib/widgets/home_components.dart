@@ -13,7 +13,7 @@ class HomeHeader extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF064525), AppTheme.forest, Color(0xFF168447)],
+          colors: [Colors.black, AppTheme.forest, Colors.black],
         ),
         borderRadius: BorderRadius.circular(25),
         border: Border.all(color: AppTheme.gold.withOpacity(0.65), width: 1),
@@ -28,7 +28,7 @@ class HomeHeader extends StatelessWidget {
           Container(
             height: 68, width: 68,
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFFFFE6A8), AppTheme.gold]),
+              gradient: const LinearGradient(colors: [Colors.white, AppTheme.gold]),
               borderRadius: BorderRadius.circular(21),
               border: Border.all(color: Colors.white.withOpacity(0.7), width: 1.2),
               boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.16), blurRadius: 12, offset: const Offset(0, 5))],
@@ -73,12 +73,12 @@ class FeaturedFoodCard extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF064525), Color(0xFF08743B), Color(0xFF168447)],
+          colors: [Colors.black, Colors.black, Colors.black],
         ),
         borderRadius: BorderRadius.circular(28),
         border: Border.all(color: AppTheme.gold.withOpacity(.72), width: 1),
         boxShadow: [
-          BoxShadow(color: const Color(0xFF07552E).withOpacity(.20), blurRadius: 22, offset: const Offset(0, 10)),
+          BoxShadow(color: const Colors.black.withOpacity(.20), blurRadius: 22, offset: const Offset(0, 10)),
         ],
       ),
       child: Stack(
@@ -113,12 +113,12 @@ class FeaturedFoodCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: LinearGradient(
-                      colors: [const Color(0xFFFFF5E7), AppTheme.gold.withOpacity(.88)],
+                      colors: [const Colors.white, AppTheme.gold.withOpacity(.88)],
                     ),
                     border: Border.all(color: Colors.white.withOpacity(.85), width: 5),
                     boxShadow: [BoxShadow(color: Colors.black.withOpacity(.18), blurRadius: 18, offset: const Offset(0, 8))],
                   ),
-                  child: const Icon(Icons.ramen_dining_rounded, color: Color(0xFF704039), size: 66),
+                  child: const Icon(Icons.ramen_dining_rounded, color: Colors.black, size: 66),
                 ),
               ),
             ),
@@ -138,7 +138,7 @@ class FeaturedFoodCard extends StatelessWidget {
                     ),
                     child: Text(
                       hi ? '✦  स्वाद का खास अनुभव' : '✦  THE SIGNATURE TASTE',
-                      style: const TextStyle(color: Color(0xFF07552E), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .35),
+                      style: const TextStyle(color: Colors.black, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .35),
                     ),
                   ),
                   const Spacer(),
@@ -292,12 +292,12 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF064525), Color(0xFF07552E), Color(0xFF168447)],
+          colors: [Colors.black, Colors.black, Colors.black],
         ),
         borderRadius: BorderRadius.circular(21),
         border: Border.all(color: AppTheme.gold.withOpacity(.78), width: 1),
         boxShadow: [
-          BoxShadow(color: const Color(0xFF302431).withOpacity(.2), blurRadius: 12, offset: const Offset(0, 5)),
+          BoxShadow(color: const Colors.black.withOpacity(.2), blurRadius: 12, offset: const Offset(0, 5)),
         ],
       ),
       child: Stack(
@@ -317,7 +317,7 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
                     border: Border.all(color: Colors.white.withOpacity(.8), width: 1.5),
                     boxShadow: [BoxShadow(color: Colors.black.withOpacity(.18), blurRadius: 9, offset: const Offset(0, 3))],
                   ),
-                  child: const Icon(Icons.temple_hindu_rounded, color: Color(0xFF302431), size: 31),
+                  child: const Icon(Icons.temple_hindu_rounded, color: Colors.black, size: 31),
                 ),
                 const SizedBox(width: 11),
                 Expanded(
@@ -326,7 +326,7 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.waves_rounded, color: Color(0xFF9AD9E5), size: 12),
+                        Icon(Icons.waves_rounded, color: Colors.white, size: 12),
                         SizedBox(width: 4),
                         Text('हरिद्वार  •  गंगा नगरी',
                           style: TextStyle(color: AppTheme.gold, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .65)),
@@ -339,10 +339,10 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
                         style: TextStyle(color: Colors.white.withOpacity(.82), fontSize: 9, height: 1.2, fontWeight: FontWeight.w500)),
                       const SizedBox(height: 5),
                       const Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.eco_rounded, color: Color(0xFFB9E4A5), size: 12),
+                        Icon(Icons.eco_rounded, color: Colors.white, size: 12),
                         SizedBox(width: 4),
                         Text('केवल शुद्ध शाकाहारी भोजन',
-                          style: TextStyle(color: Color(0xFFD8F2C8), fontSize: 9, fontWeight: FontWeight.w900)),
+                          style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900)),
                       ]),
                     ],
                   ),
@@ -365,13 +365,13 @@ class HaridwarGhatPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    final gold = Paint()..color = const Color(0xFFFFD98A).withOpacity(.22);
-    final river = Paint()..color = const Color(0xFF8ED8E8).withOpacity(.22);
+    final gold = Paint()..color = const Colors.white.withOpacity(.22);
+    final river = Paint()..color = const Colors.white.withOpacity(.22);
     final riverLine = Paint()
-      ..color = const Color(0xFFB8EAF0).withOpacity(.38)
+      ..color = const Colors.white.withOpacity(.38)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
-    final silhouette = Paint()..color = const Color(0xFF062D1A).withOpacity(.30);
+    final silhouette = Paint()..color = const Colors.black.withOpacity(.30);
 
     canvas.drawCircle(Offset(w * .84, h * .27), h * .19, gold);
 
