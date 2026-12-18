@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
-import '../services/category_visibility_store.dart';
 import '../services/menu_item_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/permanent_admin_banner.dart';
 import '../widgets/customer_bottom_navigation.dart';
-import 'category_screen.dart';
 import 'customer_dish_detail_screen.dart';
 import '../services/catalogue_defaults.dart';
 import 'customer_flow.dart';
@@ -19,95 +17,10 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  late final PageController _pages;
-  int _page = 0;
-
-  final List<Map<String, dynamic>> _categories = [
-    {'id': 'breakfast', 'title': 'इंडियन नाश्ता', 'subtitle': 'सुबह का स्वाद', 'icon': Icons.free_breakfast_rounded},
-    {'id': 'indian', 'title': 'इंडियन फूड', 'subtitle': 'देसी जायका', 'icon': Icons.restaurant_rounded},
-    {'id': 'fast_food', 'title': 'फास्ट फूड', 'subtitle': 'झटपट स्वाद', 'icon': Icons.fastfood_rounded},
-    {'id': 'chinese', 'title': 'चाइनीज', 'subtitle': 'मसालेदार मजा', 'icon': Icons.ramen_dining_rounded},
-    {'id': 'south_indian', 'title': 'साउथ इंडियन', 'subtitle': 'दक्षिण भारतीय स्वाद', 'icon': Icons.dinner_dining_rounded},
-    {'id': 'snacks', 'title': 'स्नैक्स', 'subtitle': 'हल्की भूख का साथी', 'icon': Icons.tapas_rounded},
-    {'id': 'chaat_street_food', 'title': 'चाट एवं स्ट्रीट फूड', 'subtitle': 'चटपटा स्ट्रीट स्वाद', 'icon': Icons.lunch_dining_rounded},
-    {'id': 'paratha_kulcha', 'title': 'पराठा एवं कुलचा', 'subtitle': 'पंजाबी स्वाद', 'icon': Icons.breakfast_dining_rounded}, 
-  ];
-
   @override
   void initState() {
     super.initState();
-    _pages = PageController();
-    CategoryVisibilityStore.instance.visible.addListener(_categorySettingsChanged);
-    CategoryVisibilityStore.instance.load();
     MenuItemStore.instance.load();
-  }
-
-  void _categorySettingsChanged() {
-    if (mounted) setState(() {});
-  }
-
-  @override
-  void dispose() {
-    CategoryVisibilityStore.instance.visible.removeListener(_categorySettingsChanged);
-    _pages.dispose();
-    super.dispose();
-  }
-
-  void _goTo(int next) {
-    setState(() => _page = next.clamp(0, 1));
-    _pages.animateToPage(_page, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic);
-  }
-
-  Widget _actionCard({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-    Color color = AppTheme.emerald,
-  }) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(12),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 4),
-      child: Row(children: [
-        Icon(icon, color: color, size: 25),
-        const SizedBox(width: 13),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900, fontSize: 14)),
-          const SizedBox(height: 3),
-          Text(subtitle, style: const TextStyle(color: AppTheme.muted, fontSize: 11)),
-        ])),
-        const Icon(Icons.chevron_right_rounded, color: AppTheme.gold, size: 23),
-      ]),
-    ),
-  );
-
-  Widget _categoryTile(Map<String, dynamic> category) {
-    final icon = category['icon'] as IconData;
-    return Column(children: [
-      InkWell(
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CategoryScreen(
-          categoryId: category['id'] as String,
-          categoryName: category['title'] as String,
-          subtitle: category['subtitle'] as String,
-          icon: icon,
-        ))),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 3),
-          child: Row(children: [
-            Icon(icon, color: AppTheme.emerald, size: 25),
-            const SizedBox(width: 13),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(category['title'] as String, style: const TextStyle(color: AppTheme.forest, fontSize: 14, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 3),
-              Text(category['subtitle'] as String, style: const TextStyle(color: AppTheme.muted, fontSize: 11)),
-            ])),
-            const Icon(Icons.chevron_right_rounded, color: AppTheme.gold, size: 22),
-          ]),
-        ),
-      ),
-      const Divider(height: 1),
-    ]);
   }
 
   Widget _homeDishRow(MenuItem item) {
@@ -223,54 +136,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ],
     );
   }
-
-  Widget _servicesPage() => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-    children: [
-      Text('आपकी सुविधा के लिए', textAlign: TextAlign.center,
-        style: const TextStyle(color: AppTheme.forest, fontSize: 20, fontWeight: FontWeight.w900)),
-      const SizedBox(height: 8),
-      const Text('हर सेवा का अपना अलग उद्देश्य और अलग अनुरोध फॉर्म है।',
-        textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 12)),
-      const SizedBox(height: 14),
-      _actionCard(
-        icon: Icons.restaurant_rounded, title: 'कैटरिंग और टिफिन सेवाएँ',
-        subtitle: 'टिफिन, बल्क ऑर्डर, कस्टम थाली और नाश्ता',
-        color: AppTheme.crimson,
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CateringServicesScreen())),
-      ),
-      const Divider(height: 1),
-      _actionCard(
-        icon: Icons.location_on_rounded, title: 'पता और भुगतान प्रक्रिया',
-        subtitle: 'डिलीवरी पता, UPI QR, UTR और रसीद की जाँच',
-        color: AppTheme.gold,
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen())),
-      ),
-      const Divider(height: 1),
-      _actionCard(
-        icon: Icons.support_agent_rounded, title: 'ग्राहक सहायता',
-        subtitle: 'सवालों के जवाब और संपर्क सहायता',
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerSupportScreen())),
-      ),
-      const SizedBox(height: 24),
-      Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]),
-          borderRadius: BorderRadius.all(Radius.circular(16)),
-        ),
-        child: const Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.restaurant_menu_rounded, color: AppTheme.gold, size: 27),
-          SizedBox(height: 7),
-          Text('स्वाद का जादू', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
-          SizedBox(height: 3),
-          Text('हरिद्वार की पावन नगरी में स्वाद और अपनापन।',
-            textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontSize: 10)),
-        ]),
-      ),
-    ],
-  );
 
   @override
   Widget build(BuildContext context) => Scaffold(
