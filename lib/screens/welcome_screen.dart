@@ -118,11 +118,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(13),
-                                  borderSide: const BorderSide(color: Color(0xFFE8D9C8)),
+                                  borderSide: const BorderSide(color: Colors.black),
                                 ),
                                 enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(13),
-                                  borderSide: const BorderSide(color: Color(0xFFE8D9C8)),
+                                  borderSide: const BorderSide(color: Colors.black),
                                 ),
                               ),
                               items: const [
@@ -174,7 +174,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     hindi ? 'स्वाद का जादू • हरिद्वार' : 'SWAD KA JADU • HARIDWAR',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      color: Color(0xFF9A8584),
+                      color: Colors.black,
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.1,
@@ -207,9 +207,9 @@ class _HaridwarBrandBanner extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF064525),
-            Color(0xFF07552E),
-            Color(0xFF168447),
+            Colors.black,
+            Colors.black,
+            Colors.black,
           ],
         ),
         boxShadow: [
@@ -240,7 +240,7 @@ class _HaridwarBrandBanner extends StatelessWidget {
             child: Icon(
               Icons.waves_rounded,
               size: 145,
-              color: const Color(0xFFB9DDE0).withOpacity(.13),
+              color: const Colors.white.withOpacity(.13),
             ),
           ),
           Padding(
@@ -304,7 +304,7 @@ class _HaridwarBrandBanner extends StatelessWidget {
                 const Text(
                   'शुद्ध शाकाहारी स्वाद • सच्ची मेहमाननवाज़ी',
                   style: TextStyle(
-                    color: Color(0xFFE3F1E5),
+                    color: Colors.white,
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                   ),
