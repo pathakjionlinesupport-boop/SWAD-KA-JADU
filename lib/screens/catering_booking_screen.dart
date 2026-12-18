@@ -5,7 +5,8 @@ import 'package:image_picker/image_picker.dart';
 import '../theme/app_theme.dart';
 
 class CateringBookingScreen extends StatefulWidget {
-  const CateringBookingScreen({super.key});
+  final String serviceType;
+  const CateringBookingScreen({super.key, this.serviceType = 'भंडारा / कार्यक्रम कैटरिंग'});
   @override
   State<CateringBookingScreen> createState() => _CateringBookingScreenState();
 }
@@ -19,7 +20,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
   final _paymentUtr = TextEditingController();
   String? _paymentScreenshotPath;
   final Map<String, int> _quantities = {};
-  String _eventType = 'भंडारा';
+  String _eventType = 'भंडारा / कार्यक्रम कैटरिंग';
   DateTime? _eventDate;
   bool _needHalwai = true;
   int _step = 0;
@@ -32,10 +33,17 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
   };
 
   static const _eventTypes = [
-    'भंडारा', 'लंगर सेवा', 'प्रसाद वितरण', 'कथा / सत्संग / धार्मिक आयोजन',
+    'टिफिन सर्विस', 'बल्क ऑर्डर', 'कस्टमाइज्ड थाली', 'कस्टमाइज्ड नाश्ता',
+    'भंडारा / कार्यक्रम कैटरिंग', 'भंडारा', 'लंगर सेवा', 'प्रसाद वितरण', 'कथा / सत्संग / धार्मिक आयोजन',
     'तीर्थयात्री समूह का भोजन', 'शादी / विवाह', 'जन्मदिन / पार्टी',
     'सगाई / सालगिरह', 'अन्य',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _eventType = _eventTypes.contains(widget.serviceType) ? widget.serviceType : 'भंडारा / कार्यक्रम कैटरिंग';
+  }
 
   @override
   void dispose() {
@@ -129,25 +137,17 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
   }
 
   Widget _stepCard({required IconData icon, required String title, required String subtitle, required Widget child}) {
-    return Card(
-      margin: EdgeInsets.zero,
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: AppTheme.gold.withOpacity(.35))),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Icon(icon, color: AppTheme.emerald, size: 34),
-            const SizedBox(height: 7),
-            Text(title, textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.forest, fontSize: 19, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 4),
-            Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
-            const SizedBox(height: 16),
-            child,
-          ],
-        ),
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Icon(icon, color: AppTheme.emerald, size: 34),
+        const SizedBox(height: 7),
+        Text(title, textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.forest, fontSize: 19, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
+        const SizedBox(height: 16),
+        child,
+      ],
     );
   }
 
@@ -387,7 +387,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
     final titles = ['आयोजन', 'संपर्क', 'नाश्ता', 'दोपहर', 'रात्रि', 'मिठाई', 'सेवा', 'भुगतान जानकारी', 'जाँच'];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('कैटरिंग एवं हलवाई सेवा'),
+        title: Text(widget.serviceType),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(42),
           child: Padding(
@@ -412,8 +412,9 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
         ),
       ),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+        child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 220),
             child: KeyedSubtree(key: ValueKey<int>(_step), child: _currentStep()),

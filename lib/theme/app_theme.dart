@@ -37,14 +37,12 @@ class AppTheme {
         titleTextStyle: TextStyle(color: forest, fontSize: 20, fontWeight: FontWeight.w800),
         iconTheme: IconThemeData(color: forest, size: 24),
       ),
-      cardTheme: CardTheme(
-        color: surface, surfaceTintColor: Colors.transparent,
-        shadowColor: forest.withOpacity(.07), elevation: 1,
+      // Keep any legacy Card widgets visually flat; screens use clear sections and dividers.
+      cardTheme: const CardTheme(
+        color: Colors.transparent, surfaceTintColor: Colors.transparent,
+        shadowColor: Colors.transparent, elevation: 0,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: border, width: .8),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero, side: BorderSide.none),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(

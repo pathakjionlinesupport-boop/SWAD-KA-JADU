@@ -24,74 +24,55 @@ class CategoryScreen extends StatefulWidget {
 }
 
 class _CategoryScreenState extends State<CategoryScreen> {
-  static const int _itemsPerPage = 2;
-  int _page = 0;
-
   @override
   void initState() {
     super.initState();
     MenuItemStore.instance.load();
   }
 
-  Widget _dishCard(BuildContext context, MenuItem item, bool hi) => Card(
-    margin: EdgeInsets.zero,
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerDishDetailScreen(item: item))),
-      child: Padding(
-        padding: const EdgeInsets.all(10),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: Container(
-                width: double.infinity,
-                height: 94,
-                color: AppTheme.cream,
-                child: catalogueDishAsset(item.name) != null
-                    ? Image.asset(
-                        catalogueDishAsset(item.name)!,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => const Icon(
-                          Icons.restaurant_rounded, color: AppTheme.forest, size: 34),
-                      )
-                    : item.imageUrl.trim().isNotEmpty
-                        ? Image.network(
-                            item.imageUrl,
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, __, ___) => const Icon(
-                              Icons.restaurant_rounded, color: AppTheme.forest, size: 34),
-                          )
-                        : const Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34),
-              ),
-            ),
-            const SizedBox(height: 7),
-            Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-              style: const TextStyle(color: AppTheme.forest, fontSize: 13, fontWeight: FontWeight.w900)),
-            if (item.description.isNotEmpty) ...[
-              const SizedBox(height: 3),
-              Text(item.description, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-                style: const TextStyle(color: AppTheme.muted, fontSize: 10)),
-            ],
-            const Spacer(),
-            Text('₹${item.price.toStringAsFixed(2)}', style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900, fontSize: 15)),
-            const SizedBox(height: 3),
-            SizedBox(
-              width: double.infinity,
-              height: 34,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  PreviewCart.instance.add(item);
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${item.name} ${hi ? 'कार्ट में जोड़ा गया' : 'added to cart'}')));
-                },
-                icon: const Icon(Icons.add_shopping_cart_rounded, size: 15),
-                label: Text(hi ? 'कार्ट में जोड़ें' : 'Add', style: const TextStyle(fontSize: 10)),
-              ),
-            ),
-          ],
+  Widget _dishRow(BuildContext context, MenuItem item, bool hi) => InkWell(
+    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CustomerDishDetailScreen(item: item))),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(13),
+          child: Container(
+            width: 104, height: 96, color: Colors.white,
+            child: catalogueDishAsset(item.name) != null
+                ? Image.asset(catalogueDishAsset(item.name)!, fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => const Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34))
+                : item.imageUrl.trim().isNotEmpty
+                    ? Image.network(item.imageUrl, fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34))
+                    : const Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34),
+          ),
         ),
-      ),
+        const SizedBox(width: 13),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: AppTheme.forest, fontSize: 15, fontWeight: FontWeight.w900)),
+          if (item.description.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(item.description, maxLines: 3, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: AppTheme.muted, fontSize: 11, height: 1.3)),
+          ],
+          const SizedBox(height: 7),
+          Row(children: [
+            Text('₹${item.price.toStringAsFixed(2)}',
+              style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900, fontSize: 15)),
+            const Spacer(),
+            FilledButton.tonalIcon(
+              onPressed: () {
+                PreviewCart.instance.add(item);
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${item.name} ${hi ? 'कार्ट में जोड़ा गया' : 'added to cart'}')));
+              },
+              icon: const Icon(Icons.add_shopping_cart_rounded, size: 15),
+              label: Text(hi ? 'जोड़ें' : 'Add', style: const TextStyle(fontSize: 11)),
+            ),
+          ]),
+        ])),
+      ]),
     ),
   );
 
@@ -108,76 +89,49 @@ class _CategoryScreenState extends State<CategoryScreen> {
             icon: const Icon(Icons.shopping_bag_outlined),
           ),
         ],
-
       ),
       body: ValueListenableBuilder<List<MenuItem>>(
         valueListenable: MenuItemStore.instance.items,
         builder: (context, all, _) {
           final items = all.where((item) => item.categoryId == widget.categoryId && item.available).toList();
-          final pageCount = (items.length / _itemsPerPage).ceil().clamp(1, 999).toInt();
-          if (_page >= pageCount) _page = pageCount - 1;
-          final start = _page * _itemsPerPage;
-          final pageItems = items.skip(start).take(_itemsPerPage).toList();
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
-            child: Column(
-              children: [
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]),
-                    borderRadius: BorderRadius.circular(17),
-                    border: Border.all(color: AppTheme.gold.withOpacity(.55)),
-                    boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.10), blurRadius: 12, offset: const Offset(0, 5))],
-                  ),
-                  child: Row(children: [
-                    Icon(widget.icon, color: AppTheme.gold, size: 28),
-                    const SizedBox(width: 10),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(widget.categoryName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
-                      Text(widget.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 10)),
-                    ])),
-                    Text('${items.length} डिश', style: const TextStyle(color: AppTheme.gold, fontSize: 11, fontWeight: FontWeight.w800)),
-                  ]),
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]),
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: AppTheme.gold.withOpacity(.55)),
                 ),
-                const SizedBox(height: 10),
-                Expanded(
-                  child: items.isEmpty
-                    ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.restaurant_menu_rounded, color: AppTheme.gold, size: 48),
-                        const SizedBox(height: 10),
-                        Text(hi ? 'अभी इस श्रेणी में डिश उपलब्ध नहीं है' : 'No dishes available yet',
-                          textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800)),
-                      ]))
-                    : GridView.count(
-                        crossAxisCount: 2,
-                        physics: const NeverScrollableScrollPhysics(),
-                        padding: EdgeInsets.zero,
-                        crossAxisSpacing: 10,
-                        mainAxisSpacing: 10,
-                        childAspectRatio: .92,
-                        children: pageItems.map((item) => _dishCard(context, item, hi)).toList(),
-                      ),
-                ),
-                Row(children: [
-                  Expanded(child: OutlinedButton.icon(
-                    onPressed: _page == 0 ? null : () => setState(() => _page--),
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    label: const Text('पिछला'),
-                  )),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Text('${_page + 1} / $pageCount', style: const TextStyle(color: AppTheme.muted, fontWeight: FontWeight.w800)),
-                  ),
-                  Expanded(child: ElevatedButton.icon(
-                    onPressed: _page + 1 >= pageCount ? null : () => setState(() => _page++),
-                    icon: const Icon(Icons.arrow_forward_rounded),
-                    label: const Text('अगला'),
-                  )),
+                child: Row(children: [
+                  Icon(widget.icon, color: AppTheme.gold, size: 27),
+                  const SizedBox(width: 10),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(widget.categoryName, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
+                    Text(widget.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white70, fontSize: 10)),
+                  ])),
+                  Text('${items.length} डिश', style: const TextStyle(color: AppTheme.gold, fontSize: 11, fontWeight: FontWeight.w800)),
                 ]),
+              ),
+              if (items.isEmpty) ...[
+                const SizedBox(height: 36),
+                Icon(Icons.restaurant_menu_rounded, color: AppTheme.gold.withOpacity(.8), size: 48),
+                const SizedBox(height: 10),
+                Text(hi ? 'अभी इस श्रेणी में डिश उपलब्ध नहीं है' : 'No dishes available yet',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800)),
+              ] else ...[
+                const SizedBox(height: 8),
+                ...items.map((item) => Column(children: [
+                  _dishRow(context, item, hi),
+                  const Divider(height: 1),
+                ])),
               ],
-            ),
+            ],
           );
         },
       ),

@@ -38,24 +38,23 @@ void main() {
     expect(find.text('अपना पसंदीदा स्वाद चुनें'), findsOneWidget);
   });
 
-  testWidgets('customer home uses fixed pages instead of vertical scrolling', (tester) async {
+  testWidgets('customer home pages support vertical scrolling', (tester) async {
     await pumpHindiHome(tester);
-    expect(find.byType(SingleChildScrollView), findsNothing);
-    expect(find.byType(ListView), findsNothing);
+    expect(find.byType(ListView), findsOneWidget);
     expect(find.text('1 / 2'), findsOneWidget);
     await tester.tap(find.text('अगला'));
     await tester.pumpAndSettle();
     expect(find.text('2 / 2'), findsOneWidget);
     expect(find.text('भंडारा, लंगर एवं कैटरिंग'), findsOneWidget);
+    expect(find.text('कैटरिंग और टिफिन सेवाएँ'), findsOneWidget);
   });
 
-  testWidgets('tapping a category opens its separate card menu screen', (tester) async {
+  testWidgets('tapping a category opens its own scrollable dish list', (tester) async {
     await pumpHindiHome(tester);
     await tester.tap(find.text('इंडियन नाश्ता'));
     await tester.pumpAndSettle();
     expect(find.text('इंडियन नाश्ता'), findsNWidgets(2));
-    expect(find.byType(ListView), findsNothing);
-    expect(find.text('1 / 1'), findsOneWidget);
+    expect(find.byType(ListView), findsOneWidget);
   });
 
   testWidgets('owner banner opens verification only after seven taps', (tester) async {
