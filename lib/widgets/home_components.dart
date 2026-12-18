@@ -35,7 +35,7 @@ class HomeHeader extends StatelessWidget {
               border: Border.all(color: Colors.white.withOpacity(0.7), width: 1.2),
               boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.16), blurRadius: 12, offset: const Offset(0, 5))],
             ),
-            child: Icon(Icons.temple_hindu_rounded, color: AppTheme.forest, size: compact ? 32 : 36),
+            child: Icon(Icons.restaurant_menu_rounded, color: AppTheme.forest, size: compact ? 32 : 36),
           ),
           SizedBox(width: compact ? 9 : 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -59,7 +59,7 @@ class HomeHeader extends StatelessWidget {
             ),
           ])),
           const SizedBox(width: 3),
-          Icon(Icons.eco_rounded, color: AppTheme.gold, size: compact ? 20 : 23),
+          Icon(Icons.auto_awesome_rounded, color: AppTheme.gold, size: compact ? 20 : 23),
         ]),
       ]),
     );

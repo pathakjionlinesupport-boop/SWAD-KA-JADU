@@ -27,7 +27,7 @@ class _HomeScreenState extends State<HomeScreen> {
     {'id': 'chinese', 'title': 'चाइनीज', 'subtitle': 'मसालेदार मजा', 'icon': Icons.ramen_dining_rounded},
     {'id': 'south_indian', 'title': 'साउथ इंडियन', 'subtitle': 'दक्षिण भारतीय स्वाद', 'icon': Icons.dinner_dining_rounded},
     {'id': 'snacks', 'title': 'स्नैक्स', 'subtitle': 'हल्की भूख का साथी', 'icon': Icons.tapas_rounded},
-    {'id': 'chaat_street_food', 'title': 'चाट एवं स्ट्रीट फूड', 'subtitle': 'चटपटा स्ट्रीट स्वाद', 'icon': Icons.ramen_dining_rounded},
+    {'id': 'chaat_street_food', 'title': 'चाट एवं स्ट्रीट फूड', 'subtitle': 'चटपटा स्ट्रीट स्वाद', 'icon': Icons.lunch_dining_rounded},
     {'id': 'paratha_kulcha', 'title': 'पराठा एवं कुलचा', 'subtitle': 'पंजाबी स्वाद', 'icon': Icons.breakfast_dining_rounded}, 
   ];
 
@@ -140,33 +140,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _brandHero(bool compact) => Container(
-    height: compact ? 58 : 66,
-    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(16),
-      gradient: const LinearGradient(
-        begin: Alignment.centerLeft, end: Alignment.centerRight,
-        colors: [Color(0xFF8E1717), Color(0xFFD93620), Color(0xFFFF9D25)],
-      ),
-      boxShadow: [BoxShadow(color: Color(0xFF9A2A1D).withOpacity(.15), blurRadius: 8, offset: Offset(0, 3))],
-    ),
-    child: Row(children: [
-      Container(
-        width: compact ? 38 : 44, height: compact ? 38 : 44,
-        decoration: BoxDecoration(color: Color(0xFFFFD36B), borderRadius: BorderRadius.circular(12)),
-        child: Icon(Icons.restaurant_menu_rounded, color: Color(0xFF762018), size: compact ? 23 : 27),
-      ),
-      const SizedBox(width: 10),
-      Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('स्वाद का जादू', style: TextStyle(color: Colors.white, fontSize: compact ? 18 : 21, fontWeight: FontWeight.w900, letterSpacing: .3)),
-        Text('हर निवाले में खुशियों का स्वाद', maxLines: 1, overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: Color(0xFFFFE7B0), fontSize: compact ? 9 : 10, fontWeight: FontWeight.w800)),
-      ])),
-      const Icon(Icons.auto_awesome_rounded, color: Color(0xFFFFD36B), size: 22),
-    ]),
-  );
-
   Widget _categoryPage() {
     final visible = CategoryVisibilityStore.instance.visible.value;
     final categories = _categories.where((c) => visible.contains(c['id'])).toList();
@@ -178,8 +151,8 @@ class _HomeScreenState extends State<HomeScreen> {
         final horizontal = width < 360 ? 12.0 : 16.0;
         return Padding(
           padding: EdgeInsets.fromLTRB(horizontal, compact ? 4 : 10, horizontal, compact ? 4 : 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: ListView(
+            padding: EdgeInsets.zero,
             children: [
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -198,7 +171,6 @@ class _HomeScreenState extends State<HomeScreen> {
               SizedBox(height: compact ? 4 : 8),
               const PermanentAdminBanner(),
               SizedBox(height: compact ? 6 : 9),
-              _brandHero(compact),
               SizedBox(height: compact ? 7 : 12),
               Text('अपना पसंदीदा स्वाद चुनें',
                 style: TextStyle(color: AppTheme.forest, fontSize: compact ? 16 : 19, fontWeight: FontWeight.w900)),
@@ -206,16 +178,15 @@ class _HomeScreenState extends State<HomeScreen> {
               const Text('हर श्रेणी में आपके लिए कुछ खास है',
                 style: TextStyle(color: AppTheme.muted, fontSize: 10)),
               SizedBox(height: compact ? 5 : 8),
-              Expanded(
-                child: GridView.count(
-                  crossAxisCount: columns,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: EdgeInsets.zero,
-                  crossAxisSpacing: 8,
-                  mainAxisSpacing: 7,
-                  childAspectRatio: width >= 700 ? 2.8 : (compact ? 2.35 : 2.05),
-                  children: categories.map(_categoryTile).toList(),
-                ),
+              GridView.count(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisCount: columns,
+                padding: EdgeInsets.zero,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                childAspectRatio: width >= 700 ? 2.8 : (compact ? 2.25 : 2.05),
+                children: categories.map(_categoryTile).toList(),
               ),
               SizedBox(height: compact ? 5 : 9),
               _actionCard(

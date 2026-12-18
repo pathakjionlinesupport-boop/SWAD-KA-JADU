@@ -704,6 +704,7 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
       title: const Text('डिलीवरी पता'),
       bottom: const HaridwarWelcomePoster(title: 'आपका भोजन, आपके ठिकाने तक', subtitle: 'डिलीवरी की जानकारी दो छोटे चरणों में भरें।'),
     ),
+    resizeToAvoidBottomInset: true,
     body: SafeArea(
       child: Column(children: [
         Padding(
@@ -714,44 +715,60 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
             Text('${_step + 1}/2', style: const TextStyle(color: AppTheme.muted, fontWeight: FontWeight.w800)),
           ]),
         ),
-        Expanded(child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
-          child: _step == 0
-            ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Icon(Icons.person_pin_circle_rounded, color: AppTheme.emerald, size: 48),
-                const Text('ग्राहक की जानकारी', textAlign: TextAlign.center,
-                  style: TextStyle(color: AppTheme.forest, fontSize: 18, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 18),
-                TextField(controller: name, textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.next, decoration: _decoration('पूरा नाम', Icons.person_outline_rounded)),
-                const SizedBox(height: 14),
-                TextField(controller: phone, keyboardType: TextInputType.phone, maxLength: 10,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly], textInputAction: TextInputAction.done,
-                  decoration: _decoration('मोबाइल नंबर', Icons.phone_iphone_rounded).copyWith(prefixText: '+91  ', counterText: '')),
-                const Spacer(),
-                const Text('आपकी जानकारी इस प्रीव्यू प्रक्रिया में ही उपयोग होगी।',
-                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
-              ])
-            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Icon(Icons.location_on_rounded, color: AppTheme.emerald, size: 48),
-                const Text('डिलीवरी लोकेशन', textAlign: TextAlign.center,
-                  style: TextStyle(color: AppTheme.forest, fontSize: 18, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 16),
-                TextField(controller: address, minLines: 2, maxLines: 2,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: _decoration('मकान नंबर, गली, क्षेत्र और शहर', Icons.home_outlined)),
-                const SizedBox(height: 12),
-                TextField(controller: landmark, textCapitalization: TextCapitalization.sentences,
-                  textInputAction: TextInputAction.next, decoration: _decoration('लैंडमार्क (वैकल्पिक)', Icons.place_outlined)),
-                const SizedBox(height: 12),
-                TextField(controller: pincode, keyboardType: TextInputType.number, maxLength: 6,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: _decoration('6 अंकों का पिन कोड', Icons.markunread_mailbox_outlined).copyWith(counterText: '')),
-                const Spacer(),
-                const Text('पता सर्वर पर सेव नहीं होता; यह केवल प्रीव्यू के लिए है।',
-                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
-              ]),
-        )),
+        Expanded(
+          child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
+            child: _step == 0
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Icon(Icons.person_pin_circle_rounded, color: AppTheme.emerald, size: 44),
+                    const SizedBox(height: 6),
+                    const Text('ग्राहक की जानकारी', textAlign: TextAlign.center,
+                      style: TextStyle(color: AppTheme.forest, fontSize: 18, fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 18),
+                    TextField(controller: name, textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.next,
+                      decoration: _decoration('पूरा नाम', Icons.person_outline_rounded)),
+                    const SizedBox(height: 14),
+                    TextField(controller: phone, keyboardType: TextInputType.phone, maxLength: 10,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly], textInputAction: TextInputAction.done,
+                      decoration: _decoration('मोबाइल नंबर', Icons.phone_iphone_rounded).copyWith(prefixText: '+91  ', counterText: '')),
+                    const SizedBox(height: 12),
+                    const Text('आपकी जानकारी इस प्रीव्यू प्रक्रिया में ही उपयोग होगी।',
+                      textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
+                  ],
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Icon(Icons.location_on_rounded, color: AppTheme.emerald, size: 44),
+                    const SizedBox(height: 6),
+                    const Text('डिलीवरी लोकेशन', textAlign: TextAlign.center,
+                      style: TextStyle(color: AppTheme.forest, fontSize: 18, fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 16),
+                    TextField(controller: address, minLines: 2, maxLines: 3,
+                      textCapitalization: TextCapitalization.sentences,
+                      textAlignVertical: TextAlignVertical.top,
+                      decoration: _decoration('मकान नंबर, गली, क्षेत्र और शहर', Icons.home_outlined).copyWith(alignLabelWithHint: true)),
+                    const SizedBox(height: 12),
+                    TextField(controller: landmark, textCapitalization: TextCapitalization.sentences,
+                      textInputAction: TextInputAction.next,
+                      decoration: _decoration('लैंडमार्क (वैकल्पिक)', Icons.place_outlined)),
+                    const SizedBox(height: 12),
+                    TextField(controller: pincode, keyboardType: TextInputType.number, maxLength: 6,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      decoration: _decoration('6 अंकों का पिन कोड', Icons.markunread_mailbox_outlined).copyWith(counterText: '')),
+                    const SizedBox(height: 12),
+                    const Text('पता सर्वर पर सेव नहीं होता; यह केवल प्रीव्यू के लिए है।',
+                      textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
+                  ],
+                ),
+          ),
+        ),
         SafeArea(top: false, child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
           child: Row(children: [
@@ -766,7 +783,7 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
           ]),
         )),
       ]),
-    ),
+    )
   );
 }
 
