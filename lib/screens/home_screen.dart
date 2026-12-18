@@ -244,7 +244,7 @@ class _HomeScreenState extends State<HomeScreen> {
               subtitle: 'सवालों के जवाब और संपर्क सहायता',
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerSupportScreen())),
             ),
-            const Spacer(min: 4),
+            const Spacer(),
             Container(
               width: double.infinity,
               padding: EdgeInsets.all(compact ? 9 : 13),
