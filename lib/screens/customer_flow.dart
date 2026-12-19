@@ -805,6 +805,7 @@ class PaymentPreviewScreen extends StatefulWidget {
 
 class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
   String upiId = '';
+  String payeeName = 'ANUPAM KUMAR PATHAK';
   final utr = TextEditingController();
   String? screenshotPath;
   int _step = 0;
@@ -825,6 +826,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
         if (!mounted) return;
         final id = data?['upiId'];
         final qr = data?['qrBase64'];
+        final name = data?['payeeName'];
         Uint8List? bytes;
         if (qr is String && qr.isNotEmpty) {
           try { bytes = base64Decode(qr); } catch (_) {}
@@ -832,6 +834,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
         setState(() {
           _settingsLoading = false;
           upiId = id is String ? id.trim() : '';
+          payeeName = name is String && name.trim().isNotEmpty ? name.trim() : 'ANUPAM KUMAR PATHAK';
           _qrBytes = bytes;
           if (upiId.isEmpty) _step = 0;
         });
@@ -854,7 +857,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
     if (upiId.isEmpty) return;
     final amount = PreviewCart.instance.total.toStringAsFixed(2);
     final uri = Uri(scheme: 'upi', host: 'pay', queryParameters: {
-      'pa': upiId, 'pn': 'ANUPAM KUMAR PATHAK', 'am': amount, 'cu': 'INR',
+      'pa': upiId, 'pn': payeeName, 'am': amount, 'cu': 'INR',
     });
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && mounted) {
@@ -934,6 +937,8 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
                 const Text('QR स्कैन करें या UPI ऐप से भुगतान करें',
                   textAlign: TextAlign.center, style: TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
+                Text('प्राप्तकर्ता: $payeeName', textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppTheme.forest, fontSize: 13, fontWeight: FontWeight.w800)),
                 SelectableText(upiId, style: const TextStyle(color: AppTheme.emerald, fontSize: 15, fontWeight: FontWeight.w900)),
                 TextButton.icon(onPressed: upiId.isEmpty ? null : _openUpiApp,
                   icon: const Icon(Icons.account_balance_wallet_outlined), label: const Text('UPI ऐप से भुगतान करें')),
