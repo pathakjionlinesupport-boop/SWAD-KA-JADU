@@ -804,72 +804,54 @@ class PaymentPreviewScreen extends StatefulWidget {
 }
 
 class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
-  static const _defaultUpiId = '9877839519@upi';
-  static const _upiKey = 'swad_payment_upi_id_v1';
-  String upiId = _defaultUpiId;
+  String upiId = '';
   final utr = TextEditingController();
   String? screenshotPath;
   int _step = 0;
   Uint8List? _qrBytes;
-  static const _qrKey = 'swad_payment_qr_image_v1';
-  static const _qrStorage = FlutterSecureStorage();
+  bool _settingsLoading = true;
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _paymentSubscription;
 
   @override
   void initState() {
     super.initState();
-    _loadQr();
-    _loadUpiId();
     _watchPaymentSettings();
   }
-
-  Future<void> _loadUpiId() async {
-    try {
-      final value = await _qrStorage.read(key: _upiKey);
-      if (value != null && mounted) setState(() => upiId = value);
-    } catch (_) {}
-  }
-
-  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _paymentSubscription;
 
   void _watchPaymentSettings() {
     _paymentSubscription = FirebaseFirestore.instance.doc('paymentSettings/current').snapshots().listen(
       (doc) {
         final data = doc.data();
-        if (!mounted || data == null) return;
-        final id = data['upiId'];
-        final qr = data['qrBase64'];
-        if (id is! String || qr is! String) return;
-        try {
-          final bytes = qr.isEmpty ? null : base64Decode(qr);
-          setState(() {
-            upiId = id;
-            _qrBytes = bytes;
-          });
-        } catch (_) {
-          // Keep the last valid settings if the image is malformed.
+        if (!mounted) return;
+        final id = data?['upiId'];
+        final qr = data?['qrBase64'];
+        Uint8List? bytes;
+        if (qr is String && qr.isNotEmpty) {
+          try { bytes = base64Decode(qr); } catch (_) {}
         }
+        setState(() {
+          _settingsLoading = false;
+          upiId = id is String ? id.trim() : '';
+          _qrBytes = bytes;
+          if (upiId.isEmpty) _step = 0;
+        });
       },
       onError: (Object error) {
-        debugPrint('Payment settings unavailable: $error');
+        if (mounted) setState(() {
+          _settingsLoading = false;
+          upiId = '';
+          _qrBytes = null;
+          _step = 0;
+        });
       },
     );
-  }
-
-  Future<void> _loadQr() async {
-    try {
-      final value = await _qrStorage.read(key: _qrKey);
-      if (value != null && mounted) {
-        setState(() => _qrBytes = base64Decode(value));
-      }
-    } catch (_) {
-      // Do not show a possibly invalid bundled payment code.
-    }
   }
 
   @override
   void dispose() { _paymentSubscription?.cancel(); utr.dispose(); super.dispose(); }
 
   Future<void> _openUpiApp() async {
+    if (upiId.isEmpty) return;
     final amount = PreviewCart.instance.total.toStringAsFixed(2);
     final uri = Uri(scheme: 'upi', host: 'pay', queryParameters: {
       'pa': upiId, 'pn': 'ANUPAM KUMAR PATHAK', 'am': amount, 'cu': 'INR',
@@ -943,7 +925,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.border)),
                   child: _qrBytes == null
-                    ? const Center(child: Text('अपना असली UPI QR फोटो जोड़ें',
+                    ? Center(child: Text(_settingsLoading ? 'पेमेंट सेटिंग लोड हो रही है…' : upiId.isEmpty ? 'पेमेंट अभी उपलब्ध नहीं है। कृपया बाद में प्रयास करें।' : 'QR उपलब्ध नहीं है। UPI ऐप से भुगतान करें।',
                         textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted)))
                     : Image.memory(_qrBytes!, fit: BoxFit.contain,
                         errorBuilder: (_, __, ___) => const Center(child: Text('QR फोटो दोबारा चुनें'))),
@@ -953,7 +935,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
                   textAlign: TextAlign.center, style: TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
                 SelectableText(upiId, style: const TextStyle(color: AppTheme.emerald, fontSize: 15, fontWeight: FontWeight.w900)),
-                TextButton.icon(onPressed: _openUpiApp,
+                TextButton.icon(onPressed: upiId.isEmpty ? null : _openUpiApp,
                   icon: const Icon(Icons.account_balance_wallet_outlined), label: const Text('UPI ऐप से भुगतान करें')),
               ])
             : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -988,6 +970,10 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
             Expanded(child: ElevatedButton.icon(
               onPressed: () {
                 if (_step == 0) {
+                  if (upiId.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('पेमेंट सेटिंग उपलब्ध नहीं है। कृपया बाद में प्रयास करें।')));
+                    return;
+                  }
                   setState(() => _step = 1);
                 } else {
                   _submit();
