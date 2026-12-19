@@ -74,6 +74,17 @@ CURRENT VERIFIED CHECKPOINT AT CONTEXT AUTHORING
 - Recent implemented app work includes Gemini Action Log and on-demand Daily Master Sheet draft creation.
 - The exact full-app completion percentage is UNKNOWN. Do not invent a percentage or imply the entire application is complete.
 
+
+PERMANENT OWNER DESIGN STANDARD — FOOD IMAGERY
+- SWAD KA JADU is strictly vegetarian. Never depict meat, poultry, fish, seafood or eggs. Use only verified vegetarian ingredients and avoid ambiguous meat-like imagery.
+- Preserve the existing brand logo. The owner likes the festive food-ad style: vivid red, leafy green, golden yellow and cream, appetizing realistic studio food photography, bold legible short Hindi text, clean hierarchy and a prominent discount badge. Avoid long text, clutter and tiny lettering.
+- Each of the eight existing menu categories needs its own banner featuring only dishes from that category. Tapping a banner must open that category's actual menu. Each of the 40 existing dishes needs a distinct matching photo on a white or light cream background; never reuse an unrelated dish image.
+- Caterer banners must reflect the actual caterer and its vegetarian menu; tapping opens that caterer's details and menu.
+- Offer banners must use actual owner-approved discounts and accurate prices. Suggest 10–20% on selected dishes as a draft only; never invent or activate a discount. Show original and final prices correctly.
+- First check Gemini's actual configured model and available image-generation capability. The existing text chat and local vector poster service are not proof of photo generation. Inspect the other configured agents for verified image capabilities; do not claim a model is installed or active just because it is listed. Use only approved free services; never enable billing. If none can generate images, report the limitation and offer local template composition using existing verified photos, clearly labeled as such.
+- All agents must use this standard, generate drafts for owner review, and check vegetarian content, category matching, spelling, legibility and discount accuracy. Never publish automatically. Keep existing data, features and logo intact.
+- Do not claim generation, publication, provider fallback, or a successful build unless verified. Record evidence and any blockers in the draft/activity log.
+
 NEXT ARCHITECTURAL PRIORITIES
 1. Implement a provider-neutral adapter/router while keeping Gemini operational.
 2. Securely add/test another provider without putting keys in source or Git.
