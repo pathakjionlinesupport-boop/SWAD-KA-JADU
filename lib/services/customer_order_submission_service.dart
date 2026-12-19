@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-import '../screens/customer_flow.dart' show CartLine;
 
 class CustomerOrderSubmissionService {
   static Future<String> submit({
@@ -12,7 +11,7 @@ class CustomerOrderSubmissionService {
     required String customerPhone,
     required String deliveryAddress,
     required String utr,
-    required List<CartLine> lines,
+    required List<Map<String, dynamic>> items,
     required double total,
     required String screenshotPath,
   }) async {
@@ -20,7 +19,7 @@ class CustomerOrderSubmissionService {
     if (user == null || user.emailVerified != true) {
       throw StateError('ऑर्डर जमा करने से पहले ग्राहक Gmail सत्यापन पूरा करें।');
     }
-    if (lines.isEmpty || total <= 0) {
+    if (items.isEmpty || total <= 0) {
       throw StateError('आपका कार्ट खाली है। पहले भोजन चुनें।');
     }
     final screenshot = File(screenshotPath);
@@ -45,14 +44,9 @@ class CustomerOrderSubmissionService {
       'customerName': customerName.trim(),
       'customerPhone': customerPhone.trim(),
       'deliveryAddress': deliveryAddress.trim(),
-      'items': lines.map((line) => {
-        'name': line.item.name,
-        'price': line.item.price,
-        'quantity': line.quantity,
-        'lineTotal': line.total,
-      }).toList(),
+      'items': items,
       'total': total,
-      'itemCount': lines.fold<int>(0, (sum, line) => sum + line.quantity),
+      'itemCount': items.fold<int>(0, (sum, item) => sum + (item['quantity'] as int? ?? 0)),
       'utr': utr.trim(),
       'orderStatus': 'new',
       'paymentStatus': 'pending_verification',
