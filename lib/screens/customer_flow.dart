@@ -753,7 +753,6 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
     if (name.text.trim().isEmpty || phone.text.trim().isEmpty) {
       return _error('आपके अकाउंट की ग्राहक जानकारी नहीं मिली। कृपया उसी पंजीकृत ग्राहक अकाउंट से दोबारा लॉगिन करें।');
     }
-    if (!RegExp(r'^[6-9][0-9]{9}
     if (_location == null) {
       return _error('डिलीवरी के लिए GPS लोकेशन जरूरी है। लोकेशन प्राप्त करें।');
     }
