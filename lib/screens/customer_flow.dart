@@ -678,6 +678,7 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
   @override
   void initState() {
     super.initState();
+    unawaited(_loadRegisteredCustomerDetails());
     WidgetsBinding.instance.addPostFrameCallback((_) => _getGpsLocation());
   }
 
@@ -686,6 +687,39 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
     name.dispose();
     phone.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadRegisteredCustomerDetails() async {
+    String? registeredName;
+    String? registeredPhone;
+    final user = FirebaseAuth.instance.currentUser;
+
+    // Prefer the verified Firestore profile so the same account details are
+    // available after reinstalling or signing in on another device.
+    if (user != null && Firebase.apps.isNotEmpty) {
+      try {
+        final profile = await FirebaseFirestore.instance
+            .collection('customers')
+            .doc(user.uid)
+            .get();
+        final data = profile.data();
+        registeredName = data?['name'] as String?;
+        registeredPhone = data?['phone'] as String?;
+      } catch (error) {
+        debugPrint('Customer profile read failed; using secure local profile: $error');
+      }
+    }
+
+    // Registration also stores these values in encrypted device storage.
+    const storage = FlutterSecureStorage();
+    registeredName ??= await storage.read(key: 'swad_customer_profile_name_v1');
+    registeredPhone ??= await storage.read(key: 'swad_customer_profile_phone_v1');
+
+    if (!mounted) return;
+    setState(() {
+      name.text = registeredName?.trim() ?? '';
+      phone.text = registeredPhone?.trim() ?? '';
+    });
   }
 
   void _error(String message) =>
@@ -716,9 +750,554 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
   }
 
   void _next() {
-    if (name.text.trim().isEmpty) return _error('कृपया अपना नाम लिखें।');
-    if (!RegExp(r'^[6-9][0-9]{9}$').hasMatch(phone.text.trim())) {
-      return _error('कृपया सही 10 अंकों का मोबाइल नंबर लिखें।');
+    if (name.text.trim().isEmpty || phone.text.trim().isEmpty) {
+      return _error('आपके अकाउंट की ग्राहक जानकारी नहीं मिली। कृपया उसी पंजीकृत ग्राहक अकाउंट से दोबारा लॉगिन करें।');
+    }
+    if (!RegExp(r'^[6-9][0-9]{9}
+    if (_location == null) {
+      return _error('डिलीवरी के लिए GPS लोकेशन जरूरी है। लोकेशन प्राप्त करें।');
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentPreviewScreen(
+      address: _location!.address,
+      latitude: _location!.latitude,
+      longitude: _location!.longitude,
+      customerName: name.text.trim(),
+      customerPhone: phone.text.trim(),
+    )));
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('डिलीवरी लोकेशन'),
+      bottom: const HaridwarWelcomePoster(
+        title: 'आपका भोजन, आपके वास्तविक ठिकाने तक',
+        subtitle: 'डिलीवरी का स्थान मोबाइल GPS से लिया जाएगा।',
+      ),
+    ),
+    body: SafeArea(child: ListView(
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
+      children: [
+        const Icon(Icons.person_pin_circle_rounded, color: AppTheme.emerald, size: 44),
+        const SizedBox(height: 8),
+        const Text('ग्राहक की जानकारी', textAlign: TextAlign.center,
+          style: TextStyle(color: AppTheme.forest, fontSize: 18, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 16),
+        TextField(controller: name, readOnly: true, maxLength: 100,
+          decoration: const InputDecoration(labelText: 'पंजीकृत ग्राहक का नाम', prefixIcon: Icon(Icons.person_outline_rounded),
+            helperText: 'आपके अकाउंट से अपने-आप भरा गया है')),
+        const SizedBox(height: 10),
+        TextField(controller: phone, readOnly: true, keyboardType: TextInputType.phone, maxLength: 10,
+          decoration: const InputDecoration(labelText: 'पंजीकृत मोबाइल नंबर', prefixText: '+91  ', counterText: '',
+            prefixIcon: Icon(Icons.phone_iphone_rounded), helperText: 'आपके अकाउंट से अपने-आप भरा गया है')),
+        const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.gold.withOpacity(.45))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Row(children: [
+              Icon(Icons.my_location_rounded, color: AppTheme.emerald),
+              SizedBox(width: 8),
+              Expanded(child: Text('आपकी डिलीवरी लोकेशन', style: TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900))),
+            ]),
+            const SizedBox(height: 8),
+            if (_locating) const LinearProgressIndicator(),
+            Text(_location?.address ?? 'GPS लोकेशन प्राप्त की जा रही है। मोबाइल की Location चालू रखें।',
+              style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(onPressed: _locating ? null : _getGpsLocation,
+              icon: const Icon(Icons.refresh_rounded), label: const Text('GPS दोबारा प्राप्त करें')),
+            OutlinedButton.icon(onPressed: _chooseOnMap,
+              icon: const Icon(Icons.map_outlined), label: const Text('GPS लोकेशन नक्शे पर देखें')),
+            const Text('इस चरण में पता लिखने का विकल्प नहीं है। डिलीवरी इसी चुनी गई लोकेशन पर होगी।',
+              textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
+          ]),
+        ),
+        const SizedBox(height: 18),
+        ElevatedButton.icon(onPressed: _next,
+          icon: const Icon(Icons.account_balance_wallet_rounded),
+          label: const Text('पेमेंट पर जाएँ'),
+          style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(50))),
+      ],
+    )),
+  );
+}
+
+class PaymentPreviewScreen extends StatefulWidget {
+  const PaymentPreviewScreen({super.key, required this.address, required this.latitude, required this.longitude, required this.customerName, required this.customerPhone});
+  final String address;
+  final double latitude;
+  final double longitude;
+  final String customerName;
+  final String customerPhone;
+  @override
+  State<PaymentPreviewScreen> createState() => _PaymentPreviewScreenState();
+}
+
+class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
+  String upiId = '';
+  String payeeName = 'ANUPAM KUMAR PATHAK';
+  final utr = TextEditingController();
+  String? screenshotPath;
+  int _step = 0;
+  Uint8List? _qrBytes;
+  bool _settingsLoading = true;
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _paymentSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _watchPaymentSettings();
+  }
+
+  void _watchPaymentSettings() {
+    _paymentSubscription = FirebaseFirestore.instance.doc('paymentSettings/current').snapshots().listen(
+      (doc) {
+        final data = doc.data();
+        if (!mounted) return;
+        final id = data?['upiId'];
+        final qr = data?['qrBase64'];
+        final name = data?['payeeName'];
+        Uint8List? bytes;
+        if (qr is String && qr.isNotEmpty) {
+          try { bytes = base64Decode(qr); } catch (_) {}
+        }
+        setState(() {
+          _settingsLoading = false;
+          upiId = id is String ? id.trim() : '';
+          payeeName = name is String && name.trim().isNotEmpty ? name.trim() : 'ANUPAM KUMAR PATHAK';
+          _qrBytes = bytes;
+          if (upiId.isEmpty) _step = 0;
+        });
+      },
+      onError: (Object error) {
+        if (mounted) setState(() {
+          _settingsLoading = false;
+          upiId = '';
+          _qrBytes = null;
+          _step = 0;
+        });
+      },
+    );
+  }
+
+  @override
+  void dispose() { _paymentSubscription?.cancel(); utr.dispose(); super.dispose(); }
+
+  Future<void> _openUpiApp() async {
+    if (upiId.isEmpty) return;
+    final amount = PreviewCart.instance.total.toStringAsFixed(2);
+    final uri = Uri(scheme: 'upi', host: 'pay', queryParameters: {
+      'pa': upiId, 'pn': payeeName, 'am': amount, 'cu': 'INR',
+    });
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('UPI ऐप नहीं खुला। QR कोड स्कैन करके भुगतान करें।')),
+      );
+    }
+  }
+
+  Future<void> _chooseScreenshot() async {
+    final image = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 55, maxWidth: 1280, maxHeight: 1280);
+    if (image != null && mounted) setState(() => screenshotPath = image.path);
+  }
+
+  void _submit() {
+    if (!RegExp(r'^[0-9]{8,20}$').hasMatch(utr.text.trim())) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कृपया सही UTR / Transaction Number दर्ज करें।')));
+      return;
+    }
+    if (screenshotPath == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('भुगतान का स्क्रीनशॉट चुनना जरूरी है।')));
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) =>
+      OrderReviewScreen(address: widget.address, latitude: widget.latitude, longitude: widget.longitude, customerName: widget.customerName, customerPhone: widget.customerPhone, utr: utr.text.trim(), method: 'UPI • UTR: ${utr.text.trim()}', paymentScreenshotPath: screenshotPath)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final amount = PreviewCart.instance.total;
+    return Scaffold(
+      appBar: AppBar(title: const Text('UPI भुगतान'),
+        bottom: const HaridwarWelcomePoster(title: 'सहज भुगतान का अनुभव', subtitle: 'भुगतान के चरण पूरे करें।')),
+      body: SafeArea(child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 4),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(children: [
+              const Icon(Icons.verified_user_outlined, color: AppTheme.gold, size: 26),
+              const SizedBox(width: 10),
+              Expanded(child: Text(_step == 0 ? '1 • UPI भुगतान' : '2 • भुगतान का प्रमाण',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17))),
+            ]),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 6),
+          child: Row(children: [
+            Expanded(child: LinearProgressIndicator(value: _step == 0 ? .5 : 1, minHeight: 5, borderRadius: BorderRadius.circular(8))),
+            const SizedBox(width: 10),
+            Text('${_step + 1}/2', style: const TextStyle(color: AppTheme.muted, fontWeight: FontWeight.w800)),
+          ]),
+        ),
+        Expanded(child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
+          child: _step == 0
+            ? Column(children: [
+                const Text('भुगतान योग्य राशि', style: TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800)),
+                Text('₹${amount.toStringAsFixed(2)}', style: const TextStyle(color: AppTheme.emerald, fontSize: 28, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 8),
+                Expanded(child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.border)),
+                  child: _qrBytes == null
+                    ? Center(child: Text(_settingsLoading ? 'पेमेंट सेटिंग लोड हो रही है…' : upiId.isEmpty ? 'पेमेंट अभी उपलब्ध नहीं है। कृपया बाद में प्रयास करें।' : 'QR उपलब्ध नहीं है। UPI ऐप से भुगतान करें।',
+                        textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted)))
+                    : Image.memory(_qrBytes!, fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const Center(child: Text('QR फोटो दोबारा चुनें'))),
+                )),
+                const SizedBox(height: 7),
+                const Text('QR स्कैन करें या UPI ऐप से भुगतान करें',
+                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                Text('प्राप्तकर्ता: $payeeName', textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppTheme.forest, fontSize: 13, fontWeight: FontWeight.w800)),
+                SelectableText(upiId, style: const TextStyle(color: AppTheme.emerald, fontSize: 15, fontWeight: FontWeight.w900)),
+                TextButton.icon(onPressed: upiId.isEmpty ? null : _openUpiApp,
+                  icon: const Icon(Icons.account_balance_wallet_outlined), label: const Text('UPI ऐप से भुगतान करें')),
+              ])
+            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const Icon(Icons.receipt_long_rounded, color: AppTheme.emerald, size: 45),
+                const SizedBox(height: 8),
+                const Text('भुगतान का प्रमाण', textAlign: TextAlign.center,
+                  style: TextStyle(color: AppTheme.forest, fontSize: 18, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 16),
+                TextField(controller: utr, keyboardType: TextInputType.number, maxLength: 20,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(labelText: 'UTR / Transaction Number',
+                    prefixIcon: Icon(Icons.receipt_long_rounded), helperText: 'भुगतान पूरा होने के बाद UTR दर्ज करें।', counterText: '')),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(onPressed: _chooseScreenshot, icon: const Icon(Icons.upload_file_rounded),
+                  label: Text(screenshotPath == null ? 'पेमेंट स्क्रीनशॉट चुनें' : 'स्क्रीनशॉट चुना गया')),
+                if (screenshotPath != null) ...[
+                  const SizedBox(height: 8),
+                  Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(12),
+                    child: Image.file(File(screenshotPath!), fit: BoxFit.contain))),
+                ] else const Spacer(),
+                const Text('भुगतान की पुष्टि UTR और बैंक रिकॉर्ड के मिलान के बाद ही होगी।',
+                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
+              ]),
+        )),
+        SafeArea(top: false, child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
+          child: Row(children: [
+            if (_step == 1) Expanded(child: OutlinedButton.icon(
+              onPressed: () => setState(() => _step = 0),
+              icon: const Icon(Icons.arrow_back_rounded), label: const Text('पिछला चरण'))),
+            if (_step == 1) const SizedBox(width: 10),
+            Expanded(child: ElevatedButton.icon(
+              onPressed: () {
+                if (_step == 0) {
+                  if (upiId.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('पेमेंट सेटिंग उपलब्ध नहीं है। कृपया बाद में प्रयास करें।')));
+                    return;
+                  }
+                  setState(() => _step = 1);
+                } else {
+                  _submit();
+                }
+              },
+              icon: Icon(_step == 0 ? Icons.arrow_forward_rounded : Icons.check_circle_outline_rounded),
+              label: Text(_step == 0 ? 'आगे बढ़ें' : 'भुगतान विवरण जमा करें'))),
+          ]),
+        )),
+      ])),
+    );
+  }
+}
+
+class OrderReviewScreen extends StatefulWidget {
+  const OrderReviewScreen({super.key, required this.address, required this.latitude, required this.longitude, required this.customerName, required this.customerPhone, required this.utr, required this.method, this.paymentScreenshotPath});
+  final String address;
+  final double latitude;
+  final double longitude;
+  final String customerName;
+  final String customerPhone;
+  final String utr;
+  final String method;
+  final String? paymentScreenshotPath;
+
+  @override
+  State<OrderReviewScreen> createState() => _OrderReviewScreenState();
+}
+
+class _OrderReviewScreenState extends State<OrderReviewScreen> {
+  bool _submitting = false;
+  late final String _submissionOrderId = FirebaseFirestore.instance.collection('orders').doc().id;
+  int _step = 0;
+  static const int _itemsPerPage = 4;
+  int _itemPage = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = PreviewCart.instance.items.value.values.toList();
+    final total = PreviewCart.instance.total;
+    final itemCount = items.fold<int>(0, (sum, line) => sum + line.quantity);
+    final itemPageCount = (items.length / _itemsPerPage).ceil().clamp(1, 999).toInt();
+    if (_itemPage >= itemPageCount) _itemPage = itemPageCount - 1;
+    final pageItems = items.skip(_itemPage * _itemsPerPage).take(_itemsPerPage).toList();
+
+    Widget heading(String title, IconData icon) => Row(children: [
+      Icon(icon, color: AppTheme.emerald, size: 20),
+      const SizedBox(width: 8),
+      Expanded(child: Text(title, style: const TextStyle(
+        color: AppTheme.forest, fontSize: 15, fontWeight: FontWeight.w900))),
+    ]);
+
+    Widget infoCard(String title, IconData icon, String value) => Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: AppTheme.gold.withOpacity(.28))),
+      child: Padding(padding: const EdgeInsets.all(13), child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          heading(title, icon),
+          const SizedBox(height: 8),
+          Expanded(child: SingleChildScrollView(
+            physics: const NeverScrollableScrollPhysics(),
+            child: Text(value, maxLines: 5, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: AppTheme.muted, fontSize: 12, height: 1.4)),
+          )),
+        ],
+      )),
+    );
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('ऑर्डर की समीक्षा'),
+        bottom: const HaridwarWelcomePoster(
+          title: 'आपकी पसंद का अंतिम पड़ाव',
+          subtitle: 'विवरण जाँचने के लिए छोटे पेजों में आगे बढ़ें।',
+        ),
+      ),
+      body: SafeArea(child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+          child: Row(children: [
+            Expanded(child: LinearProgressIndicator(
+              value: _step == 0 ? .5 : 1,
+              minHeight: 5,
+              borderRadius: BorderRadius.circular(8),
+            )),
+            const SizedBox(width: 10),
+            Text(_step == 0 ? '1/2' : '2/2',
+              style: const TextStyle(color: AppTheme.muted, fontWeight: FontWeight.w800)),
+          ]),
+        ),
+        Expanded(child: Padding(
+          padding: const EdgeInsets.fromLTRB(15, 6, 15, 8),
+          child: _step == 0
+            ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Row(children: [
+                    const Icon(Icons.receipt_long_rounded, color: AppTheme.gold, size: 30),
+                    const SizedBox(width: 12),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Text('आपकी पसंद, एक नज़र में',
+                        style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
+                      Text('$itemCount आइटम • कुल ₹${total.toStringAsFixed(2)}',
+                        style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                    ])),
+                    const Text('PREVIEW', style: TextStyle(color: AppTheme.gold,
+                      fontSize: 9, fontWeight: FontWeight.w900)),
+                  ]),
+                ),
+                const SizedBox(height: 10),
+                Expanded(child: infoCard('डिलीवरी की जानकारी',
+                  Icons.location_on_outlined, widget.address)),
+                const SizedBox(height: 10),
+                Expanded(child: infoCard('भुगतान विवरण',
+                  Icons.account_balance_wallet_outlined, widget.method)),
+                if (widget.paymentScreenshotPath != null) ...[
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    const Icon(Icons.image_outlined, color: AppTheme.emerald, size: 18),
+                    const SizedBox(width: 7),
+                    const Expanded(child: Text('भुगतान स्क्रीनशॉट संलग्न है',
+                      style: TextStyle(color: AppTheme.muted, fontSize: 11))),
+                    ClipRRect(borderRadius: BorderRadius.circular(7),
+                      child: Image.file(File(widget.paymentScreenshotPath!), width: 42, height: 42, fit: BoxFit.cover)),
+                  ]),
+                ],
+              ])
+            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                heading('आपका ऑर्डर', Icons.shopping_bag_outlined),
+                const SizedBox(height: 5),
+                Text('आइटम पेज ${_itemPage + 1}/$itemPageCount',
+                  style: const TextStyle(color: AppTheme.muted, fontSize: 11)),
+                const SizedBox(height: 7),
+                Expanded(child: pageItems.isEmpty
+                  ? const Center(child: Text('कार्ट में कोई आइटम नहीं है।'))
+                  : Column(children: pageItems.map((line) => Expanded(
+                      child: Card(
+                        margin: const EdgeInsets.only(bottom: 6),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13),
+                          side: BorderSide(color: AppTheme.gold.withOpacity(.25))),
+                        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                          child: Row(children: [
+                            const Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 21),
+                            const SizedBox(width: 9),
+                            Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text(line.item.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800, fontSize: 12)),
+                                Text('₹${line.item.price.toStringAsFixed(2)} × ${line.quantity}',
+                                  style: const TextStyle(color: AppTheme.muted, fontSize: 10)),
+                              ])),
+                            Text('₹${line.total.toStringAsFixed(2)}',
+                              style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900, fontSize: 12)),
+                          ]),
+                        ),
+                      ),
+                    )).toList()),
+                ),
+                if (itemPageCount > 1) Row(children: [
+                  Expanded(child: OutlinedButton(
+                    onPressed: _itemPage == 0 ? null : () => setState(() => _itemPage--),
+                    child: const Text('पिछले आइटम'),
+                  )),
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Text('${_itemPage + 1}/$itemPageCount',
+                      style: const TextStyle(color: AppTheme.muted, fontSize: 11))),
+                  Expanded(child: OutlinedButton(
+                    onPressed: _itemPage + 1 >= itemPageCount ? null : () => setState(() => _itemPage++),
+                    child: const Text('अगले आइटम'),
+                  )),
+                ]),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(14)),
+                  child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    const Text('कुल राशि', style: TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900)),
+                    Text('₹${total.toStringAsFixed(2)}',
+                      style: const TextStyle(color: AppTheme.emerald, fontSize: 19, fontWeight: FontWeight.w900)),
+                  ]),
+                ),
+                const SizedBox(height: 7),
+                const Text('ऑर्डर जमा होने पर विवरण एडमिन पैनल में सेव होंगे। भुगतान की पुष्टि एडमिन द्वारा होगी।',
+                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 10)),
+              ]),
+        )),
+        SafeArea(top: false, child: Padding(
+          padding: const EdgeInsets.fromLTRB(15, 5, 15, 10),
+          child: Row(children: [
+            if (_step == 1) Expanded(child: OutlinedButton.icon(
+              onPressed: () => setState(() => _step = 0),
+              icon: const Icon(Icons.arrow_back_rounded), label: const Text('पिछला पेज'))),
+            if (_step == 1) const SizedBox(width: 9),
+            Expanded(child: ElevatedButton.icon(
+              onPressed: _submitting ? null : () async {
+                if (_step == 0) {
+                  setState(() { _step = 1; _itemPage = 0; });
+                  return;
+                }
+                if (_submitting) return;
+                setState(() => _submitting = true);
+                try {
+                  final orderId = await CustomerOrderSubmissionService.submit(
+                    customerName: widget.customerName,
+                    customerPhone: widget.customerPhone,
+                    deliveryAddress: widget.address,
+                    deliveryLatitude: widget.latitude,
+                    deliveryLongitude: widget.longitude,
+                    utr: widget.utr,
+                    items: items.map((line) => {
+                      'name': line.item.name,
+                      'price': line.item.price,
+                      'quantity': line.quantity,
+                      'lineTotal': line.total,
+                    }).toList(),
+                    total: total,
+                    screenshotPath: widget.paymentScreenshotPath!,
+                    orderId: _submissionOrderId,
+                  );
+                  if (!context.mounted) return;
+                  PreviewCart.instance.clear();
+                  Navigator.pushAndRemoveUntil(context,
+                    MaterialPageRoute(builder: (_) => OrderSubmittedScreen(orderId: orderId)),
+                    (route) => route.isFirst);
+                } catch (error) {
+                  debugPrint('Order submission failed: $error');
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(error is StateError ? error.message : 'ऑर्डर जमा नहीं हुआ। इंटरनेट जाँचकर दोबारा प्रयास करें।')),
+                    );
+                  }
+                } finally {
+                  if (mounted) setState(() => _submitting = false);
+                }
+              },
+              icon: Icon(_step == 0 ? Icons.arrow_forward_rounded : Icons.check_circle_outline_rounded),
+              label: Text(_step == 0 ? 'ऑर्डर देखें' : _submitting ? 'ऑर्डर जमा हो रहा है…' : 'वास्तविक ऑर्डर जमा करें'),
+            )),
+          ]),
+        )),
+      ])),
+    );
+  }
+}
+
+class OrderSubmittedScreen extends StatelessWidget {
+  const OrderSubmittedScreen({super.key, required this.orderId});
+  final String orderId;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('ऑर्डर जमा हुआ')),
+    body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
+      const Icon(Icons.check_circle, size: 78, color: AppTheme.emerald),
+      const Text('आपका ऑर्डर सफलतापूर्वक जमा हो गया है', textAlign: TextAlign.center, style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: AppTheme.forest)),
+      const SizedBox(height: 10),
+      SelectableText('ऑर्डर आईडी: $orderId'),
+      const SizedBox(height: 8),
+      const Text('आपका UTR और भुगतान स्क्रीनशॉट सुरक्षित रूप से जमा हुआ है। भुगतान की पुष्टि एडमिन द्वारा की जाएगी।', textAlign: TextAlign.center),
+      const SizedBox(height: 18),
+      ElevatedButton(onPressed: () => Navigator.popUntil(context, (route) => route.isFirst), child: const Text('मुख्य मेनू पर जाएँ')),
+    ]))),
+  );
+}
+
+class PreviewFinishedScreen extends StatelessWidget {
+  const PreviewFinishedScreen({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('प्रीव्यू पूरा'),
+      bottom: const HaridwarWelcomePoster(title: 'हरिद्वार में आपका स्वागत बना रहे', subtitle: 'स्वाद, सेवा और स्नेह के लिए धन्यवाद।')),
+    body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
+      const Icon(Icons.check_circle, size: 78, color: AppTheme.emerald),
+      const Text('स्क्रीन फ्लो पूरा हुआ!', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: AppTheme.forest)),
+      const Text('यह टेस्ट था। कोई वास्तविक ऑर्डर या भुगतान नहीं हुआ।', textAlign: TextAlign.center),
+      ElevatedButton(onPressed: () => Navigator.popUntil(context, (route) => route.isFirst), child: const Text('मुख्य मेनू पर जाएँ')),
+    ]))),
+  );
+}
+).hasMatch(phone.text.trim())) {
+      return _error('आपके अकाउंट में पंजीकृत मोबाइल नंबर सही नहीं है। ग्राहक सहायता से संपर्क करें।');
     }
     if (_location == null) {
       return _error('डिलीवरी के लिए GPS लोकेशन जरूरी है। लोकेशन प्राप्त करें।');
@@ -749,12 +1328,13 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
         const Text('ग्राहक की जानकारी', textAlign: TextAlign.center,
           style: TextStyle(color: AppTheme.forest, fontSize: 18, fontWeight: FontWeight.w900)),
         const SizedBox(height: 16),
-        TextField(controller: name, textCapitalization: TextCapitalization.words, maxLength: 100,
-          decoration: const InputDecoration(labelText: 'पूरा नाम', prefixIcon: Icon(Icons.person_outline_rounded))),
+        TextField(controller: name, readOnly: true, maxLength: 100,
+          decoration: const InputDecoration(labelText: 'पंजीकृत ग्राहक का नाम', prefixIcon: Icon(Icons.person_outline_rounded),
+            helperText: 'आपके अकाउंट से अपने-आप भरा गया है')),
         const SizedBox(height: 10),
-        TextField(controller: phone, keyboardType: TextInputType.phone, maxLength: 10,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(labelText: 'मोबाइल नंबर', prefixText: '+91  ', counterText: '', prefixIcon: Icon(Icons.phone_iphone_rounded))),
+        TextField(controller: phone, readOnly: true, keyboardType: TextInputType.phone, maxLength: 10,
+          decoration: const InputDecoration(labelText: 'पंजीकृत मोबाइल नंबर', prefixText: '+91  ', counterText: '',
+            prefixIcon: Icon(Icons.phone_iphone_rounded), helperText: 'आपके अकाउंट से अपने-आप भरा गया है')),
         const SizedBox(height: 18),
         Container(
           padding: const EdgeInsets.all(14),
