@@ -885,7 +885,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
       return;
     }
     Navigator.push(context, MaterialPageRoute(builder: (_) =>
-      OrderReviewScreen(address: widget.address, method: 'UPI • UTR: ${utr.text.trim()}', paymentScreenshotPath: screenshotPath)));
+      OrderReviewScreen(address: widget.address, customerName: widget.customerName, customerPhone: widget.customerPhone, utr: utr.text.trim(), method: 'UPI • UTR: ${utr.text.trim()}', paymentScreenshotPath: screenshotPath)));
   }
 
   @override
@@ -997,8 +997,11 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
 }
 
 class OrderReviewScreen extends StatefulWidget {
-  const OrderReviewScreen({super.key, required this.address, required this.method, this.paymentScreenshotPath});
+  const OrderReviewScreen({super.key, required this.address, required this.customerName, required this.customerPhone, required this.utr, required this.method, this.paymentScreenshotPath});
   final String address;
+  final String customerName;
+  final String customerPhone;
+  final String utr;
   final String method;
   final String? paymentScreenshotPath;
 
@@ -1007,6 +1010,7 @@ class OrderReviewScreen extends StatefulWidget {
 }
 
 class _OrderReviewScreenState extends State<OrderReviewScreen> {
+  bool _submitting = false;
   int _step = 0;
   static const int _itemsPerPage = 4;
   int _itemPage = 0;
@@ -1165,7 +1169,7 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
                   ]),
                 ),
                 const SizedBox(height: 7),
-                const Text('यह अभी स्क्रीन-फ्लो प्रीव्यू है; वास्तविक ऑर्डर या भुगतान पुष्टि नहीं होती।',
+                const Text('ऑर्डर जमा होने पर विवरण एडमिन पैनल में सेव होंगे। भुगतान की पुष्टि एडमिन द्वारा होगी।',
                   textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 10)),
               ]),
         )),
@@ -1177,31 +1181,66 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
               icon: const Icon(Icons.arrow_back_rounded), label: const Text('पिछला पेज'))),
             if (_step == 1) const SizedBox(width: 9),
             Expanded(child: ElevatedButton.icon(
-              onPressed: () async {
+              onPressed: _submitting ? null : () async {
                 if (_step == 0) {
                   setState(() { _step = 1; _itemPage = 0; });
                   return;
                 }
-                await CustomerOrderHistoryStore.instance.savePreviewOrder(
-                  address: widget.address,
-                  paymentNote: widget.method,
-                  lines: items,
-                  total: total,
-                );
-                if (!context.mounted) return;
-                PreviewCart.instance.clear();
-                Navigator.pushAndRemoveUntil(context,
-                  MaterialPageRoute(builder: (_) => const PreviewFinishedScreen()),
-                  (route) => route.isFirst);
+                if (_submitting) return;
+                setState(() => _submitting = true);
+                try {
+                  final orderId = await CustomerOrderSubmissionService.submit(
+                    customerName: widget.customerName,
+                    customerPhone: widget.customerPhone,
+                    deliveryAddress: widget.address,
+                    utr: widget.utr,
+                    lines: items,
+                    total: total,
+                    screenshotPath: widget.paymentScreenshotPath!,
+                  );
+                  if (!context.mounted) return;
+                  PreviewCart.instance.clear();
+                  Navigator.pushAndRemoveUntil(context,
+                    MaterialPageRoute(builder: (_) => OrderSubmittedScreen(orderId: orderId)),
+                    (route) => route.isFirst);
+                } catch (error) {
+                  debugPrint('Order submission failed: $error');
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(error is StateError ? error.message : 'ऑर्डर जमा नहीं हुआ। इंटरनेट जाँचकर दोबारा प्रयास करें।')),
+                    );
+                  }
+                } finally {
+                  if (mounted) setState(() => _submitting = false);
+                }
               },
               icon: Icon(_step == 0 ? Icons.arrow_forward_rounded : Icons.check_circle_outline_rounded),
-              label: Text(_step == 0 ? 'ऑर्डर देखें' : 'प्रीव्यू पूरा करें'),
+              label: Text(_step == 0 ? 'ऑर्डर देखें' : _submitting ? 'ऑर्डर जमा हो रहा है…' : 'वास्तविक ऑर्डर जमा करें'),
             )),
           ]),
         )),
       ])),
     );
   }
+}
+
+class OrderSubmittedScreen extends StatelessWidget {
+  const OrderSubmittedScreen({super.key, required this.orderId});
+  final String orderId;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('ऑर्डर जमा हुआ')),
+    body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
+      const Icon(Icons.check_circle, size: 78, color: AppTheme.emerald),
+      const Text('आपका ऑर्डर एडमिन तक पहुँच गया है', textAlign: TextAlign.center, style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: AppTheme.forest)),
+      const SizedBox(height: 10),
+      SelectableText('ऑर्डर आईडी: $orderId'),
+      const SizedBox(height: 8),
+      const Text('आपका UTR और भुगतान स्क्रीनशॉट सुरक्षित रूप से जमा हुआ है। भुगतान की पुष्टि एडमिन द्वारा की जाएगी।', textAlign: TextAlign.center),
+      const SizedBox(height: 18),
+      ElevatedButton(onPressed: () => Navigator.popUntil(context, (route) => route.isFirst), child: const Text('मुख्य मेनू पर जाएँ')),
+    ]))),
+  );
 }
 
 class PreviewFinishedScreen extends StatelessWidget {
