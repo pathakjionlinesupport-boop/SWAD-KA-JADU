@@ -27,9 +27,16 @@ class BrandEmblem extends StatelessWidget {
         border: Border.all(color: AppTheme.forest.withOpacity(.75), width: 1.15),
       ),
       child: Stack(alignment: Alignment.center, children: [
-        Icon(Icons.restaurant_menu_rounded, color: AppTheme.forest, size: size * .48),
-        Positioned(right: size * .12, top: size * .10,
-          child: Icon(Icons.auto_awesome_rounded, color: AppTheme.forest, size: size * .15)),
+        Text('S', style: TextStyle(
+          color: AppTheme.forest,
+          fontFamily: 'serif',
+          fontSize: size * .59,
+          fontWeight: FontWeight.w900,
+          fontStyle: FontStyle.italic,
+          height: 1,
+        )),
+        Positioned(right: size * .10, top: size * .09,
+          child: Icon(Icons.eco_rounded, color: AppTheme.forest, size: size * .19)),
       ]),
     ),
   );
