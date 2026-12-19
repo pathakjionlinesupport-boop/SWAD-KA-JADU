@@ -156,7 +156,7 @@ class _AdminAppHealthScreenState extends State<AdminAppHealthScreen> {
             );
           },
         ),
-        _healthItem(Icons.info_outline, 'ऑनलाइन भुगतान और ऑर्डर सर्वर', 'अभी demo/preview अवस्था; वास्तविक gateway/backend नहीं जुड़ा', false),
+        _healthItem(Icons.check_circle, 'ग्राहक ऑर्डर और भुगतान प्रमाण', 'Firestore में सुरक्षित सेव; एडमिन पैनल में लाइव ऑर्डर सूची और UTR/स्क्रीनशॉट जाँच', true),
         _healthItem(Icons.info_outline, 'वास्तविक मेन्यू डेटा', 'असली आइटम, कीमत और फोटो मालिक से मिलने बाकी हैं', false),
         const SizedBox(height: 12),
         const Text('सुरक्षा नियम: मालिक की मंजूरी के बिना कोई AI बदलाव प्रकाशित नहीं होगा।', style: TextStyle(fontWeight: FontWeight.w600)),
