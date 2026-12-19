@@ -11,7 +11,17 @@ class AdminOrdersScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('ग्राहक ऑर्डर')),
+    appBar: AppBar(
+      title: const Text('ग्राहक ऑर्डर'),
+      actions: [
+        IconButton(
+          tooltip: 'कैटरिंग अनुरोध',
+          icon: const Icon(Icons.restaurant_menu_rounded),
+          onPressed: () => Navigator.push(context,
+            MaterialPageRoute(builder: (_) => const CateringBookingsAdminScreen())),
+        ),
+      ],
+    ),
     body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance.collection('orders').orderBy('createdAt', descending: true).snapshots(),
       builder: (context, snapshot) {
@@ -145,4 +155,81 @@ class AdminOrderDetailScreen extends StatelessWidget {
     const SizedBox(height: 4),
     SelectableText(value, style: const TextStyle(fontWeight: FontWeight.w600)),
   ])));
+}
+
+class CateringBookingsAdminScreen extends StatelessWidget {
+  const CateringBookingsAdminScreen({super.key});
+
+  Future<void> _setStatus(BuildContext context, String id, String status) async {
+    try {
+      await FirebaseFirestore.instance.collection('cateringBookings').doc(id).update({
+        'bookingStatus': status,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कैटरिंग स्थिति अपडेट हुई।')));
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('स्थिति अपडेट नहीं हुई। Firestore Rules जाँचें।')));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('कैटरिंग अनुरोध')),
+    body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('cateringBookings')
+        .orderBy('createdAt', descending: true).snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) return const Center(child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text('कैटरिंग अनुरोध लोड नहीं हुए। लॉगिन और Firestore Rules जाँचें।', textAlign: TextAlign.center),
+        ));
+        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        final docs = snapshot.data!.docs;
+        if (docs.isEmpty) return const Center(child: Text('अभी कोई कैटरिंग अनुरोध नहीं है।'));
+        return ListView.separated(
+          padding: const EdgeInsets.all(12),
+          itemCount: docs.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 10),
+          itemBuilder: (context, index) {
+            final doc = docs[index];
+            final d = doc.data();
+            final date = d['eventDate'] is Timestamp
+              ? (d['eventDate'] as Timestamp).toDate().toLocal().toString().split(' ').first : '—';
+            final menu = d['menu'] is Map ? Map<String, dynamic>.from(d['menu'] as Map) : <String, dynamic>{};
+            final menuText = menu.entries.map((e) => '${e.key} × ${e.value}').join(', ');
+            final status = d['bookingStatus'] as String? ?? 'pending';
+            return Card(child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(d['customerName'] as String? ?? 'ग्राहक', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 5),
+                SelectableText('अनुरोध ID: ${doc.id}'),
+                Text('मोबाइल: ${d['customerPhone'] ?? '—'}'),
+                Text('कार्यक्रम: ${d['eventType'] ?? '—'} · तारीख: $date'),
+                Text('मेहमान: ${d['guestCount'] ?? '—'} · हलवाई: ${d['needHalwai'] == true ? 'हाँ' : 'नहीं'}'),
+                Text('मेन्यू: ${menuText.isEmpty ? 'कोई आइटम नहीं' : menuText}'),
+                Text('स्थान: ${d['eventAddress'] ?? '—'}'),
+                if (d['eventLatitude'] is num && d['eventLongitude'] is num)
+                  SelectableText('GPS: ${d['eventLatitude']}, ${d['eventLongitude']}'),
+                Text('भुगतान UTR: ${(d['paymentUtr'] as String?)?.isNotEmpty == true ? d['paymentUtr'] : 'नहीं दिया'}'),
+                Text('स्थिति: $status'),
+                if ((d['notes'] as String? ?? '').isNotEmpty) Text('निर्देश: ${d['notes']}'),
+                const SizedBox(height: 10),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  OutlinedButton(onPressed: () => _setStatus(context, doc.id, 'contacted'), child: const Text('संपर्क किया')),
+                  OutlinedButton(onPressed: () => _setStatus(context, doc.id, 'confirmed'), child: const Text('बुकिंग पक्की')),
+                  OutlinedButton(onPressed: () => _setStatus(context, doc.id, 'rejected'), child: const Text('अस्वीकार')),
+                  OutlinedButton(onPressed: () => _setStatus(context, doc.id, 'completed'), child: const Text('पूरा हुआ')),
+                ]),
+              ]),
+            ));
+          },
+        );
+      },
+    ),
+  );
 }
