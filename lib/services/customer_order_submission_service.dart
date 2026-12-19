@@ -13,6 +13,7 @@ class CustomerOrderSubmissionService {
     required List<Map<String, dynamic>> items,
     required double total,
     required String screenshotPath,
+    required String orderId,
   }) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || user.emailVerified != true) {
@@ -101,8 +102,21 @@ class CustomerOrderSubmissionService {
     final encoded = base64Encode(bytes);
 
     final firestore = FirebaseFirestore.instance;
-    final orderRef = firestore.collection('orders').doc();
+    final orderRef = firestore.collection('orders').doc(orderId);
     final proofRef = orderRef.collection('paymentProof').doc('submission');
+
+    // A retry after a network timeout must not create a second order.
+    // If the original atomic write already completed, return its ID.
+    final existingOrder = await orderRef.get();
+    if (existingOrder.exists) {
+      final existingData = existingOrder.data();
+      if (existingData?['uid'] == user.uid) {
+        final existingProof = await proofRef.get();
+        if (existingProof.exists) return orderRef.id;
+      }
+      throw StateError('यह ऑर्डर आईडी पहले से उपयोग में है। कृपया दोबारा प्रयास करें।');
+    }
+
     final batch = firestore.batch();
 
     batch.set(orderRef, {
