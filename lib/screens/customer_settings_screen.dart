@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'welcome_screen.dart';
 import '../services/app_settings.dart';
@@ -23,6 +24,10 @@ class CustomerSettingsScreen extends StatelessWidget {
       ),
     );
     if (confirmed != true) return;
+    const storage = FlutterSecureStorage();
+    await storage.delete(key: 'swad_last_gps_address_v1');
+    await storage.delete(key: 'swad_last_gps_latitude_v1');
+    await storage.delete(key: 'swad_last_gps_longitude_v1');
     await FirebaseAuth.instance.signOut();
     if (!context.mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
