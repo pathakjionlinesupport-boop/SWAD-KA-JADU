@@ -16,6 +16,7 @@ import '../services/menu_item_store.dart';
 import '../services/catalogue_defaults.dart';
 import '../services/customer_profile_store.dart';
 import '../services/auth_link_inbox.dart';
+import '../services/customer_order_submission_service.dart';
 
 class CartLine {
   const CartLine({required this.item, required this.quantity});
@@ -871,7 +872,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
   }
 
   Future<void> _chooseScreenshot() async {
-    final image = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82);
+    final image = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 55, maxWidth: 1280, maxHeight: 1280);
     if (image != null && mounted) setState(() => screenshotPath = image.path);
   }
 
@@ -1194,7 +1195,12 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
                     customerPhone: widget.customerPhone,
                     deliveryAddress: widget.address,
                     utr: widget.utr,
-                    lines: items,
+                    items: items.map((line) => {
+                      'name': line.item.name,
+                      'price': line.item.price,
+                      'quantity': line.quantity,
+                      'lineTotal': line.total,
+                    }).toList(),
                     total: total,
                     screenshotPath: widget.paymentScreenshotPath!,
                   );
