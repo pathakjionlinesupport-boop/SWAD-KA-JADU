@@ -132,6 +132,7 @@ service cloud.firestore {
         || (signedIn() && resource.data.uid == request.auth.uid);
 
       allow create: if signedIn()
+        && request.auth.token.email_verified == true
         && request.resource.data.keys().hasOnly([
           'uid', 'customerEmail', 'customerName', 'customerPhone',
           'deliveryAddress', 'items', 'total', 'itemCount', 'utr',
@@ -178,6 +179,7 @@ service cloud.firestore {
           || (signedIn()
             && get(/databases/$(database)/documents/orders/$(orderId)).data.uid == request.auth.uid);
         allow create: if signedIn()
+          && request.auth.token.email_verified == true
           && proofId == 'submission'
           && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.uid == request.auth.uid
           && request.resource.data.keys().hasOnly(['uid', 'imageBase64', 'contentType', 'createdAt'])
