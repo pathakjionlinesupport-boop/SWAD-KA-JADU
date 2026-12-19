@@ -208,7 +208,8 @@ service cloud.firestore {
         && request.auth.uid == uid
         && request.resource.data.keys().hasOnly([
           'uid', 'email', 'name', 'phone', 'dateOfBirth',
-          'gender', 'customerNumber', 'createdAt'
+          'gender', 'customerNumber', 'createdAt',
+          'homeAddress', 'homeLatitude', 'homeLongitude'
         ])
         && request.resource.data.keys().hasAll([
           'uid', 'email', 'name', 'phone', 'dateOfBirth',
@@ -233,11 +234,14 @@ service cloud.firestore {
           signedIn()
           && request.auth.uid == uid
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['name', 'phone', 'dateOfBirth', 'gender'])
+            .hasOnly(['name', 'phone', 'dateOfBirth', 'gender', 'homeAddress', 'homeLatitude', 'homeLongitude'])
           && request.resource.data.name is string
           && request.resource.data.phone is string
           && request.resource.data.dateOfBirth is string
           && request.resource.data.gender in ['महिला', 'पुरुष', 'अन्य', 'बताना नहीं चाहते']
+          && (!request.resource.data.keys().hasAny(['homeAddress']) || request.resource.data.homeAddress is string)
+          && (!request.resource.data.keys().hasAny(['homeLatitude']) || (request.resource.data.homeLatitude is number && request.resource.data.homeLatitude >= 6 && request.resource.data.homeLatitude <= 38))
+          && (!request.resource.data.keys().hasAny(['homeLongitude']) || (request.resource.data.homeLongitude is number && request.resource.data.homeLongitude >= 68 && request.resource.data.homeLongitude <= 98))
         ) || (
           isApprovedAdmin()
           && request.resource.data.diff(resource.data).affectedKeys()
