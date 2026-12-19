@@ -40,7 +40,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
       final report = StringBuffer()
         ..writeln('दो इंटेलिजेंट — ड्राफ्ट जवाबदेही रिपोर्ट')
         ..writeln('कमांड: $command')
-        ..writeln('दो अलग रिकॉर्ड Draft Box में सेव किए गए।')
+        ..writeln('दोनों के पूरे जवाब एक ही संयुक्त रिकॉर्ड में सेव किए गए हैं; नाम और जवाब अलग-अलग दिखेंगे।')
         ..writeln('ध्यान दें: ऑफलाइन रिकॉर्ड अभी स्थानीय नियम-आधारित है; वास्तविक ऑन-डिवाइस भाषा मॉडल अभी ऐप में उपलब्ध/सत्यापित नहीं है।')
         ..writeln('');
       for (final result in results) {
@@ -53,7 +53,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         }
         report.writeln('');
       }
-      report.writeln('दोनों ड्राफ्ट अलग-अलग हैं। ACCEPT से पहले कोई ऐप बदलाव लागू नहीं हुआ।');
+      report.writeln('एक ही संयुक्त रिकॉर्ड में दोनों के जवाब अलग-अलग नाम से दर्ज हैं। ACCEPT से पहले कोई ऐप बदलाव लागू नहीं हुआ।');
       if (mounted) setState(() => _messages.add({'role': 'model', 'text': report.toString()}));
     } catch (e) {
       if (mounted) setState(() => _messages.add({'role': 'error', 'text': e.toString()}));
