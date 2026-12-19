@@ -3,11 +3,12 @@ import 'gemini_api_service.dart';
 import 'gemini_action_audit_store.dart';
 
 class AiAgentRunResult {
-  const AiAgentRunResult({required this.agentName, required this.success, this.draftId, this.error});
+  const AiAgentRunResult({required this.agentName, required this.success, this.draftId, this.error, this.summary});
   final String agentName;
   final bool success;
   final String? draftId;
   final String? error;
+  final String? summary;
 }
 
 class AiDraftApplyResult {
@@ -95,7 +96,7 @@ ${draft.details}
           sourceCommandId: commandId,
           agentName: agentName,
         ));
-        return AiAgentRunResult(agentName: agentName, success: true, draftId: draftId);
+        return AiAgentRunResult(agentName: agentName, success: true, draftId: draftId, summary: answer);
       } catch (error) {
         return AiAgentRunResult(agentName: agentName, success: false, error: error.toString());
       }
@@ -178,7 +179,7 @@ WINNER_AGENT: <सूची में से हूबहू एक एजें
         agentName: '$agentName · नया विकल्प',
         variantOfDraftId: original.id,
       ));
-      return AiAgentRunResult(agentName: agentName, success: true, draftId: id);
+      return AiAgentRunResult(agentName: agentName, success: true, draftId: id, summary: answer);
     } catch (error) {
       return AiAgentRunResult(agentName: agentName, success: false, error: error.toString());
     }
