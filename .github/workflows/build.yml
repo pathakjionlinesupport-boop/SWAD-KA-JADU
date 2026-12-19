@@ -210,7 +210,7 @@ jobs:
           kotlin_count = 1
           source, ndk_count = re.subn(
               r'(?m)^\s*ndkVersion\s*(?:=)?\s*[^\n]+$',
-              '    ndkVersion "26.1.10909125"',
+              '    ndkVersion "28.2.13676358"',
               source,
               count=1,
           )
@@ -405,6 +405,40 @@ jobs:
           test -n "$APKSIGNER"
           "$APKSIGNER" verify --verbose "$APK"
           "$APKSIGNER" verify --print-certs "$APK"
+
+      - name: Verify 16 KB native-library compatibility
+        run: |
+          set -euo pipefail
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          ZIPALIGN="$(find "$ANDROID_HOME/build-tools" -type f -name zipalign | sort -V | tail -n 1)"
+          test -n "$ZIPALIGN"
+          "$ZIPALIGN" -c -P 16 -v 4 "$APK"
+          mkdir -p /tmp/swad-native-libs
+          unzip -q "$APK" 'lib/*/*.so' -d /tmp/swad-native-libs
+          python3 - <<'PY'
+          import re
+          import subprocess
+          from pathlib import Path
+
+          libraries = list(Path("/tmp/swad-native-libs").rglob("*.so"))
+          if not libraries:
+              raise SystemExit("No native libraries were found; inspect the bundle contents before publishing.")
+          failures = []
+          for library in libraries:
+              output = subprocess.check_output(["readelf", "-lW", str(library)], text=True)
+              loads = [line.split() for line in output.splitlines()
+                       if line.split() and line.split()[0] == "LOAD"]
+              if not loads:
+                  failures.append(f"{library.name}: no ELF LOAD segments found")
+                  continue
+              for segment in loads:
+                  alignment = int(segment[-1], 0)
+                  if alignment < 0x4000:
+                      failures.append(f"{library.name}: LOAD alignment {alignment:#x} is below 0x4000")
+          if failures:
+              raise SystemExit("16 KB page-size compatibility check failed:\n" + "\n".join(failures))
+          print(f"Verified 16 KB ELF LOAD alignment for {len(libraries)} native libraries.")
+          PY
 
       - name: Build Google Play Signed AAB (keep APK updater build intact)
         run: |
