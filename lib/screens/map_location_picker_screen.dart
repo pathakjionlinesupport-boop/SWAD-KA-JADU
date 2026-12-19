@@ -25,7 +25,6 @@ class MapLocationPickerScreen extends StatefulWidget {
 }
 
 class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
-  late final MapController _mapController;
   DeliveryLocation? _selected;
   bool _loading = false;
   String? _error;
@@ -39,7 +38,6 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
   @override
   void initState() {
     super.initState();
-    _mapController = MapController();
     _selected = widget.initialLocation;
     if (_selected == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _useCurrentLocation());
@@ -52,7 +50,6 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
       final point = await DeviceLocationService.current();
       if (!mounted) return;
       setState(() => _selected = point);
-      _mapController.move(LatLng(point.latitude, point.longitude), 16);
     } catch (error) {
       if (mounted) setState(() => _error = error is StateError ? error.message : 'GPS लोकेशन नहीं मिल सकी।');
     } finally {
@@ -95,7 +92,7 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
                 return const Center(child: CircularProgressIndicator());
               }
               return FlutterMap(
-                mapController: _mapController,
+                key: ValueKey<String>('${_selected?.latitude}:${_selected?.longitude}'),
                 options: MapOptions(
                   initialCenter: center,
                   initialZoom: _selected == null ? 4.5 : 15,
