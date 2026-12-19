@@ -17,6 +17,8 @@ import '../services/catalogue_defaults.dart';
 import '../services/customer_profile_store.dart';
 import '../services/auth_link_inbox.dart';
 import '../services/customer_order_submission_service.dart';
+import '../services/device_location_service.dart';
+import 'map_location_picker_screen.dart';
 
 class CartLine {
   const CartLine({required this.item, required this.quantity});
@@ -670,137 +672,127 @@ class DeliveryAddressScreen extends StatefulWidget {
 class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
   final name = TextEditingController();
   final phone = TextEditingController();
-  final address = TextEditingController();
-  final landmark = TextEditingController();
-  final pincode = TextEditingController();
-  int _step = 0;
+  DeliveryLocation? _location;
+  bool _locating = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _getGpsLocation());
+  }
 
   @override
   void dispose() {
-    name.dispose(); phone.dispose(); address.dispose(); landmark.dispose(); pincode.dispose();
+    name.dispose();
+    phone.dispose();
     super.dispose();
   }
 
-  void _error(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  void _error(String message) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 
-  InputDecoration _decoration(String label, IconData icon) => InputDecoration(
-    labelText: label, prefixIcon: Icon(icon, color: AppTheme.emerald),
-    isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-    filled: true, fillColor: Colors.white,
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(13)),
-  );
+  Future<void> _getGpsLocation() async {
+    if (mounted) setState(() => _locating = true);
+    try {
+      final point = await DeviceLocationService.current();
+      if (mounted) setState(() => _location = point);
+    } catch (error) {
+      if (mounted) _error(error is StateError ? error.message : 'GPS लोकेशन नहीं मिल सकी।');
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  Future<void> _chooseOnMap() async {
+    final point = await Navigator.push<DeliveryLocation>(
+      context,
+      MaterialPageRoute(builder: (_) => MapLocationPickerScreen(
+        initialLocation: _location,
+        title: 'डिलीवरी की GPS लोकेशन',
+      )),
+    );
+    if (point != null && mounted) setState(() => _location = point);
+  }
 
   void _next() {
-    if (_step == 0) {
-      if (name.text.trim().isEmpty) return _error('कृपया अपना नाम लिखें।');
-      if (!RegExp(r'^[6-9][0-9]{9}$').hasMatch(phone.text.trim())) return _error('कृपया सही 10 अंकों का मोबाइल नंबर लिखें।');
-      setState(() => _step = 1);
-      return;
+    if (name.text.trim().isEmpty) return _error('कृपया अपना नाम लिखें।');
+    if (!RegExp(r'^[6-9][0-9]{9}$').hasMatch(phone.text.trim())) {
+      return _error('कृपया सही 10 अंकों का मोबाइल नंबर लिखें।');
     }
-    final fullAddress = address.text.trim();
-    final pin = pincode.text.trim();
-    if (fullAddress.length < 8) return _error('कृपया पूरा डिलीवरी पता लिखें।');
-    if (!RegExp(r'^[1-9][0-9]{5}$').hasMatch(pin)) return _error('कृपया सही 6 अंकों का पिन कोड लिखें।');
-    final completeAddress = [
-      name.text.trim(), '+91 ${phone.text.trim()}', fullAddress,
-      if (landmark.text.trim().isNotEmpty) 'लैंडमार्क: ${landmark.text.trim()}',
-      'पिन कोड: $pin',
-    ].join(', ');
-    Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentPreviewScreen(address: completeAddress, customerName: name.text.trim(), customerPhone: phone.text.trim())));
+    if (_location == null) {
+      return _error('डिलीवरी के लिए GPS लोकेशन जरूरी है। लोकेशन प्राप्त करें।');
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentPreviewScreen(
+      address: _location!.address,
+      latitude: _location!.latitude,
+      longitude: _location!.longitude,
+      customerName: name.text.trim(),
+      customerPhone: phone.text.trim(),
+    )));
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('डिलीवरी पता'),
-      bottom: const HaridwarWelcomePoster(title: 'आपका भोजन, आपके ठिकाने तक', subtitle: 'डिलीवरी की जानकारी दो छोटे चरणों में भरें।'),
+      title: const Text('डिलीवरी लोकेशन'),
+      bottom: const HaridwarWelcomePoster(
+        title: 'आपका भोजन, आपके वास्तविक ठिकाने तक',
+        subtitle: 'डिलीवरी का स्थान मोबाइल GPS से लिया जाएगा।',
+      ),
     ),
-    resizeToAvoidBottomInset: true,
-    body: SafeArea(
-      child: Column(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 10, 18, 6),
-          child: Row(children: [
-            Expanded(child: LinearProgressIndicator(value: _step == 0 ? .5 : 1, minHeight: 5, borderRadius: BorderRadius.circular(8))),
-            const SizedBox(width: 10),
-            Text('${_step + 1}/2', style: const TextStyle(color: AppTheme.muted, fontWeight: FontWeight.w800)),
+    body: SafeArea(child: ListView(
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
+      children: [
+        const Icon(Icons.person_pin_circle_rounded, color: AppTheme.emerald, size: 44),
+        const SizedBox(height: 8),
+        const Text('ग्राहक की जानकारी', textAlign: TextAlign.center,
+          style: TextStyle(color: AppTheme.forest, fontSize: 18, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 16),
+        TextField(controller: name, textCapitalization: TextCapitalization.words, maxLength: 100,
+          decoration: const InputDecoration(labelText: 'पूरा नाम', prefixIcon: Icon(Icons.person_outline_rounded))),
+        const SizedBox(height: 10),
+        TextField(controller: phone, keyboardType: TextInputType.phone, maxLength: 10,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: const InputDecoration(labelText: 'मोबाइल नंबर', prefixText: '+91  ', counterText: '', prefixIcon: Icon(Icons.phone_iphone_rounded))),
+        const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.gold.withOpacity(.45))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Row(children: [
+              Icon(Icons.my_location_rounded, color: AppTheme.emerald),
+              SizedBox(width: 8),
+              Expanded(child: Text('आपकी डिलीवरी लोकेशन', style: TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900))),
+            ]),
+            const SizedBox(height: 8),
+            if (_locating) const LinearProgressIndicator(),
+            Text(_location?.address ?? 'GPS लोकेशन प्राप्त की जा रही है। मोबाइल की Location चालू रखें।',
+              style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(onPressed: _locating ? null : _getGpsLocation,
+              icon: const Icon(Icons.refresh_rounded), label: const Text('GPS दोबारा प्राप्त करें')),
+            OutlinedButton.icon(onPressed: _chooseOnMap,
+              icon: const Icon(Icons.map_outlined), label: const Text('नक्शे पर लोकेशन जाँचें')),
+            const Text('इस चरण में पता लिखने का विकल्प नहीं है। डिलीवरी इसी चुनी गई लोकेशन पर होगी।',
+              textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
           ]),
         ),
-        Expanded(
-          child: SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
-            child: _step == 0
-              ? Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Icon(Icons.person_pin_circle_rounded, color: AppTheme.emerald, size: 44),
-                    const SizedBox(height: 6),
-                    const Text('ग्राहक की जानकारी', textAlign: TextAlign.center,
-                      style: TextStyle(color: AppTheme.forest, fontSize: 18, fontWeight: FontWeight.w900)),
-                    const SizedBox(height: 18),
-                    TextField(controller: name, textCapitalization: TextCapitalization.words, maxLength: 100,
-                      textInputAction: TextInputAction.next,
-                      decoration: _decoration('पूरा नाम', Icons.person_outline_rounded)),
-                    const SizedBox(height: 14),
-                    TextField(controller: phone, keyboardType: TextInputType.phone, maxLength: 10,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly], textInputAction: TextInputAction.done,
-                      decoration: _decoration('मोबाइल नंबर', Icons.phone_iphone_rounded).copyWith(prefixText: '+91  ', counterText: '')),
-                    const SizedBox(height: 12),
-                    const Text('ऑर्डर जमा करने पर आपकी जानकारी एडमिन को सुरक्षित रूप से उपलब्ध होगी।',
-                      textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
-                  ],
-                )
-              : Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Icon(Icons.location_on_rounded, color: AppTheme.emerald, size: 44),
-                    const SizedBox(height: 6),
-                    const Text('डिलीवरी लोकेशन', textAlign: TextAlign.center,
-                      style: TextStyle(color: AppTheme.forest, fontSize: 18, fontWeight: FontWeight.w900)),
-                    const SizedBox(height: 16),
-                    TextField(controller: address, minLines: 2, maxLines: 3, maxLength: 250,
-                      textCapitalization: TextCapitalization.sentences,
-                      textAlignVertical: TextAlignVertical.top,
-                      decoration: _decoration('मकान नंबर, गली, क्षेत्र और शहर', Icons.home_outlined).copyWith(alignLabelWithHint: true)),
-                    const SizedBox(height: 12),
-                    TextField(controller: landmark, maxLength: 80, textCapitalization: TextCapitalization.sentences,
-                      textInputAction: TextInputAction.next,
-                      decoration: _decoration('लैंडमार्क (वैकल्पिक)', Icons.place_outlined)),
-                    const SizedBox(height: 12),
-                    TextField(controller: pincode, keyboardType: TextInputType.number, maxLength: 6,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      decoration: _decoration('6 अंकों का पिन कोड', Icons.markunread_mailbox_outlined).copyWith(counterText: '')),
-                    const SizedBox(height: 12),
-                    const Text('ऑर्डर जमा होने पर डिलीवरी पता सुरक्षित रूप से सेव होगा और एडमिन देख सकेगा।',
-                      textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
-                  ],
-                ),
-          ),
-        ),
-        SafeArea(top: false, child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
-          child: Row(children: [
-            if (_step == 1) Expanded(child: OutlinedButton.icon(
-              onPressed: () => setState(() => _step = 0),
-              icon: const Icon(Icons.arrow_back_rounded), label: const Text('पिछला चरण'))),
-            if (_step == 1) const SizedBox(width: 10),
-            Expanded(child: ElevatedButton.icon(
-              onPressed: _next,
-              icon: Icon(_step == 0 ? Icons.arrow_forward_rounded : Icons.account_balance_wallet_rounded),
-              label: Text(_step == 0 ? 'आगे बढ़ें' : 'पेमेंट पर जाएँ'))),
-          ]),
-        )),
-      ]),
-    )
+        const SizedBox(height: 18),
+        ElevatedButton.icon(onPressed: _next,
+          icon: const Icon(Icons.account_balance_wallet_rounded),
+          label: const Text('पेमेंट पर जाएँ'),
+          style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(50))),
+      ],
+    )),
   );
 }
 
 class PaymentPreviewScreen extends StatefulWidget {
-  const PaymentPreviewScreen({super.key, required this.address, required this.customerName, required this.customerPhone});
+  const PaymentPreviewScreen({super.key, required this.address, required this.latitude, required this.longitude, required this.customerName, required this.customerPhone});
   final String address;
+  final double latitude;
+  final double longitude;
   final String customerName;
   final String customerPhone;
   @override
@@ -886,7 +878,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
       return;
     }
     Navigator.push(context, MaterialPageRoute(builder: (_) =>
-      OrderReviewScreen(address: widget.address, customerName: widget.customerName, customerPhone: widget.customerPhone, utr: utr.text.trim(), method: 'UPI • UTR: ${utr.text.trim()}', paymentScreenshotPath: screenshotPath)));
+      OrderReviewScreen(address: widget.address, latitude: widget.latitude, longitude: widget.longitude, customerName: widget.customerName, customerPhone: widget.customerPhone, utr: utr.text.trim(), method: 'UPI • UTR: ${utr.text.trim()}', paymentScreenshotPath: screenshotPath)));
   }
 
   @override
@@ -998,8 +990,10 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
 }
 
 class OrderReviewScreen extends StatefulWidget {
-  const OrderReviewScreen({super.key, required this.address, required this.customerName, required this.customerPhone, required this.utr, required this.method, this.paymentScreenshotPath});
+  const OrderReviewScreen({super.key, required this.address, required this.latitude, required this.longitude, required this.customerName, required this.customerPhone, required this.utr, required this.method, this.paymentScreenshotPath});
   final String address;
+  final double latitude;
+  final double longitude;
   final String customerName;
   final String customerPhone;
   final String utr;
@@ -1195,6 +1189,8 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
                     customerName: widget.customerName,
                     customerPhone: widget.customerPhone,
                     deliveryAddress: widget.address,
+                    deliveryLatitude: widget.latitude,
+                    deliveryLongitude: widget.longitude,
                     utr: widget.utr,
                     items: items.map((line) => {
                       'name': line.item.name,
