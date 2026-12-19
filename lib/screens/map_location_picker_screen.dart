@@ -1,0 +1,137 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+import '../services/device_location_service.dart';
+import '../theme/app_theme.dart';
+
+class MapLocationPickerScreen extends StatefulWidget {
+  const MapLocationPickerScreen({
+    super.key,
+    this.initialLocation,
+    this.title = 'कार्यक्रम का स्थान चुनें',
+  });
+
+  final DeliveryLocation? initialLocation;
+  final String title;
+
+  @override
+  State<MapLocationPickerScreen> createState() => _MapLocationPickerScreenState();
+}
+
+class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
+  late final MapController _mapController;
+  DeliveryLocation? _selected;
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _mapController = MapController();
+    _selected = widget.initialLocation;
+    if (_selected == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _useCurrentLocation());
+    }
+  }
+
+  Future<void> _useCurrentLocation() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final point = await DeviceLocationService.current();
+      if (!mounted) return;
+      setState(() => _selected = point);
+      _mapController.move(LatLng(point.latitude, point.longitude), 16);
+    } catch (error) {
+      if (mounted) setState(() => _error = error is StateError ? error.message : 'GPS लोकेशन नहीं मिल सकी।');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _choose(LatLng point) async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final location = await DeviceLocationService.fromCoordinates(point.latitude, point.longitude);
+      if (mounted) setState(() => _selected = location);
+    } catch (_) {
+      if (mounted) setState(() => _selected = DeliveryLocation(
+        latitude: point.latitude,
+        longitude: point.longitude,
+        address: 'चुना गया स्थान: ${point.latitude.toStringAsFixed(6)}, ${point.longitude.toStringAsFixed(6)}',
+      ));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final center = _selected == null
+        ? const LatLng(22.9734, 78.6569)
+        : LatLng(_selected!.latitude, _selected!.longitude);
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.title)),
+      body: Column(children: [
+        Expanded(
+          child: FlutterMap(
+            mapController: _mapController,
+            options: MapOptions(
+              initialCenter: center,
+              initialZoom: _selected == null ? 4.5 : 15,
+              onTap: (_, point) => _choose(point),
+            ),
+            children: [
+              TileLayer(
+                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                userAgentPackageName: 'com.swadkajadu.swad_ka_jadu',
+                maxZoom: 19,
+              ),
+              if (_selected != null)
+                MarkerLayer(markers: [
+                  Marker(
+                    point: LatLng(_selected!.latitude, _selected!.longitude),
+                    width: 48,
+                    height: 48,
+                    child: const Icon(Icons.location_pin, color: Colors.red, size: 46),
+                  ),
+                ]),
+              RichAttributionWidget(
+                attributions: [TextSourceAttribution('© OpenStreetMap contributors')],
+              ),
+            ],
+          ),
+        ),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor,
+            boxShadow: [BoxShadow(color: Colors.black.withOpacity(.08), blurRadius: 12)]),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (_loading) const LinearProgressIndicator(minHeight: 3),
+            if (_error != null) Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(_error!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+            ),
+            Text(_selected?.address ?? 'GPS लोकेशन पाने के लिए बटन दबाएँ या नक्शे पर स्थान चुनें।',
+              maxLines: 3, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(child: OutlinedButton.icon(
+                onPressed: _loading ? null : _useCurrentLocation,
+                icon: const Icon(Icons.my_location_rounded),
+                label: const Text('मेरी GPS लोकेशन'),
+              )),
+              const SizedBox(width: 8),
+              Expanded(child: ElevatedButton.icon(
+                onPressed: _selected == null || _loading ? null : () => Navigator.pop(context, _selected),
+                icon: const Icon(Icons.check_circle_outline_rounded),
+                label: const Text('यही स्थान चुनें'),
+              )),
+            ]),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
