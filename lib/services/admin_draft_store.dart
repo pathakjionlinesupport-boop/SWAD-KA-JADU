@@ -46,7 +46,12 @@ class AdminDraftStore {
     if (raw == null || raw.isEmpty) return [];
     try {
       final decoded = jsonDecode(raw) as List<dynamic>;
-      final drafts = decoded.map((item) => AdminDraft.fromJson(item as Map<String, dynamic>)).toList();
+      final allDrafts = decoded.map((item) => AdminDraft.fromJson(item as Map<String, dynamic>)).toList();
+      // Rejected drafts are not part of history; retain pending and applied records only.
+      final drafts = allDrafts.where((draft) => draft.status != 'rejected').toList();
+      if (drafts.length != allDrafts.length) {
+        await _storage.write(key: _key, value: jsonEncode(drafts.map((draft) => draft.toJson()).toList()));
+      }
       drafts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       return drafts;
     } catch (_) {
