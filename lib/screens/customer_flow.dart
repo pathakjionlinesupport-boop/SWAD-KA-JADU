@@ -924,7 +924,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
                 const Text('QR स्कैन करें या UPI ऐप से भुगतान करें',
                   textAlign: TextAlign.center, style: TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
-                const SelectableText(upiId, style: TextStyle(color: AppTheme.emerald, fontSize: 15, fontWeight: FontWeight.w900)),
+                SelectableText(upiId, style: const TextStyle(color: AppTheme.emerald, fontSize: 15, fontWeight: FontWeight.w900)),
                 TextButton.icon(onPressed: _openUpiApp,
                   icon: const Icon(Icons.account_balance_wallet_outlined), label: const Text('UPI ऐप से भुगतान करें')),
               ])
