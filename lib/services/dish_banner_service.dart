@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
+import 'package:flutter/painting.dart' show TextPainter, TextSpan;
 import 'package:path_provider/path_provider.dart';
 
 import '../theme/app_theme.dart';
@@ -27,7 +28,7 @@ class DishBannerService {
     final recorder = ui.PictureRecorder();
     final canvas = ui.Canvas(recorder, const ui.Rect.fromLTWH(0, 0, width, height));
     final bg = ui.Paint()
-      ..shader = const ui.Gradient.linear(
+      ..shader = ui.Gradient.linear(
         ui.Offset(0, 0),
         ui.Offset(width, height),
         [AppTheme.forest, Color(0xFF513247), Color(0xFF211725)],
