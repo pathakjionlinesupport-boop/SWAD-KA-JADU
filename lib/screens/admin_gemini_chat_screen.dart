@@ -39,6 +39,10 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
           report.writeln('  स्थिति: रिपोर्ट तैयार और Draft Box में सुरक्षित');
           report.writeln('  Draft ID: ${result.draftId ?? 'उपलब्ध नहीं'}');
           report.writeln('  बाकी: प्रस्ताव की मालिक समीक्षा और आवश्यक तकनीकी लागूकरण');
+          if (result.summary != null && result.summary!.trim().isNotEmpty) {
+            report.writeln('  काम का विवरण / अच्छा परिणाम:');
+            report.writeln('  ${result.summary!.trim()}');
+          }
         } else {
           report.writeln('  स्थिति: काम पूरा नहीं हुआ');
           report.writeln('  कमी/कारण: ${result.error ?? 'कारण उपलब्ध नहीं'}');
@@ -115,7 +119,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         if (_sending) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
       ])))),
       Expanded(child: _messages.isEmpty
-        ? const Center(child: Padding(padding: EdgeInsets.all(28), child: Text('Gemini से सीधे बात शुरू करें। ऐप, कोड, Admin Panel और काम की योजना पर निर्देश दें। AI के जवाब को Draft में सुरक्षित कर सकते हैं।', textAlign: TextAlign.center, style: TextStyle(height: 1.5))))
+        ? const Center(child: Padding(padding: EdgeInsets.all(28), child: Text('एक कमांड लिखें। जिम्मेदारी के अनुसार AI टीम की रिपोर्ट सीधे यहीं मिलेगी। हर भूमिका का काम, अच्छा परिणाम, बाकी काम और असफलता का कारण स्पष्ट दिखेगा।', textAlign: TextAlign.center, style: TextStyle(height: 1.5))))
         : ListView.builder(controller: _scroll, padding: const EdgeInsets.fromLTRB(14, 8, 14, 12), itemCount: _messages.length, itemBuilder: (context, index) => _bubble(_messages[index]))),
       SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Expanded(child: TextField(controller: _input, minLines: 2, maxLines: 6, decoration: const InputDecoration(hintText: 'AI टीम को निर्देश लिखें...', border: OutlineInputBorder()))),
