@@ -705,7 +705,7 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
       if (landmark.text.trim().isNotEmpty) 'लैंडमार्क: ${landmark.text.trim()}',
       'पिन कोड: $pin',
     ].join(', ');
-    Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentPreviewScreen(address: completeAddress)));
+    Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentPreviewScreen(address: completeAddress, customerName: name.text.trim(), customerPhone: phone.text.trim())));
   }
 
   @override
@@ -798,8 +798,10 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
 }
 
 class PaymentPreviewScreen extends StatefulWidget {
-  const PaymentPreviewScreen({super.key, required this.address});
+  const PaymentPreviewScreen({super.key, required this.address, required this.customerName, required this.customerPhone});
   final String address;
+  final String customerName;
+  final String customerPhone;
   @override
   State<PaymentPreviewScreen> createState() => _PaymentPreviewScreenState();
 }
