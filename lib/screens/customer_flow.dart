@@ -891,6 +891,23 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
         bottom: const HaridwarWelcomePoster(title: 'सहज भुगतान का अनुभव', subtitle: 'भुगतान के चरण पूरे करें।')),
       body: SafeArea(child: Column(children: [
         Padding(
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 4),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(children: [
+              const Icon(Icons.verified_user_outlined, color: AppTheme.gold, size: 26),
+              const SizedBox(width: 10),
+              Expanded(child: Text(_step == 0 ? '1 • UPI भुगतान' : '2 • भुगतान का प्रमाण',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17))),
+            ]),
+          ),
+        ),
+        Padding(
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 6),
           child: Row(children: [
             Expanded(child: LinearProgressIndicator(value: _step == 0 ? .5 : 1, minHeight: 5, borderRadius: BorderRadius.circular(8))),
@@ -927,6 +944,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
               ])
             : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Icon(Icons.receipt_long_rounded, color: AppTheme.emerald, size: 45),
+                const SizedBox(height: 8),
                 const Text('भुगतान का प्रमाण', textAlign: TextAlign.center,
                   style: TextStyle(color: AppTheme.forest, fontSize: 18, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 16),
