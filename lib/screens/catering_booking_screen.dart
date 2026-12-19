@@ -112,9 +112,17 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
     setState(() => _step--);
   }
 
-  void _submit() {
+  bool _submitting = false;
+
+  Future<void> _submit() async {
+    if (_submitting) return;
+    final user = FirebaseAuth.instance.currentUser;
     final phone = _phone.text.trim();
     final guests = int.tryParse(_guests.text.trim()) ?? 0;
+    if (user == null || !user.emailVerified) {
+      _showError('कैटरिंग अनुरोध सेव करने के लिए सत्यापित ग्राहक लॉगिन जरूरी है।');
+      return;
+    }
     if (_name.text.trim().isEmpty ||
         !RegExp(r'^[6-9][0-9]{9}$').hasMatch(phone) ||
         guests < 1 || _eventLocation == null || _eventDate == null) {
@@ -125,18 +133,51 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
       _showError('मेन्यू में आइटम चुनें या हलवाई सेवा चुनें।');
       return;
     }
-    final menu = _quantities.entries.where((e) => e.value > 0)
-        .map((e) => '${e.key}: ${e.value}').join(', ');
-    final message = 'नमस्ते, मुझे कैटरिंग / हलवाई बुकिंग चाहिए। नाम: ${_name.text.trim()} | मोबाइल: $phone | कार्यक्रम: $_eventType | तारीख: ${_eventDate!.day}/${_eventDate!.month}/${_eventDate!.year} | मेहमान: $guests | हलवाई: ${_needHalwai ? 'हाँ' : 'नहीं'} | मेन्यू: $menu | कार्यक्रम स्थान: ${_eventLocation!.address} | अक्षांश: ${_eventLocation!.latitude} | देशांतर: ${_eventLocation!.longitude} | निर्देश: ${_notes.text.trim()} | भुगतान UTR: ${_paymentUtr.text.trim().isEmpty ? 'अभी नहीं दिया' : _paymentUtr.text.trim()} | भुगतान स्क्रीनशॉट: ${_paymentScreenshotPath == null ? 'नहीं चुना' : 'फोन में चुना गया; ईमेल में अलग से संलग्न करें'}';
-    Clipboard.setData(ClipboardData(text: message));
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('बुकिंग अनुरोध तैयार है'),
-        content: const Text('बुकिंग अनुरोध कॉपी हो गया है। इसे swadkajaaduindia@gmail.com पर ईमेल करें। कीमत, उपलब्धता और भुगतान निर्देश की पुष्टि के बाद ही बुकिंग पक्की होगी।'),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('ठीक है'))],
-      ),
-    );
+    setState(() => _submitting = true);
+    final selectedMenu = <String, int>{
+      for (final entry in _quantities.entries)
+        if (entry.value > 0) entry.key: entry.value,
+    };
+    try {
+      final bookingRef = FirebaseFirestore.instance.collection('cateringBookings').doc();
+      await bookingRef.set({
+        'uid': user.uid,
+        'customerEmail': user.email ?? '',
+        'customerName': _name.text.trim(),
+        'customerPhone': phone,
+        'serviceType': widget.serviceType,
+        'eventType': _eventType,
+        'eventDate': Timestamp.fromDate(DateTime(_eventDate!.year, _eventDate!.month, _eventDate!.day)),
+        'guestCount': guests,
+        'needHalwai': _needHalwai,
+        'menu': selectedMenu,
+        'eventAddress': _eventLocation!.address,
+        'eventLatitude': _eventLocation!.latitude,
+        'eventLongitude': _eventLocation!.longitude,
+        'notes': _notes.text.trim(),
+        'paymentUtr': _paymentUtr.text.trim(),
+        'paymentProofAttached': false,
+        'bookingStatus': 'pending',
+        'paymentStatus': 'pending_verification',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      final menuText = selectedMenu.entries.map((e) => '${e.key}: ${e.value}').join(', ');
+      final message = 'नमस्ते, मेरा कैटरिंग अनुरोध ऐप में सेव हो गया है। अनुरोध आईडी: ${bookingRef.id} | नाम: ${_name.text.trim()} | मोबाइल: $phone | कार्यक्रम: $_eventType | तारीख: ${_eventDate!.day}/${_eventDate!.month}/${_eventDate!.year} | मेहमान: $guests | हलवाई: ${_needHalwai ? 'हाँ' : 'नहीं'} | मेन्यू: $menuText | कार्यक्रम स्थान: ${_eventLocation!.address} | अक्षांश: ${_eventLocation!.latitude} | देशांतर: ${_eventLocation!.longitude} | निर्देश: ${_notes.text.trim()} | भुगतान UTR: ${_paymentUtr.text.trim().isEmpty ? 'अभी नहीं दिया' : _paymentUtr.text.trim()}';
+      await Clipboard.setData(ClipboardData(text: message));
+      if (!mounted) return;
+      showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('कैटरिंग अनुरोध सेव हो गया'),
+          content: Text('आपका अनुरोध सुरक्षित रूप से ऐप में सेव हो गया है। अनुरोध आईडी: ${bookingRef.id}। अनुरोध कॉपी भी हो गया है। कीमत, उपलब्धता और भुगतान की पुष्टि के बाद ही बुकिंग पक्की होगी। भुगतान स्क्रीनशॉट अभी ऐप में अपलोड नहीं हुआ है; उसे ईमेल में अलग से संलग्न करें।'),
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('ठीक है'))],
+        ),
+      );
+    } catch (_) {
+      _showError('अनुरोध सेव नहीं हुआ। इंटरनेट और ग्राहक लॉगिन जाँचकर दोबारा प्रयास करें।');
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   Widget _stepCard({required IconData icon, required String title, required String subtitle, required Widget child}) {
@@ -511,9 +552,9 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
             Expanded(
               flex: 2,
               child: ElevatedButton.icon(
-                onPressed: _next,
-                icon: Icon(_step == 8 ? Icons.send_rounded : Icons.arrow_forward_rounded),
-                label: Text(_step == 8 ? 'अनुरोध तैयार करें' : 'अगला चरण'),
+                onPressed: _submitting ? null : _next,
+                icon: _submitting ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(_step == 8 ? Icons.send_rounded : Icons.arrow_forward_rounded),
+                label: Text(_submitting ? 'सेव हो रहा है…' : (_step == 8 ? 'अनुरोध सेव करें' : 'अगला चरण')),
                 style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
               ),
             ),
