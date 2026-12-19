@@ -185,10 +185,6 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
                 sliver: SliverToBoxAdapter(child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (widget.initialCategory == null) ...[
-                      _categoryBanners(),
-                      const SizedBox(height: 6),
-                    ],
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                       decoration: BoxDecoration(
@@ -214,6 +210,11 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
                           icon: const Icon(Icons.close_rounded)),
                       ),
                     ),
+                    if (widget.initialCategory == null && _query.trim().isEmpty) ...[
+                      const SizedBox(height: 12),
+                      _categoryBanners(),
+                    ],
+                    if (widget.initialCategory != null || _query.trim().isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(2, 12, 2, 4),
                       child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -226,7 +227,9 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
                   ],
                 )),
               ),
-              if (items.isEmpty)
+              if (widget.initialCategory == null && _query.trim().isEmpty)
+                const SliverToBoxAdapter(child: SizedBox(height: 12))
+              else if (items.isEmpty)
                 SliverFillRemaining(hasScrollBody: false, child: Center(
                   child: Text(available.isEmpty
                     ? (hi ? 'अभी कोई डिश उपलब्ध नहीं है' : 'No dishes available')
