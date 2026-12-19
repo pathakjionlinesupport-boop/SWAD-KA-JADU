@@ -4,6 +4,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import '../services/admin_draft_store.dart';
 import '../services/gemini_api_service.dart';
 import 'admin_chat_center_screen.dart';
+import 'admin_payment_settings_screen.dart';
 import 'admin_draft_manager_screen.dart';
 import 'admin_gemini_chat_screen.dart';
 import 'admin_manual_control_screen.dart';
@@ -89,6 +90,19 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           children: [
             const Expanded(
               child: AdminGeminiChatScreen(embedded: true),
+            ),
+            const SizedBox(height: 6),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => _open(const AdminPaymentSettingsScreen()),
+                icon: const Icon(Icons.qr_code_rounded),
+                label: const Text('पेमेंट सेटिंग / QR कोड'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(42),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
             ),
             const SizedBox(height: 6),
             SizedBox(
