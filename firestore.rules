@@ -257,5 +257,66 @@ service cloud.firestore {
 
       allow delete: if false;
     }
+    // Customer catering requests are saved for owner-side review.
+    match /cateringBookings/{bookingId} {
+      allow get, list: if isApprovedAdmin()
+        || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly([
+          'uid', 'customerEmail', 'customerName', 'customerPhone',
+          'serviceType', 'eventType', 'eventDate', 'guestCount',
+          'needHalwai', 'menu', 'eventAddress', 'eventLatitude',
+          'eventLongitude', 'notes', 'paymentUtr', 'paymentProofAttached',
+          'bookingStatus', 'paymentStatus', 'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'uid', 'customerEmail', 'customerName', 'customerPhone',
+          'serviceType', 'eventType', 'eventDate', 'guestCount',
+          'needHalwai', 'menu', 'eventAddress', 'eventLatitude',
+          'eventLongitude', 'notes', 'paymentUtr', 'paymentProofAttached',
+          'bookingStatus', 'paymentStatus', 'createdAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.customerEmail == request.auth.token.email
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() > 0
+        && request.resource.data.customerName.size() <= 100
+        && request.resource.data.customerPhone is string
+        && request.resource.data.customerPhone.matches('^[6-9][0-9]{9}$')
+        && request.resource.data.serviceType is string
+        && request.resource.data.eventType is string
+        && request.resource.data.eventDate is timestamp
+        && request.resource.data.guestCount is int
+        && request.resource.data.guestCount > 0
+        && request.resource.data.needHalwai is bool
+        && request.resource.data.menu is map
+        && request.resource.data.menu.size() <= 40
+        && request.resource.data.eventAddress is string
+        && request.resource.data.eventAddress.size() > 0
+        && request.resource.data.eventLatitude is number
+        && request.resource.data.eventLatitude >= 6
+        && request.resource.data.eventLatitude <= 38
+        && request.resource.data.eventLongitude is number
+        && request.resource.data.eventLongitude >= 68
+        && request.resource.data.eventLongitude <= 98
+        && request.resource.data.notes is string
+        && request.resource.data.notes.size() <= 1000
+        && request.resource.data.paymentUtr is string
+        && request.resource.data.paymentUtr.size() <= 30
+        && request.resource.data.paymentProofAttached == false
+        && request.resource.data.bookingStatus == 'pending'
+        && request.resource.data.paymentStatus == 'pending_verification'
+        && request.resource.data.createdAt == request.time;
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['bookingStatus', 'paymentStatus', 'adminNotes', 'updatedAt'])
+        && request.resource.data.bookingStatus in ['pending', 'contacted', 'confirmed', 'rejected', 'completed']
+        && request.resource.data.paymentStatus in ['pending_verification', 'verified', 'rejected']
+        && (!request.resource.data.keys().hasAny(['adminNotes']) || request.resource.data.adminNotes is string)
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
   }
 }
