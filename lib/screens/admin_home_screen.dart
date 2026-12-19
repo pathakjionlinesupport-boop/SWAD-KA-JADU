@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../services/gemini_api_service.dart';
 import 'admin_draft_manager_screen.dart';
+import 'admin_banner_studio_screen.dart';
 import 'admin_gemini_chat_screen.dart';
 import 'admin_manual_control_screen.dart';
 import '../theme/app_theme.dart';
@@ -61,6 +62,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           tooltip: 'ड्राफ्ट बॉक्स',
           onPressed: () => _open(const AdminDraftManagerScreen()),
           icon: const Icon(Icons.drafts_rounded),
+        ),
+        IconButton(
+          tooltip: 'बैनर स्टूडियो',
+          onPressed: () => _open(const AdminBannerStudioScreen()),
+          icon: const Icon(Icons.photo_library_rounded),
         ),
         IconButton(
           tooltip: 'सेटिंग / मैन्युअल कंट्रोल',
