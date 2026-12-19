@@ -9,6 +9,8 @@ class CustomerOrderSubmissionService {
     required String customerName,
     required String customerPhone,
     required String deliveryAddress,
+    required double deliveryLatitude,
+    required double deliveryLongitude,
     required String utr,
     required List<Map<String, dynamic>> items,
     required double total,
@@ -31,8 +33,11 @@ class CustomerOrderSubmissionService {
     if (!RegExp(r'^[6-9][0-9]{9}$').hasMatch(cleanPhone)) {
       throw StateError('कृपया 10 अंकों का सही मोबाइल नंबर दर्ज करें।');
     }
-    if (cleanAddress.length < 8 || cleanAddress.length > 500) {
-      throw StateError('कृपया पूरा डिलीवरी पता दर्ज करें।');
+    if (cleanAddress.isEmpty || cleanAddress.length > 500 ||
+        !deliveryLatitude.isFinite || !deliveryLongitude.isFinite ||
+        deliveryLatitude < 6.0 || deliveryLatitude > 38.0 ||
+        deliveryLongitude < 68.0 || deliveryLongitude > 98.0) {
+      throw StateError('भारत के भीतर सही GPS डिलीवरी लोकेशन जरूरी है।');
     }
     if (!RegExp(r'^[0-9]{8,20}$').hasMatch(cleanUtr)) {
       throw StateError('कृपया 8 से 20 अंकों का सही UTR दर्ज करें।');
@@ -125,6 +130,8 @@ class CustomerOrderSubmissionService {
       'customerName': cleanName,
       'customerPhone': cleanPhone,
       'deliveryAddress': cleanAddress,
+      'deliveryLatitude': deliveryLatitude,
+      'deliveryLongitude': deliveryLongitude,
       'items': items,
       'total': total,
       'itemCount': calculatedCount,
