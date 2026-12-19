@@ -16,6 +16,7 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
   static const _qrKey = 'swad_payment_qr_image_v1';
   static const _upiKey = 'swad_payment_upi_id_v1';
   final _upi = TextEditingController();
+  final _payeeName = TextEditingController(text: 'ANUPAM KUMAR PATHAK');
   Uint8List? _qr;
   bool _busy = true;
 
@@ -36,6 +37,7 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
         final image = data?['qrBase64'] as String? ?? qr;
         _qr = image == null || image.isEmpty ? null : base64Decode(image);
         _upi.text = data?['upiId'] as String? ?? upi ?? '';
+        _payeeName.text = data?['payeeName'] as String? ?? 'ANUPAM KUMAR PATHAK';
       });
     } catch (_) {
       if (mounted) _message('सेटिंग पढ़ी नहीं जा सकी।');
@@ -60,6 +62,7 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
       await FirebaseFirestore.instance.doc('paymentSettings/current').set({
         'qrBase64': base64Encode(bytes),
         'upiId': _upi.text.trim(),
+        'payeeName': _payeeName.text.trim(),
       });
       if (!mounted) return;
       setState(() => _qr = bytes);
@@ -83,6 +86,7 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
       await FirebaseFirestore.instance.doc('paymentSettings/current').set({
         'upiId': value,
         'qrBase64': _qr == null ? '' : base64Encode(_qr!),
+        'payeeName': _payeeName.text.trim(),
       });
       if (mounted) _message('UPI ID सर्वर पर सेव हुई।');
     } catch (_) {
@@ -95,6 +99,7 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
   @override
   void dispose() {
     _upi.dispose();
+    _payeeName.dispose();
     super.dispose();
   }
 
@@ -113,6 +118,9 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
       const SizedBox(height: 20),
       TextField(controller: _upi, enabled: !_busy,
         decoration: const InputDecoration(labelText: 'UPI ID')),
+      const SizedBox(height: 12),
+      TextField(controller: _payeeName, enabled: !_busy,
+        decoration: const InputDecoration(labelText: 'पेमेंट प्राप्तकर्ता का नाम')),
       const SizedBox(height: 8),
       ElevatedButton(onPressed: _busy ? null : _saveUpi, child: const Text('UPI ID सेव करें')),
       const SizedBox(height: 16),
