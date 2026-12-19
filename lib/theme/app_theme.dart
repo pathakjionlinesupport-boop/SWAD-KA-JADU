@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 
 class AppTheme {
   // A warm, premium Indian-food palette used consistently across the app.
-  static const Color forest = Color(0xFF174C3C);
-  static const Color emerald = Color(0xFF287A5B);
-  static const Color crimson = Color(0xFFB9573F);
-  static const Color gold = Color(0xFFD6A64F);
-  static const Color cream = Color(0xFFFFF7E9);
-  static const Color ivory = Color(0xFFFFFCF5);
-  static const Color ink = Color(0xFF26352E);
-  static const Color muted = Color(0xFF718078);
-  static const Color border = Color(0xFFE9DFC9);
+  static const Color forest = Color(0xFF24172D);
+  static const Color emerald = Color(0xFF65465F);
+  static const Color crimson = Color(0xFF9D4B48);
+  static const Color gold = Color(0xFFC69A55);
+  static const Color cream = Color(0xFFF7F1E8);
+  static const Color ivory = Color(0xFFFFFCF8);
+  static const Color ink = Color(0xFF2D2730);
+  static const Color muted = Color(0xFF77717A);
+  static const Color border = Color(0xFFE6DCCF);
 
   static ThemeData get darkTheme => lightTheme;
 
