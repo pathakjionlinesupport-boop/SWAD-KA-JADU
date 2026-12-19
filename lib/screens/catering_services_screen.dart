@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../widgets/brand_identity.dart';
 import '../widgets/customer_bottom_navigation.dart';
 import 'customer_extra_screens.dart';
 import 'customer_flow.dart';
@@ -104,7 +105,7 @@ class CateringServicesScreen extends StatelessWidget {
           height: 214,
           decoration: BoxDecoration(
             gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-              colors: [Color(0xFF123D2D), Color(0xFF087A54), Color(0xFF0C4936)]),
+              colors: [AppTheme.forest, AppTheme.emerald, AppTheme.forest]),
             borderRadius: BorderRadius.circular(23),
             border: Border.all(color: AppTheme.gold.withOpacity(.8), width: 1.2),
             boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.16), blurRadius: 18, offset: const Offset(0, 8))],
@@ -118,9 +119,9 @@ class CateringServicesScreen extends StatelessWidget {
                 Row(children: [
                   Container(padding: const EdgeInsets.all(7), decoration: BoxDecoration(color: AppTheme.gold.withOpacity(.16), shape: BoxShape.circle,
                     border: Border.all(color: AppTheme.gold.withOpacity(.65))),
-                    child: const Icon(Icons.workspace_premium_rounded, color: AppTheme.gold, size: 19)),
+                    child: const BrandEmblem(size: 34)),
                   const SizedBox(width: 8),
-                  const Text('SWAD KA JADU  •  CATERING', style: TextStyle(color: AppTheme.gold, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+                  const BrandWordmark(compact: true),
                 ]),
                 const Spacer(),
                 const Text('हर आयोजन में\nस्वाद का शाही अंदाज़', style: TextStyle(color: Colors.white, fontSize: 23, height: 1.13, fontWeight: FontWeight.w900)),
