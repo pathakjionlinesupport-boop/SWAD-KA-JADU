@@ -1,5 +1,3 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
 import '../ai/ai_provider_registry.dart';
 
 /// Fail-closed placeholder for a future OpenAI manager connection.
