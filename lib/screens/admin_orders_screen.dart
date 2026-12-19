@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../theme/app_theme.dart';
 
@@ -84,6 +85,20 @@ class AdminOrderDetailScreen extends StatelessWidget {
             _info('मोबाइल', data['customerPhone'] as String? ?? '—'),
             _info('ईमेल', data['customerEmail'] as String? ?? '—'),
             _info('डिलीवरी पता', data['deliveryAddress'] as String? ?? '—'),
+            if (data['deliveryLatitude'] is num && data['deliveryLongitude'] is num) ...[
+              _info('GPS निर्देशांक',
+                '${(data['deliveryLatitude'] as num).toStringAsFixed(6)}, ${(data['deliveryLongitude'] as num).toStringAsFixed(6)}'),
+              OutlinedButton.icon(
+                onPressed: () {
+                  final lat = (data['deliveryLatitude'] as num).toString();
+                  final lng = (data['deliveryLongitude'] as num).toString();
+                  launchUrl(Uri.parse('https://www.openstreetmap.org/?mlat=$lat&mlon=$lng#map=17/$lat/$lng'),
+                    mode: LaunchMode.externalApplication);
+                },
+                icon: const Icon(Icons.map_outlined),
+                label: const Text('डिलीवरी स्थान नक्शे पर खोलें'),
+              ),
+            ],
             _info('UTR / Transaction ID', data['utr'] as String? ?? '—'),
             _info('कुल राशि', '₹' + total.toStringAsFixed(2)),
             const SizedBox(height: 10),
