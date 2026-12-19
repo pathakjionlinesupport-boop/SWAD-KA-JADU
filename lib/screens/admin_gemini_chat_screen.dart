@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/ai_command_orchestrator.dart';
 import '../services/admin_draft_store.dart';
+import '../services/gemini_api_service.dart';
 import '../ai/ai_provider_defaults.dart';
 import '../theme/app_theme.dart';
 
@@ -24,33 +25,35 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
     setState(() { _messages.add({'role': 'user', 'text': prompt}); _sending = true; });
     _scrollToBottom();
     try {
+      if (!prompt.endsWith('271903')) {
+        final answer = await GeminiApiService.instance.sendMessage(prompt);
+        if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
+        return;
+      }
+      final command = prompt.substring(0, prompt.length - 6).trimRight();
+      if (command.isEmpty) {
+        if (mounted) setState(() => _messages.add({'role': 'error', 'text': '271903 से पहले कमांड लिखें।'}));
+        return;
+      }
       final commandId = DateTime.now().microsecondsSinceEpoch.toString();
-      final results = await AiCommandOrchestrator.instance.dispatch(commandId: commandId, command: prompt);
-      final completed = results.where((result) => result.success).length;
+      final results = await AiCommandOrchestrator.instance.dispatch(commandId: commandId, command: command);
       final report = StringBuffer()
-        ..writeln('AI TEAM — जवाबदेही रिपोर्ट')
-        ..writeln('कमांड: $prompt')
-        ..writeln('भूमिका-आधारित कार्य: $completed / ${results.length} रिपोर्ट तैयार')
-        ..writeln('नोट: सभी भूमिकाएँ वर्तमान में एक ही Gemini इंजन के माध्यम से चलती हैं; ये अलग-अलग प्रदाता/स्वतंत्र मॉडल नहीं हैं।')
+        ..writeln('दो इंटेलिजेंट — ड्राफ्ट जवाबदेही रिपोर्ट')
+        ..writeln('कमांड: $command')
+        ..writeln('दो अलग रिकॉर्ड Draft Box में सेव किए गए।')
+        ..writeln('ध्यान दें: ऑफलाइन रिकॉर्ड अभी स्थानीय नियम-आधारित है; वास्तविक ऑन-डिवाइस भाषा मॉडल अभी ऐप में उपलब्ध/सत्यापित नहीं है।')
         ..writeln('');
       for (final result in results) {
         report.writeln('• ${result.agentName}');
-        if (result.success) {
-          report.writeln('  स्थिति: रिपोर्ट तैयार और Draft Box में सुरक्षित');
-          report.writeln('  Draft ID: ${result.draftId ?? 'उपलब्ध नहीं'}');
-          report.writeln('  बाकी: प्रस्ताव की मालिक समीक्षा और आवश्यक तकनीकी लागूकरण');
-          if (result.summary != null && result.summary!.trim().isNotEmpty) {
-            report.writeln('  काम का विवरण / अच्छा परिणाम:');
-            report.writeln('  ${result.summary!.trim()}');
-          }
-        } else {
-          report.writeln('  स्थिति: काम पूरा नहीं हुआ');
-          report.writeln('  कमी/कारण: ${result.error ?? 'कारण उपलब्ध नहीं'}');
-          report.writeln('  बाकी: कनेक्शन/अनुमति/टूल की कमी दूर करके पुनः चलाएँ');
+        report.writeln('  Draft ID: ${result.draftId ?? 'उपलब्ध नहीं'}');
+        report.writeln('  स्थिति: ${result.success ? 'ड्राफ्ट तैयार' : 'सीमा/समस्या दर्ज'}');
+        if (result.error != null) report.writeln('  कारण: ${result.error}');
+        if (result.summary != null && result.summary!.trim().isNotEmpty) {
+          report.writeln('  विवरण: ${result.summary!.trim()}');
         }
         report.writeln('');
       }
-      report.writeln('सफलता का अर्थ केवल भूमिका की रिपोर्ट Draft Box में सेव होना है; इससे ऐप में कोई बदलाव अपने-आप लाइव नहीं हुआ।');
+      report.writeln('दोनों ड्राफ्ट अलग-अलग हैं। ACCEPT से पहले कोई ऐप बदलाव लागू नहीं हुआ।');
       if (mounted) setState(() => _messages.add({'role': 'model', 'text': report.toString()}));
     } catch (e) {
       if (mounted) setState(() => _messages.add({'role': 'error', 'text': e.toString()}));
@@ -82,7 +85,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
-        constraints: const BoxConstraints(maxWidth: 340),
+        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.88),
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
@@ -91,7 +94,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
           border: Border.all(color: isError ? Colors.red.shade200 : AppTheme.border),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(isUser ? 'आप' : (isError ? 'कनेक्शन समस्या' : 'Gemini AI'),
+          Text(isUser ? 'आप' : (isError ? 'कनेक्शन समस्या' : 'स्वाद का जादू · स्मार्ट सहायक'),
             style: TextStyle(fontWeight: FontWeight.bold, color: isUser ? Colors.white : (isError ? Colors.red.shade700 : AppTheme.emerald))),
           const SizedBox(height: 6),
           SelectableText(content, style: TextStyle(color: isUser ? Colors.white : AppTheme.ink, height: 1.45)),
@@ -122,7 +125,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         ? const Center(child: Padding(padding: EdgeInsets.all(28), child: Text('एक कमांड लिखें। जिम्मेदारी के अनुसार AI टीम की रिपोर्ट सीधे यहीं मिलेगी। हर भूमिका का काम, अच्छा परिणाम, बाकी काम और असफलता का कारण स्पष्ट दिखेगा।', textAlign: TextAlign.center, style: TextStyle(height: 1.5))))
         : ListView.builder(controller: _scroll, padding: const EdgeInsets.fromLTRB(14, 8, 14, 12), itemCount: _messages.length, itemBuilder: (context, index) => _bubble(_messages[index]))),
       SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Expanded(child: TextField(controller: _input, minLines: 2, maxLines: 6, decoration: const InputDecoration(hintText: 'AI टीम को निर्देश लिखें...', border: OutlineInputBorder()))),
+        Expanded(child: TextField(controller: _input, minLines: 4, maxLines: 9, textInputAction: TextInputAction.newline, decoration: InputDecoration(hintText: 'सामान्य सवाल पूछें या कमांड के अंत में 271903 लिखें...', border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), filled: true))),
         const SizedBox(width: 8),
         IconButton.filled(onPressed: _sending ? null : _send, icon: const Icon(Icons.send_rounded), style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white)),
       ]))),
