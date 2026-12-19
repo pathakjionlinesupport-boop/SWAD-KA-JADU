@@ -96,6 +96,62 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
     );
   }
 
+  Widget _categoryBanners() {
+    const categories = <String, String>{
+      'breakfast': 'इंडियन नाश्ता',
+      'indian': 'इंडियन फूड',
+      'fast_food': 'फास्ट फूड',
+      'chinese': 'चाइनीज',
+      'south_indian': 'साउथ इंडियन',
+      'snacks': 'स्नैक्स',
+      'chaat_street_food': 'चाट एवं स्ट्रीट फूड',
+      'paratha_kulcha': 'पराठा एवं कुलचा',
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: categories.entries.map((entry) {
+        final index = catalogueDefaults.indexWhere((dish) => dish.categoryId == entry.key);
+        final asset = index < 0 ? null : catalogueDishAsset(catalogueDefaults[index].name);
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Material(
+            color: AppTheme.forest,
+            borderRadius: BorderRadius.circular(16),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => CustomerMenuScreen(initialCategory: entry.key),
+              )),
+              child: SizedBox(
+                height: 108,
+                child: Row(children: [
+                  Expanded(child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(entry.value, style: const TextStyle(
+                          color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                        const SizedBox(height: 4),
+                        const Text('मेन्यू देखें  ›', style: TextStyle(
+                          color: AppTheme.gold, fontSize: 12, fontWeight: FontWeight.w700)),
+                      ],
+                    ),
+                  )),
+                  if (asset != null)
+                    SizedBox(width: 110, height: 108,
+                      child: Image.asset(asset, fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink())),
+                ]),
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
@@ -129,6 +185,10 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
                 sliver: SliverToBoxAdapter(child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (widget.initialCategory == null) ...[
+                      _categoryBanners(),
+                      const SizedBox(height: 6),
+                    ],
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                       decoration: BoxDecoration(
