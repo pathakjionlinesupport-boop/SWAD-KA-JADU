@@ -22,16 +22,6 @@ class AiCommandOrchestrator {
   AiCommandOrchestrator._();
   static final AiCommandOrchestrator instance = AiCommandOrchestrator._();
 
-  // Work-allocation targets: 95% routine work across the first three roles; 5% supervisory review.
-  // These are task-allocation targets, not measured time or separate model-provider shares.
-  static const List<Map<String, String>> _workers = [
-    {'name': 'सामान्य संचालन एजेंट · 45%', 'focus': 'रोजमर्रा के गैर-संवेदनशील संचालन, कैटेगरी/मेन्यू निरीक्षण, नियमित रिपोर्ट और कार्य सूची।', 'style': 'पहले सामान्य संचालन के काम करो: स्पष्ट checklist, पूरा/बाकी काम, निर्भरताएँ और वास्तविक सीमाएँ लिखो। केवल उपलब्ध टूल से ही बदलाव का दावा करो।'},
-    {'name': 'कैटलॉग एवं सामग्री एजेंट · 30%', 'focus': 'डिश कैटलॉग, नाम/विवरण, कैटेगरी मिलान, फोटो उपलब्धता और सामग्री गुणवत्ता।', 'style': 'कैटलॉग और सामग्री की जाँच/सुधार योजना बनाओ। मौजूदा डिश, कीमत या फोटो बदलने का दावा बिना वास्तविक टूल के मत करो।'},
-    {'name': 'UI/UX एवं प्रोडक्ट एजेंट · 20%', 'focus': 'ग्राहक/एडमिन उपयोग प्रवाह, स्क्रीन लेआउट, पठनीयता और सुविधा उपयोगिता।', 'style': 'प्रोडक्ट और UX के नियमित कार्यों पर स्पष्ट, लागू करने योग्य प्रस्ताव और acceptance criteria दो। मौजूदा फीचर हटाने का सुझाव मत दो।'},
-    {'name': 'तकनीकी गुणवत्ता एवं सुरक्षा सुपरवाइजर · 5%', 'focus': 'तकनीकी व्यवहार्यता, जोखिम, सुरक्षा, परीक्षण और अन्य भूमिकाओं के परिणाम की समीक्षा।', 'style': 'सुपरवाइजर की तरह परिणाम जाँचो; त्रुटि, अधूरापन, सुरक्षा जोखिम और आवश्यक सुधार बताओ। सामान्य छोटे काम स्वयं करने के बजाय जिम्मेदार भूमिका को सुधार निर्देश दो।'},
-  ];
-
-
   Future<AiDraftApplyResult> applyApprovedDraft(AdminDraft draft) async {
     if ((draft.agentName ?? '').startsWith('ऑफलाइन इंटेलिजेंट')) {
       return const AiDraftApplyResult(
@@ -84,55 +74,11 @@ ${draft.details}
   }
 
   Future<List<AiAgentRunResult>> dispatch({required String commandId, required String command}) async {
-    // Collect both contributors, then store their complete answers in one card.
-    final results = await Future.wait<AiAgentRunResult>([
+    // Save two separate drafts. Their history is shown together in Draft Manager.
+    return Future.wait<AiAgentRunResult>([
       _createOnlineDraft(commandId: commandId, command: command),
       _createOfflineDraft(commandId: commandId, command: command),
     ]);
-    final drafts = await AdminDraftStore.instance.load();
-    final online = drafts.where((d) => d.id == '${commandId}_online').firstOrNull;
-    final offline = drafts.where((d) => d.id == '${commandId}_offline').firstOrNull;
-    final combinedId = commandId;
-    final combinedDetails = '''
-मूल कमांड:
-$command
-
-════════════════════════════
-ऑनलाइन इंटेलिजेंट · Gemini
-स्थिति: ${online == null ? 'रिकॉर्ड नहीं मिला' : 'पूरा जवाब दर्ज'}
-पूरा जवाब:
-${online?.details ?? 'ऑनलाइन जवाब उपलब्ध नहीं।'}
-
-════════════════════════════
-ऑफलाइन इंटेलिजेंट · स्थानीय सहायक
-स्थिति: ${offline == null ? 'रिकॉर्ड नहीं मिला' : 'स्थानीय रिपोर्ट दर्ज'}
-पूरा जवाब/रिपोर्ट:
-${offline?.details ?? 'ऑफलाइन रिपोर्ट उपलब्ध नहीं।'}
-
-════════════════════════════
-दोनों के काम का संयुक्त रिकॉर्ड:
-दोनों योगदानकर्ता इसी एक कार्ड में अलग-अलग नाम और पूरे जवाब के साथ दर्ज हैं। इस कमांड के दौरान कोई बदलाव लागू नहीं हुआ। मालिक की ACCEPT मंजूरी के बिना कोई बदलाव नहीं होगा।
-''';
-    if (online != null) await AdminDraftStore.instance.delete(online.id);
-    if (offline != null) await AdminDraftStore.instance.delete(offline.id);
-    await AdminDraftStore.instance.add(AdminDraft(
-      id: combinedId,
-      title: 'दो इंटेलिजेंट की संयुक्त रिपोर्ट — ${_titleFrom(command)}',
-      details: combinedDetails,
-      category: 'AI संयुक्त प्रस्ताव',
-      cost: '0',
-      costType: 'मुफ्त',
-      createdAt: DateTime.now(),
-      sourceCommandId: commandId,
-      agentName: 'ऑनलाइन + ऑफलाइन इंटेलिजेंट',
-    ));
-    return results.map((r) => AiAgentRunResult(
-      agentName: r.agentName,
-      success: r.success,
-      draftId: combinedId,
-      error: r.error,
-      summary: r.summary,
-    )).toList();
   }
 
   Future<AiAgentRunResult> _createOnlineDraft({required String commandId, required String command}) async {
