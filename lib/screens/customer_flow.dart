@@ -708,6 +708,7 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
       context,
       MaterialPageRoute(builder: (_) => MapLocationPickerScreen(
         initialLocation: _location,
+        allowSelection: false,
         title: 'डिलीवरी की GPS लोकेशन',
       )),
     );
@@ -773,7 +774,7 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
             OutlinedButton.icon(onPressed: _locating ? null : _getGpsLocation,
               icon: const Icon(Icons.refresh_rounded), label: const Text('GPS दोबारा प्राप्त करें')),
             OutlinedButton.icon(onPressed: _chooseOnMap,
-              icon: const Icon(Icons.map_outlined), label: const Text('नक्शे पर लोकेशन जाँचें')),
+              icon: const Icon(Icons.map_outlined), label: const Text('GPS लोकेशन नक्शे पर देखें')),
             const Text('इस चरण में पता लिखने का विकल्प नहीं है। डिलीवरी इसी चुनी गई लोकेशन पर होगी।',
               textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
           ]),
