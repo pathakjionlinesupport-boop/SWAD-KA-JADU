@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../services/ai_command_orchestrator.dart';
-import '../services/admin_draft_store.dart';
 import '../services/gemini_api_service.dart';
 import '../ai/ai_provider_defaults.dart';
 import '../theme/app_theme.dart';
@@ -40,7 +39,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
       final report = StringBuffer()
         ..writeln('दो इंटेलिजेंट — ड्राफ्ट जवाबदेही रिपोर्ट')
         ..writeln('कमांड: $command')
-        ..writeln('दोनों के पूरे जवाब एक ही संयुक्त रिकॉर्ड में सेव किए गए हैं; नाम और जवाब अलग-अलग दिखेंगे।')
+        ..writeln('दो अलग ड्राफ्ट सेव किए गए हैं। दोनों का पूरा इतिहास एक ही Draft Box में अलग-अलग नाम से दिखेगा।')
         ..writeln('ध्यान दें: ऑफलाइन रिकॉर्ड अभी स्थानीय नियम-आधारित है; वास्तविक ऑन-डिवाइस भाषा मॉडल अभी ऐप में उपलब्ध/सत्यापित नहीं है।')
         ..writeln('');
       for (final result in results) {
@@ -53,7 +52,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         }
         report.writeln('');
       }
-      report.writeln('एक ही संयुक्त रिकॉर्ड में दोनों के जवाब अलग-अलग नाम से दर्ज हैं। ACCEPT से पहले कोई ऐप बदलाव लागू नहीं हुआ।');
+      report.writeln('दोनों के अलग-अलग ड्राफ्ट और पूरा इतिहास Draft Box में सुरक्षित है। ACCEPT से पहले कोई ऐप बदलाव लागू नहीं हुआ।');
       if (mounted) setState(() => _messages.add({'role': 'model', 'text': report.toString()}));
     } catch (e) {
       if (mounted) setState(() => _messages.add({'role': 'error', 'text': e.toString()}));
@@ -66,15 +65,6 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) _scroll.animateTo(_scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
     });
-  }
-
-  Future<void> _makeDraft(String answer) async {
-    await AdminDraftStore.instance.add(AdminDraft(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
-      title: 'Gemini AI प्रस्ताव', details: answer, category: 'AI सेवा',
-      cost: 'मूल्यांकन आवश्यक', costType: 'मूल्यांकन आवश्यक', createdAt: DateTime.now(),
-    ));
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('AI जवाब Draft Manager में सेव हुआ।')));
   }
 
   Widget _bubble(Map<String, String> message) {
