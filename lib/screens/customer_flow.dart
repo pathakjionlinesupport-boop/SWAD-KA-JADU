@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -818,6 +819,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
     super.initState();
     _loadQr();
     _loadUpiId();
+    _watchPaymentSettings();
   }
 
   Future<void> _loadUpiId() async {
@@ -825,6 +827,32 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
       final value = await _qrStorage.read(key: _upiKey);
       if (value != null && mounted) setState(() => upiId = value);
     } catch (_) {}
+  }
+
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _paymentSubscription;
+
+  void _watchPaymentSettings() {
+    _paymentSubscription = FirebaseFirestore.instance.doc('paymentSettings/current').snapshots().listen(
+      (doc) {
+        final data = doc.data();
+        if (!mounted || data == null) return;
+        final id = data['upiId'];
+        final qr = data['qrBase64'];
+        if (id is! String || qr is! String) return;
+        try {
+          final bytes = qr.isEmpty ? null : base64Decode(qr);
+          setState(() {
+            upiId = id;
+            _qrBytes = bytes;
+          });
+        } catch (_) {
+          // Keep the last valid settings if the image is malformed.
+        }
+      },
+      onError: (Object error) {
+        debugPrint('Payment settings unavailable: $error');
+      },
+    );
   }
 
   Future<void> _loadQr() async {
@@ -839,7 +867,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
   }
 
   @override
-  void dispose() { utr.dispose(); super.dispose(); }
+  void dispose() { _paymentSubscription?.cancel(); utr.dispose(); super.dispose(); }
 
   Future<void> _openUpiApp() async {
     final amount = PreviewCart.instance.total.toStringAsFixed(2);
