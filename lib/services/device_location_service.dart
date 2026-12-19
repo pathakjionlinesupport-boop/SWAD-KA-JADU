@@ -45,7 +45,7 @@ class DeviceLocationService {
       final marks = await placemarkFromCoordinates(latitude, longitude);
       if (marks.isNotEmpty) {
         final p = marks.first;
-        final parts = <String>[
+        final parts = [
           p.name, p.street, p.subLocality, p.locality,
           p.subAdministrativeArea, p.administrativeArea, p.postalCode,
         ].whereType<String>().map((s) => s.trim()).where((s) => s.isNotEmpty).toSet().toList();
