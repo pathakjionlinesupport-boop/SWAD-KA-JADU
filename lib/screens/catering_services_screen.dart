@@ -125,7 +125,7 @@ class CateringServicesScreen extends StatelessWidget {
                 const Spacer(),
                 const Text('हर आयोजन में\nस्वाद का शाही अंदाज़', style: TextStyle(color: Colors.white, fontSize: 23, height: 1.13, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 7),
-                const Text('ताज़ा भोजन • मनपसंद मेन्यू • आपकी जरूरत के अनुसार सेवा',
+                Text('ताज़ा भोजन • मनपसंद मेन्यू • आपकी जरूरत के अनुसार सेवा',
                   style: TextStyle(color: Colors.white.withOpacity(.88), fontSize: 10.5, height: 1.35)),
                 const SizedBox(height: 12),
                 Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
