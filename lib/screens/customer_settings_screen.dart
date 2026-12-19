@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'welcome_screen.dart';
 import '../services/app_settings.dart';
 import '../theme/app_theme.dart';
+import '../widgets/brand_identity.dart';
 import 'customer_extra_screens.dart';
 import 'customer_local_security_screen.dart';
 
@@ -62,7 +63,7 @@ class CustomerSettingsScreen extends StatelessWidget {
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(gradient: const LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]), borderRadius: BorderRadius.circular(18)),
           child: Row(children: [
-            const Icon(Icons.settings_rounded, color: AppTheme.gold, size: 34),
+            const BrandEmblem(size: 42),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(hi ? 'आपकी ऐप सेटिंग्स' : 'Your app settings', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17)),
