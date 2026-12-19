@@ -1,5 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../theme/app_theme.dart';
@@ -248,6 +250,32 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
     }
   }
 
+  Future<void> _useProfileHomeLocation() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      _showError('पहले ग्राहक लॉगिन करें या नक्शे पर कार्यक्रम का स्थान चुनें।');
+      return;
+    }
+    try {
+      final doc = await FirebaseFirestore.instance.collection('customers').doc(user.uid).get();
+      final data = doc.data() ?? <String, dynamic>{};
+      final lat = data['homeLatitude'];
+      final lng = data['homeLongitude'];
+      final address = data['homeAddress'];
+      if (lat is! num || lng is! num) {
+        _showError('प्रोफाइल में घर का स्थान अभी सेव नहीं है।');
+        return;
+      }
+      if (mounted) setState(() => _eventLocation = DeliveryLocation(
+        latitude: lat.toDouble(),
+        longitude: lng.toDouble(),
+        address: address is String && address.isNotEmpty ? address : 'प्रोफाइल का घर का स्थान',
+      ));
+    } catch (_) {
+      _showError('प्रोफाइल का स्थान प्राप्त नहीं हुआ। इंटरनेट जाँचें।');
+    }
+  }
+
   Future<void> _chooseEventLocationOnMap() async {
     final location = await Navigator.push<DeliveryLocation>(
       context,
@@ -296,6 +324,11 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
               onPressed: _chooseEventLocationOnMap,
               icon: const Icon(Icons.map_outlined),
               label: const Text('कार्यक्रम की दूसरी जगह नक्शे पर चुनें'),
+            ),
+            OutlinedButton.icon(
+              onPressed: _useProfileHomeLocation,
+              icon: const Icon(Icons.home_work_outlined),
+              label: const Text('प्रोफाइल वाला घर का स्थान चुनें'),
             ),
           ]),
         ),
