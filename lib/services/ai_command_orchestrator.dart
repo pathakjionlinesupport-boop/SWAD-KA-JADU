@@ -74,11 +74,11 @@ ${draft.details}
   }
 
   Future<List<AiAgentRunResult>> dispatch({required String commandId, required String command}) async {
-    // Save two separate drafts. Their history is shown together in Draft Manager.
-    return Future.wait<AiAgentRunResult>([
-      _createOnlineDraft(commandId: commandId, command: command),
-      _createOfflineDraft(commandId: commandId, command: command),
-    ]);
+    // Save sequentially because both drafts share one secure-storage list.
+    // Sequential writes prevent one draft overwriting the other.
+    final online = await _createOnlineDraft(commandId: commandId, command: command);
+    final offline = await _createOfflineDraft(commandId: commandId, command: command);
+    return [online, offline];
   }
 
   Future<AiAgentRunResult> _createOnlineDraft({required String commandId, required String command}) async {
