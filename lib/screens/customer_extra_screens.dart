@@ -17,7 +17,8 @@ import 'customer_settings_screen.dart';
 import 'catering_services_screen.dart';
 
 class CustomerMenuScreen extends StatefulWidget {
-  const CustomerMenuScreen({super.key});
+  const CustomerMenuScreen({super.key, this.initialCategory});
+  final String? initialCategory;
 
   @override
   State<CustomerMenuScreen> createState() => _CustomerMenuScreenState();
@@ -99,11 +100,13 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     return Scaffold(
-      appBar: AppBar(title: Text(hi ? 'पूरा मेन्यू' : 'Full Menu')),
+      appBar: AppBar(title: Text(widget.initialCategory == 'breakfast'
+          ? (hi ? 'नाश्ता श्रेणी' : 'Breakfast') : (hi ? 'पूरा मेन्यू' : 'Full Menu'))),
       body: ValueListenableBuilder<List<MenuItem>>(
         valueListenable: MenuItemStore.instance.items,
         builder: (context, all, _) {
-          final available = all.where((item) => item.available).toList();
+          final available = all.where((item) => item.available &&
+            (widget.initialCategory == null || item.categoryId == widget.initialCategory)).toList();
           final query = _query.trim().toLowerCase();
           final items = available.where((item) {
             return query.isEmpty ||
@@ -194,6 +197,7 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
                       };
                       return Column(children: [
                         ExpansionTile(
+                          initiallyExpanded: widget.initialCategory != null,
                           tilePadding: const EdgeInsets.symmetric(horizontal: 4),
                           leading: Icon(_categoryIcon(entry.key), color: AppTheme.emerald),
                           title: Text(names[entry.key] ?? entry.key.replaceAll('_', ' '),
