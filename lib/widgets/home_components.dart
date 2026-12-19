@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import 'brand_identity.dart';
 
 class HomeHeader extends StatelessWidget {
   const HomeHeader({super.key});
@@ -35,12 +36,11 @@ class HomeHeader extends StatelessWidget {
               border: Border.all(color: Colors.white.withOpacity(0.7), width: 1.2),
               boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.16), blurRadius: 12, offset: const Offset(0, 5))],
             ),
-            child: Icon(Icons.restaurant_menu_rounded, color: AppTheme.forest, size: compact ? 32 : 36),
+            child: BrandEmblem(size: logoSize - 7),
           ),
           SizedBox(width: compact ? 9 : 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text('SWAD KA JADU', maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: Colors.white, fontSize: compact ? 17 : 19, fontWeight: FontWeight.w900, letterSpacing: compact ? .5 : .9)),
+            const BrandWordmark(compact: true),
             const SizedBox(height: 4),
             Text(hi ? 'हरिद्वार की पावन नगरी से' : 'A sacred welcome from Haridwar',
               maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -341,7 +341,7 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
                         border: Border.all(color: Colors.white.withOpacity(.8), width: 1.5),
                         boxShadow: [BoxShadow(color: Colors.black.withOpacity(.18), blurRadius: 9, offset: const Offset(0, 3))],
                       ),
-                      child: Icon(Icons.temple_hindu_rounded, color: AppTheme.forest, size: compact ? 26 : 29),
+                      child: BrandEmblem(size: compact ? 38 : 43),
                     ),
                     SizedBox(width: compact ? 8 : 10),
                     Expanded(
