@@ -125,6 +125,177 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Customer orders are submitted by the authenticated customer and are visible
+    // only to that customer and the two approved owner accounts.
+    match /orders/{orderId} {
+      allow get, list: if isApprovedAdmin()
+        || (signedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'uid', 'customerEmail', 'customerName', 'customerPhone',
+          'deliveryAddress', 'items', 'total', 'itemCount', 'utr',
+          'orderStatus', 'paymentStatus', 'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'uid', 'customerEmail', 'customerName', 'customerPhone',
+          'deliveryAddress', 'items', 'total', 'itemCount', 'utr',
+          'orderStatus', 'paymentStatus', 'createdAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.customerEmail == request.auth.token.email
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() > 0
+        && request.resource.data.customerName.size() <= 100
+        && request.resource.data.customerPhone.matches('^[6-9][0-9]{9}
+      // Customers can read only their own profile. Verified approved admins
+      // may read customer profiles for owner-side administration.
+      allow get: if (signedIn() && request.auth.uid == uid) || isApprovedAdmin();
+      allow list: if isApprovedAdmin();
+
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+          'uid', 'email', 'name', 'phone', 'dateOfBirth',
+          'gender', 'customerNumber', 'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'uid', 'email', 'name', 'phone', 'dateOfBirth',
+          'gender', 'customerNumber', 'createdAt'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name is string
+        && request.resource.data.phone is string
+        && request.resource.data.dateOfBirth is string
+        && request.resource.data.gender in ['महिला', 'पुरुष', 'अन्य', 'बताना नहीं चाहते']
+        && request.resource.data.customerNumber is int
+        && request.resource.data.customerNumber > 0
+        && getAfter(
+          /databases/$(database)/documents/system/customerCounter
+        ).data.value == request.resource.data.customerNumber
+        && request.resource.data.createdAt == request.time;
+
+      // Both the owner and an approved admin may correct profile fields only.
+      // UID, email, sequential customer number and creation timestamp stay immutable.
+      allow update: if (
+          signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'phone', 'dateOfBirth', 'gender'])
+          && request.resource.data.name is string
+          && request.resource.data.phone is string
+          && request.resource.data.dateOfBirth is string
+          && request.resource.data.gender in ['महिला', 'पुरुष', 'अन्य', 'बताना नहीं चाहते']
+        ) || (
+          isApprovedAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'phone', 'dateOfBirth', 'gender'])
+          && request.resource.data.name is string
+          && request.resource.data.phone is string
+          && request.resource.data.dateOfBirth is string
+          && request.resource.data.gender in ['महिला', 'पुरुष', 'अन्य', 'बताना नहीं चाहते']
+        );
+
+      allow delete: if false;
+    }
+  }
+}
+)
+        && request.resource.data.deliveryAddress is string
+        && request.resource.data.deliveryAddress.size() >= 8
+        && request.resource.data.deliveryAddress.size() <= 500
+        && request.resource.data.items is list
+        && request.resource.data.items.size() > 0
+        && request.resource.data.items.size() <= 40
+        && request.resource.data.total is number
+        && request.resource.data.total > 0
+        && request.resource.data.itemCount is int
+        && request.resource.data.itemCount > 0
+        && request.resource.data.utr.matches('^[0-9]{8,20}
+      // Customers can read only their own profile. Verified approved admins
+      // may read customer profiles for owner-side administration.
+      allow get: if (signedIn() && request.auth.uid == uid) || isApprovedAdmin();
+      allow list: if isApprovedAdmin();
+
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+          'uid', 'email', 'name', 'phone', 'dateOfBirth',
+          'gender', 'customerNumber', 'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'uid', 'email', 'name', 'phone', 'dateOfBirth',
+          'gender', 'customerNumber', 'createdAt'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name is string
+        && request.resource.data.phone is string
+        && request.resource.data.dateOfBirth is string
+        && request.resource.data.gender in ['महिला', 'पुरुष', 'अन्य', 'बताना नहीं चाहते']
+        && request.resource.data.customerNumber is int
+        && request.resource.data.customerNumber > 0
+        && getAfter(
+          /databases/$(database)/documents/system/customerCounter
+        ).data.value == request.resource.data.customerNumber
+        && request.resource.data.createdAt == request.time;
+
+      // Both the owner and an approved admin may correct profile fields only.
+      // UID, email, sequential customer number and creation timestamp stay immutable.
+      allow update: if (
+          signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'phone', 'dateOfBirth', 'gender'])
+          && request.resource.data.name is string
+          && request.resource.data.phone is string
+          && request.resource.data.dateOfBirth is string
+          && request.resource.data.gender in ['महिला', 'पुरुष', 'अन्य', 'बताना नहीं चाहते']
+        ) || (
+          isApprovedAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'phone', 'dateOfBirth', 'gender'])
+          && request.resource.data.name is string
+          && request.resource.data.phone is string
+          && request.resource.data.dateOfBirth is string
+          && request.resource.data.gender in ['महिला', 'पुरुष', 'अन्य', 'बताना नहीं चाहते']
+        );
+
+      allow delete: if false;
+    }
+  }
+}
+)
+        && request.resource.data.orderStatus == 'new'
+        && request.resource.data.paymentStatus == 'pending_verification'
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['orderStatus', 'paymentStatus', 'updatedAt'])
+        && request.resource.data.orderStatus in ['new', 'accepted', 'rejected']
+        && request.resource.data.paymentStatus in ['pending_verification', 'verified', 'rejected']
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+
+      match /paymentProof/{proofId} {
+        allow get, list: if isApprovedAdmin()
+          || (signedIn()
+            && get(/databases/$(database)/documents/orders/$(orderId)).data.uid == request.auth.uid);
+        allow create: if signedIn()
+          && proofId == 'submission'
+          && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid', 'imageBase64', 'contentType', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.imageBase64 is string
+          && request.resource.data.imageBase64.size() <= 900000
+          && request.resource.data.contentType in ['image/jpeg', 'image/png', 'image/webp']
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+
     match /customers/{uid} {
       // Customers can read only their own profile. Verified approved admins
       // may read customer profiles for owner-side administration.
