@@ -221,8 +221,8 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
           Row(children: [
             Expanded(child: Text(draft.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold))),
             Chip(
-              label: Text(draft.status == 'applied' ? 'लागू' : (draft.status == 'approved' ? 'मंजूर' : (draft.status == 'rejected' ? 'अस्वीकृत' : (draft.status == 'selected' ? 'AI ने चुना' : 'लंबित')))),
-              backgroundColor: (draft.status == 'applied' || draft.status == 'approved') ? Colors.green.shade100 : (draft.status == 'rejected' ? Colors.red.shade100 : (draft.status == 'selected' ? Colors.blue.shade100 : AppTheme.gold.withOpacity(0.18))),
+              label: Text(draft.status == 'applied' ? 'लागू' : (draft.status == 'approved' ? 'मंजूर' : (draft.status == 'selected' ? 'AI ने चुना' : 'लंबित'))),
+              backgroundColor: (draft.status == 'applied' || draft.status == 'approved') ? Colors.green.shade100 : (draft.status == 'selected' ? Colors.blue.shade100 : AppTheme.gold.withOpacity(0.18)),
             ),
           ]),
           const SizedBox(height: 6),
@@ -258,14 +258,14 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
             runSpacing: 6,
             children: [
               ElevatedButton.icon(
-                onPressed: busy || draft.status == 'applied' || draft.status == 'rejected' ? null : () => _approve(draft),
+                onPressed: busy || draft.status == 'applied' ? null : () => _approve(draft),
                 icon: const Icon(Icons.check_circle_outline),
                 label: Text(busy ? 'प्रतीक्षा…' : (draft.status == 'applied' ? 'लागू हो चुका' : 'Accept')),
               ),
               OutlinedButton.icon(
-                onPressed: busy || draft.status == 'rejected' || draft.status == 'applied' ? null : () => _reject(draft),
+                onPressed: busy || draft.status == 'applied' ? null : () => _reject(draft),
                 icon: const Icon(Icons.delete_outline),
-                label: Text(draft.status == 'rejected' ? 'इतिहास में सुरक्षित' : 'Reject'),
+                label: const Text('Reject'),
               ),
               OutlinedButton.icon(
                 onPressed: busy ? null : () => _alternative(draft),
