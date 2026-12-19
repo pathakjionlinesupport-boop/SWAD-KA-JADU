@@ -33,6 +33,12 @@ class AiCommandOrchestrator {
 
 
   Future<AiDraftApplyResult> applyApprovedDraft(AdminDraft draft) async {
+    if ((draft.agentName ?? '').startsWith('ऑफलाइन इंटेलिजेंट')) {
+      return const AiDraftApplyResult(
+        success: false,
+        message: 'ऑफलाइन ड्राफ्ट अभी केवल स्थानीय स्थिति/योजना है। फोन में वास्तविक ऑन-डिवाइस AI मॉडल उपलब्ध और सत्यापित होने तक इसे लागू नहीं किया जा सकता। कोई बदलाव नहीं किया गया।',
+      );
+    }
     final startedAt = DateTime.now();
     try {
       final prompt = '''
