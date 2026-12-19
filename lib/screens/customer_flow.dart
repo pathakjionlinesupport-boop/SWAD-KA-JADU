@@ -807,6 +807,47 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
   final utr = TextEditingController();
   String? screenshotPath;
   int _step = 0;
+  Uint8List? _qrBytes;
+  static const _qrKey = 'swad_payment_qr_image_v1';
+  static const _qrStorage = FlutterSecureStorage();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadQr();
+  }
+
+  Future<void> _loadQr() async {
+    try {
+      final value = await _qrStorage.read(key: _qrKey);
+      if (value != null && mounted) {
+        setState(() => _qrBytes = base64Decode(value));
+      }
+    } catch (_) {
+      // Do not show a possibly invalid bundled payment code.
+    }
+  }
+
+  Future<void> _chooseQr() async {
+    try {
+      final image = await ImagePicker().pickImage(
+        source: ImageSource.gallery, maxWidth: 1200, maxHeight: 1200,
+      );
+      if (image == null) return;
+      final bytes = await image.readAsBytes();
+      if (bytes.length > 2000000) throw const FormatException('Image too large');
+      await _qrStorage.write(key: _qrKey, value: base64Encode(bytes));
+      if (!mounted) return;
+      setState(() => _qrBytes = bytes);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('QR फोटो इस डिवाइस पर सेव हो गई। स्कैन करके प्राप्तकर्ता जाँचें।')),
+      );
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('QR फोटो सेव नहीं हुई। छोटी फोटो से दोबारा प्रयास करें।')),
+      );
+    }
+  }
 
   @override
   void dispose() { utr.dispose(); super.dispose(); }
@@ -867,9 +908,16 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
                 Expanded(child: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.border)),
-                  child: Image.asset('assets/images/payment_qr.png', fit: BoxFit.contain),
+                  child: _qrBytes == null
+                    ? const Center(child: Text('अपना असली UPI QR फोटो जोड़ें',
+                        textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted)))
+                    : Image.memory(_qrBytes!, fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const Center(child: Text('QR फोटो दोबारा चुनें'))),
                 )),
                 const SizedBox(height: 7),
+                TextButton.icon(onPressed: _chooseQr,
+                  icon: const Icon(Icons.add_photo_alternate_outlined),
+                  label: Text(_qrBytes == null ? 'अपना QR फोटो लगाएँ' : 'QR फोटो बदलें')),
                 const Text('QR स्कैन करें या UPI ऐप से भुगतान करें',
                   textAlign: TextAlign.center, style: TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
