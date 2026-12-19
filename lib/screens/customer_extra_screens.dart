@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../services/device_location_service.dart';
+import 'map_location_picker_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/app_settings.dart';
 import '../services/gemini_api_service.dart';
@@ -647,6 +650,53 @@ class CustomerProfileScreen extends StatelessWidget {
             ]),
           ),
           const SizedBox(height: 18),
+          Card(child: ListTile(
+            leading: const Icon(Icons.home_work_outlined, color: AppTheme.emerald),
+            title: Text(hi ? 'प्रोफाइल का घर का स्थान' : 'Home location in profile'),
+            subtitle: Text(hi ? 'वैकल्पिक — नक्शे पर चुनकर सेव करें' : 'Optional — select and save on the map'),
+            trailing: const Icon(Icons.map_outlined),
+            onTap: () async {
+              final user = FirebaseAuth.instance.currentUser;
+              if (user == null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('घर का स्थान सेव करने के लिए ग्राहक लॉगिन जरूरी है।')));
+                return;
+              }
+              DeliveryLocation? initial;
+              try {
+                final doc = await FirebaseFirestore.instance.collection('customers').doc(user.uid).get();
+                final data = doc.data() ?? <String, dynamic>{};
+                final lat = data['homeLatitude'];
+                final lng = data['homeLongitude'];
+                final address = data['homeAddress'];
+                if (lat is num && lng is num) {
+                  initial = DeliveryLocation(latitude: lat.toDouble(), longitude: lng.toDouble(),
+                    address: address is String ? address : 'प्रोफाइल घर का स्थान');
+                }
+              } catch (_) {}
+              if (!context.mounted) return;
+              final selected = await Navigator.push<DeliveryLocation>(context,
+                MaterialPageRoute(builder: (_) => MapLocationPickerScreen(
+                  initialLocation: initial,
+                  title: 'प्रोफाइल का घर का स्थान',
+                )));
+              if (selected == null || !context.mounted) return;
+              try {
+                await FirebaseFirestore.instance.collection('customers').doc(user.uid).update({
+                  'homeAddress': selected.address,
+                  'homeLatitude': selected.latitude,
+                  'homeLongitude': selected.longitude,
+                });
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('प्रोफाइल का घर का स्थान सुरक्षित हो गया।')));
+              } catch (error) {
+                debugPrint('Profile home location save failed: $error');
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('स्थान सेव नहीं हुआ। इंटरनेट और प्रोफाइल सेटिंग जाँचें।')));
+              }
+            },
+          )),
+          const SizedBox(height: 12),
           Card(child: Column(children: [
             ListTile(
               leading: const Icon(Icons.language_rounded, color: AppTheme.emerald),
