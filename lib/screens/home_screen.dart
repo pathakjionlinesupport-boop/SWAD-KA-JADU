@@ -111,49 +111,6 @@ class _HomeScreenState extends State<HomeScreen> {
     },
   );
 
-  Widget _breakfastBanner() => Semantics(
-    button: true,
-    label: 'शुद्ध शाकाहारी नाश्ता मेन्यू खोलें',
-    child: Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => const CustomerMenuScreen(initialCategory: 'breakfast'),
-        )),
-        child: Ink(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFFFF4D6), Color(0xFFF4D59A)],
-              begin: Alignment.topLeft, end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppTheme.gold, width: 1.5),
-          ),
-          child: Row(children: [
-            Container(
-              width: 58, height: 58,
-              decoration: const BoxDecoration(color: AppTheme.forest, shape: BoxShape.circle),
-              child: const Icon(Icons.free_breakfast_rounded, color: Colors.white, size: 32),
-            ),
-            const SizedBox(width: 12),
-            const Expanded(child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('नाश्ता श्रेणी', style: TextStyle(color: AppTheme.forest, fontSize: 22, fontWeight: FontWeight.w900)),
-                SizedBox(height: 3),
-                Text('100% शुद्ध शाकाहारी • मेन्यू देखें', style: TextStyle(color: AppTheme.forest, fontSize: 12, fontWeight: FontWeight.w700)),
-              ],
-            )),
-            const Icon(Icons.arrow_forward_ios_rounded, color: AppTheme.forest, size: 18),
-          ]),
-        ),
-      ),
-    ),
-  );
-
   Widget _categoryPage() {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
@@ -176,7 +133,6 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 10),
         const PermanentAdminBanner(),
         const SizedBox(height: 12),
-        _breakfastBanner(),
         _allDishesSection(),
       ],
     );
