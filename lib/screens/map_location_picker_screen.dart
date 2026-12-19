@@ -58,6 +58,11 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
   }
 
   Future<void> _choose(LatLng point) async {
+    if (point.latitude < 6 || point.latitude > 38 ||
+        point.longitude < 68 || point.longitude > 98) {
+      setState(() => _error = 'कृपया भारत की सीमा के भीतर कार्यक्रम का स्थान चुनें।');
+      return;
+    }
     setState(() { _loading = true; _error = null; });
     try {
       final location = await DeviceLocationService.fromCoordinates(point.latitude, point.longitude);
@@ -96,6 +101,9 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
                 options: MapOptions(
                   initialCenter: center,
                   initialZoom: _selected == null ? 4.5 : 15,
+                  cameraConstraint: CameraConstraint.containCenter(
+                    bounds: LatLngBounds(const LatLng(6, 68), const LatLng(38, 98)),
+                  ),
                   onTap: widget.allowSelection ? (_, point) => _choose(point) : null,
                 ),
                 children: [
