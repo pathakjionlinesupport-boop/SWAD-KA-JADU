@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/gemini_api_service.dart';
-import '../services/admin_draft_store.dart';
+import '../services/ai_command_orchestrator.dart';
 import '../ai/ai_provider_defaults.dart';
 import '../theme/app_theme.dart';
 
@@ -21,12 +21,33 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
     final prompt = _input.text.trim();
     if (prompt.isEmpty || _sending) return;
     _input.clear();
-    final history = List<Map<String, String>>.from(_messages);
     setState(() { _messages.add({'role': 'user', 'text': prompt}); _sending = true; });
     _scrollToBottom();
     try {
-      final answer = await GeminiApiService.instance.sendMessage(prompt, history: history);
-      if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
+      final commandId = DateTime.now().microsecondsSinceEpoch.toString();
+      final results = await AiCommandOrchestrator.instance.dispatch(commandId: commandId, command: prompt);
+      final completed = results.where((result) => result.success).length;
+      final report = StringBuffer()
+        ..writeln('AI TEAM — जवाबदेही रिपोर्ट')
+        ..writeln('कमांड: $prompt')
+        ..writeln('भूमिका-आधारित कार्य: $completed / ${results.length} रिपोर्ट तैयार')
+        ..writeln('नोट: सभी भूमिकाएँ वर्तमान में एक ही Gemini इंजन के माध्यम से चलती हैं; ये अलग-अलग प्रदाता/स्वतंत्र मॉडल नहीं हैं।')
+        ..writeln('');
+      for (final result in results) {
+        report.writeln('• ${result.agentName}');
+        if (result.success) {
+          report.writeln('  स्थिति: रिपोर्ट तैयार और Draft Box में सुरक्षित');
+          report.writeln('  Draft ID: ${result.draftId ?? 'उपलब्ध नहीं'}');
+          report.writeln('  बाकी: प्रस्ताव की मालिक समीक्षा और आवश्यक तकनीकी लागूकरण');
+        } else {
+          report.writeln('  स्थिति: काम पूरा नहीं हुआ');
+          report.writeln('  कमी/कारण: ${result.error ?? 'कारण उपलब्ध नहीं'}');
+          report.writeln('  बाकी: कनेक्शन/अनुमति/टूल की कमी दूर करके पुनः चलाएँ');
+        }
+        report.writeln('');
+      }
+      report.writeln('सफलता का अर्थ केवल भूमिका की रिपोर्ट Draft Box में सेव होना है; इससे ऐप में कोई बदलाव अपने-आप लाइव नहीं हुआ।');
+      if (mounted) setState(() => _messages.add({'role': 'model', 'text': report.toString()}));
     } catch (e) {
       if (mounted) setState(() => _messages.add({'role': 'error', 'text': e.toString()}));
     } finally {
@@ -97,14 +118,14 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         ? const Center(child: Padding(padding: EdgeInsets.all(28), child: Text('Gemini से सीधे बात शुरू करें। ऐप, कोड, Admin Panel और काम की योजना पर निर्देश दें। AI के जवाब को Draft में सुरक्षित कर सकते हैं।', textAlign: TextAlign.center, style: TextStyle(height: 1.5))))
         : ListView.builder(controller: _scroll, padding: const EdgeInsets.fromLTRB(14, 8, 14, 12), itemCount: _messages.length, itemBuilder: (context, index) => _bubble(_messages[index]))),
       SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Expanded(child: TextField(controller: _input, minLines: 2, maxLines: 6, decoration: const InputDecoration(hintText: 'Gemini को निर्देश लिखें...', border: OutlineInputBorder()))),
+        Expanded(child: TextField(controller: _input, minLines: 2, maxLines: 6, decoration: const InputDecoration(hintText: 'AI टीम को निर्देश लिखें...', border: OutlineInputBorder()))),
         const SizedBox(width: 8),
         IconButton.filled(onPressed: _sending ? null : _send, icon: const Icon(Icons.send_rounded), style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white)),
       ]))),
     ]);
     if (widget.embedded) return chatBody;
     return Scaffold(
-      appBar: AppBar(title: const Text('GEMINI AI CHAT'), actions: [
+      appBar: AppBar(title: const Text('AI TEAM COMMAND'), actions: [
         IconButton(tooltip: 'चैट साफ करें', onPressed: _sending ? null : () => setState(_messages.clear), icon: const Icon(Icons.delete_sweep_outlined)),
       ]),
       body: chatBody,
