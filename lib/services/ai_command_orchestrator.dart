@@ -78,74 +78,104 @@ ${draft.details}
   }
 
   Future<List<AiAgentRunResult>> dispatch({required String commandId, required String command}) async {
-    final draftsToSave = <AdminDraft>[];
-    final runs = await Future.wait(_workers.map((worker) async {
-      final agentName = worker['name']!;
-      try {
-        final prompt = _buildPrompt(command: command, agentName: agentName, focus: worker['focus']!, style: worker['style']!);
-        final answer = await GeminiApiService.instance.sendMessage(prompt);
-        final draftId = '${commandId}_${agentName.hashCode}';
-        draftsToSave.add(AdminDraft(
-          id: draftId,
-          title: '$agentName — ${_titleFrom(command)}',
-          details: answer,
-          category: 'AI सेवा',
-          cost: '0',
-          costType: 'मुफ्त',
-          createdAt: DateTime.now(),
-          sourceCommandId: commandId,
-          agentName: agentName,
-        ));
-        return AiAgentRunResult(agentName: agentName, success: true, draftId: draftId, summary: answer);
-      } catch (error) {
-        return AiAgentRunResult(agentName: agentName, success: false, error: error.toString());
-      }
-    }));
-    for (final draft in draftsToSave) {
-      await AdminDraftStore.instance.add(draft);
-    }
-    if (draftsToSave.length > 1) {
-      try {
-        final comparison = draftsToSave.map((draft) =>
-          'AGENT: ${draft.agentName}\nDRAFT: ${draft.details}'
-        ).join('\n\n--- अलग प्रस्ताव ---\n\n');
-        final verdict = await GeminiApiService.instance.sendMessage('''
-आप स्वतंत्र निर्णायक हैं। मालिक का मूल कमांड:
+    // Exactly two independent proposals: one from the online Gemini service and
+    // one transparent local/offline rule-based planner. No provider is allowed
+    // to apply changes here; both outputs are saved as pending drafts only.
+    final results = await Future.wait<AiAgentRunResult>([
+      _createOnlineDraft(commandId: commandId, command: command),
+      _createOfflineDraft(commandId: commandId, command: command),
+    ]);
+    return results;
+  }
+
+  Future<AiAgentRunResult> _createOnlineDraft({required String commandId, required String command}) async {
+    const agentName = 'ऑनलाइन इंटेलिजेंट · Gemini';
+    try {
+      final answer = await GeminiApiService.instance.sendMessage('''
+आप SWAD KA JADU के ऑनलाइन इंटेलिजेंट हैं। मालिक का यह आदेश 271903 कोड के साथ आया है।
+आपका काम केवल स्वतंत्र, विस्तृत प्रस्ताव बनाना है। कोई ऐप बदलाव, डेटा बदलाव, कोड कमिट या लाइव कार्रवाई न करें।
+मूल आदेश:
 $command
 
-नीचे चार स्वतंत्र ड्राफ्ट हैं। इनका निष्पक्ष मूल्यांकन करें:
-$comparison
-
-मूल्यांकन: कमांड से मेल, मौलिकता, पूर्णता, व्यवहारिकता, मुफ्त/open-source नीति, सुरक्षा और मौजूदा स्क्रीन/फीचर सुरक्षित रखना।
-केवल एक सर्वश्रेष्ठ ड्राफ्ट चुनें। पहली पंक्ति बिल्कुल इस रूप में हो:
-WINNER_AGENT: <सूची में से हूबहू एक एजेंट नाम>
-इसके बाद 3-5 पंक्तियों में चयन का कारण और बाकी प्रस्तावों की मुख्य कमी लिखें।
-किसी ड्राफ्ट को केवल भाषा या लंबाई के कारण न चुनें।
+मौजूदा सुविधाएँ, भुगतान, ग्राहक डेटा, सुरक्षा और नेविगेशन सुरक्षित रखें।
+मुफ्त/open-source समाधान को प्राथमिकता दें; कोई अनिवार्य भुगतान सेवा न सुझाएँ।
+हिंदी में अलग और पूर्ण ड्राफ्ट दें: शीर्षक, उद्देश्य, प्रस्तावित बदलाव, प्रभावित स्क्रीन/फाइलें (यदि ज्ञात हों), चरण, जोखिम, परीक्षण और सफलता मानदंड।
+जहाँ वास्तविक क्षमता या जानकारी उपलब्ध नहीं है, उसे साफ लिखें।
 ''');
-        final winnerLine = verdict.split('\n').firstWhere(
-          (line) => line.trim().startsWith('WINNER_AGENT:'),
-          orElse: () => '',
-        );
-        final winnerName = winnerLine.replaceFirst('WINNER_AGENT:', '').trim();
-        AdminDraft? winner;
-        for (final draft in draftsToSave) {
-          if (draft.agentName == winnerName) {
-            winner = draft;
-            break;
-          }
-        }
-        if (winner != null) {
-          for (final draft in draftsToSave) {
-            await AdminDraftStore.instance.update(draft.copyWith(
-              status: draft.id == winner.id ? 'selected' : 'rejected',
-            ));
-          }
-        }
-      } catch (_) {
-        // If judging fails, preserve all saved drafts as pending for owner review.
-      }
+      final id = '${commandId}_online';
+      await AdminDraftStore.instance.add(AdminDraft(
+        id: id, title: 'ऑनलाइन इंटेलिजेंट — ${_titleFrom(command)}',
+        details: answer, category: 'AI प्रस्ताव', cost: '0', costType: 'मुफ्त',
+        createdAt: DateTime.now(), sourceCommandId: commandId, agentName: agentName,
+      ));
+      return AiAgentRunResult(agentName: agentName, success: true, draftId: id, summary: answer);
+    } catch (error) {
+      final id = '${commandId}_online';
+      await AdminDraftStore.instance.add(AdminDraft(
+        id: id, title: 'ऑनलाइन इंटेलिजेंट — ${_titleFrom(command)}',
+        details: 'ऑनलाइन ड्राफ्ट तैयार नहीं हो सका।\nकारण: $error\nस्थिति: असफल; कोई बदलाव लागू नहीं हुआ।',
+        category: 'AI प्रस्ताव', cost: '0', costType: 'मुफ्त',
+        createdAt: DateTime.now(), sourceCommandId: commandId, agentName: agentName,
+      ));
+      return AiAgentRunResult(agentName: agentName, success: false, draftId: id, error: error.toString());
     }
-    return runs;
+  }
+
+  Future<AiAgentRunResult> _createOfflineDraft({required String commandId, required String command}) async {
+    const agentName = 'ऑफलाइन इंटेलिजेंट · स्थानीय सहायक';
+    // The current Android app has no bundled on-device language model. Do not
+    // pretend a cloud model or template is an independent offline LLM. Save a
+    // clearly labelled local feasibility draft so every coded command receives
+    // two separately accountable draft records until a tested on-device model
+    // can be integrated on supported phones.
+    final clean = command.replaceFirst(RegExp(r'\\s*271903\\s*$'), '').trim();
+    final lower = clean.toLowerCase();
+    final domain = lower.contains('डिजाइन') || lower.contains('design') || lower.contains('बैनर')
+        ? 'डिजाइन एवं स्क्रीन'
+        : lower.contains('डिश') || lower.contains('मेन्यू') || lower.contains('खाना')
+            ? 'कैटलॉग एवं सामग्री'
+            : lower.contains('पेमेंट') || lower.contains('भुगतान') || lower.contains('बिल')
+                ? 'भुगतान एवं बिलिंग'
+                : lower.contains('कोड') || lower.contains('बग') || lower.contains('फीचर')
+                    ? 'तकनीकी कार्य'
+                    : 'सामान्य ऐप कार्य';
+    final details = '''
+ऑफलाइन सहायक की स्थानीय जाँच रिपोर्ट
+
+मूल आदेश:
+$clean
+
+पहचाना गया कार्यक्षेत्र: $domain
+
+वर्तमान वास्तविक स्थिति:
+इस ऐप बिल्ड में Qwen या कोई दूसरा ऑन-डिवाइस भाषा मॉडल शामिल और सत्यापित नहीं है। इसलिए यह रिकॉर्ड किसी स्वतंत्र AI मॉडल द्वारा बनाया गया उत्तर नहीं है। यह स्थानीय नियम-आधारित प्रारंभिक कार्य-पत्र है।
+
+स्थानीय प्रारंभिक जाँच:
+• आदेश को Draft Box में अलग ऑफलाइन रिकॉर्ड के रूप में सुरक्षित किया गया।
+• कोई नेटवर्क अनुरोध नहीं किया गया।
+• कोई ऐप डेटा, कोड, भुगतान, सुरक्षा या ग्राहक रिकॉर्ड नहीं बदला गया।
+• वास्तविक ऑफलाइन AI ड्राफ्ट के लिए मोबाइल पर समर्थित छोटा GGUF मॉडल और Android inference runtime जोड़कर उसी डिवाइस पर प्रदर्शन/मेमोरी परीक्षण जरूरी है।
+
+आवश्यक अगला काम:
+1. पुराने Android फोन की RAM, Android संस्करण और उपलब्ध स्टोरेज के अनुकूल मॉडल चुनना।
+2. मॉडल और inference runtime को ऐप में सुरक्षित तरीके से जोड़ना।
+3. नेटवर्क बंद करके वास्तविक स्वतंत्र उत्तर का परीक्षण करना।
+4. परीक्षण सफल होने के बाद ही इस स्थानीय सहायक को सक्रिय AI ड्राफ्ट जनरेटर घोषित करना।
+
+स्थिति: सीमित स्थानीय रिकॉर्ड तैयार; वास्तविक ऑफलाइन AI मॉडल अभी उपलब्ध नहीं।
+मालिक की मंजूरी के बिना कोई बदलाव लागू नहीं होगा।
+''';
+    final id = '${commandId}_offline';
+    await AdminDraftStore.instance.add(AdminDraft(
+      id: id, title: 'ऑफलाइन इंटेलिजेंट — ${_titleFrom(clean)}',
+      details: details, category: 'AI प्रस्ताव', cost: '0', costType: 'मुफ्त',
+      createdAt: DateTime.now(), sourceCommandId: commandId, agentName: agentName,
+    ));
+    return AiAgentRunResult(
+      agentName: agentName, success: false, draftId: id,
+      error: 'वास्तविक ऑन-डिवाइस AI मॉडल अभी ऐप में शामिल/सत्यापित नहीं है।',
+      summary: details,
+    );
   }
 
   Future<AiAgentRunResult> createAlternative(AdminDraft original) async {
