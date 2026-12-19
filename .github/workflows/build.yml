@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "prepare/google-play-release"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
@@ -447,7 +447,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish Latest Signed APK Release
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: app-build-${{ github.run_number }}
