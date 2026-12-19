@@ -3,7 +3,7 @@
 class AiHandoverContext {
   AiHandoverContext._();
 
-  static const String version = '1.0.0';
+  static const String version = '1.0.1';
 
   static const String promptContext = '''
 SWAD KA JADU — SHARED AI HANDOVER CONTEXT (version $version)
@@ -75,16 +75,18 @@ CURRENT VERIFIED CHECKPOINT AT CONTEXT AUTHORING
 - The exact full-app completion percentage is UNKNOWN. Do not invent a percentage or imply the entire application is complete.
 
 
-PERMANENT OWNER DESIGN STANDARD — FOOD IMAGERY
+PERMANENT OWNER DESIGN STANDARD — BRAND IDENTITY AND FOOD IMAGERY
 - SWAD KA JADU is strictly vegetarian. Never depict meat, poultry, fish, seafood or eggs. Use only verified vegetarian ingredients and avoid ambiguous meat-like imagery.
-- Preserve the existing brand logo. The owner likes the festive food-ad style: vivid red, leafy green, golden yellow and cream, appetizing realistic studio food photography, bold legible short Hindi text, clean hierarchy and a prominent discount badge. Avoid long text, clutter and tiny lettering.
-- Each of the eight existing menu categories needs its own banner featuring only dishes from that category. Tapping a banner must open that category's actual menu. Each of the 40 existing dishes needs a distinct matching photo on a white or light cream background; never reuse an unrelated dish image.
-- Caterer banners must reflect the actual caterer and its vegetarian menu; tapping opens that caterer's details and menu.
-- Offer banners must use actual owner-approved discounts and accurate prices. Suggest 10–20% on selected dishes as a draft only; never invent or activate a discount. Show original and final prices correctly.
-- First check Gemini's actual configured model and available image-generation capability. The existing text chat and local vector poster service are not proof of photo generation. Inspect the other configured agents for verified image capabilities; do not claim a model is installed or active just because it is listed. Use only approved free services; never enable billing. If none can generate images, report the limitation and offer local template composition using existing verified photos, clearly labeled as such.
-- All agents must use this standard, generate drafts for owner review, and check vegetarian content, category matching, spelling, legibility and discount accuracy. Never publish automatically. Keep existing data, features and logo intact.
-- Do not claim generation, publication, provider fallback, or a successful build unless verified. Record evidence and any blockers in the draft/activity log.
-
+- The owner has explicitly authorized a complete visual brand refresh. The old logo may be replaced; do not treat the previous logo or previous color palette as fixed.
+- Use one coherent premium international brand system across every customer and admin screen: deep aubergine/plum, antique gold, warm ivory and restrained muted accents. Reuse the central AppTheme tokens and shared BrandEmblem / BrandWordmark components; do not invent separate screen-specific palettes, logos, gradients or typography.
+- The brand identity must be consistent across welcome, login/registration, home, menu, categories, dish detail, cart, orders, catering, payment, customer settings, admin gate, admin dashboard and all admin tools. Use a shared visual language for app bars, buttons, cards, borders, icons, spacing and surfaces.
+- Brand refresh is visual-only. Never remove, disable, rename, weaken or change the behavior of any existing customer/admin feature, route, security control, payment flow, stored data, menu item, category, price, notification or integration. Preserve all callbacks and navigation.
+- The existing eight menu categories and 40 dish entries must remain intact. Food photography must be realistic, premium studio quality, appetizing and accurately matched to each vegetarian dish; prefer clean white or warm-ivory product backgrounds. Never reuse an unrelated dish image.
+- Catering and service imagery must reflect the actual vegetarian service. Never use a random food image as a misleading representation of a service.
+- Offer banners must use actual owner-approved discounts and accurate prices. Never invent or activate a discount.
+- First check actual configured image-generation capability and approved free services. Do not claim a model is installed or active just because it is listed. Never enable billing. If no approved image generation is available, report the limitation and use only existing verified assets.
+- All agents must review brand consistency, vegetarian content, category matching, spelling, legibility, responsive layout and accessibility. Never publish unverified assets or functionality.
+- Do not claim a completed visual refresh, generated asset, publication, or successful build unless verified. Record evidence and blockers.
 NEXT ARCHITECTURAL PRIORITIES
 1. Implement a provider-neutral adapter/router while keeping Gemini operational.
 2. Securely add/test another provider without putting keys in source or Git.
