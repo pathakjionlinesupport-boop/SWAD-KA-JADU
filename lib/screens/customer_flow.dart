@@ -1012,6 +1012,7 @@ class OrderReviewScreen extends StatefulWidget {
 
 class _OrderReviewScreenState extends State<OrderReviewScreen> {
   bool _submitting = false;
+  late final String _submissionOrderId = FirebaseFirestore.instance.collection('orders').doc().id;
   int _step = 0;
   static const int _itemsPerPage = 4;
   int _itemPage = 0;
@@ -1203,6 +1204,7 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
                     }).toList(),
                     total: total,
                     screenshotPath: widget.paymentScreenshotPath!,
+                    orderId: _submissionOrderId,
                   );
                   if (!context.mounted) return;
                   PreviewCart.instance.clear();
@@ -1238,7 +1240,7 @@ class OrderSubmittedScreen extends StatelessWidget {
     appBar: AppBar(title: const Text('ऑर्डर जमा हुआ')),
     body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
       const Icon(Icons.check_circle, size: 78, color: AppTheme.emerald),
-      const Text('आपका ऑर्डर एडमिन तक पहुँच गया है', textAlign: TextAlign.center, style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: AppTheme.forest)),
+      const Text('आपका ऑर्डर सफलतापूर्वक जमा हो गया है', textAlign: TextAlign.center, style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: AppTheme.forest)),
       const SizedBox(height: 10),
       SelectableText('ऑर्डर आईडी: $orderId'),
       const SizedBox(height: 8),
