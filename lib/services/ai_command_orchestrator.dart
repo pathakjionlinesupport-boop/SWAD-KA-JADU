@@ -84,14 +84,55 @@ ${draft.details}
   }
 
   Future<List<AiAgentRunResult>> dispatch({required String commandId, required String command}) async {
-    // Exactly two independent proposals: one from the online Gemini service and
-    // one transparent local/offline rule-based planner. No provider is allowed
-    // to apply changes here; both outputs are saved as pending drafts only.
+    // Collect both contributors, then store their complete answers in one card.
     final results = await Future.wait<AiAgentRunResult>([
       _createOnlineDraft(commandId: commandId, command: command),
       _createOfflineDraft(commandId: commandId, command: command),
     ]);
-    return results;
+    final drafts = await AdminDraftStore.instance.load();
+    final online = drafts.where((d) => d.id == '${commandId}_online').firstOrNull;
+    final offline = drafts.where((d) => d.id == '${commandId}_offline').firstOrNull;
+    final combinedId = commandId;
+    final combinedDetails = '''
+मूल कमांड:
+$command
+
+════════════════════════════
+ऑनलाइन इंटेलिजेंट · Gemini
+स्थिति: ${online == null ? 'रिकॉर्ड नहीं मिला' : 'पूरा जवाब दर्ज'}
+पूरा जवाब:
+${online?.details ?? 'ऑनलाइन जवाब उपलब्ध नहीं।'}
+
+════════════════════════════
+ऑफलाइन इंटेलिजेंट · स्थानीय सहायक
+स्थिति: ${offline == null ? 'रिकॉर्ड नहीं मिला' : 'स्थानीय रिपोर्ट दर्ज'}
+पूरा जवाब/रिपोर्ट:
+${offline?.details ?? 'ऑफलाइन रिपोर्ट उपलब्ध नहीं।'}
+
+════════════════════════════
+दोनों के काम का संयुक्त रिकॉर्ड:
+दोनों योगदानकर्ता इसी एक कार्ड में अलग-अलग नाम और पूरे जवाब के साथ दर्ज हैं। इस कमांड سے کوئی تبدیلی لاگو نہیں ہوئی۔ مالک کی ACCEPT منظوری سے پہلے کوئی تبدیلی نہیں ہوگی۔
+''';
+    if (online != null) await AdminDraftStore.instance.delete(online.id);
+    if (offline != null) await AdminDraftStore.instance.delete(offline.id);
+    await AdminDraftStore.instance.add(AdminDraft(
+      id: combinedId,
+      title: 'दो इंटेलिजेंट की संयुक्त रिपोर्ट — ${_titleFrom(command)}',
+      details: combinedDetails,
+      category: 'AI संयुक्त प्रस्ताव',
+      cost: '0',
+      costType: 'मुफ्त',
+      createdAt: DateTime.now(),
+      sourceCommandId: commandId,
+      agentName: 'ऑनलाइन + ऑफलाइन इंटेलिजेंट',
+    ));
+    return results.map((r) => AiAgentRunResult(
+      agentName: r.agentName,
+      success: r.success,
+      draftId: combinedId,
+      error: r.error,
+      summary: r.summary,
+    )).toList();
   }
 
   Future<AiAgentRunResult> _createOnlineDraft({required String commandId, required String command}) async {
