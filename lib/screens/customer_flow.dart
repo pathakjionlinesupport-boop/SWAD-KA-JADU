@@ -803,8 +803,7 @@ class PaymentPreviewScreen extends StatefulWidget {
 }
 
 class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
-  String _upiId = '';
-  static const _upiKey = 'swad_payment_upi_id_v1';
+  static const upiId = '9877839519@upi';
   final utr = TextEditingController();
   String? screenshotPath;
   int _step = 0;
@@ -821,8 +820,6 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
   Future<void> _loadQr() async {
     try {
       final value = await _qrStorage.read(key: _qrKey);
-      final savedId = await _qrStorage.read(key: _upiKey);
-      if (mounted && savedId != null) setState(() => _upiId = savedId);
       if (value != null && mounted) {
         setState(() => _qrBytes = base64Decode(value));
       }
@@ -831,28 +828,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
     }
   }
 
-  Future<void> _editUpiId() async {
-    final controller = TextEditingController(text: _upiId);
-    String? error;
-    final result = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('UPI ID सेट करें'),
-          content: TextField(
-            controller: controller,
-            decoration: InputDecoration(
-              labelText: 'UPI ID',
-              hintText: 'name@bank',
-              errorText: error,
-            ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('रद्द करें')),
-            TextButton(
-              onPressed: () {
-                final id = controller.text.trim();
-                if (!RegExp(r'^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+
+  Future<void> _chooseQr() async {
     try {
       final image = await ImagePicker().pickImage(
         source: ImageSource.gallery, maxWidth: 1200, maxHeight: 1200,
@@ -877,10 +853,9 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
   void dispose() { utr.dispose(); super.dispose(); }
 
   Future<void> _openUpiApp() async {
-    if (_upiId.isEmpty) return;
     final amount = PreviewCart.instance.total.toStringAsFixed(2);
     final uri = Uri(scheme: 'upi', host: 'pay', queryParameters: {
-      'pa': _upiId, 'pn': 'SWAD KA JADU', 'am': amount, 'cu': 'INR',
+      'pa': upiId, 'pn': 'ANUPAM KUMAR PATHAK', 'am': amount, 'cu': 'INR',
     });
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && mounted) {
@@ -963,11 +938,8 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
                 const Text('QR स्कैन करें या UPI ऐप से भुगतान करें',
                   textAlign: TextAlign.center, style: TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
-                if (_upiId.isNotEmpty)
-                  SelectableText(_upiId, style: const TextStyle(color: AppTheme.emerald, fontSize: 15, fontWeight: FontWeight.w900)),
-                TextButton.icon(onPressed: _editUpiId,
-                  icon: const Icon(Icons.edit_outlined), label: Text(_upiId.isEmpty ? 'UPI ID जोड़ें' : 'UPI ID बदलें')),
-                TextButton.icon(onPressed: _upiId.isEmpty ? null : _openUpiApp,
+                const SelectableText(upiId, style: TextStyle(color: AppTheme.emerald, fontSize: 15, fontWeight: FontWeight.w900)),
+                TextButton.icon(onPressed: _openUpiApp,
                   icon: const Icon(Icons.account_balance_wallet_outlined), label: const Text('UPI ऐप से भुगतान करें')),
               ])
             : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1015,7 +987,6 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
     );
   }
 }
-
 
 class OrderReviewScreen extends StatefulWidget {
   const OrderReviewScreen({super.key, required this.address, required this.method, this.paymentScreenshotPath});
