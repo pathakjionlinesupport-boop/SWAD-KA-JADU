@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../theme/app_theme.dart';
+import '../services/device_location_service.dart';
+import 'map_location_picker_screen.dart';
 
 class CateringBookingScreen extends StatefulWidget {
   final String serviceType;
@@ -15,7 +17,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
   final _guests = TextEditingController();
-  final _address = TextEditingController();
+  DeliveryLocation? _eventLocation;
   final _notes = TextEditingController();
   final _paymentUtr = TextEditingController();
   String? _paymentScreenshotPath;
@@ -50,7 +52,6 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
     _name.dispose();
     _phone.dispose();
     _guests.dispose();
-    _address.dispose();
     _notes.dispose();
     _paymentUtr.dispose();
     super.dispose();
@@ -85,8 +86,8 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
         return false;
       }
     }
-    if (_step == 6 && _address.text.trim().length < 8) {
-      _showError('कार्यक्रम का पूरा पता भरें।');
+    if (_step == 6 && _eventLocation == null) {
+      _showError('कृपया GPS या नक्शे से कार्यक्रम का स्थान चुनें।');
       return false;
     }
     return true;
@@ -114,7 +115,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
     final guests = int.tryParse(_guests.text.trim()) ?? 0;
     if (_name.text.trim().isEmpty ||
         !RegExp(r'^[6-9][0-9]{9}$').hasMatch(phone) ||
-        guests < 1 || _address.text.trim().length < 8 || _eventDate == null) {
+        guests < 1 || _eventLocation == null || _eventDate == null) {
       _showError('कृपया सभी जरूरी जानकारी पूरी करें।');
       return;
     }
@@ -124,7 +125,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
     }
     final menu = _quantities.entries.where((e) => e.value > 0)
         .map((e) => '${e.key}: ${e.value}').join(', ');
-    final message = 'नमस्ते, मुझे कैटरिंग / हलवाई बुकिंग चाहिए। नाम: ${_name.text.trim()} | मोबाइल: $phone | कार्यक्रम: $_eventType | तारीख: ${_eventDate!.day}/${_eventDate!.month}/${_eventDate!.year} | मेहमान: $guests | हलवाई: ${_needHalwai ? 'हाँ' : 'नहीं'} | मेन्यू: $menu | पता: ${_address.text.trim()} | निर्देश: ${_notes.text.trim()} | भुगतान UTR: ${_paymentUtr.text.trim().isEmpty ? 'अभी नहीं दिया' : _paymentUtr.text.trim()} | भुगतान स्क्रीनशॉट: ${_paymentScreenshotPath == null ? 'नहीं चुना' : 'फोन में चुना गया; ईमेल में अलग से संलग्न करें'}';
+    final message = 'नमस्ते, मुझे कैटरिंग / हलवाई बुकिंग चाहिए। नाम: ${_name.text.trim()} | मोबाइल: $phone | कार्यक्रम: $_eventType | तारीख: ${_eventDate!.day}/${_eventDate!.month}/${_eventDate!.year} | मेहमान: $guests | हलवाई: ${_needHalwai ? 'हाँ' : 'नहीं'} | मेन्यू: $menu | कार्यक्रम स्थान: ${_eventLocation!.address} | अक्षांश: ${_eventLocation!.latitude} | देशांतर: ${_eventLocation!.longitude} | निर्देश: ${_notes.text.trim()} | भुगतान UTR: ${_paymentUtr.text.trim().isEmpty ? 'अभी नहीं दिया' : _paymentUtr.text.trim()} | भुगतान स्क्रीनशॉट: ${_paymentScreenshotPath == null ? 'नहीं चुना' : 'फोन में चुना गया; ईमेल में अलग से संलग्न करें'}';
     Clipboard.setData(ClipboardData(text: message));
     showDialog<void>(
       context: context,
@@ -238,6 +239,26 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
     ),
   );
 
+  Future<void> _useCurrentEventLocation() async {
+    try {
+      final location = await DeviceLocationService.current();
+      if (mounted) setState(() => _eventLocation = location);
+    } catch (error) {
+      _showError(error is StateError ? error.message : 'GPS लोकेशन नहीं मिल सकी।');
+    }
+  }
+
+  Future<void> _chooseEventLocationOnMap() async {
+    final location = await Navigator.push<DeliveryLocation>(
+      context,
+      MaterialPageRoute(builder: (_) => MapLocationPickerScreen(
+        initialLocation: _eventLocation,
+        title: 'कैटरिंग कार्यक्रम का स्थान',
+      )),
+    );
+    if (location != null && mounted) setState(() => _eventLocation = location);
+  }
+
   Widget _serviceStep() => _stepCard(
     icon: Icons.location_on_rounded,
     title: 'सेवा और स्थान',
@@ -252,11 +273,31 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
           title: const Text('हलवाई / कुकिंग टीम चाहिए', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
           subtitle: const Text('रसोई टीम और आयोजन के अनुसार सेवा', style: TextStyle(fontSize: 11)),
         ),
-        TextField(
-          controller: _address,
-          minLines: 2,
-          maxLines: 2,
-          decoration: const InputDecoration(labelText: 'कार्यक्रम का पूरा पता', prefixIcon: Icon(Icons.location_on_outlined)),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppTheme.cream,
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(color: AppTheme.gold.withOpacity(.4)),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('कार्यक्रम का स्थान', style: TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 6),
+            Text(_eventLocation?.address ?? 'GPS से वर्तमान स्थान लें या नक्शे पर कार्यक्रम की दूसरी जगह चुनें।',
+              style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _useCurrentEventLocation,
+              icon: const Icon(Icons.my_location_rounded),
+              label: const Text('कार्यक्रम यहीं है — GPS लें'),
+            ),
+            OutlinedButton.icon(
+              onPressed: _chooseEventLocationOnMap,
+              icon: const Icon(Icons.map_outlined),
+              label: const Text('कार्यक्रम की दूसरी जगह नक्शे पर चुनें'),
+            ),
+          ]),
         ),
         const SizedBox(height: 12),
         TextField(
@@ -351,7 +392,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
           _reviewLine('संपर्क', '${_name.text} · ${_phone.text}'),
           _reviewLine('हलवाई सेवा', _needHalwai ? 'हाँ' : 'नहीं'),
           _reviewLine('चुने गए मेन्यू', selected.isEmpty ? 'अभी कोई आइटम नहीं' : selected.map((e) => '${e.key} × ${e.value}').join(', ')),
-          _reviewLine('स्थान', _address.text),
+          _reviewLine('कार्यक्रम स्थान', _eventLocation == null ? 'अभी नहीं चुना' : '${_eventLocation!.address} ( ${_eventLocation!.latitude.toStringAsFixed(5)}, ${_eventLocation!.longitude.toStringAsFixed(5)} )'),
           const SizedBox(height: 8),
           const Text('यह केवल अनुरोध तैयार करेगा। कीमत, उपलब्धता और बुकिंग की पुष्टि बातचीत के बाद होगी।', style: TextStyle(color: AppTheme.muted, fontSize: 11, height: 1.4)),
         ],
