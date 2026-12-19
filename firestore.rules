@@ -110,6 +110,18 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Public payment instructions; only approved admins may change them.
+    match /paymentSettings/current {
+      allow read: if true;
+      allow create, update: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['upiId', 'qrBase64'])
+        && request.resource.data.upiId is string
+        && request.resource.data.upiId.size() <= 150
+        && request.resource.data.qrBase64 is string
+        && request.resource.data.qrBase64.size() <= 800000;
+      allow delete: if false;
+    }
+
     match /customers/{uid} {
       // Customers can read only their own profile. Verified approved admins
       // may read customer profiles for owner-side administration.
