@@ -1,4 +1,8 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:flutter_map_cache/flutter_map_cache.dart';
+import 'package:http_cache_file_store/http_cache_file_store.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import '../services/device_location_service.dart';
@@ -25,6 +29,12 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
   DeliveryLocation? _selected;
   bool _loading = false;
   String? _error;
+  late final Future<dynamic> _cacheStoreFuture = _createCacheStore();
+
+  static Future<dynamic> _createCacheStore() async {
+    final directory = await getApplicationSupportDirectory();
+    return FileCacheStore('${directory.path}${Platform.pathSeparator}OpenStreetMapTiles');
+  }
 
   @override
   void initState() {
@@ -75,32 +85,47 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
       appBar: AppBar(title: Text(widget.title)),
       body: Column(children: [
         Expanded(
-          child: FlutterMap(
-            mapController: _mapController,
-            options: MapOptions(
-              initialCenter: center,
-              initialZoom: _selected == null ? 4.5 : 15,
-              onTap: widget.allowSelection ? (_, point) => _choose(point) : null,
-            ),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.swadkajadu.swad_ka_jadu',
-                maxZoom: 19,
-              ),
-              if (_selected != null)
-                MarkerLayer(markers: [
-                  Marker(
-                    point: LatLng(_selected!.latitude, _selected!.longitude),
-                    width: 48,
-                    height: 48,
-                    child: const Icon(Icons.location_pin, color: Colors.red, size: 46),
+          child: FutureBuilder<dynamic>(
+            future: _cacheStoreFuture,
+            builder: (context, cacheSnapshot) {
+              if (cacheSnapshot.hasError) {
+                return Center(child: Text('नक्शा कैश शुरू नहीं हो सका: ${cacheSnapshot.error}'));
+              }
+              if (!cacheSnapshot.hasData) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              return FlutterMap(
+                mapController: _mapController,
+                options: MapOptions(
+                  initialCenter: center,
+                  initialZoom: _selected == null ? 4.5 : 15,
+                  onTap: widget.allowSelection ? (_, point) => _choose(point) : null,
+                ),
+                children: [
+                  TileLayer(
+                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'com.swadkajadu.swad_ka_jadu',
+                    maxZoom: 19,
+                    tileProvider: CachedTileProvider(
+                      store: cacheSnapshot.data!,
+                      maxStale: const Duration(days: 30),
+                    ),
                   ),
-                ]),
-              RichAttributionWidget(
-                attributions: [TextSourceAttribution('© OpenStreetMap contributors')],
-              ),
-            ],
+                  if (_selected != null)
+                    MarkerLayer(markers: [
+                      Marker(
+                        point: LatLng(_selected!.latitude, _selected!.longitude),
+                        width: 48,
+                        height: 48,
+                        child: const Icon(Icons.location_pin, color: Colors.red, size: 46),
+                      ),
+                    ]),
+                  RichAttributionWidget(
+                    attributions: [TextSourceAttribution('© OpenStreetMap contributors')],
+                  ),
+                ],
+              );
+            },
           ),
         ),
         Container(
