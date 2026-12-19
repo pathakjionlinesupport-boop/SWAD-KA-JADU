@@ -26,7 +26,7 @@ dependencies:
   local_auth: ^2.3.0
   crypto: ^3.0.3
   flutter_map: ^7.0.2
-  flutter_map_cache: ^1.5.1
+  flutter_map_cache: 1.5.1
   dio_cache_interceptor_file_store: ^1.2.2
   geolocator: ^13.0.2
   geocoding: ^3.0.0
