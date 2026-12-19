@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
 import '../services/category_visibility_store.dart';
 import '../theme/app_theme.dart';
-import 'admin_chat_center_screen.dart';
-import 'admin_draft_manager_screen.dart';
-import 'admin_gemini_chat_screen.dart';
 import 'admin_gemini_settings_screen.dart';
 import 'gemini_action_audit_screen.dart';
 import 'admin_handover_screen.dart';
 import 'admin_menu_manager_screen.dart';
 import 'admin_model_manager_screen.dart';
 import 'admin_home_screen.dart';
+import 'admin_payment_settings_screen.dart';
+import 'admin_customer_directory_screen.dart';
 
 class AdminManualControlScreen extends StatefulWidget {
   const AdminManualControlScreen({super.key});
@@ -121,10 +120,9 @@ class _AdminManualControlScreenState extends State<AdminManualControlScreen> {
           const SizedBox(height: 22),
           const Text('एडमिन टूल्स', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppTheme.forest)),
           const SizedBox(height: 8),
+          _module(Icons.qr_code_rounded, 'पेमेंट सेटिंग / QR कोड', 'भुगतान QR और प्राप्तकर्ता विवरण', const AdminPaymentSettingsScreen()),
+          _module(Icons.people_alt_rounded, 'पंजीकृत ग्राहक सूची', 'ग्राहक रिकॉर्ड और पंजीकरण सूची', const AdminCustomerDirectoryScreen()),
           _module(Icons.key_rounded, 'Gemini API सेटिंग', 'API Key और कनेक्शन टेस्ट', const AdminGeminiSettingsScreen()),
-          _module(Icons.smart_toy_rounded, 'Gemini AI चैट', 'AI से निर्देश और प्रस्ताव तैयार करें', const AdminGeminiChatScreen()),
-          _module(Icons.chat_bubble_rounded, 'स्मार्ट कमांड सेंटर', 'एक कमांड से सभी सक्रिय विशेषज्ञों के अलग Draft', const AdminChatCenterScreen()),
-          _module(Icons.drafts_rounded, 'Draft Manager', 'प्रस्ताव की समीक्षा और मंजूरी', const AdminDraftManagerScreen()),
           _module(Icons.restaurant_menu_rounded, 'मेन्यू मैनेजर', 'खाने, कीमत और उपलब्धता', const AdminMenuManagerScreen()),
           _module(Icons.memory_rounded, 'AI मॉडल मैनेजर', 'उपलब्ध AI मॉडल सेटिंग', const AdminModelManagerScreen()),
           _module(Icons.swap_horiz_rounded, 'Handover और गतिविधि', 'कार्य हस्तांतरण का स्थानीय रिकॉर्ड', const AdminHandoverScreen()),
