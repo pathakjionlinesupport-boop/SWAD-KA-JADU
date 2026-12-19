@@ -160,6 +160,22 @@ class AdminOrderDetailScreen extends StatelessWidget {
 class CateringBookingsAdminScreen extends StatelessWidget {
   const CateringBookingsAdminScreen({super.key});
 
+  Future<void> _setPaymentStatus(BuildContext context, String id, String status) async {
+    try {
+      await FirebaseFirestore.instance.collection('cateringBookings').doc(id).update({
+        'paymentStatus': status,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('भुगतान स्थिति अपडेट हुई।')));
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('भुगतान स्थिति अपडेट नहीं हुई।')));
+      }
+    }
+  }
+
   Future<void> _setStatus(BuildContext context, String id, String status) async {
     try {
       await FirebaseFirestore.instance.collection('cateringBookings').doc(id).update({
@@ -216,14 +232,28 @@ class CateringBookingsAdminScreen extends StatelessWidget {
                 if (d['eventLatitude'] is num && d['eventLongitude'] is num)
                   SelectableText('GPS: ${d['eventLatitude']}, ${d['eventLongitude']}'),
                 Text('भुगतान UTR: ${(d['paymentUtr'] as String?)?.isNotEmpty == true ? d['paymentUtr'] : 'नहीं दिया'}'),
-                Text('स्थिति: $status'),
+                Text('बुकिंग स्थिति: $status'),
+                Text('भुगतान स्थिति: ${d['paymentStatus'] ?? 'pending_verification'}'),
                 if ((d['notes'] as String? ?? '').isNotEmpty) Text('निर्देश: ${d['notes']}'),
+                if (d['eventLatitude'] is num && d['eventLongitude'] is num)
+                  TextButton.icon(
+                    onPressed: () {
+                      final lat = d['eventLatitude'].toString();
+                      final lng = d['eventLongitude'].toString();
+                      launchUrl(Uri.parse('https://www.openstreetmap.org/?mlat=$lat&mlon=$lng#map=17/$lat/$lng'),
+                        mode: LaunchMode.externalApplication);
+                    },
+                    icon: const Icon(Icons.map_outlined),
+                    label: const Text('कार्यक्रम स्थान नक्शे पर खोलें'),
+                  ),
                 const SizedBox(height: 10),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   OutlinedButton(onPressed: () => _setStatus(context, doc.id, 'contacted'), child: const Text('संपर्क किया')),
                   OutlinedButton(onPressed: () => _setStatus(context, doc.id, 'confirmed'), child: const Text('बुकिंग पक्की')),
                   OutlinedButton(onPressed: () => _setStatus(context, doc.id, 'rejected'), child: const Text('अस्वीकार')),
                   OutlinedButton(onPressed: () => _setStatus(context, doc.id, 'completed'), child: const Text('पूरा हुआ')),
+                  OutlinedButton(onPressed: () => _setPaymentStatus(context, doc.id, 'verified'), child: const Text('भुगतान सत्यापित')),
+                  OutlinedButton(onPressed: () => _setPaymentStatus(context, doc.id, 'rejected'), child: const Text('भुगतान अस्वीकार')),
                 ]),
               ]),
             ));
