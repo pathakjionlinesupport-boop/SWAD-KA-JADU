@@ -75,13 +75,30 @@ class CustomerOrderSubmissionService {
       throw StateError('स्क्रीनशॉट 650 KB से बड़ा है। कृपया छोटा या क्रॉप किया हुआ स्क्रीनशॉट चुनें।');
     }
 
+    // Detect the actual image format from its bytes instead of trusting
+    // the picked file's extension. This prevents mislabeled proof records.
+    final isJpeg = bytes.length >= 3 &&
+        bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF;
+    final isPng = bytes.length >= 8 &&
+        bytes[0] == 0x89 && bytes[1] == 0x50 &&
+        bytes[2] == 0x4E && bytes[3] == 0x47 &&
+        bytes[4] == 0x0D && bytes[5] == 0x0A &&
+        bytes[6] == 0x1A && bytes[7] == 0x0A;
+    final isWebp = bytes.length >= 12 &&
+        String.fromCharCodes(bytes.sublist(0, 4)) == 'RIFF' &&
+        String.fromCharCodes(bytes.sublist(8, 12)) == 'WEBP';
+    final contentType = isJpeg
+        ? 'image/jpeg'
+        : isPng
+            ? 'image/png'
+            : isWebp
+                ? 'image/webp'
+                : null;
+    if (contentType == null) {
+      throw StateError('कृपया JPG, PNG या WEBP प्रारूप का भुगतान स्क्रीनशॉट चुनें।');
+    }
+
     final encoded = base64Encode(bytes);
-    final extension = screenshotPath.toLowerCase().split('.').last;
-    final contentType = extension == 'png'
-        ? 'image/png'
-        : extension == 'webp'
-            ? 'image/webp'
-            : 'image/jpeg';
 
     final firestore = FirebaseFirestore.instance;
     final orderRef = firestore.collection('orders').doc();
