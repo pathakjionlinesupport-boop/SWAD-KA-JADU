@@ -98,13 +98,6 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
             style: TextStyle(fontWeight: FontWeight.bold, color: isUser ? Colors.white : (isError ? Colors.red.shade700 : AppTheme.emerald))),
           const SizedBox(height: 6),
           SelectableText(content, style: TextStyle(color: isUser ? Colors.white : AppTheme.ink, height: 1.45)),
-          if (role == 'model') ...[
-            const SizedBox(height: 8),
-            Align(alignment: Alignment.centerRight, child: TextButton.icon(
-              onPressed: () => _makeDraft(content),
-              icon: const Icon(Icons.drafts_outlined, size: 18), label: const Text('Draft में सेव करें'),
-            )),
-          ],
         ]),
       ),
     );
