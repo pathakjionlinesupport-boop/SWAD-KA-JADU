@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/app_settings.dart';
 import '../theme/app_theme.dart';
+import '../widgets/brand_identity.dart';
 import 'customer_flow.dart';
 
 class WelcomeScreen extends StatefulWidget {
@@ -258,11 +259,7 @@ class _HaridwarBrandBanner extends StatelessWidget {
                         color: AppTheme.gold,
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: const Icon(
-                        Icons.temple_hindu_rounded,
-                        color: AppTheme.forest,
-                        size: 27,
-                      ),
+                      child: const BrandEmblem(size: 39),
                     ),
                     const SizedBox(width: 12),
                     const Expanded(
