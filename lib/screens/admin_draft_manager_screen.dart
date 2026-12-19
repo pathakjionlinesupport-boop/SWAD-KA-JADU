@@ -144,7 +144,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
   Future<void> _reject(AdminDraft draft) async {
     final ok = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
       title: const Text('प्रस्ताव अस्वीकार करें?'),
-      content: Text('“${draft.title}” को रद्द करके Draft Manager से स्थायी रूप से हटाना चाहते हैं?'),
+      content: Text('“${draft.title}” को अस्वीकार करके इतिहास में सुरक्षित रखना चाहते हैं? रिकॉर्ड हटाया नहीं जाएगा।'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('रद्द करें')),
         TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('अस्वीकार करें')),
@@ -169,7 +169,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
     final pending = _drafts.where((d) => d.status == 'pending').length;
     final applied = _drafts.where((d) => d.status == 'applied').length;
     return Scaffold(
-      appBar: AppBar(title: const Text('DRAFT MANAGER')),
+      appBar: AppBar(title: const Text('DRAFT BOX · इतिहास')),
       floatingActionButton: FloatingActionButton.extended(onPressed: _create, icon: const Icon(Icons.add), label: const Text('नया Draft')),
       body: _loading ? const Center(child: CircularProgressIndicator()) : RefreshIndicator(
         onRefresh: _load,
@@ -178,9 +178,9 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
               SizedBox(height: 90),
               Icon(Icons.drafts_outlined, size: 58, color: AppTheme.muted),
               SizedBox(height: 14),
-              Text('अभी कोई प्रस्ताव नहीं है।', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+              Text('अभी कोई प्रस्ताव या इतिहास नहीं है।', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
               SizedBox(height: 6),
-              Text('नया Draft बनाकर बदलाव, विभाग और लागत का विवरण सुरक्षित करें।', textAlign: TextAlign.center),
+              Text('ऑनलाइन और ऑफलाइन दोनों के अलग-अलग ड्राफ्ट तथा उनका पूरा इतिहास यहीं दिखाई देगा।', textAlign: TextAlign.center),
             ])
           : ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 90), children: [
               Container(
@@ -192,7 +192,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
                   boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.14), blurRadius: 14, offset: const Offset(0, 5))],
                 ),
                 child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-                  _count('कुल प्रस्ताव', _drafts.length, AppTheme.gold),
+                  _count('कुल रिकॉर्ड', _drafts.length, AppTheme.gold),
                   _count('लंबित', pending, const Color(0xFFFFD98A)),
                   _count('लागू', applied, const Color(0xFFB8F0C8)),
                 ]),
@@ -258,14 +258,14 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
             runSpacing: 6,
             children: [
               ElevatedButton.icon(
-                onPressed: busy || draft.status == 'applied' ? null : () => _approve(draft),
+                onPressed: busy || draft.status == 'applied' || draft.status == 'rejected' ? null : () => _approve(draft),
                 icon: const Icon(Icons.check_circle_outline),
                 label: Text(busy ? 'प्रतीक्षा…' : (draft.status == 'applied' ? 'लागू हो चुका' : 'Accept')),
               ),
               OutlinedButton.icon(
-                onPressed: busy ? null : () => _reject(draft),
+                onPressed: busy || draft.status == 'rejected' || draft.status == 'applied' ? null : () => _reject(draft),
                 icon: const Icon(Icons.delete_outline),
-                label: const Text('Reject'),
+                label: Text(draft.status == 'rejected' ? 'इतिहास में सुरक्षित' : 'Reject'),
               ),
               OutlinedButton.icon(
                 onPressed: busy ? null : () => _alternative(draft),
