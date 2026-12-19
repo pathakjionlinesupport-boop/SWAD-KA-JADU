@@ -10,6 +10,7 @@ import 'admin_gemini_chat_screen.dart';
 import 'admin_manual_control_screen.dart';
 import 'admin_customer_directory_screen.dart';
 import '../theme/app_theme.dart';
+import '../widgets/brand_identity.dart';
 
 class AdminHomeScreen extends StatefulWidget {
   const AdminHomeScreen({super.key});
@@ -64,7 +65,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('SMART ADMIN PANEL'),
+      title: const Row(mainAxisSize: MainAxisSize.min, children: [BrandEmblem(size: 34), SizedBox(width: 9), Flexible(child: BrandWordmark(compact: true))]),
       actions: [
         IconButton(
           tooltip: 'स्मार्ट कमांड सेंटर',
