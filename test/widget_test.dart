@@ -57,7 +57,8 @@ void main() {
     await tester.tap(find.text('मेन्यू'));
     await tester.pumpAndSettle();
     expect(find.text('पूरा मेन्यू'), findsOneWidget);
-    expect(find.text('श्रेणी के अनुसार व्यंजन'), findsOneWidget);
+    expect(find.text('हर पसंद का शुद्ध स्वाद'), findsOneWidget);
+    expect(find.text('इंडियन नाश्ता'), findsOneWidget);
     expect(find.byType(CustomScrollView), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
     expect(tester.takeException(), isNull);
