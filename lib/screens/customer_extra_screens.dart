@@ -1150,7 +1150,7 @@ class HaridwarTravelGuideScreen extends StatelessWidget {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF2B202D), Color(0xFF654039)],
+                colors: [AppTheme.forest, AppTheme.emerald],
               ),
               borderRadius: BorderRadius.circular(22),
               border: Border.all(color: AppTheme.gold.withOpacity(.7)),
