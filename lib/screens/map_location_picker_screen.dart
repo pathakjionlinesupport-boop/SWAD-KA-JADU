@@ -9,10 +9,12 @@ class MapLocationPickerScreen extends StatefulWidget {
     super.key,
     this.initialLocation,
     this.title = 'कार्यक्रम का स्थान चुनें',
+    this.allowSelection = true,
   });
 
   final DeliveryLocation? initialLocation;
   final String title;
+  final bool allowSelection;
 
   @override
   State<MapLocationPickerScreen> createState() => _MapLocationPickerScreenState();
@@ -78,7 +80,7 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
             options: MapOptions(
               initialCenter: center,
               initialZoom: _selected == null ? 4.5 : 15,
-              onTap: (_, point) => _choose(point),
+              onTap: widget.allowSelection ? (_, point) => _choose(point) : null,
             ),
             children: [
               TileLayer(
@@ -126,7 +128,7 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
               Expanded(child: ElevatedButton.icon(
                 onPressed: _selected == null || _loading ? null : () => Navigator.pop(context, _selected),
                 icon: const Icon(Icons.check_circle_outline_rounded),
-                label: const Text('यही स्थान चुनें'),
+                label: Text(widget.allowSelection ? 'यही स्थान चुनें' : 'यही GPS लोकेशन रखें'),
               )),
             ]),
           ]),
