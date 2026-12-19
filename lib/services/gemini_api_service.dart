@@ -137,7 +137,12 @@ Remember: this customer assistant has zero administrative authorization. Owner/a
 
     // Gemini may call only the small, explicitly allow-listed local actions below.
     // Never expose credentials, payment operations, deletes, or arbitrary code execution.
-    for (var round = 0; round < 5; round++) {
+    // Allow longer routine workflows without unbounded action loops.
+    // Deduplicate identical calls within this request; never repeat side effects.
+    const maxActionRounds = 12;
+    final completedActions = <String, Map<String, dynamic>>{};
+    var actionCount = 0;
+    for (var round = 0; round < maxActionRounds; round++) {
       final response = await _postWithRetry(
         Uri.https('generativelanguage.googleapis.com', path),
         headers: {'Content-Type': 'application/json', 'x-goog-api-key': key.trim()},
@@ -262,7 +267,24 @@ Remember: this customer assistant has zero administrative authorization. Owner/a
         if (allowedActionNames != null && !allowedActionNames.contains(name)) {
           throw Exception('यह स्वीकृत Draft के लिए अनुमत action नहीं है: $name');
         }
+        final signature = jsonEncode([name, args]);
+        final previous = completedActions[signature];
+        if (previous != null) {
+          functionResponses.add({
+            'functionResponse': {
+              'name': name,
+              'response': {'result': previous, 'alreadyExecuted': true,
+                'instruction': 'यह काम पहले हो चुका है। इसे दोबारा न करें; उपलब्ध परिणाम से उत्तर दें।'},
+            },
+          });
+          continue;
+        }
+        if (actionCount >= 30) {
+          return 'इस अनुरोध में 30 कार्यों की सीमा पूरी हो गई। $actionCount कार्य चलाए गए हैं। कृपया शेष काम अगले संदेश में जारी रखें। परिणाम गतिविधि सूची में देखें।';
+        }
         final result = await GeminiLocalActionService.instance.execute(name, args);
+        completedActions[signature] = result;
+        actionCount++;
         functionResponses.add({
           'functionResponse': {
             'name': name,
@@ -273,7 +295,7 @@ Remember: this customer assistant has zero administrative authorization. Owner/a
       contents.add({'role': 'user', 'parts': functionResponses});
     }
 
-    throw Exception('Gemini ने लगातार बहुत अधिक actions माँगे। सुरक्षा के लिए यह अनुरोध रोक दिया गया।');
+    return 'इस अनुरोध के कार्यों की सीमा पूरी हो गई। $actionCount कार्य चलाए गए हैं। गतिविधि सूची में परिणाम देखें और शेष काम अगले संदेश में जारी रखें।';
   }
   Future<http.Response> _postWithRetry(
     Uri uri, {
