@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -28,10 +29,13 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
     try {
       final qr = await _storage.read(key: _qrKey);
       final upi = await _storage.read(key: _upiKey);
+      final doc = await FirebaseFirestore.instance.doc('paymentSettings/current').get();
+      final data = doc.data();
       if (!mounted) return;
       setState(() {
-        _qr = qr == null ? null : base64Decode(qr);
-        _upi.text = upi ?? '';
+        final image = data?['qrBase64'] as String? ?? qr;
+        _qr = image == null || image.isEmpty ? null : base64Decode(image);
+        _upi.text = data?['upiId'] as String? ?? upi ?? '';
       });
     } catch (_) {
       if (mounted) _message('सेटिंग पढ़ी नहीं जा सकी।');
@@ -51,11 +55,15 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
       final image = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200, maxHeight: 1200);
       if (image == null) return;
       final bytes = await image.readAsBytes();
-      if (bytes.length > 2000000) throw const FormatException('Image too large');
+      if (bytes.length > 600000) throw const FormatException('Image too large');
       await _storage.write(key: _qrKey, value: base64Encode(bytes));
+      await FirebaseFirestore.instance.doc('paymentSettings/current').set({
+        'qrBase64': base64Encode(bytes),
+        'upiId': _upi.text.trim(),
+      });
       if (!mounted) return;
       setState(() => _qr = bytes);
-      _message('QR फोटो इस डिवाइस पर सेव हुई। प्राप्तकर्ता जाँचें।');
+      _message('QR फोटो सर्वर पर सेव हुई। प्राप्तकर्ता जाँचें।');
     } catch (_) {
       if (mounted) _message('QR फोटो सेव नहीं हुई।');
     } finally {
@@ -72,7 +80,11 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
     setState(() => _busy = true);
     try {
       await _storage.write(key: _upiKey, value: value);
-      if (mounted) _message('UPI ID इस डिवाइस पर सेव हुई।');
+      await FirebaseFirestore.instance.doc('paymentSettings/current').set({
+        'upiId': value,
+        'qrBase64': _qr == null ? '' : base64Encode(_qr!),
+      });
+      if (mounted) _message('UPI ID सर्वर पर सेव हुई।');
     } catch (_) {
       if (mounted) _message('UPI ID सेव नहीं हुई।');
     } finally {
@@ -104,7 +116,7 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
       const SizedBox(height: 8),
       ElevatedButton(onPressed: _busy ? null : _saveUpi, child: const Text('UPI ID सेव करें')),
       const SizedBox(height: 16),
-      const Text('QR और UPI ID का प्राप्तकर्ता अलग फोन से स्कैन करके जाँचें। ये सेटिंग केवल इस डिवाइस पर सेव होती हैं; ग्राहक के दूसरे फोन पर अपने आप नहीं पहुँचतीं।'),
+      const Text('QR और UPI ID का प्राप्तकर्ता अलग फोन से स्कैन करके जाँचें। सेव करने पर सेटिंग ग्राहक के फोन पर भी उपलब्ध होगी।'),
     ]),
   );
 }
