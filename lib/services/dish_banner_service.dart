@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
-import 'package:flutter/painting.dart' show TextPainter, TextSpan;
+import 'package:flutter/painting.dart' show TextPainter, TextSpan, TextStyle;
 import 'package:path_provider/path_provider.dart';
 
 import '../theme/app_theme.dart';
@@ -141,7 +141,7 @@ class DishBannerService {
     final painter = TextPainter(
       text: TextSpan(
         text: value,
-        style: ui.TextStyle(
+        style: TextStyle(
           color: color,
           fontSize: fontSize,
           fontWeight: weight,
