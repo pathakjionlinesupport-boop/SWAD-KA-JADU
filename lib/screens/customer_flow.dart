@@ -654,7 +654,7 @@ class CartScreen extends StatelessWidget {
                 onPressed: () => Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const DeliveryAddressScreen())),
                 icon: const Icon(Icons.arrow_forward_rounded),
-                label: const Text('पता और पेमेंट आगे बढ़ाएँ')),
+                label: const Text('GPS लोकेशन और पेमेंट आगे बढ़ाएँ')),
             ]),
           )),
         ]);
