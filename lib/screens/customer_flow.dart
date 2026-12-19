@@ -10,6 +10,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../theme/app_theme.dart';
+import '../widgets/brand_identity.dart';
 import '../widgets/home_components.dart';
 import '../services/menu_item_store.dart';
 import '../services/catalogue_defaults.dart';
@@ -429,7 +430,7 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
             Container(height: 76, alignment: Alignment.center,
               decoration: BoxDecoration(color: AppTheme.emerald.withOpacity(0.10), shape: BoxShape.circle,
                 border: Border.all(color: AppTheme.gold.withOpacity(0.55))),
-              child: const Icon(Icons.restaurant_menu_rounded, color: AppTheme.emerald, size: 40)),
+              child: const BrandEmblem(size: 58)),
             const SizedBox(height: 18),
             const Text('स्वाद का जादू', textAlign: TextAlign.center,
               style: TextStyle(color: AppTheme.forest, fontSize: 27, fontWeight: FontWeight.w900)),
