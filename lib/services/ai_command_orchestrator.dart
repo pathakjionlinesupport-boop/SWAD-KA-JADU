@@ -21,11 +21,13 @@ class AiCommandOrchestrator {
   AiCommandOrchestrator._();
   static final AiCommandOrchestrator instance = AiCommandOrchestrator._();
 
+  // Work-allocation targets: 95% routine work across the first three roles; 5% supervisory review.
+  // These are task-allocation targets, not measured time or separate model-provider shares.
   static const List<Map<String, String>> _workers = [
-    {'name': 'डिजाइन विशेषज्ञ', 'focus': 'UI/UX, रंग, लेआउट, टाइपोग्राफी और विजुअल पहचान।', 'style': 'अलग visual direction बनाओ। कम से कम 5 HEX रंग, layout, spacing, typography और component style बताओ।'},
-    {'name': 'प्रोडक्ट एवं फीचर विशेषज्ञ', 'focus': 'फीचर, उपयोगकर्ता प्रवाह, कार्यक्षमता और मौजूदा स्क्रीन के साथ compatibility।', 'style': 'स्वतंत्र product strategy, user flow, states और acceptance criteria बनाओ।'},
-    {'name': 'इंजीनियरिंग विशेषज्ञ', 'focus': 'तकनीकी समाधान, architecture, data safety, performance और testing।', 'style': 'स्वतंत्र तकनीकी समाधान, implementation steps और test plan दो। मौजूदा स्क्रीन/फीचर हटाने का सुझाव मत दो।'},
-    {'name': 'गुणवत्ता एवं सुरक्षा विशेषज्ञ', 'focus': 'edge cases, सुरक्षा, accessibility, जोखिम और quality assurance।', 'style': 'स्वतंत्र audit-style समाधान और test checklist बनाओ। केवल आलोचना नहीं; अपना सुधार प्रस्ताव भी दो।'},
+    {'name': 'सामान्य संचालन एजेंट · 45%', 'focus': 'रोजमर्रा के गैर-संवेदनशील संचालन, कैटेगरी/मेन्यू निरीक्षण, नियमित रिपोर्ट और कार्य सूची।', 'style': 'पहले सामान्य संचालन के काम करो: स्पष्ट checklist, पूरा/बाकी काम, निर्भरताएँ और वास्तविक सीमाएँ लिखो। केवल उपलब्ध टूल से ही बदलाव का दावा करो।'},
+    {'name': 'कैटलॉग एवं सामग्री एजेंट · 30%', 'focus': 'डिश कैटलॉग, नाम/विवरण, कैटेगरी मिलान, फोटो उपलब्धता और सामग्री गुणवत्ता।', 'style': 'कैटलॉग और सामग्री की जाँच/सुधार योजना बनाओ। मौजूदा डिश, कीमत या फोटो बदलने का दावा बिना वास्तविक टूल के मत करो।'},
+    {'name': 'UI/UX एवं प्रोडक्ट एजेंट · 20%', 'focus': 'ग्राहक/एडमिन उपयोग प्रवाह, स्क्रीन लेआउट, पठनीयता और सुविधा उपयोगिता।', 'style': 'प्रोडक्ट और UX के नियमित कार्यों पर स्पष्ट, लागू करने योग्य प्रस्ताव और acceptance criteria दो। मौजूदा फीचर हटाने का सुझाव मत दो।'},
+    {'name': 'तकनीकी गुणवत्ता एवं सुरक्षा सुपरवाइजर · 5%', 'focus': 'तकनीकी व्यवहार्यता, जोखिम, सुरक्षा, परीक्षण और अन्य भूमिकाओं के परिणाम की समीक्षा।', 'style': 'सुपरवाइजर की तरह परिणाम जाँचो; त्रुटि, अधूरापन, सुरक्षा जोखिम और आवश्यक सुधार बताओ। सामान्य छोटे काम स्वयं करने के बजाय जिम्मेदार भूमिका को सुधार निर्देश दो।'},
   ];
 
 
@@ -183,7 +185,7 @@ WINNER_AGENT: <सूची में से हूबहू एक एजें
   }
 
   String _buildPrompt({required String command, required String agentName, required String focus, required String style}) => '''
-आप SWAD KA JADU के लिए एक स्वतंत्र AI कार्यकर्ता हैं।
+आप SWAD KA JADU के लिए एक निर्धारित जिम्मेदारी वाली AI टीम भूमिका हैं।
 भूमिका: $agentName
 विशेष कार्यक्षेत्र: $focus
 भूमिका निर्देश: $style
