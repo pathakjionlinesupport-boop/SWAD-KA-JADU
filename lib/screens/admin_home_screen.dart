@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import '../services/admin_draft_store.dart';
 import '../services/gemini_api_service.dart';
 import 'admin_chat_center_screen.dart';
-import 'admin_payment_settings_screen.dart';
 import 'admin_draft_manager_screen.dart';
 import 'admin_gemini_chat_screen.dart';
 import 'admin_manual_control_screen.dart';
-import 'admin_customer_directory_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_identity.dart';
 
@@ -20,17 +17,11 @@ class AdminHomeScreen extends StatefulWidget {
 }
 
 class _AdminHomeScreenState extends State<AdminHomeScreen> {
-  late Future<List<AdminDraft>> _draftsFuture;
   bool _locking = false;
 
   @override
   void initState() {
     super.initState();
-    _refreshDashboard();
-  }
-
-  void _refreshDashboard() {
-    _draftsFuture = AdminDraftStore.instance.load();
   }
 
   Future<void> _lockAdmin() async {
@@ -59,7 +50,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
 
   Future<void> _open(Widget screen) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
-    if (mounted) setState(_refreshDashboard);
+    if (mounted) setState(() {});
   }
 
   @override
@@ -68,9 +59,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       title: const Row(mainAxisSize: MainAxisSize.min, children: [BrandEmblem(size: 34), SizedBox(width: 9), Flexible(child: BrandWordmark(compact: true))]),
       actions: [
         IconButton(
-          tooltip: 'स्मार्ट कमांड सेंटर',
-          onPressed: () => _open(const AdminChatCenterScreen()),
-          icon: const Icon(Icons.hub_rounded),
+          tooltip: 'ड्राफ्ट बॉक्स',
+          onPressed: () => _open(const AdminDraftManagerScreen()),
+          icon: const Icon(Icons.drafts_rounded),
         ),
         IconButton(
           tooltip: 'सेटिंग / मैन्युअल कंट्रोल',
@@ -84,94 +75,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         ),
       ],
     ),
-    body: SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
-        child: Column(
-          children: [
-            const Expanded(
-              child: AdminGeminiChatScreen(embedded: true),
-            ),
-            const SizedBox(height: 6),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () => _open(const AdminPaymentSettingsScreen()),
-                icon: const Icon(Icons.qr_code_rounded),
-                label: const Text('पेमेंट सेटिंग / QR कोड'),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(42),
-                  visualDensity: VisualDensity.compact,
-                ),
-              ),
-            ),
-            const SizedBox(height: 6),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () => _open(const AdminCustomerDirectoryScreen()),
-                icon: const Icon(Icons.people_alt_rounded),
-                label: const Text('पंजीकृत ग्राहक सूची'),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(42),
-                  visualDensity: VisualDensity.compact,
-                ),
-              ),
-            ),
-            const SizedBox(height: 5),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () => _open(const AdminDraftManagerScreen()),
-                icon: const Icon(Icons.drafts_rounded),
-                label: const Text('ड्राफ्ट बॉक्स खोलें'),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(42),
-                  visualDensity: VisualDensity.compact,
-                ),
-              ),
-            ),
-            const SizedBox(height: 5),
-            FutureBuilder<List<AdminDraft>>(
-              future: _draftsFuture,
-              builder: (context, snapshot) {
-                final drafts = snapshot.data ?? const <AdminDraft>[];
-                final pending = drafts.where((draft) => draft.status == 'pending').length;
-                final approved = drafts.where((draft) => draft.status == 'approved' || draft.status == 'applied').length;
-                final rejected = drafts.where((draft) => draft.status == 'rejected').length;
-                return Container(
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppTheme.forest, AppTheme.emerald]),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppTheme.gold.withOpacity(.7)),
-                    boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.13), blurRadius: 14, offset: const Offset(0, 5))],
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-                  child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        _summaryCount('कुल', drafts.length, color: AppTheme.gold),
-                        _summaryCount('लंबित', pending, color: Colors.white),
-                        _summaryCount('मंजूर', approved, color: Colors.white),
-                        _summaryCount('अस्वीकृत', rejected, color: Colors.white),
-                      ],
-                    ),
-                );
-              },
-            ),
-          ],
-        ),
-      ),
+    body: const SafeArea(
+      child: AdminGeminiChatScreen(embedded: true),
     ),
   );
 
-  static Widget _summaryCount(String label, int value, {Color color = AppTheme.forest}) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Text('$value', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: color)),
-      Text(label, style: const TextStyle(fontSize: 11, color: Colors.white70)),
-    ],
-  );
 
 
 }
