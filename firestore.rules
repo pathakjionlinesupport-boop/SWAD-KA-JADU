@@ -140,7 +140,7 @@ service cloud.firestore {
         ])
         && request.resource.data.keys().hasAll([
           'uid', 'customerEmail', 'customerName', 'customerPhone',
-          'deliveryAddress', 'items', 'total', 'itemCount', 'utr',
+          'deliveryAddress', 'deliveryLatitude', 'deliveryLongitude', 'items', 'total', 'itemCount', 'utr',
           'orderStatus', 'paymentStatus', 'createdAt'
         ])
         && request.resource.data.uid == request.auth.uid
@@ -223,6 +223,9 @@ service cloud.firestore {
         && request.resource.data.gender in ['महिला', 'पुरुष', 'अन्य', 'बताना नहीं चाहते']
         && request.resource.data.customerNumber is int
         && request.resource.data.customerNumber > 0
+        && (!request.resource.data.keys().hasAny(['homeAddress']) || request.resource.data.homeAddress is string)
+        && (!request.resource.data.keys().hasAny(['homeLatitude']) || (request.resource.data.homeLatitude is number && request.resource.data.homeLatitude >= 6 && request.resource.data.homeLatitude <= 38))
+        && (!request.resource.data.keys().hasAny(['homeLongitude']) || (request.resource.data.homeLongitude is number && request.resource.data.homeLongitude >= 68 && request.resource.data.homeLongitude <= 98))
         && getAfter(
           /databases/$(database)/documents/system/customerCounter
         ).data.value == request.resource.data.customerNumber
