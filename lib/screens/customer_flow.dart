@@ -685,23 +685,33 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
 
   Future<void> _loadRegisteredCustomerDetails() async {
     final user = FirebaseAuth.instance.currentUser;
-    if (user == null) {
-      if (mounted) setState(() => _profileLoading = false);
-      return;
+    String registeredName = '';
+    String registeredPhone = '';
+    if (user != null && Firebase.apps.isNotEmpty) {
+      try {
+        final profile = await FirebaseFirestore.instance.collection('customers').doc(user.uid).get();
+        final data = profile.data();
+        registeredName = (data?['name'] as String? ?? '').trim();
+        registeredPhone = (data?['phone'] as String? ?? '').trim();
+      } catch (error) {
+        debugPrint('Customer profile cloud read failed; using secure local profile: $error');
+      }
     }
-    try {
-      final profile = await FirebaseFirestore.instance.collection('customers').doc(user.uid).get();
-      final data = profile.data() ?? <String, dynamic>{};
-      if (!mounted) return;
-      setState(() {
-        _customerName = (data['name'] as String? ?? '').trim();
-        _customerPhone = (data['phone'] as String? ?? '').trim();
-        _profileLoading = false;
-      });
-    } catch (error) {
-      debugPrint('Customer profile read failed: $error');
-      if (mounted) setState(() => _profileLoading = false);
-    }
+    // Keep the existing encrypted signup-profile fallback for offline or
+    // temporarily unavailable Firestore. Never replace a valid cloud value.
+    const storage = FlutterSecureStorage();
+    registeredName = registeredName.isNotEmpty
+        ? registeredName
+        : (await storage.read(key: 'swad_customer_profile_name_v1') ?? '').trim();
+    registeredPhone = registeredPhone.isNotEmpty
+        ? registeredPhone
+        : (await storage.read(key: 'swad_customer_profile_phone_v1') ?? '').trim();
+    if (!mounted) return;
+    setState(() {
+      _customerName = registeredName;
+      _customerPhone = registeredPhone;
+      _profileLoading = false;
+    });
   }
 
   void _error(String message) =>
