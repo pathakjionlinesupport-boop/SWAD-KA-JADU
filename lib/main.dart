@@ -89,6 +89,10 @@ class _SwadAppState extends State<SwadApp> {
           title: 'SWAD KA JADU',
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
+          builder: (context, child) {
+            AppTheme.isDarkMode = Theme.of(context).brightness == Brightness.dark;
+            return child ?? const SizedBox.shrink();
+          },
           themeMode: selectedTheme == 'light' ? ThemeMode.light : selectedTheme == 'dark' ? ThemeMode.dark : ThemeMode.system,
           locale: Locale(language),
           supportedLocales: const [Locale('hi'), Locale('en')],
