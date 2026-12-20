@@ -79,6 +79,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
   @override
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.categoryName),
@@ -101,18 +102,18 @@ class _CategoryScreenState extends State<CategoryScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]),
+                  color: isDark ? Colors.black : Colors.white,
                   borderRadius: BorderRadius.circular(15),
-                  border: Border.all(color: AppTheme.gold.withOpacity(.55)),
+                  border: Border.all(color: isDark ? const Color(0xFF424242) : AppTheme.border),
                 ),
                 child: Row(children: [
                   Icon(widget.icon, color: AppTheme.gold, size: 27),
                   SizedBox(width: 10),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(widget.categoryName, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
+                      style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 15, fontWeight: FontWeight.w900)),
                     Text(widget.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: Colors.white70, fontSize: 10)),
+                      style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 10)),
                   ])),
                   Text('${items.length} डिश', style: TextStyle(color: AppTheme.gold, fontSize: 11, fontWeight: FontWeight.w800)),
                 ]),
