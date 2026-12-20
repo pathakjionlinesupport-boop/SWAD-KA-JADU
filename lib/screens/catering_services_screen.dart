@@ -27,7 +27,7 @@ class CateringServicesScreen extends StatelessWidget {
   Widget _serviceCard(BuildContext context, int index) {
     final service = _services[index];
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardSurface = isDark ? const Color(0xFF151515) : Colors.white;
+    final cardSurface = isDark ? Colors.black : Colors.white;
     return Material(
       color: cardSurface,
       borderRadius: BorderRadius.circular(19),
@@ -58,7 +58,7 @@ class CateringServicesScreen extends StatelessWidget {
                       colors: [Colors.black.withOpacity(.02), Colors.black.withOpacity(.48)])))),
                   Positioned(left: 10, top: 10, child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(color: AppTheme.forest.withOpacity(.92), borderRadius: BorderRadius.circular(30),
+                    decoration: BoxDecoration(color: isDark ? Colors.black : AppTheme.forest.withOpacity(.92), borderRadius: BorderRadius.circular(30),
                       border: Border.all(color: AppTheme.gold.withOpacity(.8))),
                     child: Text(service.tag, style: TextStyle(color: AppTheme.gold, fontSize: 11.5, fontWeight: FontWeight.w900)),
                   )),
@@ -83,7 +83,7 @@ class CateringServicesScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF303030) : AppTheme.cream,
+                      color: isDark ? Colors.black : Colors.white,
                       borderRadius: BorderRadius.circular(11),
                     ),
                     child: Icon(Icons.arrow_forward_rounded,
@@ -112,7 +112,9 @@ class CateringServicesScreen extends StatelessWidget {
           height: 214,
           decoration: BoxDecoration(
             gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-              colors: [AppTheme.forest, AppTheme.emerald, AppTheme.forest]),
+              colors: Theme.of(context).brightness == Brightness.dark
+                ? [Colors.black, Colors.black, Colors.black]
+                : [AppTheme.forest, AppTheme.emerald, AppTheme.forest]),
             borderRadius: BorderRadius.circular(23),
             border: Border.all(color: AppTheme.gold.withOpacity(.8), width: 1.2),
             boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.16), blurRadius: 18, offset: Offset(0, 8))],

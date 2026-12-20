@@ -18,7 +18,7 @@ class AppTheme {
 
   static ThemeData get darkTheme {
     const black = Color(0xFF000000);
-    const surface = Color(0xFF101010);
+    const surface = Color(0xFF000000);
     const white = Color(0xFFFFFFFF);
     const mutedText = Color(0xFFFFFFFF);
     const outline = Color(0xFF424242);
