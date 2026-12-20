@@ -17,14 +17,14 @@ bool _isApprovedGoogleAdmin(User? user) {
 }
 
 class AdminGateScreen extends StatefulWidget {
-  const AdminGateScreen({super.key});
+  AdminGateScreen({super.key});
 
   @override
   State<AdminGateScreen> createState() => _AdminGateScreenState();
 }
 
 class _AdminGateScreenState extends State<AdminGateScreen> {
-  final GoogleSignIn _googleSignIn = GoogleSignIn(scopes: const ['email']);
+  final GoogleSignIn _googleSignIn = GoogleSignIn(scopes: ['email']);
   bool _busy = false;
   String? _error;
 
@@ -45,7 +45,7 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
         await user!.getIdToken(true);
         if (!mounted) return;
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const AdminLocalSecurityScreen()),
+          MaterialPageRoute(builder: (_) => AdminLocalSecurityScreen()),
         );
       }
     } on FirebaseException catch (error) {
@@ -108,7 +108,7 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
       await verifiedUser!.getIdToken(true);
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const AdminLocalSecurityScreen()),
+        MaterialPageRoute(builder: (_) => AdminLocalSecurityScreen()),
       );
     } on FirebaseAuthException catch (error) {
       debugPrint('Admin Google sign-in failed: ' + error.code + ' ' + (error.message ?? ''));
@@ -134,58 +134,58 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppTheme.cream,
-    appBar: AppBar(title: const Text('एडमिन Google सुरक्षा')),
+    appBar: AppBar(title: Text('एडमिन Google सुरक्षा')),
     body: Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
+          constraints: BoxConstraints(maxWidth: 420),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.verified_user_rounded, size: 68, color: AppTheme.emerald),
-              const SizedBox(height: 18),
-              const Text(
+              Icon(Icons.verified_user_rounded, size: 68, color: AppTheme.emerald),
+              SizedBox(height: 18),
+              Text(
                 'मालिक की पहचान सत्यापित करें',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: AppTheme.forest),
+                style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: AppTheme.adaptiveTextColor(AppTheme.forest)),
               ),
-              const SizedBox(height: 10),
-              const Text(
+              SizedBox(height: 10),
+              Text(
                 'एडमिन पैनल केवल इन दो स्वीकृत Gmail खातों से खुलेगा।',
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 10),
-              const Text(
+              SizedBox(height: 10),
+              Text(
                 'swadkajaaduindia@gmail.com\npathakjionlinesupport@gmail.com',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontWeight: FontWeight.w600, color: AppTheme.forest),
+                style: TextStyle(fontWeight: FontWeight.w600, color: AppTheme.adaptiveTextColor(AppTheme.forest)),
               ),
-              const SizedBox(height: 24),
+              SizedBox(height: 24),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
                   onPressed: _busy ? null : _signInWithGoogle,
                   icon: _busy
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.login_rounded),
+                      : Icon(Icons.login_rounded),
                   label: Text(_busy ? 'Google से जाँच हो रही है…' : 'Google से सुरक्षित प्रवेश करें'),
                   style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                 ),
               ),
               if (_error != null) ...[
-                const SizedBox(height: 16),
-                Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
+                SizedBox(height: 16),
+                Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: Colors.red)),
               ],
-              const SizedBox(height: 18),
-              const Text(
+              SizedBox(height: 18),
+              Text(
                 'सफल सत्यापन के बाद लॉगआउट बटन दबाने तक लॉगिन बना रहेगा।',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: AppTheme.muted),
+                style: TextStyle(fontSize: 12, color: AppTheme.adaptiveTextColor(AppTheme.muted)),
               ),
             ],
           ),
