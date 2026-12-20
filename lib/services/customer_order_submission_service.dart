@@ -110,18 +110,10 @@ class CustomerOrderSubmissionService {
     final orderRef = firestore.collection('orders').doc(orderId);
     final proofRef = orderRef.collection('paymentProof').doc('submission');
 
-    // A retry after a network timeout must not create a second order.
-    // If the original atomic write already completed, return its ID.
-    final existingOrder = await orderRef.get();
-    if (existingOrder.exists) {
-      final existingData = existingOrder.data();
-      if (existingData?['uid'] == user.uid) {
-        final existingProof = await proofRef.get();
-        if (existingProof.exists) return orderRef.id;
-      }
-      throw StateError('यह ऑर्डर आईडी पहले से उपयोग में है। कृपया दोबारा प्रयास करें।');
-    }
-
+    // Do not read the newly generated order ID before writing. Firestore rules
+    // intentionally allow customers to read only existing orders they own;
+    // that preflight read was denied for every new order. The order and proof
+    // are still written together atomically below.
     final batch = firestore.batch();
 
     batch.set(orderRef, {

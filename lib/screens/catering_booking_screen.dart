@@ -163,7 +163,13 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
       });
       final menuText = selectedMenu.entries.map((e) => '${e.key}: ${e.value}').join(', ');
       final message = 'नमस्ते, मेरा कैटरिंग अनुरोध ऐप में सेव हो गया है। अनुरोध आईडी: ${bookingRef.id} | नाम: ${_name.text.trim()} | मोबाइल: $phone | कार्यक्रम: $_eventType | तारीख: ${_eventDate!.day}/${_eventDate!.month}/${_eventDate!.year} | मेहमान: $guests | हलवाई: ${_needHalwai ? 'हाँ' : 'नहीं'} | मेन्यू: $menuText | कार्यक्रम स्थान: ${_eventLocation!.address} | अक्षांश: ${_eventLocation!.latitude} | देशांतर: ${_eventLocation!.longitude} | निर्देश: ${_notes.text.trim()} | भुगतान UTR: ${_paymentUtr.text.trim().isEmpty ? 'अभी नहीं दिया' : _paymentUtr.text.trim()}';
-      await Clipboard.setData(ClipboardData(text: message));
+      // Clipboard is only a convenience. It must never turn a successful
+      // Firestore save into a false "request failed" message.
+      try {
+        await Clipboard.setData(ClipboardData(text: message));
+      } catch (clipboardError) {
+        debugPrint('Catering request saved; clipboard copy skipped: $clipboardError');
+      }
       if (!mounted) return;
       showDialog<void>(
         context: context,
@@ -173,8 +179,18 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
           actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('ठीक है'))],
         ),
       );
-    } catch (_) {
-      _showError('अनुरोध सेव नहीं हुआ। इंटरनेट और ग्राहक लॉगिन जाँचकर दोबारा प्रयास करें।');
+    } on FirebaseException catch (error) {
+      debugPrint('Catering request Firebase failure: ${error.code}: ${error.message}');
+      final message = switch (error.code) {
+        'permission-denied' => 'कैटरिंग अनुरोध सेव करने की Firebase अनुमति में समस्या है। कृपया एडमिन से सेटिंग जाँच करवाएँ।',
+        'unavailable' || 'deadline-exceeded' => 'Firebase सर्वर से संपर्क नहीं हो पाया। आपकी भरी जानकारी इसी स्क्रीन पर सुरक्षित है; नेटवर्क ठीक होने पर फिर प्रयास करें।',
+        'unauthenticated' => 'ग्राहक लॉगिन सत्र समाप्त हो गया है। दोबारा लॉगिन करें।',
+        _ => 'कैटरिंग अनुरोध सेव नहीं हुआ (Firebase: ${error.code})। जानकारी इसी स्क्रीन पर है; फिर प्रयास करें।',
+      };
+      _showError(message);
+    } catch (error) {
+      debugPrint('Catering request save failed: $error');
+      _showError('कैटरिंग अनुरोध सेव नहीं हुआ। जानकारी इसी स्क्रीन पर सुरक्षित है; कृपया फिर प्रयास करें।');
     } finally {
       if (mounted) setState(() => _submitting = false);
     }

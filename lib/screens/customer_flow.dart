@@ -974,7 +974,9 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
                 TextButton.icon(onPressed: upiId.isEmpty ? null : _openUpiApp,
                   icon: const Icon(Icons.account_balance_wallet_outlined), label: const Text('UPI ऐप से भुगतान करें')),
               ])
-            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            : SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Icon(Icons.receipt_long_rounded, color: AppTheme.emerald, size: 45),
                 const SizedBox(height: 8),
                 const Text('भुगतान का प्रमाण', textAlign: TextAlign.center,
@@ -989,18 +991,21 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
                   label: Text(screenshotPath == null ? 'पेमेंट स्क्रीनशॉट चुनें' : 'स्क्रीनशॉट चुना गया')),
                 if (screenshotPath != null) ...[
                   const SizedBox(height: 8),
-                  Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(12),
+                  SizedBox(height: 150, child: ClipRRect(borderRadius: BorderRadius.circular(12),
                     child: Image.file(File(screenshotPath!), fit: BoxFit.contain))),
-                ] else const Spacer(),
+                ] else const SizedBox(height: 8),
                 const Text('भुगतान की पुष्टि UTR और बैंक रिकॉर्ड के मिलान के बाद ही होगी।',
                   textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
-              ]),
+              ])),
         )),
         SafeArea(top: false, child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
           child: Row(children: [
             if (_step == 1) Expanded(child: OutlinedButton.icon(
-              onPressed: () => setState(() => _step = 0),
+              onPressed: () {
+                FocusScope.of(context).unfocus();
+                setState(() => _step = 0);
+              },
               icon: const Icon(Icons.arrow_back_rounded), label: const Text('पिछला चरण'))),
             if (_step == 1) const SizedBox(width: 10),
             Expanded(child: ElevatedButton.icon(
@@ -1012,6 +1017,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
                   }
                   setState(() => _step = 1);
                 } else {
+                  FocusScope.of(context).unfocus();
                   _submit();
                 }
               },
@@ -1152,29 +1158,38 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
                 const SizedBox(height: 7),
                 Expanded(child: pageItems.isEmpty
                   ? const Center(child: Text('कार्ट में कोई आइटम नहीं है।'))
-                  : Column(children: pageItems.map((line) => Expanded(
-                      child: Card(
-                        margin: const EdgeInsets.only(bottom: 6),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13),
-                          side: BorderSide(color: AppTheme.gold.withOpacity(.25))),
-                        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-                          child: Row(children: [
-                            const Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 21),
-                            const SizedBox(width: 9),
-                            Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text(line.item.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800, fontSize: 12)),
-                                Text('₹${line.item.price.toStringAsFixed(2)} × ${line.quantity}',
-                                  style: const TextStyle(color: AppTheme.muted, fontSize: 10)),
-                              ])),
-                            Text('₹${line.total.toStringAsFixed(2)}',
-                              style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900, fontSize: 12)),
-                          ]),
-                        ),
-                      ),
-                    )).toList()),
+                  : ListView.separated(
+                      padding: EdgeInsets.zero,
+                      itemCount: pageItems.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 7),
+                      itemBuilder: (context, index) {
+                        final line = pageItems[index];
+                        return SizedBox(
+                          height: 76,
+                          child: Card(
+                            margin: EdgeInsets.zero,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13),
+                              side: BorderSide(color: AppTheme.gold.withOpacity(.25))),
+                            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                              child: Row(children: [
+                                const Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 21),
+                                const SizedBox(width: 9),
+                                Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    Text(line.item.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800, fontSize: 12)),
+                                    Text('₹${line.item.price.toStringAsFixed(2)} × ${line.quantity}',
+                                      style: const TextStyle(color: AppTheme.muted, fontSize: 10)),
+                                  ])),
+                                Text('₹${line.total.toStringAsFixed(2)}',
+                                  style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900, fontSize: 12)),
+                              ]),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                 ),
                 if (itemPageCount > 1) Row(children: [
                   Expanded(child: OutlinedButton(
@@ -1242,11 +1257,23 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
                   Navigator.pushAndRemoveUntil(context,
                     MaterialPageRoute(builder: (_) => OrderSubmittedScreen(orderId: orderId)),
                     (route) => route.isFirst);
+                } on FirebaseException catch (error) {
+                  debugPrint('Order submission Firebase failure: ${error.code}: ${error.message}');
+                  if (context.mounted) {
+                    final message = switch (error.code) {
+                      'permission-denied' => 'ऑर्डर सेव करने की Firebase अनुमति में समस्या है। कृपया एडमिन से सेटिंग जाँच करवाएँ।',
+                      'unavailable' || 'deadline-exceeded' => 'Firebase सर्वर से संपर्क नहीं हो पाया। आपका कार्ट सुरक्षित है; नेटवर्क ठीक होने पर फिर प्रयास करें।',
+                      'resource-exhausted' => 'भुगतान स्क्रीनशॉट या ऑर्डर डेटा सीमा से बड़ा है। छोटा स्क्रीनशॉट चुनकर फिर प्रयास करें।',
+                      'unauthenticated' => 'आपका लॉगिन सत्र समाप्त हो गया है। दोबारा लॉगिन करें।',
+                      _ => 'ऑर्डर सेव नहीं हुआ (Firebase: ${error.code})। आपका कार्ट सुरक्षित है; फिर प्रयास करें।',
+                    };
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+                  }
                 } catch (error) {
                   debugPrint('Order submission failed: $error');
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(error is StateError ? error.message : 'ऑर्डर जमा नहीं हुआ। इंटरनेट जाँचकर दोबारा प्रयास करें।')),
+                      SnackBar(content: Text(error is StateError ? error.message : 'ऑर्डर जमा नहीं हुआ। आपका कार्ट सुरक्षित है; कृपया फिर प्रयास करें।')),
                     );
                   }
                 } finally {
