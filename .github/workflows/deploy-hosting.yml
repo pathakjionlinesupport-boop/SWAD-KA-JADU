@@ -51,6 +51,5 @@ jobs:
       - name: Install Firebase CLI
         run: npm install --global firebase-tools
 
-      - name: Deploy Firebase Hosting and Firestore Security Rules
-        if: github.event_name == 'workflow_dispatch'
-        run: firebase deploy --only hosting,firestore:rules --project swad-ka-jadu --non-interactive
+      - name: Deploy Firestore Security Rules
+        run: firebase deploy --only firestore:rules --project swad-ka-jadu --non-interactive
