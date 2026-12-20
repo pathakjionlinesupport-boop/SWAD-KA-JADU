@@ -130,17 +130,40 @@ class AppUpdateService with WidgetsBindingObserver {
       return;
     }
 
+    final progressBytes = ValueNotifier<int>(0);
+    var expectedBytes = 0;
     unawaited(
       showDialog<void>(
         context: context,
         barrierDismissible: false,
-        builder: (_) => const AlertDialog(
-          content: Row(
-            children: [
-              CircularProgressIndicator(),
-              SizedBox(width: 20),
-              Expanded(child: Text('अपडेट डाउनलोड हो रहा है...')),
-            ],
+        builder: (_) => AlertDialog(
+          title: const Text('अपडेट डाउनलोड हो रहा है'),
+          content: ValueListenableBuilder<int>(
+            valueListenable: progressBytes,
+            builder: (context, received, _) {
+              final hasLength = expectedBytes > 0;
+              final progress = hasLength
+                  ? (received / expectedBytes).clamp(0.0, 1.0)
+                  : null;
+              final receivedMb = (received / (1024 * 1024)).toStringAsFixed(1);
+              final totalMb = hasLength
+                  ? (expectedBytes / (1024 * 1024)).toStringAsFixed(1)
+                  : '...';
+              final percent = hasLength
+                  ? '\n${(progress! * 100).toStringAsFixed(0)}%'
+                  : '';
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  LinearProgressIndicator(value: progress),
+                  const SizedBox(height: 12),
+                  Text('$receivedMb MB / $totalMb MB$percent'),
+                  const SizedBox(height: 6),
+                  const Text('कृपया इंटरनेट चालू रखें और ऐप बंद न करें।'),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -156,24 +179,25 @@ class AppUpdateService with WidgetsBindingObserver {
         final request = http.Request('GET', Uri.parse(url));
         request.headers['User-Agent'] = 'SWAD-KA-JADU-Android-App';
         final streamedResponse = await client.send(request).timeout(
-          const Duration(minutes: 10),
+          const Duration(seconds: 60),
         );
         if (streamedResponse.statusCode != 200) {
           throw HttpException('APK सर्वर से डाउनलोड नहीं हो पाया। स्थिति: ${streamedResponse.statusCode}');
         }
-        final expectedBytes = streamedResponse.contentLength;
+        expectedBytes = streamedResponse.contentLength ?? 0;
         sink = file.openWrite();
         await for (final chunk in streamedResponse.stream.timeout(
-          const Duration(minutes: 10),
+          const Duration(seconds: 90),
         )) {
           sink.add(chunk);
           receivedBytes += chunk.length;
+          progressBytes.value = receivedBytes;
         }
         await sink.flush();
         await sink.close();
         sink = null;
         if (receivedBytes < 1024 * 1024 ||
-            (expectedBytes != null && receivedBytes != expectedBytes)) {
+            (expectedBytes > 0 && receivedBytes != expectedBytes)) {
           throw const HttpException('डाउनलोड अधूरा है। कृपया इंटरनेट जाँचकर दोबारा प्रयास करें।');
         }
       } finally {
@@ -199,6 +223,10 @@ class AppUpdateService with WidgetsBindingObserver {
         );
       }
     } catch (error) {
+      final partialFile = File('${Directory.systemTemp.path}/swad-ka-jadu-update-$buildNumber.apk');
+      if (await partialFile.exists()) {
+        await partialFile.delete();
+      }
       if (progressDialogOpen) {
         final activeContext = navigatorKey.currentContext;
         if (activeContext != null && activeContext.mounted) {
@@ -207,6 +235,7 @@ class AppUpdateService with WidgetsBindingObserver {
       }
       _showMessage('अपडेट नहीं हो पाया: $error');
     } finally {
+      progressBytes.dispose();
       _downloading = false;
     }
   }
