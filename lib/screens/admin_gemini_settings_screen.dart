@@ -4,7 +4,7 @@ import '../ai/ai_provider_defaults.dart';
 import '../theme/app_theme.dart';
 
 class AdminGeminiSettingsScreen extends StatefulWidget {
-  const AdminGeminiSettingsScreen({super.key});
+  AdminGeminiSettingsScreen({super.key});
   @override
   State<AdminGeminiSettingsScreen> createState() => _AdminGeminiSettingsScreenState();
 }
@@ -54,11 +54,11 @@ class _AdminGeminiSettingsScreenState extends State<AdminGeminiSettingsScreen> {
 
   Future<void> _remove() async {
     final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('API Key हटाएँ?'),
-      content: const Text('इस डिवाइस से सेव की गई Gemini API Key हट जाएगी।'),
+      title: Text('API Key हटाएँ?'),
+      content: Text('इस डिवाइस से सेव की गई Gemini API Key हट जाएगी।'),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('रद्द करें')),
-        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('हटाएँ')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('रद्द करें')),
+        TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('हटाएँ')),
       ],
     ));
     if (ok == true) {
@@ -72,29 +72,29 @@ class _AdminGeminiSettingsScreenState extends State<AdminGeminiSettingsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('GEMINI API SETTINGS')),
-    body: _loading ? const Center(child: CircularProgressIndicator()) : ListView(
+    appBar: AppBar(title: Text('GEMINI API SETTINGS')),
+    body: _loading ? Center(child: CircularProgressIndicator()) : ListView(
       padding: const EdgeInsets.all(16),
       children: [
         Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Row(children: [Icon(Icons.smart_toy_rounded, color: AppTheme.emerald, size: 28), SizedBox(width: 10), Expanded(child: Text('Gemini API कनेक्शन', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)))]),
-          const SizedBox(height: 12),
-          const Text('डिफॉल्ट मॉडल: ${AiProviderDefaults.requestedDefaultModelId}'),
-          const SizedBox(height: 8),
-          Row(children: [Icon(_saved ? Icons.check_circle : Icons.info_outline, color: _saved ? AppTheme.emerald : Colors.orange), const SizedBox(width: 8), Text(_saved ? 'इस डिवाइस में API Key सेव है' : 'API Key अभी सेव नहीं है')]),
+          Row(children: [Icon(Icons.smart_toy_rounded, color: AppTheme.emerald, size: 28), SizedBox(width: 10), Expanded(child: Text('Gemini API कनेक्शन', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)))]),
+          SizedBox(height: 12),
+          Text('डिफॉल्ट मॉडल: ${AiProviderDefaults.requestedDefaultModelId}'),
+          SizedBox(height: 8),
+          Row(children: [Icon(_saved ? Icons.check_circle : Icons.info_outline, color: _saved ? AppTheme.emerald : Colors.orange), SizedBox(width: 8), Text(_saved ? 'इस डिवाइस में API Key सेव है' : 'API Key अभी सेव नहीं है')]),
         ]))),
-        const SizedBox(height: 14),
+        SizedBox(height: 14),
         TextField(controller: _controller, obscureText: !_showKey, autocorrect: false, enableSuggestions: false,
-          decoration: InputDecoration(labelText: 'Gemini API Key', hintText: 'अपनी API Key यहाँ डालें', prefixIcon: const Icon(Icons.key_rounded),
+          decoration: InputDecoration(labelText: 'Gemini API Key', hintText: 'अपनी API Key यहाँ डालें', prefixIcon: Icon(Icons.key_rounded),
             suffixIcon: IconButton(onPressed: () => setState(() => _showKey = !_showKey), icon: Icon(_showKey ? Icons.visibility_off : Icons.visibility)))),
-        const SizedBox(height: 12),
-        ElevatedButton.icon(onPressed: _busy ? null : _test, icon: const Icon(Icons.wifi_tethering_rounded), label: const Text('कनेक्शन टेस्ट करें और सेव करें')),
-        OutlinedButton.icon(onPressed: _busy ? null : _save, icon: const Icon(Icons.save_outlined), label: const Text('बिना टेस्ट किए सेव करें')),
-        if (_saved) TextButton.icon(onPressed: _busy ? null : _remove, icon: const Icon(Icons.delete_outline), label: const Text('सेव की गई API Key हटाएँ')),
-        if (_busy) const Padding(padding: EdgeInsets.all(14), child: Center(child: CircularProgressIndicator())),
-        if (_message != null) Card(child: Padding(padding: const EdgeInsets.all(14), child: Text(_message!, style: TextStyle(color: _success ? AppTheme.emerald : Colors.red.shade700)))),
-        const SizedBox(height: 12),
-        const Card(child: Padding(padding: EdgeInsets.all(14), child: Text(
+        SizedBox(height: 12),
+        ElevatedButton.icon(onPressed: _busy ? null : _test, icon: Icon(Icons.wifi_tethering_rounded), label: Text('कनेक्शन टेस्ट करें और सेव करें')),
+        OutlinedButton.icon(onPressed: _busy ? null : _save, icon: Icon(Icons.save_outlined), label: Text('बिना टेस्ट किए सेव करें')),
+        if (_saved) TextButton.icon(onPressed: _busy ? null : _remove, icon: Icon(Icons.delete_outline), label: Text('सेव की गई API Key हटाएँ')),
+        if (_busy) Padding(padding: EdgeInsets.all(14), child: Center(child: CircularProgressIndicator())),
+        if (_message != null) Card(child: Padding(padding: const EdgeInsets.all(14), child: Text(_message!, style: TextStyle(color: _success ? AppTheme.adaptiveTextColor(AppTheme.emerald) : Colors.red.shade700)))),
+        SizedBox(height: 12),
+        Card(child: Padding(padding: EdgeInsets.all(14), child: Text(
           'सुरक्षा सूचना: API Key Android Secure Storage में सेव होगी, लेकिन मोबाइल ऐप में उपयोग होने वाली Key पूरी तरह छिपी नहीं रह सकती। इसे केवल अपने निजी उपयोग के लिए रखें, खर्च/कोटा सीमित करें और Key किसी से साझा न करें।',
           style: TextStyle(fontSize: 12, height: 1.5),
         ))),
