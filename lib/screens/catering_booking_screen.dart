@@ -47,6 +47,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
   void initState() {
     super.initState();
     _eventType = _eventTypes.contains(widget.serviceType) ? widget.serviceType : 'भंडारा / कार्यक्रम कैटरिंग';
+    // Keep signup contact details ready before the final review/save step.
     unawaited(_loadRegisteredCustomerDetails());
   }
 
