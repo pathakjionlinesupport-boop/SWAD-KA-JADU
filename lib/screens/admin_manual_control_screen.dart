@@ -64,7 +64,7 @@ class _AdminManualControlScreenState extends State<AdminManualControlScreen> {
         ),
         title: Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
         subtitle: Text(detail),
-        trailing: Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppTheme.muted),
+        trailing: Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppTheme.adaptiveTextColor(AppTheme.muted)),
         onTap: () => _open(screen),
       ),
     );
