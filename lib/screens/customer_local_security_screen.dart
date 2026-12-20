@@ -96,7 +96,7 @@ class _CustomerLocalSecurityScreenState extends State<CustomerLocalSecurityScree
     return _setupScreen();
   }
   Widget _setupScreen()=>Scaffold(
-    backgroundColor:AppTheme.cream,appBar:AppBar(title:Text('ग्राहक सुरक्षा सेटिंग')),
+    backgroundColor:AppTheme.adaptiveSurfaceColor,appBar:AppBar(title:Text('ग्राहक सुरक्षा सेटिंग')),
     body:SafeArea(child:ListView(padding:const EdgeInsets.all(20),children:[
       Icon(Icons.shield_rounded,size:54,color:AppTheme.emerald),
       Text('अपनी सुविधा से सुरक्षा चुनें',textAlign:TextAlign.center,style:TextStyle(fontSize:21,fontWeight:FontWeight.bold,color:AppTheme.adaptiveTextColor(AppTheme.forest))),
@@ -114,7 +114,7 @@ class _CustomerLocalSecurityScreenState extends State<CustomerLocalSecurityScree
       Text('रिकवरी कोड बैकअप होंगे। फोन बदलने या ऐप डेटा मिटने पर स्थानीय सेटिंग खो सकती है।',textAlign:TextAlign.center,style:TextStyle(fontSize:12,color:AppTheme.adaptiveTextColor(AppTheme.muted))),
     ])));
   Widget _verifyScreen()=>Scaffold(
-    backgroundColor:AppTheme.cream,appBar:AppBar(title:Text('ग्राहक सुरक्षा जाँच')),
+    backgroundColor:AppTheme.adaptiveSurfaceColor,appBar:AppBar(title:Text('ग्राहक सुरक्षा जाँच')),
     body:SafeArea(child:ListView(padding:const EdgeInsets.all(22),children:[
       Icon(Icons.verified_user_rounded,size:54,color:AppTheme.emerald),
       Text('किसी एक तरीके से प्रवेश करें',textAlign:TextAlign.center,style:TextStyle(fontSize:21,fontWeight:FontWeight.bold,color:AppTheme.adaptiveTextColor(AppTheme.forest))),

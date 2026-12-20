@@ -133,7 +133,7 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppTheme.cream,
+    backgroundColor: AppTheme.adaptiveSurfaceColor,
     appBar: AppBar(title: Text('एडमिन Google सुरक्षा')),
     body: Center(
       child: SingleChildScrollView(
