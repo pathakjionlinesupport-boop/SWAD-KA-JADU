@@ -114,12 +114,12 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                               isExpanded: true,
                               decoration: InputDecoration(
                                 filled: true,
-                                fillColor: AppTheme.ivory,
+                                fillColor: Theme.of(context).inputDecorationTheme.fillColor,
                                 prefixIcon: Icon(Icons.translate_rounded),
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(13),
-                                  borderSide: BorderSide(color: Colors.black),
+                                  borderSide: BorderSide(color: Theme.of(context).dividerColor),
                                 ),
                                 enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(13),
