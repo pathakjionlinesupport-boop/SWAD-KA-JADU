@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -54,18 +55,30 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
 
   Future<void> _loadRegisteredCustomerDetails() async {
     final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return;
-    try {
-      final doc = await FirebaseFirestore.instance.collection('customers').doc(user.uid).get();
-      final data = doc.data() ?? <String, dynamic>{};
-      if (!mounted) return;
-      setState(() {
-        _name.text = (data['name'] as String? ?? '').trim();
-        _phone.text = (data['phone'] as String? ?? '').trim();
-      });
-    } catch (error) {
-      debugPrint('Catering customer profile read failed: $error');
+    String registeredName = '';
+    String registeredPhone = '';
+    if (user != null) {
+      try {
+        final doc = await FirebaseFirestore.instance.collection('customers').doc(user.uid).get();
+        final data = doc.data();
+        registeredName = (data?['name'] as String? ?? '').trim();
+        registeredPhone = (data?['phone'] as String? ?? '').trim();
+      } catch (error) {
+        debugPrint('Catering cloud profile read failed; using secure local profile: $error');
+      }
     }
+    const storage = FlutterSecureStorage();
+    registeredName = registeredName.isNotEmpty
+        ? registeredName
+        : (await storage.read(key: 'swad_customer_profile_name_v1') ?? '').trim();
+    registeredPhone = registeredPhone.isNotEmpty
+        ? registeredPhone
+        : (await storage.read(key: 'swad_customer_profile_phone_v1') ?? '').trim();
+    if (!mounted) return;
+    setState(() {
+      _name.text = registeredName;
+      _phone.text = registeredPhone;
+    });
   }
 
   @override
