@@ -201,7 +201,7 @@ class CategoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: AppTheme.ivory,
+    color: AppTheme.adaptiveSurfaceColor,
     borderRadius: BorderRadius.circular(21),
     child: InkWell(
       onTap: onTap,
@@ -212,7 +212,7 @@ class CategoryCard extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [AppTheme.ivory, AppTheme.cream],
+            colors: AppTheme.isDarkMode ? [Colors.black, Colors.black] : [AppTheme.ivory, AppTheme.cream],
           ),
           borderRadius: BorderRadius.circular(21),
           border: Border.all(color: AppTheme.gold.withOpacity(0.32)),

@@ -122,7 +122,7 @@ class CustomerSettingsScreen extends StatelessWidget {
           ),
           Divider(height: 1),
           ListTile(
-            leading: Icon(Icons.delete_forever_outlined, color: AppTheme.ink),
+            leading: Icon(Icons.delete_forever_outlined, color: AppTheme.adaptiveTextColor(AppTheme.ink)),
             title: Text(hi ? 'खाता और डेटा हटाने का अनुरोध' : 'Request account and data deletion'),
             subtitle: Text(hi ? 'अपना खाता हटाने के लिए अनुरोध भेजें' : 'Submit a request to delete your account'),
             trailing: Icon(Icons.chevron_right_rounded),
@@ -133,7 +133,7 @@ class CustomerSettingsScreen extends StatelessWidget {
           Divider(height: 1),
           ListTile(leading: Icon(Icons.info_outline_rounded, color: AppTheme.emerald), title: Text(hi ? 'ऐप के बारे में' : 'About the app'), subtitle: Text(hi ? 'स्वाद का जादू · शुद्ध शाकाहारी स्वाद' : 'Swad Ka Jadu · Pure vegetarian food'), onTap: () => showAboutDialog(context: context, applicationName: 'SWAD KA JADU', applicationVersion: '1.0.1', applicationLegalese: hi ? 'हरिद्वार की पावन नगरी से' : 'A warm welcome from Haridwar')),
           Divider(height: 1),
-          ListTile(leading: Icon(Icons.logout_rounded, color: AppTheme.ink), title: Text(hi ? 'लॉगआउट करें' : 'Log out'), subtitle: Text(hi ? 'इस डिवाइस से अपने खाते से बाहर निकलें' : 'Sign out of your account on this device'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => _logout(context, hi)),
+          ListTile(leading: Icon(Icons.logout_rounded, color: AppTheme.adaptiveTextColor(AppTheme.ink)), title: Text(hi ? 'लॉगआउट करें' : 'Log out'), subtitle: Text(hi ? 'इस डिवाइस से अपने खाते से बाहर निकलें' : 'Sign out of your account on this device'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => _logout(context, hi)),
         ])),
         SizedBox(height: 12),
         Text(hi ? 'आपकी थीम और भाषा की पसंद इसी डिवाइस में सुरक्षित रहती है।' : 'Your theme and language preferences are saved on this device.', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),

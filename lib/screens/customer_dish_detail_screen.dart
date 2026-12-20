@@ -98,7 +98,7 @@ class CustomerDishDetailScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(17),
             decoration: BoxDecoration(
-              color: AppTheme.ivory,
+              color: AppTheme.adaptiveSurfaceColor,
               borderRadius: BorderRadius.circular(19),
               border: Border.all(color: AppTheme.border),
             ),

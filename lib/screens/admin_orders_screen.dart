@@ -173,7 +173,7 @@ class AdminOrdersScreen extends StatelessWidget {
     return Center(child: Padding(
       padding: const EdgeInsets.all(24),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.lock_outline_rounded, size: 42, color: AppTheme.muted),
+        Icon(Icons.lock_outline_rounded, size: 42, color: AppTheme.adaptiveTextColor(AppTheme.muted)),
         SizedBox(height: 10),
         Text('$label लोड नहीं हुए', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
         SizedBox(height: 8),
@@ -359,7 +359,7 @@ class CateringBookingsAdminScreen extends StatelessWidget {
           return Center(child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.lock_outline_rounded, size: 42, color: AppTheme.muted),
+              Icon(Icons.lock_outline_rounded, size: 42, color: AppTheme.adaptiveTextColor(AppTheme.muted)),
               SizedBox(height: 10),
               Text('कैटरिंग अनुरोध लोड नहीं हुए', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
               SizedBox(height: 8),

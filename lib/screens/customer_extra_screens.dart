@@ -403,7 +403,7 @@ class CustomerOrdersScreen extends StatelessWidget {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                   collapsedShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                   iconColor: AppTheme.emerald,
-                  collapsedIconColor: AppTheme.muted,
+                  collapsedIconColor: AppTheme.adaptiveTextColor(AppTheme.muted),
                   tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
                   leading: CircleAvatar(
                     backgroundColor: AppTheme.adaptiveSurfaceColor,
@@ -925,7 +925,7 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: isUser ? AppTheme.forest : (isError ? Colors.red.shade50 : Colors.white),
+          color: isUser ? AppTheme.forest : (isError ? (AppTheme.isDarkMode ? Colors.black : Colors.red.shade50) : AppTheme.adaptiveSurfaceColor),
           borderRadius: BorderRadius.circular(17),
           border: Border.all(color: isError ? Colors.red.shade200 : AppTheme.border),
         ),
@@ -1069,7 +1069,7 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
                     hintText: hi ? 'ऐप के बारे में सवाल लिखें…' : 'Ask about the app…',
                     border: OutlineInputBorder(),
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: AppTheme.adaptiveSurfaceColor,
                   ),
                 ),
               ),
