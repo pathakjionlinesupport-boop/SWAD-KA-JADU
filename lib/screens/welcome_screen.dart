@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/app_settings.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_identity.dart';
-import 'customer_flow.dart';
+import 'customer_flow.dart' show CustomerLoginScreen;
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});

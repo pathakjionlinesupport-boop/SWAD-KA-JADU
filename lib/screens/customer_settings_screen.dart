@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'welcome_screen.dart';
 import '../services/app_settings.dart';
 import '../theme/app_theme.dart';
@@ -22,6 +24,10 @@ class CustomerSettingsScreen extends StatelessWidget {
       ),
     );
     if (confirmed != true) return;
+    const storage = FlutterSecureStorage();
+    await storage.delete(key: 'swad_last_gps_address_v1');
+    await storage.delete(key: 'swad_last_gps_latitude_v1');
+    await storage.delete(key: 'swad_last_gps_longitude_v1');
     await FirebaseAuth.instance.signOut();
     if (!context.mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
@@ -91,6 +97,32 @@ class CustomerSettingsScreen extends StatelessWidget {
           ),
           const Divider(height: 1),
           ListTile(leading: const Icon(Icons.support_agent_rounded, color: AppTheme.emerald), title: Text(hi ? 'ग्राहक सहायता' : 'Customer support'), subtitle: const Text('swadkajaaduindia@gmail.com'), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerSupportScreen()))),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.privacy_tip_outlined, color: AppTheme.emerald),
+            title: Text(hi ? 'गोपनीयता नीति' : 'Privacy Policy'),
+            subtitle: Text(hi ? 'आपकी जानकारी का उपयोग और सुरक्षा' : 'How your information is used and protected'),
+            trailing: const Icon(Icons.open_in_new_rounded),
+            onTap: () async {
+              final uri = Uri.parse('https://swad-ka-jadu.web.app/privacy-policy.html');
+              final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+              if (!opened && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(hi ? 'गोपनीयता नीति अभी नहीं खुल सकी।' : 'Privacy Policy could not be opened.')),
+                );
+              }
+            },
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.delete_forever_outlined, color: AppTheme.ink),
+            title: Text(hi ? 'खाता और डेटा हटाने का अनुरोध' : 'Request account and data deletion'),
+            subtitle: Text(hi ? 'अपना खाता हटाने के लिए अनुरोध भेजें' : 'Submit a request to delete your account'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const CustomerAccountDeletionRequestScreen()),
+            ),
+          ),
           const Divider(height: 1),
           ListTile(leading: const Icon(Icons.info_outline_rounded, color: AppTheme.emerald), title: Text(hi ? 'ऐप के बारे में' : 'About the app'), subtitle: Text(hi ? 'स्वाद का जादू · शुद्ध शाकाहारी स्वाद' : 'Swad Ka Jadu · Pure vegetarian food'), onTap: () => showAboutDialog(context: context, applicationName: 'SWAD KA JADU', applicationVersion: '1.0.1', applicationLegalese: hi ? 'हरिद्वार की पावन नगरी से' : 'A warm welcome from Haridwar')),
           const Divider(height: 1),

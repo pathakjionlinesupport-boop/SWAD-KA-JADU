@@ -1,11 +1,14 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../services/device_location_service.dart';
 import '../services/menu_item_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/permanent_admin_banner.dart';
 import '../widgets/customer_bottom_navigation.dart';
 import 'customer_dish_detail_screen.dart';
 import '../services/catalogue_defaults.dart';
-import 'customer_flow.dart';
+import 'customer_flow.dart' show PreviewCart, CartScreen;
 import 'catering_services_screen.dart';
 import 'customer_extra_screens.dart';
 import 'customer_settings_screen.dart';
@@ -21,6 +24,20 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     MenuItemStore.instance.load();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _saveOpeningLocation());
+  }
+
+  Future<void> _saveOpeningLocation() async {
+    try {
+      final location = await DeviceLocationService.current();
+      const storage = FlutterSecureStorage();
+      await storage.write(key: 'swad_last_gps_address_v1', value: location.address);
+      await storage.write(key: 'swad_last_gps_latitude_v1', value: location.latitude.toString());
+      await storage.write(key: 'swad_last_gps_longitude_v1', value: location.longitude.toString());
+    } catch (error) {
+      // The app remains usable if permission is declined or GPS is unavailable.
+      debugPrint('Opening GPS capture unavailable: $error');
+    }
   }
 
   Widget _homeDishRow(MenuItem item) {

@@ -26,8 +26,14 @@ class AppUpdateService with WidgetsBindingObserver {
   bool _downloading = false;
   int? _lastPromptedBuild;
 
+  // The existing GitHub APK updater remains active for direct APK builds.
+  // Google Play builds disable only this sideload-update entry point because
+  // Play-distributed apps must receive updates through Google Play.
+  static const bool _isPlayStoreBuild =
+      String.fromEnvironment('APP_DISTRIBUTION', defaultValue: 'apk') == 'play';
+
   void start() {
-    if (_started) return;
+    if (_isPlayStoreBuild || _started) return;
     _started = true;
     WidgetsBinding.instance.addObserver(this);
     unawaited(checkForUpdate());

@@ -2,6 +2,8 @@ name: Build APK
 
 on:
   push:
+    branches: ["main", "prepare/google-play-release"]
+  pull_request:
     branches: ["main"]
   workflow_dispatch:
 
@@ -143,7 +145,7 @@ jobs:
           found_agp = found_kotlin = False
           for index, line in enumerate(lines):
               if 'id "com.android.application"' in line:
-                  lines[index] = re.sub(r'version "[^"]+"', 'version "8.6.1"', line, count=1)
+                  lines[index] = re.sub(r'version "[^"]+"', 'version "8.9.1"', line, count=1)
                   found_agp = True
               if 'id "org.jetbrains.kotlin.android"' in line:
                   lines[index] = re.sub(r'version "[^"]+"', 'version "1.9.24"', line, count=1)
@@ -159,8 +161,21 @@ jobs:
               raise SystemExit("Could not uniquely locate Android compileSdk declaration")
           i = sdk_lines[0]
           indent = re.match(r'^\s*', lines[i]).group(0)
-          lines[i] = indent + "compileSdk 35"
+          lines[i] = indent + "compileSdk 36"
           source = "\n".join(lines) + "\n"
+          default_config = re.search(r"(?ms)(defaultConfig\s*\{)(.*?)(^\s*\})", source)
+          if not default_config:
+              raise SystemExit("Could not locate Android defaultConfig for targetSdk configuration")
+          config_body = default_config.group(2)
+          config_body, target_count = re.subn(
+              r"(?m)^([ \t]*)(?:targetSdkVersion|targetSdk)\s*(?:=)?\s*[^\n]+",
+              r"\g<1>targetSdk 36",
+              config_body,
+              count=1,
+          )
+          if target_count == 0:
+              config_body = "\n        targetSdk 36\n" + config_body
+          source = source[:default_config.start(2)] + config_body + source[default_config.end(2):]
 
           source, java_count = re.subn(
               r'(?ms)(^\s*compileOptions\s*\{).*?^\s*\}',
@@ -195,7 +210,7 @@ jobs:
           kotlin_count = 1
           source, ndk_count = re.subn(
               r'(?m)^\s*ndkVersion\s*(?:=)?\s*[^\n]+$',
-              '    ndkVersion "26.1.10909125"',
+              '    ndkVersion "28.2.13676358"',
               source,
               count=1,
           )
@@ -211,9 +226,9 @@ jobs:
           urls = [i for i, line in enumerate(lines) if line.startswith("distributionUrl=")]
           if len(urls) != 1:
               raise SystemExit("Could not uniquely locate Gradle wrapper distribution URL")
-          lines[urls[0]] = "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.7-all.zip"
+          lines[urls[0]] = "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.11.1-all.zip"
           wrapper.write_text("\n".join(lines) + "\n", encoding="utf-8")
-          print("Configured AGP 8.6.1, Kotlin 1.9.24, compileSdk 35, and Gradle 8.7.")
+          print("Configured AGP 8.9.1, Kotlin 1.9.24, compileSdk/targetSdk 36, and Gradle 8.11.1.")
           PY
 
       - name: Configure Firebase Android Plugin
@@ -391,6 +406,73 @@ jobs:
           "$APKSIGNER" verify --verbose "$APK"
           "$APKSIGNER" verify --print-certs "$APK"
 
+      - name: Verify 16 KB native-library compatibility
+        run: |
+          set -euo pipefail
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          ZIPALIGN="$(find "$ANDROID_HOME/build-tools" -type f -name zipalign | sort -V | tail -n 1)"
+          test -n "$ZIPALIGN"
+          "$ZIPALIGN" -c -P 16 -v 4 "$APK"
+          mkdir -p /tmp/swad-native-libs
+          unzip -q "$APK" 'lib/*/*.so' -d /tmp/swad-native-libs
+          python3 - <<'PY'
+          import re
+          import subprocess
+          from pathlib import Path
+
+          libraries = list(Path("/tmp/swad-native-libs").rglob("*.so"))
+          if not libraries:
+              raise SystemExit("No native libraries were found; inspect the bundle contents before publishing.")
+          failures = []
+          for library in libraries:
+              output = subprocess.check_output(["readelf", "-lW", str(library)], text=True)
+              loads = [line.split() for line in output.splitlines()
+                       if line.split() and line.split()[0] == "LOAD"]
+              if not loads:
+                  failures.append(f"{library.name}: no ELF LOAD segments found")
+                  continue
+              for segment in loads:
+                  alignment = int(segment[-1], 0)
+                  if alignment < 0x4000:
+                      failures.append(f"{library.name}: LOAD alignment {alignment:#x} is below 0x4000")
+          if failures:
+              raise SystemExit("16 KB page-size compatibility check failed:\n" + "\n".join(failures))
+          print(f"Verified 16 KB ELF LOAD alignment for {len(libraries)} native libraries.")
+          PY
+
+      - name: Build Google Play Signed AAB (keep APK updater build intact)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text(encoding="utf-8")
+          permission = '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />'
+          if permission not in source:
+              raise SystemExit("Expected APK-only installer permission was not found; refusing an unverified Play build")
+          source = source.replace(permission, "", 1)
+          if "REQUEST_INSTALL_PACKAGES" in source:
+              raise SystemExit("Installer permission remains in the Play manifest")
+          manifest.write_text(source, encoding="utf-8")
+          print("Play Store variant excludes sideload installer permission; APK build above remains unchanged.")
+          PY
+          flutter build appbundle --release --build-number "${{ github.run_number }}" --dart-define=APP_DISTRIBUTION=play
+
+      - name: Verify Play AAB Signature and Output
+        run: |
+          set -euo pipefail
+          AAB="build/app/outputs/bundle/release/app-release.aab"
+          test -s "$AAB"
+          jarsigner -verify "$AAB"
+          ls -lh "$AAB"
+
+      - name: Upload Play AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: SWAD-KA-JADU-GOOGLE-PLAY-AAB
+          path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
@@ -399,10 +481,13 @@ jobs:
           if-no-files-found: error
 
       - name: Publish Latest Signed APK Release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: app-build-${{ github.run_number }}
           name: SWAD KA JADU build ${{ github.run_number }}
           make_latest: true
           generate_release_notes: true
-          files: build/app/outputs/flutter-apk/app-release.apk
+          files: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/bundle/release/app-release.aab

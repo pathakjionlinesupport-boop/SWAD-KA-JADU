@@ -6,6 +6,7 @@ import 'admin_draft_manager_screen.dart';
 import 'admin_banner_studio_screen.dart';
 import 'admin_gemini_chat_screen.dart';
 import 'admin_manual_control_screen.dart';
+import 'admin_orders_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_identity.dart';
 
@@ -58,6 +59,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     appBar: AppBar(
       title: const Row(mainAxisSize: MainAxisSize.min, children: [BrandEmblem(size: 34), SizedBox(width: 9), Flexible(child: BrandWordmark(compact: true))]),
       actions: [
+        IconButton(
+          tooltip: 'ग्राहक ऑर्डर',
+          onPressed: () => _open(const AdminOrdersScreen()),
+          icon: const Icon(Icons.receipt_long_rounded),
+        ),
         IconButton(
           tooltip: 'ड्राफ्ट बॉक्स',
           onPressed: () => _open(const AdminDraftManagerScreen()),
@@ -150,7 +156,7 @@ class _AdminAppHealthScreenState extends State<AdminAppHealthScreen> {
             );
           },
         ),
-        _healthItem(Icons.info_outline, 'ऑनलाइन भुगतान और ऑर्डर सर्वर', 'अभी demo/preview अवस्था; वास्तविक gateway/backend नहीं जुड़ा', false),
+        _healthItem(Icons.check_circle, 'ग्राहक ऑर्डर और भुगतान प्रमाण', 'Firestore में सुरक्षित सेव; एडमिन पैनल में लाइव ऑर्डर सूची और UTR/स्क्रीनशॉट जाँच', true),
         _healthItem(Icons.info_outline, 'वास्तविक मेन्यू डेटा', 'असली आइटम, कीमत और फोटो मालिक से मिलने बाकी हैं', false),
         const SizedBox(height: 12),
         const Text('सुरक्षा नियम: मालिक की मंजूरी के बिना कोई AI बदलाव प्रकाशित नहीं होगा।', style: TextStyle(fontWeight: FontWeight.w600)),
