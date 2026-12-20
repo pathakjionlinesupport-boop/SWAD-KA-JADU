@@ -83,6 +83,17 @@ class AppUpdateService with WidgetsBindingObserver {
       final downloadUrl = apk?['browser_download_url']?.toString();
       if (downloadUrl == null || downloadUrl.isEmpty) return;
 
+      // If the app was closed during a previous download, continue it
+      // automatically on the next launch without asking the user again.
+      final updateDirectory = await _updateDirectory();
+      final partialApk = File(
+        '${updateDirectory.path}/swad-ka-jadu-update-$latestBuild.apk',
+      );
+      if (await partialApk.exists() && await partialApk.length() > 0) {
+        await _downloadAndInstall(downloadUrl, latestBuild);
+        return;
+      }
+
       final context = navigatorKey.currentContext;
       if (context == null || !context.mounted) return;
       _lastPromptedBuild = latestBuild;
