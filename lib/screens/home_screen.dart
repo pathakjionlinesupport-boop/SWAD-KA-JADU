@@ -141,7 +141,11 @@ class _HomeScreenState extends State<HomeScreen> {
           ]),
           IconButton(
             tooltip: 'सेटिंग्स',
-            style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppTheme.forest),
+            style: IconButton.styleFrom(
+              backgroundColor: Theme.of(context).brightness == Brightness.dark ? Colors.black : Colors.white,
+              foregroundColor: AppTheme.adaptiveTextColor(AppTheme.forest),
+              side: BorderSide(color: Theme.of(context).dividerColor),
+            ),
             icon: Icon(Icons.settings_rounded),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => CustomerSettingsScreen())),
