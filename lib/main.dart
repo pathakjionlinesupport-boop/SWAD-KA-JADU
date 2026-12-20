@@ -88,7 +88,7 @@ class _SwadAppState extends State<SwadApp> {
           navigatorKey: AppUpdateService.navigatorKey,
           title: 'SWAD KA JADU',
           theme: AppTheme.lightTheme,
-          darkTheme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
           themeMode: selectedTheme == 'light' ? ThemeMode.light : selectedTheme == 'dark' ? ThemeMode.dark : ThemeMode.system,
           locale: Locale(language),
           supportedLocales: const [Locale('hi'), Locale('en')],
