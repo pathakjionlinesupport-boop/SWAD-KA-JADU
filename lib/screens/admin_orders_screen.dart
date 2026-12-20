@@ -8,18 +8,18 @@ import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
 
 class AdminOrdersScreen extends StatelessWidget {
-  const AdminOrdersScreen({super.key});
+  AdminOrdersScreen({super.key});
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('सभी ऑर्डर'),
+      title: Text('सभी ऑर्डर'),
       actions: [
         IconButton(
           tooltip: 'कैटरिंग सूची अलग से खोलें',
-          icon: const Icon(Icons.restaurant_menu_rounded),
+          icon: Icon(Icons.restaurant_menu_rounded),
           onPressed: () => Navigator.push(context,
-            MaterialPageRoute(builder: (_) => const CateringBookingsAdminScreen())),
+            MaterialPageRoute(builder: (_) => CateringBookingsAdminScreen())),
         ),
       ],
     ),
@@ -31,7 +31,7 @@ class AdminOrdersScreen extends StatelessWidget {
           return _loadError(context, 'कस्टमर ऑर्डर', customerSnapshot.error);
         }
         if (!customerSnapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return Center(child: CircularProgressIndicator());
         }
         return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
           stream: FirebaseFirestore.instance.collection('cateringBookings')
@@ -41,7 +41,7 @@ class AdminOrdersScreen extends StatelessWidget {
               return _loadError(context, 'कैटरिंग ऑर्डर', cateringSnapshot.error);
             }
             if (!cateringSnapshot.hasData) {
-              return const Center(child: CircularProgressIndicator());
+              return Center(child: CircularProgressIndicator());
             }
 
             final entries = <_AdminCombinedOrder>[];
@@ -77,7 +77,7 @@ class AdminOrdersScreen extends StatelessWidget {
             });
 
             if (entries.isEmpty) {
-              return const Center(child: Text('अभी कोई ऑर्डर या कैटरिंग अनुरोध नहीं आया है।'));
+              return Center(child: Text('अभी कोई ऑर्डर या कैटरिंग अनुरोध नहीं आया है।'));
             }
             final customerCount = customerSnapshot.data!.docs.length;
             final cateringCount = cateringSnapshot.data!.docs.length;
@@ -86,14 +86,14 @@ class AdminOrdersScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
                 child: Row(children: [
                   Expanded(child: _countChip('कस्टमर', customerCount, Icons.shopping_bag_outlined)),
-                  const SizedBox(width: 8),
+                  SizedBox(width: 8),
                   Expanded(child: _countChip('कैटरिंग / एड्रेस', cateringCount, Icons.restaurant_menu_rounded)),
                 ]),
               ),
               Expanded(child: ListView.separated(
                 padding: const EdgeInsets.all(12),
                 itemCount: entries.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                separatorBuilder: (_, __) => SizedBox(height: 8),
                 itemBuilder: (context, index) {
                   final entry = entries[index];
                   final data = entry.data;
@@ -114,7 +114,7 @@ class AdminOrdersScreen extends StatelessWidget {
                         ),
                       ),
                       title: Row(children: [
-                        Expanded(child: Text(name, style: const TextStyle(fontWeight: FontWeight.w800))),
+                        Expanded(child: Text(name, style: TextStyle(fontWeight: FontWeight.w800))),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
@@ -123,7 +123,7 @@ class AdminOrdersScreen extends StatelessWidget {
                           ),
                           child: Text(
                             isCustomer ? 'कस्टमर ऑर्डर' : 'कैटरिंग / एड्रेस ऑर्डर',
-                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900),
+                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900),
                           ),
                         ),
                       ]),
@@ -135,14 +135,14 @@ class AdminOrdersScreen extends StatelessWidget {
                         ]),
                       ),
                       isThreeLine: true,
-                      trailing: const Icon(Icons.chevron_right),
+                      trailing: Icon(Icons.chevron_right),
                       onTap: () {
                         if (isCustomer) {
                           Navigator.push(context, MaterialPageRoute(
                             builder: (_) => AdminOrderDetailScreen(orderId: entry.id)));
                         } else {
                           Navigator.push(context, MaterialPageRoute(
-                            builder: (_) => const CateringBookingsAdminScreen()));
+                            builder: (_) => CateringBookingsAdminScreen()));
                         }
                       },
                     ),
@@ -161,9 +161,9 @@ class AdminOrdersScreen extends StatelessWidget {
     decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(12)),
     child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
       Icon(icon, size: 17, color: AppTheme.emerald),
-      const SizedBox(width: 6),
+      SizedBox(width: 6),
       Flexible(child: Text('$label: $count', overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12))),
+        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12))),
     ]),
   );
 
@@ -173,19 +173,19 @@ class AdminOrdersScreen extends StatelessWidget {
     return Center(child: Padding(
       padding: const EdgeInsets.all(24),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const Icon(Icons.lock_outline_rounded, size: 42, color: AppTheme.muted),
-        const SizedBox(height: 10),
-        Text('$label लोड नहीं हुए', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
-        const SizedBox(height: 8),
+        Icon(Icons.lock_outline_rounded, size: 42, color: AppTheme.muted),
+        SizedBox(height: 10),
+        Text('$label लोड नहीं हुए', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+        SizedBox(height: 8),
         Text('Firebase त्रुटि: $error', textAlign: TextAlign.center),
-        const SizedBox(height: 8),
+        SizedBox(height: 8),
         Text('एडमिन अकाउंट: ${user?.email ?? 'लॉगिन नहीं'}', textAlign: TextAlign.center),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: () => Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const AdminOrdersScreen())),
-          icon: const Icon(Icons.refresh_rounded),
-          label: const Text('दोबारा जाँचें'),
+            MaterialPageRoute(builder: (_) => AdminOrdersScreen())),
+          icon: Icon(Icons.refresh_rounded),
+          label: Text('दोबारा जाँचें'),
         ),
       ]),
     ));
@@ -216,15 +216,15 @@ class _AdminCombinedOrder {
 }
 
 class AdminOrderDetailScreen extends StatelessWidget {
-  const AdminOrderDetailScreen({super.key, required this.orderId});
+  AdminOrderDetailScreen({super.key, required this.orderId});
   final String orderId;
 
   Future<void> _update(BuildContext context, Map<String, dynamic> changes) async {
     try {
       await FirebaseFirestore.instance.collection('orders').doc(orderId).update({...changes, 'updatedAt': FieldValue.serverTimestamp()});
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ऑर्डर स्थिति अपडेट हुई।')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('ऑर्डर स्थिति अपडेट हुई।')));
     } catch (_) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('स्थिति अपडेट नहीं हुई।')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('स्थिति अपडेट नहीं हुई।')));
     }
   }
 
@@ -232,20 +232,20 @@ class AdminOrderDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final orderRef = FirebaseFirestore.instance.collection('orders').doc(orderId);
     return Scaffold(
-      appBar: AppBar(title: const Text('ऑर्डर विवरण')),
+      appBar: AppBar(title: Text('ऑर्डर विवरण')),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: orderRef.snapshots(),
         builder: (context, snapshot) {
-          if (snapshot.hasError) return const Center(child: Text('ऑर्डर विवरण नहीं खुला।'));
-          if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+          if (snapshot.hasError) return Center(child: Text('ऑर्डर विवरण नहीं खुला।'));
+          if (!snapshot.hasData) return Center(child: CircularProgressIndicator());
           final data = snapshot.data!.data();
-          if (data == null) return const Center(child: Text('ऑर्डर उपलब्ध नहीं है।'));
-          final items = data['items'] as List<dynamic>? ?? const [];
+          if (data == null) return Center(child: Text('ऑर्डर उपलब्ध नहीं है।'));
+          final items = data['items'] as List<dynamic>? ?? [];
           final total = (data['total'] as num?)?.toDouble() ?? 0;
           return ListView(padding: const EdgeInsets.all(16), children: [
-            Text(data['customerName'] as String? ?? 'ग्राहक', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppTheme.forest)),
+            Text(data['customerName'] as String? ?? 'ग्राहक', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
             SelectableText('ऑर्डर आईडी: ' + orderId),
-            const SizedBox(height: 10),
+            SizedBox(height: 10),
             _info('मोबाइल', data['customerPhone'] as String? ?? '—'),
             _info('ईमेल', data['customerEmail'] as String? ?? '—'),
             _info('डिलीवरी पता', data['deliveryAddress'] as String? ?? '—'),
@@ -259,44 +259,44 @@ class AdminOrderDetailScreen extends StatelessWidget {
                   launchUrl(Uri.parse('https://www.openstreetmap.org/?mlat=$lat&mlon=$lng#map=17/$lat/$lng'),
                     mode: LaunchMode.externalApplication);
                 },
-                icon: const Icon(Icons.map_outlined),
-                label: const Text('डिलीवरी स्थान नक्शे पर खोलें'),
+                icon: Icon(Icons.map_outlined),
+                label: Text('डिलीवरी स्थान नक्शे पर खोलें'),
               ),
             ],
             _info('UTR / Transaction ID', data['utr'] as String? ?? '—'),
             _info('कुल राशि', '₹' + total.toStringAsFixed(2)),
-            const SizedBox(height: 10),
-            const Text('ऑर्डर के आइटम', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+            SizedBox(height: 10),
+            Text('ऑर्डर के आइटम', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
             ...items.map((raw) {
               final item = Map<String, dynamic>.from(raw as Map);
               final price = (item['price'] as num?)?.toDouble() ?? 0;
               final lineTotal = (item['lineTotal'] as num?)?.toDouble() ?? 0;
               return ListTile(contentPadding: EdgeInsets.zero, title: Text(item['name'] as String? ?? 'आइटम'), subtitle: Text('₹' + price.toStringAsFixed(2) + ' × ' + (item['quantity'] ?? 0).toString()), trailing: Text('₹' + lineTotal.toStringAsFixed(2)));
             }),
-            const Divider(),
+            Divider(),
             FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
               future: orderRef.collection('paymentProof').doc('submission').get(),
               builder: (context, proofSnapshot) {
-                if (!proofSnapshot.hasData) return const ListTile(title: Text('भुगतान स्क्रीनशॉट'), subtitle: Text('लोड हो रहा है…'));
+                if (!proofSnapshot.hasData) return ListTile(title: Text('भुगतान स्क्रीनशॉट'), subtitle: Text('लोड हो रहा है…'));
                 final proof = proofSnapshot.data!.data();
-                if (proof == null) return const ListTile(title: Text('भुगतान स्क्रीनशॉट नहीं मिला'));
+                if (proof == null) return ListTile(title: Text('भुगतान स्क्रीनशॉट नहीं मिला'));
                 try {
                   final bytes = base64Decode(proof['imageBase64'] as String);
                   return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('ग्राहक का भुगतान स्क्रीनशॉट', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
-                    const SizedBox(height: 8),
+                    Text('ग्राहक का भुगतान स्क्रीनशॉट', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                    SizedBox(height: 8),
                     ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.memory(bytes, fit: BoxFit.contain)),
                   ]);
-                } catch (_) { return const ListTile(title: Text('स्क्रीनशॉट पढ़ा नहीं जा सका।')); }
+                } catch (_) { return ListTile(title: Text('स्क्रीनशॉट पढ़ा नहीं जा सका।')); }
               },
             ),
-            const SizedBox(height: 14),
-            const Text('एडमिन नियंत्रण', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+            SizedBox(height: 14),
+            Text('एडमिन नियंत्रण', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              OutlinedButton(onPressed: () => _update(context, {'paymentStatus': 'verified'}), child: const Text('भुगतान सत्यापित')),
-              OutlinedButton(onPressed: () => _update(context, {'paymentStatus': 'rejected'}), child: const Text('भुगतान अस्वीकार')),
-              OutlinedButton(onPressed: () => _update(context, {'orderStatus': 'accepted'}), child: const Text('ऑर्डर स्वीकार')),
-              OutlinedButton(onPressed: () => _update(context, {'orderStatus': 'rejected'}), child: const Text('ऑर्डर अस्वीकार')),
+              OutlinedButton(onPressed: () => _update(context, {'paymentStatus': 'verified'}), child: Text('भुगतान सत्यापित')),
+              OutlinedButton(onPressed: () => _update(context, {'paymentStatus': 'rejected'}), child: Text('भुगतान अस्वीकार')),
+              OutlinedButton(onPressed: () => _update(context, {'orderStatus': 'accepted'}), child: Text('ऑर्डर स्वीकार')),
+              OutlinedButton(onPressed: () => _update(context, {'orderStatus': 'rejected'}), child: Text('ऑर्डर अस्वीकार')),
             ]),
           ]);
         },
@@ -305,14 +305,14 @@ class AdminOrderDetailScreen extends StatelessWidget {
   }
 
   Widget _info(String title, String value) => Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(title, style: const TextStyle(fontSize: 12, color: AppTheme.muted, fontWeight: FontWeight.w700)),
-    const SizedBox(height: 4),
-    SelectableText(value, style: const TextStyle(fontWeight: FontWeight.w600)),
+    Text(title, style: TextStyle(fontSize: 12, color: AppTheme.adaptiveTextColor(AppTheme.muted), fontWeight: FontWeight.w700)),
+    SizedBox(height: 4),
+    SelectableText(value, style: TextStyle(fontWeight: FontWeight.w600)),
   ])));
 }
 
 class CateringBookingsAdminScreen extends StatelessWidget {
-  const CateringBookingsAdminScreen({super.key});
+  CateringBookingsAdminScreen({super.key});
 
   Future<void> _setPaymentStatus(BuildContext context, String id, String status) async {
     try {
@@ -321,11 +321,11 @@ class CateringBookingsAdminScreen extends StatelessWidget {
         'updatedAt': FieldValue.serverTimestamp(),
       });
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('भुगतान स्थिति अपडेट हुई।')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('भुगतान स्थिति अपडेट हुई।')));
       }
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('भुगतान स्थिति अपडेट नहीं हुई।')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('भुगतान स्थिति अपडेट नहीं हुई।')));
       }
     }
   }
@@ -337,18 +337,18 @@ class CateringBookingsAdminScreen extends StatelessWidget {
         'updatedAt': FieldValue.serverTimestamp(),
       });
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कैटरिंग स्थिति अपडेट हुई।')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('कैटरिंग स्थिति अपडेट हुई।')));
       }
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('स्थिति अपडेट नहीं हुई। Firestore Rules जाँचें।')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('स्थिति अपडेट नहीं हुई। Firestore Rules जाँचें।')));
       }
     }
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('कैटरिंग अनुरोध')),
+    appBar: AppBar(title: Text('कैटरिंग अनुरोध')),
     body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance.collection('cateringBookings')
         .orderBy('createdAt', descending: true).snapshots(),
@@ -359,30 +359,30 @@ class CateringBookingsAdminScreen extends StatelessWidget {
           return Center(child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.lock_outline_rounded, size: 42, color: AppTheme.muted),
-              const SizedBox(height: 10),
-              const Text('कैटरिंग अनुरोध लोड नहीं हुए', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
-              const SizedBox(height: 8),
+              Icon(Icons.lock_outline_rounded, size: 42, color: AppTheme.muted),
+              SizedBox(height: 10),
+              Text('कैटरिंग अनुरोध लोड नहीं हुए', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+              SizedBox(height: 8),
               Text('Firebase त्रुटि: ${snapshot.error}', textAlign: TextAlign.center),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               Text('एडमिन अकाउंट: ${user?.email ?? 'लॉगिन नहीं'}', textAlign: TextAlign.center),
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: () => Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(builder: (_) => const CateringBookingsAdminScreen())),
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('दोबारा जाँचें'),
+                  MaterialPageRoute(builder: (_) => CateringBookingsAdminScreen())),
+                icon: Icon(Icons.refresh_rounded),
+                label: Text('दोबारा जाँचें'),
               ),
             ]),
           ));
         }
-        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        if (!snapshot.hasData) return Center(child: CircularProgressIndicator());
         final docs = snapshot.data!.docs;
-        if (docs.isEmpty) return const Center(child: Text('अभी कोई कैटरिंग अनुरोध नहीं है।'));
+        if (docs.isEmpty) return Center(child: Text('अभी कोई कैटरिंग अनुरोध नहीं है।'));
         return ListView.separated(
           padding: const EdgeInsets.all(12),
           itemCount: docs.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 10),
+          separatorBuilder: (_, __) => SizedBox(height: 10),
           itemBuilder: (context, index) {
             final doc = docs[index];
             final d = doc.data();
@@ -394,8 +394,8 @@ class CateringBookingsAdminScreen extends StatelessWidget {
             return Card(child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(d['customerName'] as String? ?? 'ग्राहक', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 5),
+                Text(d['customerName'] as String? ?? 'ग्राहक', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                SizedBox(height: 5),
                 SelectableText('अनुरोध ID: ${doc.id}'),
                 Text('मोबाइल: ${d['customerPhone'] ?? '—'}'),
                 Text('कार्यक्रम: ${d['eventType'] ?? '—'} · तारीख: $date'),
@@ -416,17 +416,17 @@ class CateringBookingsAdminScreen extends StatelessWidget {
                       launchUrl(Uri.parse('https://www.openstreetmap.org/?mlat=$lat&mlon=$lng#map=17/$lat/$lng'),
                         mode: LaunchMode.externalApplication);
                     },
-                    icon: const Icon(Icons.map_outlined),
-                    label: const Text('कार्यक्रम स्थान नक्शे पर खोलें'),
+                    icon: Icon(Icons.map_outlined),
+                    label: Text('कार्यक्रम स्थान नक्शे पर खोलें'),
                   ),
-                const SizedBox(height: 10),
+                SizedBox(height: 10),
                 Wrap(spacing: 8, runSpacing: 8, children: [
-                  OutlinedButton(onPressed: () => _setStatus(context, doc.id, 'contacted'), child: const Text('संपर्क किया')),
-                  OutlinedButton(onPressed: () => _setStatus(context, doc.id, 'confirmed'), child: const Text('बुकिंग पक्की')),
-                  OutlinedButton(onPressed: () => _setStatus(context, doc.id, 'rejected'), child: const Text('अस्वीकार')),
-                  OutlinedButton(onPressed: () => _setStatus(context, doc.id, 'completed'), child: const Text('पूरा हुआ')),
-                  OutlinedButton(onPressed: () => _setPaymentStatus(context, doc.id, 'verified'), child: const Text('भुगतान सत्यापित')),
-                  OutlinedButton(onPressed: () => _setPaymentStatus(context, doc.id, 'rejected'), child: const Text('भुगतान अस्वीकार')),
+                  OutlinedButton(onPressed: () => _setStatus(context, doc.id, 'contacted'), child: Text('संपर्क किया')),
+                  OutlinedButton(onPressed: () => _setStatus(context, doc.id, 'confirmed'), child: Text('बुकिंग पक्की')),
+                  OutlinedButton(onPressed: () => _setStatus(context, doc.id, 'rejected'), child: Text('अस्वीकार')),
+                  OutlinedButton(onPressed: () => _setStatus(context, doc.id, 'completed'), child: Text('पूरा हुआ')),
+                  OutlinedButton(onPressed: () => _setPaymentStatus(context, doc.id, 'verified'), child: Text('भुगतान सत्यापित')),
+                  OutlinedButton(onPressed: () => _setPaymentStatus(context, doc.id, 'rejected'), child: Text('भुगतान अस्वीकार')),
                 ]),
               ]),
             ));
