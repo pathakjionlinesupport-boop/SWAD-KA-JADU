@@ -1257,11 +1257,23 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
                   Navigator.pushAndRemoveUntil(context,
                     MaterialPageRoute(builder: (_) => OrderSubmittedScreen(orderId: orderId)),
                     (route) => route.isFirst);
+                } on FirebaseException catch (error) {
+                  debugPrint('Order submission Firebase failure: ${error.code}: ${error.message}');
+                  if (context.mounted) {
+                    final message = switch (error.code) {
+                      'permission-denied' => 'ऑर्डर सेव करने की Firebase अनुमति में समस्या है। कृपया एडमिन से सेटिंग जाँच करवाएँ।',
+                      'unavailable' || 'deadline-exceeded' => 'Firebase सर्वर से संपर्क नहीं हो पाया। आपका कार्ट सुरक्षित है; नेटवर्क ठीक होने पर फिर प्रयास करें।',
+                      'resource-exhausted' => 'भुगतान स्क्रीनशॉट या ऑर्डर डेटा सीमा से बड़ा है। छोटा स्क्रीनशॉट चुनकर फिर प्रयास करें।',
+                      'unauthenticated' => 'आपका लॉगिन सत्र समाप्त हो गया है। दोबारा लॉगिन करें।',
+                      _ => 'ऑर्डर सेव नहीं हुआ (Firebase: ${error.code})। आपका कार्ट सुरक्षित है; फिर प्रयास करें।',
+                    };
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+                  }
                 } catch (error) {
                   debugPrint('Order submission failed: $error');
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(error is StateError ? error.message : 'ऑर्डर जमा नहीं हुआ। इंटरनेट जाँचकर दोबारा प्रयास करें।')),
+                      SnackBar(content: Text(error is StateError ? error.message : 'ऑर्डर जमा नहीं हुआ। आपका कार्ट सुरक्षित है; कृपया फिर प्रयास करें।')),
                     );
                   }
                 } finally {
