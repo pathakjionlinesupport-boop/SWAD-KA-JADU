@@ -3,7 +3,7 @@ import '../services/gemini_action_audit_store.dart';
 import '../theme/app_theme.dart';
 
 class GeminiActionAuditScreen extends StatefulWidget {
-  const GeminiActionAuditScreen({super.key});
+  GeminiActionAuditScreen({super.key});
   @override
   State<GeminiActionAuditScreen> createState() => _GeminiActionAuditScreenState();
 }
@@ -36,13 +36,13 @@ class _GeminiActionAuditScreenState extends State<GeminiActionAuditScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('GEMINI ACTION LOG'),
-      actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh), tooltip: 'रिफ्रेश')],
+      title: Text('GEMINI ACTION LOG'),
+      actions: [IconButton(onPressed: _load, icon: Icon(Icons.refresh), tooltip: 'रिफ्रेश')],
     ),
     body: _loading
-      ? const Center(child: CircularProgressIndicator())
+      ? Center(child: CircularProgressIndicator())
       : _entries.isEmpty
-        ? const Center(child: Text('अभी तक Gemini का कोई Action रिकॉर्ड नहीं है।'))
+        ? Center(child: Text('अभी तक Gemini का कोई Action रिकॉर्ड नहीं है।'))
         : RefreshIndicator(
             onRefresh: _load,
             child: ListView(
@@ -51,9 +51,9 @@ class _GeminiActionAuditScreenState extends State<GeminiActionAuditScreen> {
                 Card(child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Row(children: [
-                    const Icon(Icons.history_rounded, color: AppTheme.emerald, size: 30),
-                    const SizedBox(width: 12),
-                    Expanded(child: Text('कुल ${_entries.length} रिकॉर्ड · अधिकतम 100 नवीनतम रिकॉर्ड सुरक्षित रहते हैं', style: const TextStyle(fontWeight: FontWeight.w700))),
+                    Icon(Icons.history_rounded, color: AppTheme.emerald, size: 30),
+                    SizedBox(width: 12),
+                    Expanded(child: Text('कुल ${_entries.length} रिकॉर्ड · अधिकतम 100 नवीनतम रिकॉर्ड सुरक्षित रहते हैं', style: TextStyle(fontWeight: FontWeight.w700))),
                   ]),
                 )),
                 ..._entries.map((entry) {
@@ -64,17 +64,17 @@ class _GeminiActionAuditScreenState extends State<GeminiActionAuditScreen> {
                     margin: const EdgeInsets.only(bottom: 10),
                     child: ExpansionTile(
                       leading: Icon(success ? Icons.check_circle : Icons.error, color: success ? Colors.green : Colors.red),
-                      title: Text(entry['action']?.toString() ?? 'Unknown action', style: const TextStyle(fontWeight: FontWeight.w800)),
+                      title: Text(entry['action']?.toString() ?? 'Unknown action', style: TextStyle(fontWeight: FontWeight.w800)),
                       subtitle: Text('${_date(entry['timestamp'])} · ${entry['durationMs'] ?? 0} ms · ${success ? 'सफल' : 'असफल'}'),
                       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                       children: [
-                        const Align(alignment: Alignment.centerLeft, child: Text('इनपुट', style: TextStyle(fontWeight: FontWeight.w800))),
+                        Align(alignment: Alignment.centerLeft, child: Text('इनपुट', style: TextStyle(fontWeight: FontWeight.w800))),
                         SelectableText(args?.toString() ?? '{}'),
-                        const SizedBox(height: 8),
-                        const Align(alignment: Alignment.centerLeft, child: Text('परिणाम', style: TextStyle(fontWeight: FontWeight.w800))),
+                        SizedBox(height: 8),
+                        Align(alignment: Alignment.centerLeft, child: Text('परिणाम', style: TextStyle(fontWeight: FontWeight.w800))),
                         SelectableText(result?.toString() ?? '{}'),
-                        const SizedBox(height: 6),
-                        const Align(alignment: Alignment.centerLeft, child: Text('दायरा: केवल इस डिवाइस का स्थानीय रिकॉर्ड', style: TextStyle(color: AppTheme.muted, fontSize: 12))),
+                        SizedBox(height: 6),
+                        Align(alignment: Alignment.centerLeft, child: Text('दायरा: केवल इस डिवाइस का स्थानीय रिकॉर्ड', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12))),
                       ],
                     ),
                   );
