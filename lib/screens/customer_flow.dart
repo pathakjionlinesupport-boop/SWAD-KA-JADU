@@ -974,7 +974,9 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
                 TextButton.icon(onPressed: upiId.isEmpty ? null : _openUpiApp,
                   icon: const Icon(Icons.account_balance_wallet_outlined), label: const Text('UPI ऐप से भुगतान करें')),
               ])
-            : SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            : SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Icon(Icons.receipt_long_rounded, color: AppTheme.emerald, size: 45),
                 const SizedBox(height: 8),
                 const Text('भुगतान का प्रमाण', textAlign: TextAlign.center,
@@ -989,12 +991,12 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
                   label: Text(screenshotPath == null ? 'पेमेंट स्क्रीनशॉट चुनें' : 'स्क्रीनशॉट चुना गया')),
                 if (screenshotPath != null) ...[
                   const SizedBox(height: 8),
-                  Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(12),
+                  SizedBox(height: 150, child: ClipRRect(borderRadius: BorderRadius.circular(12),
                     child: Image.file(File(screenshotPath!), fit: BoxFit.contain))),
-                ] else const Spacer(),
+                ] else const SizedBox(height: 8),
                 const Text('भुगतान की पुष्टि UTR और बैंक रिकॉर्ड के मिलान के बाद ही होगी।',
                   textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
-              ]),
+              ])),
         )),
         SafeArea(top: false, child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
