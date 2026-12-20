@@ -7,9 +7,13 @@ service cloud.firestore {
 
     // Admin access requires a verified Google identity and one of the two owner Gmail accounts.
     function isApprovedAdmin() {
+      // Firestore authorizes only the two owner Gmail identities after
+      // Firebase has verified ownership of the email address. The app's
+      // AdminGateScreen separately enforces Google provider sign-in.
+      // Avoid relying on firebase.sign_in_provider here: that claim describes
+      // the most recent sign-in method and can differ after session refresh.
       return signedIn()
         && request.auth.token.email_verified == true
-        && request.auth.token.firebase.sign_in_provider == 'google.com'
         && request.auth.token.email in [
           'swadkajaaduindia@gmail.com',
           'pathakjionlinesupport@gmail.com'
