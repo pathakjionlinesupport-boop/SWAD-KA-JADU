@@ -9,6 +9,8 @@ import 'admin_model_manager_screen.dart';
 import 'admin_home_screen.dart';
 import 'admin_payment_settings_screen.dart';
 import 'admin_customer_directory_screen.dart';
+import 'admin_banner_studio_screen.dart';
+import 'admin_orders_screen.dart';
 
 class AdminManualControlScreen extends StatefulWidget {
   const AdminManualControlScreen({super.key});
@@ -25,6 +27,8 @@ class _AdminManualControlScreenState extends State<AdminManualControlScreen> {
     {'id': 'chinese', 'title': 'चाइनीज', 'subtitle': 'मसालेदार मजा', 'icon': Icons.ramen_dining_rounded},
     {'id': 'south_indian', 'title': 'साउथ इंडियन', 'subtitle': 'दक्षिण भारतीय स्वाद', 'icon': Icons.dinner_dining_rounded},
     {'id': 'snacks', 'title': 'स्नैक्स', 'subtitle': 'हल्की भूख का साथी', 'icon': Icons.tapas_rounded},
+    {'id': 'chaat_street_food', 'title': 'चाट स्ट्रीट फूड', 'subtitle': 'चाट और स्ट्रीट फूड', 'icon': Icons.ramen_dining_rounded},
+    {'id': 'paratha_kulcha', 'title': 'परांठा कुलचा', 'subtitle': 'परांठे और कुलचे', 'icon': Icons.bakery_dining_rounded},
   ];
 
   @override
@@ -121,6 +125,8 @@ class _AdminManualControlScreenState extends State<AdminManualControlScreen> {
           const Text('एडमिन टूल्स', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppTheme.forest)),
           const SizedBox(height: 8),
           _module(Icons.qr_code_rounded, 'पेमेंट सेटिंग / QR कोड', 'भुगतान QR और प्राप्तकर्ता विवरण', const AdminPaymentSettingsScreen()),
+          _module(Icons.receipt_long_rounded, 'ऑर्डर नियंत्रण', 'नए ऑर्डर, स्थिति और भुगतान जाँच', const AdminOrdersScreen()),
+          _module(Icons.photo_library_rounded, 'बैनर और ऑफर स्टूडियो', 'ग्राहक ऐप के बैनर और प्रचार सामग्री', const AdminBannerStudioScreen()),
           _module(Icons.people_alt_rounded, 'पंजीकृत ग्राहक सूची', 'ग्राहक रिकॉर्ड और पंजीकरण सूची', const AdminCustomerDirectoryScreen()),
           _module(Icons.key_rounded, 'Gemini API सेटिंग', 'API Key और कनेक्शन टेस्ट', const AdminGeminiSettingsScreen()),
           _module(Icons.restaurant_menu_rounded, 'मेन्यू मैनेजर', 'खाने, कीमत और उपलब्धता', const AdminMenuManagerScreen()),
