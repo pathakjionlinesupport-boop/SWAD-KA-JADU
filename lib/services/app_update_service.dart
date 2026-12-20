@@ -6,9 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:path_provider/path_provider.dart';
 
-/// Checks GitHub Releases and opens Android's installer for a signed update.
-/// Android always asks the user to confirm the installation.
+/// Checks GitHub Releases and resumes interrupted APK downloads.
 class AppUpdateService with WidgetsBindingObserver {
   AppUpdateService._();
 
@@ -26,9 +26,6 @@ class AppUpdateService with WidgetsBindingObserver {
   bool _downloading = false;
   int? _lastPromptedBuild;
 
-  // The existing GitHub APK updater remains active for direct APK builds.
-  // Google Play builds disable only this sideload-update entry point because
-  // Play-distributed apps must receive updates through Google Play.
   static const bool _isPlayStoreBuild =
       String.fromEnvironment('APP_DISTRIBUTION', defaultValue: 'apk') == 'play';
 
@@ -46,6 +43,7 @@ class AppUpdateService with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      // A previous partial download is picked up by the normal update check.
       unawaited(checkForUpdate());
     }
   }
@@ -116,10 +114,19 @@ class AppUpdateService with WidgetsBindingObserver {
         await _downloadAndInstall(downloadUrl, latestBuild);
       }
     } catch (_) {
-      // Update checks must never block normal app use.
+      // Update checks must never interrupt normal app use.
     } finally {
       _checking = false;
     }
+  }
+
+  Future<Directory> _updateDirectory() async {
+    final root = await getApplicationSupportDirectory();
+    final directory = Directory('${root.path}/swad_updates');
+    if (!await directory.exists()) {
+      await directory.create(recursive: true);
+    }
+    return directory;
   }
 
   Future<void> _downloadAndInstall(String url, int buildNumber) async {
@@ -132,11 +139,13 @@ class AppUpdateService with WidgetsBindingObserver {
 
     final progressBytes = ValueNotifier<int>(0);
     var expectedBytes = 0;
-    unawaited(
-      showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => AlertDialog(
+    var progressDialogOpen = true;
+    unawaited(showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PopScope(
+        canPop: false,
+        child: AlertDialog(
           title: const Text('अपडेट डाउनलोड हो रहा है'),
           content: ValueListenableBuilder<int>(
             valueListenable: progressBytes,
@@ -160,48 +169,72 @@ class AppUpdateService with WidgetsBindingObserver {
                   const SizedBox(height: 12),
                   Text('$receivedMb MB / $totalMb MB$percent'),
                   const SizedBox(height: 6),
-                  const Text('कृपया इंटरनेट चालू रखें और ऐप बंद न करें।'),
+                  const Text('नेट बंद होने पर डाउनलोड सुरक्षित रहेगा और दोबारा यहीं से शुरू होगा।'),
                 ],
               );
             },
           ),
         ),
       ),
-    );
-    var progressDialogOpen = true;
+    ));
 
     try {
+      final directory = await _updateDirectory();
+      final file = File('${directory.path}/swad-ka-jadu-update-$buildNumber.apk');
       final client = http.Client();
-      final file = File('${Directory.systemTemp.path}/swad-ka-jadu-update-$buildNumber.apk');
-      IOSink? sink;
-      var receivedBytes = 0;
       try {
+        var existingBytes = await file.exists() ? await file.length() : 0;
+        progressBytes.value = existingBytes;
+
         final request = http.Request('GET', Uri.parse(url));
         request.headers['User-Agent'] = 'SWAD-KA-JADU-Android-App';
-        final streamedResponse = await client.send(request).timeout(
+        if (existingBytes > 0) {
+          request.headers['Range'] = 'bytes=$existingBytes-';
+        }
+
+        final response = await client.send(request).timeout(
           const Duration(seconds: 60),
         );
-        if (streamedResponse.statusCode != 200) {
-          throw HttpException('APK सर्वर से डाउनलोड नहीं हो पाया। स्थिति: ${streamedResponse.statusCode}');
+
+        // A 206 response confirms the server resumed at the requested offset.
+        // If the server ignores Range and returns 200, safely restart this file.
+        if (response.statusCode == 206) {
+          final range = response.headers['content-range'];
+          final match = range == null
+              ? null
+              : RegExp(r'bytes\s+\d+-\d+/(\d+|\*)').firstMatch(range);
+          expectedBytes = int.tryParse(match?.group(1) ?? '') ?? 0;
+        } else if (response.statusCode == 200) {
+          existingBytes = 0;
+          expectedBytes = response.contentLength ?? 0;
+          await file.writeAsBytes(const <int>[], flush: true);
+        } else {
+          throw HttpException('डाउनलोड सर्वर अभी उपलब्ध नहीं है।');
         }
-        expectedBytes = streamedResponse.contentLength ?? 0;
-        sink = file.openWrite();
-        await for (final chunk in streamedResponse.stream.timeout(
-          const Duration(seconds: 90),
-        )) {
-          sink.add(chunk);
-          receivedBytes += chunk.length;
-          progressBytes.value = receivedBytes;
+
+        final sink = file.openWrite(mode: FileMode.append);
+        try {
+          await for (final chunk in response.stream.timeout(
+            const Duration(seconds: 90),
+          )) {
+            sink.add(chunk);
+            existingBytes += chunk.length;
+            progressBytes.value = existingBytes;
+          }
+          await sink.flush();
+        } finally {
+          await sink.close();
         }
-        await sink.flush();
-        await sink.close();
-        sink = null;
-        if (receivedBytes < 1024 * 1024 ||
-            (expectedBytes > 0 && receivedBytes != expectedBytes)) {
-          throw const HttpException('डाउनलोड अधूरा है। कृपया इंटरनेट जाँचकर दोबारा प्रयास करें।');
+
+        if (expectedBytes == 0) {
+          expectedBytes = existingBytes;
+        }
+        if (existingBytes < 1024 * 1024 || existingBytes != expectedBytes) {
+          throw const HttpException(
+            'डाउनलोड अभी पूरा नहीं हुआ। इंटरनेट आने पर दोबारा प्रयास करें।',
+          );
         }
       } finally {
-        await sink?.close();
         client.close();
       }
 
@@ -216,24 +249,21 @@ class AppUpdateService with WidgetsBindingObserver {
         type: 'application/vnd.android.package-archive',
       );
       if (result.type != ResultType.done) {
-        final openMessage = result.message;
         _showMessage(
-          'Android इंस्टॉलर नहीं खुला: $openMessage. '
-          'फोन की सेटिंग में इस ऐप के लिए “Install unknown apps” अनुमति चालू करें।',
+          'डाउनलोड पूरा है, लेकिन Android इंस्टॉलर नहीं खुला। फोन की अनुमति जाँचें।',
         );
       }
-    } catch (error) {
-      final partialFile = File('${Directory.systemTemp.path}/swad-ka-jadu-update-$buildNumber.apk');
-      if (await partialFile.exists()) {
-        await partialFile.delete();
-      }
+    } catch (_) {
+      // Never delete the .part APK: the next attempt resumes using HTTP Range.
       if (progressDialogOpen) {
         final activeContext = navigatorKey.currentContext;
         if (activeContext != null && activeContext.mounted) {
           Navigator.of(activeContext, rootNavigator: true).pop();
         }
       }
-      _showMessage('अपडेट नहीं हो पाया: $error');
+      _showMessage(
+        'इंटरनेट या सर्वर में रुकावट आई। डाउनलोड सुरक्षित है; इंटरनेट लौटने पर दोबारा जारी होगा।',
+      );
     } finally {
       progressBytes.dispose();
       _downloading = false;
