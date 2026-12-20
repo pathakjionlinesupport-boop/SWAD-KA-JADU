@@ -166,16 +166,16 @@ class CateringServicesScreen extends StatelessWidget {
         SizedBox(height: 17),
         Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.gold.withOpacity(.55))),
+          decoration: BoxDecoration(color: const Color(0xFF000000), borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.gold.withOpacity(.7))),
           child: Row(children: [
-            Icon(Icons.support_agent_rounded, color: AppTheme.emerald, size: 29),
+            Icon(Icons.support_agent_rounded, color: AppTheme.gold, size: 29),
             SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('आपका आयोजन, हमारी जिम्मेदारी', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 13, fontWeight: FontWeight.w900)),
+              Text('आपका आयोजन, हमारी जिम्मेदारी', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900)),
               SizedBox(height: 3),
               Text('अनुरोध भेजें। मेन्यू, उपलब्धता और कीमत पर आपसे बात करके पुष्टि की जाएगी।',
-                style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11.5, height: 1.4)),
+                style: TextStyle(color: Colors.white.withOpacity(.86), fontSize: 12, height: 1.4)),
             ])),
           ]),
         ),
