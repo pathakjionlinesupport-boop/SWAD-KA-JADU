@@ -583,7 +583,7 @@ class CartScreen extends StatelessWidget {
                 ...entries.map((line) => Container(
                   margin: const EdgeInsets.only(bottom: 11),
                   padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(19),
+                  decoration: BoxDecoration(color: AppTheme.adaptiveSurfaceColor, borderRadius: BorderRadius.circular(19),
                     border: Border.all(color: AppTheme.gold.withOpacity(0.28)),
                     boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(0.045),
                       blurRadius: 12, offset: Offset(0, 4))]),
@@ -619,12 +619,12 @@ class CartScreen extends StatelessWidget {
                         IconButton(visualDensity: VisualDensity.compact,
                           constraints: BoxConstraints(minWidth: 34, minHeight: 34),
                           onPressed: () => PreviewCart.instance.remove(line.item),
-                          icon: Icon(Icons.remove_rounded, size: 19, color: AppTheme.forest)),
+                          icon: Icon(Icons.remove_rounded, size: 19, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
                         Text('${line.quantity}', style: TextStyle(fontWeight: FontWeight.w900, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
                         IconButton(visualDensity: VisualDensity.compact,
                           constraints: BoxConstraints(minWidth: 34, minHeight: 34),
                           onPressed: () => PreviewCart.instance.add(line.item),
-                          icon: Icon(Icons.add_rounded, size: 19, color: AppTheme.emerald)),
+                          icon: Icon(Icons.add_rounded, size: 19, color: AppTheme.adaptiveTextColor(AppTheme.emerald))),
                       ]),
                     ),
                   ]),
@@ -646,7 +646,7 @@ class CartScreen extends StatelessWidget {
           ),
           SafeArea(top: false, child: Container(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-            decoration: BoxDecoration(color: Colors.white,
+            decoration: BoxDecoration(color: AppTheme.adaptiveSurfaceColor,
               boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(0.08),
                 blurRadius: 14, offset: Offset(0, -4))]),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
