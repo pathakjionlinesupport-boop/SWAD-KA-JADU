@@ -166,7 +166,7 @@ class _AdminAppHealthScreenState extends State<AdminAppHealthScreen> {
 
   static Widget _healthItem(IconData icon, String title, String detail, bool available, {String? status}) => Card(
     child: ListTile(
-      leading: Icon(icon, color: available ? AppTheme.emerald : Colors.black),
+      leading: Icon(icon, color: available ? AppTheme.adaptiveTextColor(AppTheme.emerald) : AppTheme.adaptiveTextColor(Colors.black)),
       title: Text(title, style: TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text(detail),
       trailing: Text(status ?? (available ? 'उपलब्ध' : 'बाकी'), style: TextStyle(fontSize: 11, color: available ? AppTheme.adaptiveTextColor(AppTheme.emerald) : AppTheme.adaptiveTextColor(Colors.black), fontWeight: FontWeight.bold)),
