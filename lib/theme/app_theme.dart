@@ -4,7 +4,7 @@ class AppTheme {
   // Updated by the root MaterialApp builder whenever the active brightness changes.
   static bool isDarkMode = false;
   static Color adaptiveTextColor(Color lightModeColor) => isDarkMode ? Colors.white : lightModeColor;
-  static Color adaptiveSurfaceColor => isDarkMode ? const Color(0xFF000000) : cream;
+  static Color get adaptiveSurfaceColor => isDarkMode ? const Color(0xFF000000) : cream;
 
   // A warm, premium Indian-food palette used consistently across the app.
   static const Color forest = Color(0xFF24172D);
