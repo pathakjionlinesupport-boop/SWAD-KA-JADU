@@ -8,7 +8,7 @@ import '../services/dish_banner_service.dart';
 import '../theme/app_theme.dart';
 
 class AdminBannerStudioScreen extends StatefulWidget {
-  const AdminBannerStudioScreen({super.key});
+  AdminBannerStudioScreen({super.key});
 
   @override
   State<AdminBannerStudioScreen> createState() => _AdminBannerStudioScreenState();
@@ -49,7 +49,7 @@ class _AdminBannerStudioScreenState extends State<AdminBannerStudioScreen> {
       if (!mounted) return;
       setState(() => _savedPath = path);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('ब्रांड बैनर PNG तैयार होकर फोन में सेव हो गया।')),
+        SnackBar(content: Text('ब्रांड बैनर PNG तैयार होकर फोन में सेव हो गया।')),
       );
     } catch (error) {
       if (mounted) {
@@ -64,14 +64,14 @@ class _AdminBannerStudioScreenState extends State<AdminBannerStudioScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('SWAD KA JADU · बैनर स्टूडियो')),
+    appBar: AppBar(title: Text('SWAD KA JADU · बैनर स्टूडियो')),
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               colors: [AppTheme.forest, AppTheme.emerald],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -79,7 +79,7 @@ class _AdminBannerStudioScreenState extends State<AdminBannerStudioScreen> {
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: AppTheme.gold),
           ),
-          child: const Column(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('प्रीमियम ब्रांड बैनर बनाएँ',
@@ -90,11 +90,11 @@ class _AdminBannerStudioScreenState extends State<AdminBannerStudioScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: 16),
         DropdownButtonFormField<CatalogueDefault>(
           value: _dish,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'डिश चुनें'),
+          decoration: InputDecoration(labelText: 'डिश चुनें'),
           items: catalogueDefaults.map((dish) => DropdownMenuItem(
             value: dish,
             child: Text(dish.name, overflow: TextOverflow.ellipsis),
@@ -103,21 +103,21 @@ class _AdminBannerStudioScreenState extends State<AdminBannerStudioScreen> {
             if (value != null) setState(() { _dish = value; _savedPath = null; });
           },
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         TextField(
           controller: _headline,
           maxLength: 55,
-          decoration: const InputDecoration(labelText: 'मुख्य हेडलाइन'),
+          decoration: InputDecoration(labelText: 'मुख्य हेडलाइन'),
           onChanged: (_) => setState(() => _savedPath = null),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         TextField(
           controller: _tagline,
           maxLength: 90,
-          decoration: const InputDecoration(labelText: 'छोटी टैगलाइन'),
+          decoration: InputDecoration(labelText: 'छोटी टैगलाइन'),
           onChanged: (_) => setState(() => _savedPath = null),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: 16),
         ClipRRect(
           borderRadius: BorderRadius.circular(18),
           child: AspectRatio(
@@ -132,7 +132,7 @@ class _AdminBannerStudioScreenState extends State<AdminBannerStudioScreen> {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [AppTheme.forest.withOpacity(.94), Colors.transparent, AppTheme.forest.withOpacity(.96)],
-                      stops: const [0, .42, 1],
+                      stops: [0, .42, 1],
                     ),
                   ),
                 ),
@@ -140,21 +140,21 @@ class _AdminBannerStudioScreenState extends State<AdminBannerStudioScreen> {
                   padding: const EdgeInsets.all(18),
                   child: Column(
                     children: [
-                      const Text('SWAD KA JADU',
+                      Text('SWAD KA JADU',
                         style: TextStyle(color: AppTheme.gold, fontWeight: FontWeight.w900, letterSpacing: 2)),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       Text(_headline.text,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
-                      const Spacer(),
+                        style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
+                      Spacer(),
                       Text(_dish.name,
-                        style: const TextStyle(color: AppTheme.gold, fontSize: 25, fontWeight: FontWeight.w900)),
-                      const SizedBox(height: 8),
+                        style: TextStyle(color: AppTheme.gold, fontSize: 25, fontWeight: FontWeight.w900)),
+                      SizedBox(height: 8),
                       Text(_tagline.text,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 12),
-                      const Text('PURE VEGETARIAN  •  MADE WITH LOVE',
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                      SizedBox(height: 12),
+                      Text('PURE VEGETARIAN  •  MADE WITH LOVE',
                         style: TextStyle(color: AppTheme.gold, fontSize: 9, fontWeight: FontWeight.w800)),
                     ],
                   ),
@@ -163,33 +163,33 @@ class _AdminBannerStudioScreenState extends State<AdminBannerStudioScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: 16),
         ElevatedButton.icon(
           onPressed: _creating ? null : _createBanner,
           icon: _creating
-              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-              : const Icon(Icons.image_rounded),
+              ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+              : Icon(Icons.image_rounded),
           label: Text(_creating ? 'बैनर तैयार हो रहा है…' : 'हाई-रेज़ोल्यूशन PNG बनाएँ'),
         ),
         if (_savedPath != null) ...[
-          const SizedBox(height: 14),
-          const Text('तैयार PNG का प्रीव्यू', style: TextStyle(fontWeight: FontWeight.w800, color: AppTheme.forest)),
-          const SizedBox(height: 8),
+          SizedBox(height: 14),
+          Text('तैयार PNG का प्रीव्यू', style: TextStyle(fontWeight: FontWeight.w800, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
+          SizedBox(height: 8),
           ClipRRect(
             borderRadius: BorderRadius.circular(14),
             child: Image.file(File(_savedPath!), fit: BoxFit.contain),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () => OpenFilex.open(_savedPath!),
-            icon: const Icon(Icons.open_in_new),
-            label: const Text('फोन में PNG खोलें'),
+            icon: Icon(Icons.open_in_new),
+            label: Text('फोन में PNG खोलें'),
           ),
-          SelectableText('सेव स्थान: $_savedPath', style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
+          SelectableText('सेव स्थान: $_savedPath', style: TextStyle(fontSize: 11, color: AppTheme.adaptiveTextColor(AppTheme.muted))),
         ],
-        const SizedBox(height: 12),
-        const Text('नोट: यह स्टूडियो मौजूदा डिश फोटो से ब्रांड बैनर बनाता है। नई AI-जनरेटेड डिश फोटो की सुविधा अभी इसमें शामिल नहीं है।',
-          style: TextStyle(fontSize: 12, color: AppTheme.muted, height: 1.4)),
+        SizedBox(height: 12),
+        Text('नोट: यह स्टूडियो मौजूदा डिश फोटो से ब्रांड बैनर बनाता है। नई AI-जनरेटेड डिश फोटो की सुविधा अभी इसमें शामिल नहीं है।',
+          style: TextStyle(fontSize: 12, color: AppTheme.adaptiveTextColor(AppTheme.muted), height: 1.4)),
       ],
     ),
   );
