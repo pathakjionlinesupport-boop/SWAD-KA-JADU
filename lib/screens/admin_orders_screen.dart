@@ -107,7 +107,7 @@ class AdminOrdersScreen extends StatelessWidget {
                   return Card(
                     child: ListTile(
                       leading: CircleAvatar(
-                        backgroundColor: AppTheme.cream,
+                        backgroundColor: AppTheme.adaptiveSurfaceColor,
                         child: Icon(
                           isCustomer ? Icons.shopping_bag_outlined : Icons.restaurant_menu_rounded,
                           color: AppTheme.emerald,
@@ -158,7 +158,7 @@ class AdminOrdersScreen extends StatelessWidget {
 
   static Widget _countChip(String label, int count, IconData icon) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-    decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(12)),
+    decoration: BoxDecoration(color: AppTheme.adaptiveSurfaceColor, borderRadius: BorderRadius.circular(12)),
     child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
       Icon(icon, size: 17, color: AppTheme.emerald),
       SizedBox(width: 6),

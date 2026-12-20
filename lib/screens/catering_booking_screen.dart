@@ -282,7 +282,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
           height: 39,
           margin: const EdgeInsets.only(bottom: 4),
           padding: const EdgeInsets.symmetric(horizontal: 9),
-          decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(11)),
+          decoration: BoxDecoration(color: AppTheme.adaptiveSurfaceColor, borderRadius: BorderRadius.circular(11)),
           child: Row(
             children: [
               Expanded(child: Text(item, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.forest)))),
@@ -368,7 +368,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
           width: double.infinity,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: AppTheme.cream,
+            color: AppTheme.adaptiveSurfaceColor,
             borderRadius: BorderRadius.circular(13),
             border: Border.all(color: AppTheme.gold.withOpacity(.4)),
           ),
@@ -420,7 +420,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
       children: [
         Container(
           padding: const EdgeInsets.all(15),
-          decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(16),
+          decoration: BoxDecoration(color: AppTheme.adaptiveSurfaceColor, borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppTheme.gold.withOpacity(.45))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
             Text('SWAD KA JADU — भुगतान', style: TextStyle(fontWeight: FontWeight.w900, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
