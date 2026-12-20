@@ -84,7 +84,7 @@ class _AdminModelManagerScreenState extends State<AdminModelManagerScreen> {
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(10)),
+                    decoration: BoxDecoration(color: AppTheme.adaptiveSurfaceColor, borderRadius: BorderRadius.circular(10)),
                     child: Text(selected.status, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                   ),
                 ],
