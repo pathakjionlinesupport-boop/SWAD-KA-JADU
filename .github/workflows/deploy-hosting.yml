@@ -7,7 +7,6 @@ on:
       - main
     paths:
       - firestore.rules
-      - firebase.json
 
 permissions:
   contents: read
