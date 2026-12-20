@@ -5,7 +5,7 @@ import '../widgets/brand_identity.dart';
 import 'customer_flow.dart' show CustomerLoginScreen;
 
 class WelcomeScreen extends StatefulWidget {
-  const WelcomeScreen({super.key});
+  WelcomeScreen({super.key});
 
   @override
   State<WelcomeScreen> createState() => _WelcomeScreenState();
@@ -29,7 +29,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     );
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const CustomerLoginScreen()),
+      MaterialPageRoute(builder: (_) => CustomerLoginScreen()),
     );
   }
 
@@ -60,21 +60,21 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         hindi ? 'हरिद्वार में आपका स्वागत है' : 'WELCOME TO HARIDWAR',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: AppTheme.forest,
+                          color: AppTheme.adaptiveTextColor(AppTheme.forest),
                           fontSize: compact ? 21 : 24,
                           fontWeight: FontWeight.w900,
                           height: 1.2,
                           letterSpacing: hindi ? 0 : 1.1,
                         ),
                       ),
-                      const SizedBox(height: 9),
+                      SizedBox(height: 9),
                       Text(
                         hindi
                             ? 'माँ गंगा की पावन नगरी में आपकी यात्रा मंगलमय हो।\nस्वाद, सेवा और अपनापन — यही हमारी पहचान है।'
                             : 'May your journey in the sacred city of Maa Ganga be wonderful.\nTaste, service and warmth — that is our promise.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: AppTheme.muted,
+                          color: AppTheme.adaptiveTextColor(AppTheme.muted),
                           fontSize: compact ? 12 : 13,
                           height: 1.55,
                           fontWeight: FontWeight.w500,
@@ -92,7 +92,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             BoxShadow(
                               color: AppTheme.forest.withOpacity(.06),
                               blurRadius: 18,
-                              offset: const Offset(0, 7),
+                              offset: Offset(0, 7),
                             ),
                           ],
                         ),
@@ -101,32 +101,32 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                           children: [
                             Text(
                               hindi ? 'अपनी भाषा चुनें' : 'CHOOSE YOUR LANGUAGE',
-                              style: const TextStyle(
-                                color: AppTheme.forest,
+                              style: TextStyle(
+                                color: AppTheme.adaptiveTextColor(AppTheme.forest),
                                 fontSize: 12,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: .6,
                               ),
                             ),
-                            const SizedBox(height: 9),
+                            SizedBox(height: 9),
                             DropdownButtonFormField<String>(
                               value: _language,
                               isExpanded: true,
                               decoration: InputDecoration(
                                 filled: true,
                                 fillColor: AppTheme.ivory,
-                                prefixIcon: const Icon(Icons.translate_rounded),
+                                prefixIcon: Icon(Icons.translate_rounded),
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(13),
-                                  borderSide: const BorderSide(color: Colors.black),
+                                  borderSide: BorderSide(color: Colors.black),
                                 ),
                                 enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(13),
-                                  borderSide: const BorderSide(color: Colors.black),
+                                  borderSide: BorderSide(color: Colors.black),
                                 ),
                               ),
-                              items: const [
+                              items: [
                                 DropdownMenuItem(value: 'hi', child: Text('हिन्दी')),
                                 DropdownMenuItem(value: 'en', child: Text('English')),
                               ],
@@ -154,14 +154,14 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             children: [
                               Text(
                                 hindi ? 'आगे बढ़ें' : 'CONTINUE',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w900,
                                   letterSpacing: .5,
                                 ),
                               ),
-                              const SizedBox(width: 9),
-                              const Icon(Icons.arrow_forward_rounded, size: 19),
+                              SizedBox(width: 9),
+                              Icon(Icons.arrow_forward_rounded, size: 19),
                             ],
                           ),
                         ),
@@ -174,8 +174,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   child: Text(
                     hindi ? 'स्वाद का जादू • हरिद्वार' : 'SWAD KA JADU • HARIDWAR',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppTheme.forest,
+                    style: TextStyle(
+                      color: AppTheme.adaptiveTextColor(AppTheme.forest),
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.1,
@@ -204,7 +204,7 @@ class _HaridwarBrandBanner extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(25),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
@@ -217,7 +217,7 @@ class _HaridwarBrandBanner extends StatelessWidget {
           BoxShadow(
             color: AppTheme.forest.withOpacity(.2),
             blurRadius: 22,
-            offset: const Offset(0, 9),
+            offset: Offset(0, 9),
           ),
         ],
       ),
@@ -259,10 +259,10 @@ class _HaridwarBrandBanner extends StatelessWidget {
                         color: AppTheme.gold,
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: const BrandEmblem(size: 39),
+                      child: BrandEmblem(size: 39),
                     ),
-                    const SizedBox(width: 12),
-                    const Expanded(
+                    SizedBox(width: 12),
+                    Expanded(
                       child: Text(
                         'SWAD KA JADU',
                         maxLines: 1,
@@ -278,7 +278,7 @@ class _HaridwarBrandBanner extends StatelessWidget {
                   ],
                 ),
                 SizedBox(height: compact ? 7 : 18),
-                const Text(
+                Text(
                   'हरिद्वार  •  गंगा नगरी',
                   style: TextStyle(
                     color: AppTheme.gold,
@@ -298,7 +298,7 @@ class _HaridwarBrandBanner extends StatelessWidget {
                   ),
                 ),
                 SizedBox(height: compact ? 3 : 6),
-                const Text(
+                Text(
                   'शुद्ध शाकाहारी स्वाद • सच्ची मेहमाननवाज़ी',
                   style: TextStyle(
                     color: Colors.white,
