@@ -79,7 +79,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: isUser ? AppTheme.forest : (isError ? Colors.red.shade50 : Colors.white),
+          color: isUser ? AppTheme.forest : (isError ? (AppTheme.isDarkMode ? Colors.black : Colors.red.shade50) : AppTheme.adaptiveSurfaceColor),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: isError ? Colors.red.shade200 : AppTheme.border),
         ),
