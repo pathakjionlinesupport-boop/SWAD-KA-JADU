@@ -325,7 +325,7 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
           ),
           child: Stack(
             children: [
-              const Positioned.fill(
+              Positioned.fill(
                 child: CustomPaint(painter: HaridwarGhatPainter()),
               ),
               Padding(
