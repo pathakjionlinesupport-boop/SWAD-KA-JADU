@@ -50,8 +50,9 @@ class CateringServicesScreen extends StatelessWidget {
                     height: 130,
                     width: double.infinity,
                     child: Image.asset(service.image, fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(color: AppTheme.cream,
-                        child: Icon(service.icon, size: 48, color: AppTheme.emerald))),
+                      errorBuilder: (_, __, ___) => Container(color: AppTheme.adaptiveSurfaceColor,
+                        child: Icon(service.icon, size: 48, color: AppTheme.adaptiveTextColor(AppTheme.emerald))),
+                    ),
                   ),
                   Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
                     gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
