@@ -176,7 +176,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
         child: _drafts.isEmpty
           ? ListView(padding: const EdgeInsets.all(24), children: [
               SizedBox(height: 90),
-              Icon(Icons.drafts_outlined, size: 58, color: AppTheme.muted),
+              Icon(Icons.drafts_outlined, size: 58, color: AppTheme.adaptiveTextColor(AppTheme.muted)),
               SizedBox(height: 14),
               Text('अभी कोई प्रस्ताव या इतिहास नहीं है।', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
               SizedBox(height: 6),
