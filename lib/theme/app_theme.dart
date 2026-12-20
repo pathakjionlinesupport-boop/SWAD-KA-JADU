@@ -12,10 +12,144 @@ class AppTheme {
   static const Color muted = Color(0xFF77717A);
   static const Color border = Color(0xFFE6DCCF);
 
-  static ThemeData get darkTheme => lightTheme;
+  static ThemeData get darkTheme {
+    const black = Color(0xFF000000);
+    const surface = Color(0xFF101010);
+    const white = Color(0xFFFFFFFF);
+    const mutedText = Color(0xFFBDBDBD);
+    const outline = Color(0xFF424242);
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      colorScheme: const ColorScheme.dark(
+        primary: white,
+        onPrimary: black,
+        secondary: gold,
+        onSecondary: black,
+        surface: surface,
+        onSurface: white,
+        error: Color(0xFFFF6B6B),
+        onError: black,
+      ),
+      scaffoldBackgroundColor: black,
+      canvasColor: black,
+      cardColor: surface,
+      dividerColor: outline,
+      visualDensity: VisualDensity.standard,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: black,
+        foregroundColor: white,
+        elevation: 0,
+        centerTitle: false,
+        surfaceTintColor: Colors.transparent,
+        titleTextStyle: TextStyle(color: white, fontSize: 20, fontWeight: FontWeight.w800),
+        iconTheme: IconThemeData(color: white, size: 24),
+      ),
+      cardTheme: const CardTheme(
+        color: surface,
+        surfaceTintColor: Colors.transparent,
+        shadowColor: Colors.transparent,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+          side: BorderSide(color: outline),
+        ),
+      ),
+      textTheme: ThemeData.dark().textTheme.apply(
+        bodyColor: white,
+        displayColor: white,
+      ),
+      iconTheme: const IconThemeData(color: white, size: 23),
+      listTileTheme: const ListTileThemeData(
+        textColor: white,
+        iconColor: white,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: surface,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        hintStyle: const TextStyle(color: mutedText, fontSize: 14),
+        labelStyle: const TextStyle(color: mutedText, fontSize: 14),
+        prefixIconColor: white,
+        suffixIconColor: white,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: outline)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: outline)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: white, width: 1.6)),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: white,
+          foregroundColor: black,
+          disabledBackgroundColor: outline,
+          disabledForegroundColor: mutedText,
+          minimumSize: const Size(48, 50),
+          elevation: 0,
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: white,
+          side: const BorderSide(color: outline, width: 1.2),
+          minimumSize: const Size(44, 48),
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: white)),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: white,
+        foregroundColor: black,
+        elevation: 2,
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: surface,
+        selectedColor: const Color(0xFF303030),
+        side: const BorderSide(color: outline),
+        labelStyle: const TextStyle(color: white, fontWeight: FontWeight.w700),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+      ),
+      dialogTheme: DialogTheme(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: outline)),
+        titleTextStyle: const TextStyle(color: white, fontSize: 20, fontWeight: FontWeight.w800),
+        contentTextStyle: const TextStyle(color: white, fontSize: 15, height: 1.5),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      ),
+      dividerTheme: const DividerThemeData(color: outline, thickness: 1),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: black,
+        indicatorColor: const Color(0xFF303030),
+        elevation: 8,
+        height: 70,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+          color: states.contains(WidgetState.selected) ? white : mutedText,
+          fontSize: 11,
+          fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600,
+        )),
+        iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
+          color: states.contains(WidgetState.selected) ? white : mutedText,
+          size: 23,
+        )),
+      ),
+      snackBarTheme: const SnackBarThemeData(
+        backgroundColor: surface,
+        contentTextStyle: TextStyle(color: white, fontSize: 14),
+        behavior: SnackBarBehavior.floating,
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: white),
+    );
+  }
 
   static ThemeData get lightTheme {
-    const canvas = cream;
+    const canvas = Colors.white;
     const surface = Colors.white;
     return ThemeData(
       useMaterial3: true,
