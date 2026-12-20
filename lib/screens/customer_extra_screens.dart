@@ -1468,7 +1468,7 @@ class HaridwarTravelGuideScreen extends StatelessWidget {
 
 
 class CustomerAccountDeletionRequestScreen extends StatefulWidget {
-  CustomerAccountDeletionRequestScreen({super.key, this.interviewAnswers = []});
+  CustomerAccountDeletionRequestScreen({super.key, this.interviewAnswers = const []});
   final List<String> interviewAnswers;
 
   @override
