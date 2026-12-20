@@ -6,7 +6,7 @@ import 'package:swad_ka_jadu/screens/welcome_screen.dart';
 
 Future<void> pumpHindiHome(WidgetTester tester) async {
   await tester.pumpWidget(
-    const MaterialApp(
+    MaterialApp(
       locale: Locale('hi'),
       supportedLocales: [Locale('hi'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
