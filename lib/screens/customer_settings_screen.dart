@@ -62,18 +62,23 @@ class CustomerSettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     final theme = AppSettings.instance.themeMode.value;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(title: Text(hi ? 'सेटिंग्स' : 'Settings')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Container(
           padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(gradient: LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]), borderRadius: BorderRadius.circular(18)),
+          decoration: BoxDecoration(
+            color: isDark ? Colors.black : Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: isDark ? const Color(0xFF424242) : AppTheme.border),
+          ),
           child: Row(children: [
             BrandEmblem(size: 42),
             SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(hi ? 'आपकी ऐप सेटिंग्स' : 'Your app settings', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17)),
-              Text(hi ? 'सभी जरूरी विकल्प एक ही जगह' : 'All essential options in one place', style: TextStyle(color: Colors.white.withOpacity(.8), fontSize: 12)),
+              Text(hi ? 'आपकी ऐप सेटिंग्स' : 'Your app settings', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w900, fontSize: 17)),
+              Text(hi ? 'सभी जरूरी विकल्प एक ही जगह' : 'All essential options in one place', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
             ])),
           ]),
         ),
