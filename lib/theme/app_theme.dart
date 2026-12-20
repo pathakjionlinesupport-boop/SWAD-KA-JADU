@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
+  // Updated by the root MaterialApp builder whenever the active brightness changes.
+  static bool isDarkMode = false;
+  static Color adaptiveTextColor(Color lightModeColor) => isDarkMode ? Colors.white : lightModeColor;
+
   // A warm, premium Indian-food palette used consistently across the app.
   static const Color forest = Color(0xFF24172D);
   static const Color emerald = Color(0xFF65465F);
