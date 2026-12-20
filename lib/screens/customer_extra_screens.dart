@@ -374,7 +374,7 @@ class CustomerOrdersScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [AppTheme.cream, AppTheme.gold.withOpacity(.13)],
+                    colors: [AppTheme.adaptiveSurfaceColor, AppTheme.gold.withOpacity(.13)],
                   ),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: AppTheme.gold.withOpacity(.38)),
@@ -406,7 +406,7 @@ class CustomerOrdersScreen extends StatelessWidget {
                   collapsedIconColor: AppTheme.muted,
                   tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
                   leading: CircleAvatar(
-                    backgroundColor: AppTheme.cream,
+                    backgroundColor: AppTheme.adaptiveSurfaceColor,
                     child: Icon(Icons.receipt_long_rounded, color: AppTheme.emerald),
                   ),
                   title: Text('₹${order.total.toStringAsFixed(2)}',
@@ -1398,7 +1398,7 @@ class HaridwarTravelGuideScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppTheme.cream,
+              color: AppTheme.adaptiveSurfaceColor,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: AppTheme.gold.withOpacity(.4)),
             ),
