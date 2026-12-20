@@ -11,6 +11,8 @@ import 'admin_payment_settings_screen.dart';
 import 'admin_customer_directory_screen.dart';
 import 'admin_banner_studio_screen.dart';
 import 'admin_orders_screen.dart';
+import 'admin_draft_manager_screen.dart';
+import 'admin_gemini_chat_screen.dart';
 
 class AdminManualControlScreen extends StatefulWidget {
   const AdminManualControlScreen({super.key});
@@ -122,15 +124,24 @@ class _AdminManualControlScreenState extends State<AdminManualControlScreen> {
             ));
           }),
           const SizedBox(height: 22),
-          const Text('एडमिन टूल्स', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppTheme.forest)),
+          const Text('एडमिन कंट्रोल सेंटर', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppTheme.forest)),
           const SizedBox(height: 8),
-          _module(Icons.qr_code_rounded, 'पेमेंट सेटिंग / QR कोड', 'भुगतान QR और प्राप्तकर्ता विवरण', const AdminPaymentSettingsScreen()),
-          _module(Icons.receipt_long_rounded, 'ऑर्डर नियंत्रण', 'नए ऑर्डर, स्थिति और भुगतान जाँच', const AdminOrdersScreen()),
-          _module(Icons.photo_library_rounded, 'बैनर और ऑफर स्टूडियो', 'ग्राहक ऐप के बैनर और प्रचार सामग्री', const AdminBannerStudioScreen()),
-          _module(Icons.people_alt_rounded, 'पंजीकृत ग्राहक सूची', 'ग्राहक रिकॉर्ड और पंजीकरण सूची', const AdminCustomerDirectoryScreen()),
+          const Text('बिक्री और भुगतान', style: TextStyle(fontWeight: FontWeight.w800, color: AppTheme.emerald)),
+          _module(Icons.receipt_long_rounded, 'ऑर्डर और कैटरिंग नियंत्रण', 'ऑर्डर स्थिति, भुगतान सत्यापन और कैटरिंग अनुरोध', const AdminOrdersScreen()),
+          _module(Icons.qr_code_rounded, 'पेमेंट सेटिंग / QR कोड', 'UPI ID, QR और प्राप्तकर्ता विवरण बदलें', const AdminPaymentSettingsScreen()),
+          const SizedBox(height: 12),
+          const Text('मेन्यू और ग्राहक', style: TextStyle(fontWeight: FontWeight.w800, color: AppTheme.emerald)),
+          _module(Icons.restaurant_menu_rounded, 'मेन्यू मैनेजर', 'डिश जोड़ें, नाम/कीमत बदलें और उपलब्धता चालू-बंद करें', const AdminMenuManagerScreen()),
+          _module(Icons.people_alt_rounded, 'पंजीकृत ग्राहक सूची', 'ग्राहक रिकॉर्ड देखें; निजी रिकॉर्ड सुरक्षित रहें', const AdminCustomerDirectoryScreen()),
+          _module(Icons.photo_library_rounded, 'बैनर और ऑफर स्टूडियो', 'ग्राहक ऐप के बैनर और प्रचार सामग्री तैयार करें', const AdminBannerStudioScreen()),
+          const SizedBox(height: 12),
+          const Text('AI और ड्राफ्ट प्रबंधन', style: TextStyle(fontWeight: FontWeight.w800, color: AppTheme.emerald)),
+          _module(Icons.chat_rounded, 'एडमिन AI चैट', 'सामान्य बातचीत और कमांड इनपुट', const AdminGeminiChatScreen()),
+          _module(Icons.drafts_rounded, 'ड्राफ्ट बॉक्स', 'AI के प्रस्ताव देखें; मंजूरी के बिना लागू नहीं होंगे', const AdminDraftManagerScreen()),
           _module(Icons.key_rounded, 'Gemini API सेटिंग', 'API Key और कनेक्शन टेस्ट', const AdminGeminiSettingsScreen()),
-          _module(Icons.restaurant_menu_rounded, 'मेन्यू मैनेजर', 'खाने, कीमत और उपलब्धता', const AdminMenuManagerScreen()),
           _module(Icons.memory_rounded, 'AI मॉडल मैनेजर', 'उपलब्ध AI मॉडल सेटिंग', const AdminModelManagerScreen()),
+          const SizedBox(height: 12),
+          const Text('सिस्टम और रिकॉर्ड', style: TextStyle(fontWeight: FontWeight.w800, color: AppTheme.emerald)),
           _module(Icons.swap_horiz_rounded, 'Handover और गतिविधि', 'कार्य हस्तांतरण का स्थानीय रिकॉर्ड', const AdminHandoverScreen()),
           _module(Icons.receipt_long_rounded, 'Gemini Action Log', 'AI द्वारा किए गए काम और उनके परिणाम देखें', const GeminiActionAuditScreen()),
           _module(Icons.health_and_safety_rounded, 'ऐप हेल्थ', 'मॉड्यूल और कनेक्शन की स्थिति', const AdminAppHealthScreen(), color: Colors.teal),
