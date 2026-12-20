@@ -20,7 +20,7 @@ class AppTheme {
     const black = Color(0xFF000000);
     const surface = Color(0xFF101010);
     const white = Color(0xFFFFFFFF);
-    const mutedText = Color(0xFFBDBDBD);
+    const mutedText = Color(0xFFFFFFFF);
     const outline = Color(0xFF424242);
     return ThemeData(
       useMaterial3: true,
@@ -73,8 +73,8 @@ class AppTheme {
         filled: true,
         fillColor: surface,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-        hintStyle: const TextStyle(color: mutedText, fontSize: 14),
-        labelStyle: const TextStyle(color: mutedText, fontSize: 14),
+        hintStyle: const TextStyle(color: white, fontSize: 14),
+        labelStyle: const TextStyle(color: white, fontSize: 14),
         prefixIconColor: white,
         suffixIconColor: white,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: outline)),
@@ -134,7 +134,7 @@ class AppTheme {
         elevation: 8,
         height: 70,
         labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
-          color: states.contains(WidgetState.selected) ? white : mutedText,
+          color: white,
           fontSize: 11,
           fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600,
         )),
