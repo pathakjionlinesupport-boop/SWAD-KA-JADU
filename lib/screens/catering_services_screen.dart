@@ -26,8 +26,10 @@ class CateringServicesScreen extends StatelessWidget {
 
   Widget _serviceCard(BuildContext context, int index) {
     final service = _services[index];
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardSurface = isDark ? const Color(0xFF151515) : Colors.white;
     return Material(
-      color: Colors.white,
+      color: cardSurface,
       borderRadius: BorderRadius.circular(19),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -35,7 +37,8 @@ class CateringServicesScreen extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(19),
-            border: Border.all(color: AppTheme.gold.withOpacity(.35)),
+            color: cardSurface,
+            border: Border.all(color: isDark ? const Color(0xFF424242) : AppTheme.gold.withOpacity(.35)),
             boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.055), blurRadius: 13, offset: Offset(0, 5))],
           ),
           child: Column(
@@ -44,7 +47,7 @@ class CateringServicesScreen extends StatelessWidget {
               Stack(
                 children: [
                   SizedBox(
-                    height: 126,
+                    height: 130,
                     width: double.infinity,
                     child: Image.asset(service.image, fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Container(color: AppTheme.cream,
@@ -57,7 +60,7 @@ class CateringServicesScreen extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(color: AppTheme.forest.withOpacity(.92), borderRadius: BorderRadius.circular(30),
                       border: Border.all(color: AppTheme.gold.withOpacity(.8))),
-                    child: Text(service.tag, style: TextStyle(color: AppTheme.gold, fontSize: 10, fontWeight: FontWeight.w900)),
+                    child: Text(service.tag, style: TextStyle(color: AppTheme.gold, fontSize: 11.5, fontWeight: FontWeight.w900)),
                   )),
                   Positioned(right: 10, bottom: 9, child: Container(
                     padding: const EdgeInsets.all(7),
@@ -71,16 +74,20 @@ class CateringServicesScreen extends StatelessWidget {
                 child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(service.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 14, fontWeight: FontWeight.w900)),
+                      style: TextStyle(color: isDark ? Colors.white : AppTheme.forest, fontSize: 16, fontWeight: FontWeight.w900)),
                     SizedBox(height: 4),
                     Text(service.detail, maxLines: 2, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 10.5, height: 1.35)),
+                      style: TextStyle(color: isDark ? Colors.white70 : AppTheme.muted, fontSize: 12, height: 1.4)),
                   ])),
                   SizedBox(width: 7),
                   Container(
                     padding: const EdgeInsets.all(7),
-                    decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(11)),
-                    child: Icon(Icons.arrow_forward_rounded, color: AppTheme.emerald, size: 18),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF303030) : AppTheme.cream,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Icon(Icons.arrow_forward_rounded,
+                      color: isDark ? Colors.white : AppTheme.emerald, size: 18),
                   ),
                 ]),
               ),
@@ -93,7 +100,7 @@ class CateringServicesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Color(0xFFFFFCF5),
+    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
     appBar: AppBar(
       title: Text('कैटरिंग और टिफिन सेवाएँ'),
       centerTitle: false,
@@ -124,10 +131,10 @@ class CateringServicesScreen extends StatelessWidget {
                   BrandWordmark(compact: true),
                 ]),
                 Spacer(),
-                Text('हर आयोजन में\nस्वाद का शाही अंदाज़', style: TextStyle(color: Colors.white, fontSize: 23, height: 1.13, fontWeight: FontWeight.w900)),
+                Text('हर आयोजन में\nस्वाद का शाही अंदाज़', style: TextStyle(color: Colors.white, fontSize: 24, height: 1.16, fontWeight: FontWeight.w900)),
                 SizedBox(height: 7),
                 Text('ताज़ा भोजन • मनपसंद मेन्यू • आपकी जरूरत के अनुसार सेवा',
-                  style: TextStyle(color: Colors.white.withOpacity(.88), fontSize: 10.5, height: 1.35)),
+                  style: TextStyle(color: Colors.white.withOpacity(.88), fontSize: 11.5, height: 1.4)),
                 SizedBox(height: 12),
                 Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                   decoration: BoxDecoration(color: AppTheme.gold, borderRadius: BorderRadius.circular(30)),
@@ -141,8 +148,8 @@ class CateringServicesScreen extends StatelessWidget {
           Container(width: 4, height: 27, decoration: BoxDecoration(color: AppTheme.gold, borderRadius: BorderRadius.circular(4))),
           SizedBox(width: 9),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('हमारी विशेष सेवाएँ', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 17, fontWeight: FontWeight.w900)),
-            Text('अपनी जरूरत के अनुसार विकल्प चुनें', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 10.5)),
+            Text('हमारी विशेष सेवाएँ', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 18, fontWeight: FontWeight.w900)),
+            Text('अपनी जरूरत के अनुसार विकल्प चुनें', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11.5)),
           ])),
           Icon(Icons.stars_rounded, color: AppTheme.gold, size: 22),
         ]),
@@ -165,10 +172,10 @@ class CateringServicesScreen extends StatelessWidget {
             Icon(Icons.support_agent_rounded, color: AppTheme.emerald, size: 29),
             SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('आपका आयोजन, हमारी जिम्मेदारी', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 12, fontWeight: FontWeight.w900)),
+              Text('आपका आयोजन, हमारी जिम्मेदारी', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 13, fontWeight: FontWeight.w900)),
               SizedBox(height: 3),
               Text('अनुरोध भेजें। मेन्यू, उपलब्धता और कीमत पर आपसे बात करके पुष्टि की जाएगी।',
-                style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 10.5, height: 1.35)),
+                style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11.5, height: 1.4)),
             ])),
           ]),
         ),
