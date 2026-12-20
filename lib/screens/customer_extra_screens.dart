@@ -403,7 +403,7 @@ class CustomerOrdersScreen extends StatelessWidget {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                   collapsedShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                   iconColor: AppTheme.emerald,
-                  collapsedIconColor: AppTheme.muted,
+                  collapsedIconColor: AppTheme.adaptiveTextColor(AppTheme.muted),
                   tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
                   leading: CircleAvatar(
                     backgroundColor: AppTheme.adaptiveSurfaceColor,
