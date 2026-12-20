@@ -424,7 +424,7 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
         constraints: BoxConstraints(maxWidth: 460),
         child: Container(
           padding: const EdgeInsets.all(26),
-          decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(28),
+          decoration: BoxDecoration(color: AppTheme.adaptiveSurfaceColor, borderRadius: BorderRadius.circular(28),
             border: Border.all(color: AppTheme.gold.withOpacity(0.42)),
             boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.16), blurRadius: 26, offset: Offset(0, 12))]),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -614,7 +614,7 @@ class CartScreen extends StatelessWidget {
                     ])),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
-                      decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(24)),
+                      decoration: BoxDecoration(color: AppTheme.adaptiveSurfaceColor, borderRadius: BorderRadius.circular(24)),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         IconButton(visualDensity: VisualDensity.compact,
                           constraints: BoxConstraints(minWidth: 34, minHeight: 34),
@@ -632,7 +632,7 @@ class CartScreen extends StatelessWidget {
                 SizedBox(height: 5),
                 Container(
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(18),
+                  decoration: BoxDecoration(color: AppTheme.adaptiveSurfaceColor, borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: AppTheme.gold.withOpacity(0.38))),
                   child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                     Text('कुल राशि',
@@ -782,7 +782,7 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
         if (_profileLoading) LinearProgressIndicator(),
         Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(16),
+          decoration: BoxDecoration(color: AppTheme.adaptiveSurfaceColor, borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppTheme.gold.withOpacity(.45))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
@@ -1197,7 +1197,7 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
                 SizedBox(height: 8),
                 Container(
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(14)),
+                  decoration: BoxDecoration(color: AppTheme.adaptiveSurfaceColor, borderRadius: BorderRadius.circular(14)),
                   child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                     Text('कुल राशि', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w900)),
                     Text('₹${total.toStringAsFixed(2)}',
