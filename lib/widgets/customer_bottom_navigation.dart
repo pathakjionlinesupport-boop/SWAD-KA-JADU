@@ -15,8 +15,8 @@ class CustomerBottomNavigationBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     return NavigationBar(
-      backgroundColor: AppTheme.ivory,
-      indicatorColor: AppTheme.gold.withOpacity(0.22),
+      // Let ThemeData control the bar surface, indicator, labels and icons.
+      // Hardcoded ivory made white night-mode labels disappear.
       elevation: 5,
       height: 70,
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
