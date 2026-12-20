@@ -123,7 +123,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                                 ),
                                 enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(13),
-                                  borderSide: BorderSide(color: Colors.black),
+                                  borderSide: BorderSide(color: AppTheme.adaptiveTextColor(Colors.black)),
                                 ),
                               ),
                               items: [
