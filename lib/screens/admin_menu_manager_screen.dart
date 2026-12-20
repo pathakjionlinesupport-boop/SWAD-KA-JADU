@@ -305,7 +305,7 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                                             fit: BoxFit.contain,
                                             errorBuilder: (_, __, ___) =>
                                                 Icon(Icons.broken_image_outlined,
-                                                    color: AppTheme.muted),
+                                                    color: AppTheme.adaptiveTextColor(AppTheme.muted)),
                                           ),
                                   ),
                                 ),
