@@ -11,7 +11,7 @@ class CategoryScreen extends StatefulWidget {
   final String subtitle;
   final IconData icon;
 
-  const CategoryScreen({
+  CategoryScreen({
     super.key,
     required this.categoryId,
     required this.categoryName,
@@ -41,34 +41,34 @@ class _CategoryScreenState extends State<CategoryScreen> {
             width: 104, height: 96, color: Colors.white,
             child: catalogueDishAsset(item.name) != null
                 ? Image.asset(catalogueDishAsset(item.name)!, fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => const Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34))
+                    errorBuilder: (_, __, ___) => Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34))
                 : item.imageUrl.trim().isNotEmpty
                     ? Image.network(item.imageUrl, fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => const Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34))
-                    : const Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34),
+                        errorBuilder: (_, __, ___) => Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34))
+                    : Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34),
           ),
         ),
-        const SizedBox(width: 13),
+        SizedBox(width: 13),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: AppTheme.forest, fontSize: 15, fontWeight: FontWeight.w900)),
+            style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 15, fontWeight: FontWeight.w900)),
           if (item.description.isNotEmpty) ...[
-            const SizedBox(height: 4),
+            SizedBox(height: 4),
             Text(item.description, maxLines: 3, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppTheme.muted, fontSize: 11, height: 1.3)),
+              style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11, height: 1.3)),
           ],
-          const SizedBox(height: 7),
+          SizedBox(height: 7),
           Row(children: [
             Text('₹${item.price.toStringAsFixed(2)}',
-              style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900, fontSize: 15)),
-            const Spacer(),
+              style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w900, fontSize: 15)),
+            Spacer(),
             FilledButton.tonalIcon(
               onPressed: () {
                 PreviewCart.instance.add(item);
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${item.name} ${hi ? 'कार्ट में जोड़ा गया' : 'added to cart'}')));
               },
-              icon: const Icon(Icons.add_shopping_cart_rounded, size: 15),
-              label: Text(hi ? 'जोड़ें' : 'Add', style: const TextStyle(fontSize: 11)),
+              icon: Icon(Icons.add_shopping_cart_rounded, size: 15),
+              label: Text(hi ? 'जोड़ें' : 'Add', style: TextStyle(fontSize: 11)),
             ),
           ]),
         ])),
@@ -85,8 +85,8 @@ class _CategoryScreenState extends State<CategoryScreen> {
         actions: [
           IconButton(
             tooltip: hi ? 'कार्ट खोलें' : 'Open cart',
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CartScreen())),
-            icon: const Icon(Icons.shopping_bag_outlined),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CartScreen())),
+            icon: Icon(Icons.shopping_bag_outlined),
           ),
         ],
       ),
@@ -101,34 +101,34 @@ class _CategoryScreenState extends State<CategoryScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]),
+                  gradient: LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]),
                   borderRadius: BorderRadius.circular(15),
                   border: Border.all(color: AppTheme.gold.withOpacity(.55)),
                 ),
                 child: Row(children: [
                   Icon(widget.icon, color: AppTheme.gold, size: 27),
-                  const SizedBox(width: 10),
+                  SizedBox(width: 10),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(widget.categoryName, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
+                      style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
                     Text(widget.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white70, fontSize: 10)),
+                      style: TextStyle(color: Colors.white70, fontSize: 10)),
                   ])),
-                  Text('${items.length} डिश', style: const TextStyle(color: AppTheme.gold, fontSize: 11, fontWeight: FontWeight.w800)),
+                  Text('${items.length} डिश', style: TextStyle(color: AppTheme.gold, fontSize: 11, fontWeight: FontWeight.w800)),
                 ]),
               ),
               if (items.isEmpty) ...[
-                const SizedBox(height: 36),
+                SizedBox(height: 36),
                 Icon(Icons.restaurant_menu_rounded, color: AppTheme.gold.withOpacity(.8), size: 48),
-                const SizedBox(height: 10),
+                SizedBox(height: 10),
                 Text(hi ? 'अभी इस श्रेणी में डिश उपलब्ध नहीं है' : 'No dishes available yet',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800)),
+                  style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w800)),
               ] else ...[
-                const SizedBox(height: 8),
+                SizedBox(height: 8),
                 ...items.map((item) => Column(children: [
                   _dishRow(context, item, hi),
-                  const Divider(height: 1),
+                  Divider(height: 1),
                 ])),
               ],
             ],
