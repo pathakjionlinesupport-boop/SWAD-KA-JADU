@@ -670,10 +670,11 @@ class DeliveryAddressScreen extends StatefulWidget {
 }
 
 class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
-  final name = TextEditingController();
-  final phone = TextEditingController();
+  String _customerName = '';
+  String _customerPhone = '';
   DeliveryLocation? _location;
   bool _locating = false;
+  bool _profileLoading = true;
 
   @override
   void initState() {
@@ -682,43 +683,34 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _getGpsLocation());
   }
 
-  @override
-  void dispose() {
-    name.dispose();
-    phone.dispose();
-    super.dispose();
-  }
-
   Future<void> _loadRegisteredCustomerDetails() async {
-    String? registeredName;
-    String? registeredPhone;
     final user = FirebaseAuth.instance.currentUser;
-
-    // Prefer the verified Firestore profile so the same account details are
-    // available after reinstalling or signing in on another device.
+    String registeredName = '';
+    String registeredPhone = '';
     if (user != null && Firebase.apps.isNotEmpty) {
       try {
-        final profile = await FirebaseFirestore.instance
-            .collection('customers')
-            .doc(user.uid)
-            .get();
+        final profile = await FirebaseFirestore.instance.collection('customers').doc(user.uid).get();
         final data = profile.data();
-        registeredName = data?['name'] as String?;
-        registeredPhone = data?['phone'] as String?;
+        registeredName = (data?['name'] as String? ?? '').trim();
+        registeredPhone = (data?['phone'] as String? ?? '').trim();
       } catch (error) {
-        debugPrint('Customer profile read failed; using secure local profile: $error');
+        debugPrint('Customer profile cloud read failed; using secure local profile: $error');
       }
     }
-
-    // Registration also stores these values in encrypted device storage.
+    // Keep the existing encrypted signup-profile fallback for offline or
+    // temporarily unavailable Firestore. Never replace a valid cloud value.
     const storage = FlutterSecureStorage();
-    registeredName ??= await storage.read(key: 'swad_customer_profile_name_v1');
-    registeredPhone ??= await storage.read(key: 'swad_customer_profile_phone_v1');
-
+    registeredName = registeredName.isNotEmpty
+        ? registeredName
+        : (await storage.read(key: 'swad_customer_profile_name_v1') ?? '').trim();
+    registeredPhone = registeredPhone.isNotEmpty
+        ? registeredPhone
+        : (await storage.read(key: 'swad_customer_profile_phone_v1') ?? '').trim();
     if (!mounted) return;
     setState(() {
-      name.text = registeredName?.trim() ?? '';
-      phone.text = registeredPhone?.trim() ?? '';
+      _customerName = registeredName;
+      _customerPhone = registeredPhone;
+      _profileLoading = false;
     });
   }
 
@@ -749,19 +741,24 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
     if (point != null && mounted) setState(() => _location = point);
   }
 
-  void _next() {
-    if (name.text.trim().isEmpty || phone.text.trim().isEmpty) {
-      return _error('आपके अकाउंट की ग्राहक जानकारी नहीं मिली। कृपया उसी पंजीकृत ग्राहक अकाउंट से दोबारा लॉगिन करें।');
+  Future<void> _next() async {
+    if (_profileLoading) return _error('आपकी प्रोफाइल लोड हो रही है। एक क्षण रुकें।');
+    if (_customerName.isEmpty || !RegExp(r'^[6-9][0-9]{9}$').hasMatch(_customerPhone)) {
+      await _loadRegisteredCustomerDetails();
+    }
+    if (_customerName.isEmpty || !RegExp(r'^[6-9][0-9]{9}$').hasMatch(_customerPhone)) {
+      return _error('आपके साइन-अप अकाउंट में नाम या मोबाइल नंबर उपलब्ध नहीं है। प्रोफाइल अपडेट करें।');
     }
     if (_location == null) {
       return _error('डिलीवरी के लिए GPS लोकेशन जरूरी है। लोकेशन प्राप्त करें।');
     }
+    if (!mounted) return;
     Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentPreviewScreen(
       address: _location!.address,
       latitude: _location!.latitude,
       longitude: _location!.longitude,
-      customerName: name.text.trim(),
-      customerPhone: phone.text.trim(),
+      customerName: _customerName,
+      customerPhone: _customerPhone,
     )));
   }
 
@@ -777,19 +774,12 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
     body: SafeArea(child: ListView(
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
       children: [
-        const Icon(Icons.person_pin_circle_rounded, color: AppTheme.emerald, size: 44),
+        const Icon(Icons.my_location_rounded, color: AppTheme.emerald, size: 44),
         const SizedBox(height: 8),
-        const Text('ग्राहक की जानकारी', textAlign: TextAlign.center,
+        const Text('डिलीवरी की लोकेशन', textAlign: TextAlign.center,
           style: TextStyle(color: AppTheme.forest, fontSize: 18, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 16),
-        TextField(controller: name, readOnly: true, maxLength: 100,
-          decoration: const InputDecoration(labelText: 'पंजीकृत ग्राहक का नाम', prefixIcon: Icon(Icons.person_outline_rounded),
-            helperText: 'आपके अकाउंट से अपने-आप भरा गया है')),
-        const SizedBox(height: 10),
-        TextField(controller: phone, readOnly: true, keyboardType: TextInputType.phone, maxLength: 10,
-          decoration: const InputDecoration(labelText: 'पंजीकृत मोबाइल नंबर', prefixText: '+91  ', counterText: '',
-            prefixIcon: Icon(Icons.phone_iphone_rounded), helperText: 'आपके अकाउंट से अपने-आप भरा गया है')),
-        const SizedBox(height: 18),
+        const SizedBox(height: 14),
+        if (_profileLoading) const LinearProgressIndicator(),
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(16),
@@ -809,7 +799,7 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
               icon: const Icon(Icons.refresh_rounded), label: const Text('GPS दोबारा प्राप्त करें')),
             OutlinedButton.icon(onPressed: _chooseOnMap,
               icon: const Icon(Icons.map_outlined), label: const Text('GPS लोकेशन नक्शे पर देखें')),
-            const Text('इस चरण में पता लिखने का विकल्प नहीं है। डिलीवरी इसी चुनी गई लोकेशन पर होगी।',
+            const Text('नाम और मोबाइल नंबर आपके साइन-अप अकाउंट से अपने-आप लिए जाएँगे। पता लिखने की जरूरत नहीं है।',
               textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
           ]),
         ),

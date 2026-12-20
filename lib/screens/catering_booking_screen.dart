@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -47,6 +49,36 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
   void initState() {
     super.initState();
     _eventType = _eventTypes.contains(widget.serviceType) ? widget.serviceType : 'भंडारा / कार्यक्रम कैटरिंग';
+    // Keep signup contact details ready before the final review/save step.
+    unawaited(_loadRegisteredCustomerDetails());
+  }
+
+  Future<void> _loadRegisteredCustomerDetails() async {
+    final user = FirebaseAuth.instance.currentUser;
+    String registeredName = '';
+    String registeredPhone = '';
+    if (user != null) {
+      try {
+        final doc = await FirebaseFirestore.instance.collection('customers').doc(user.uid).get();
+        final data = doc.data();
+        registeredName = (data?['name'] as String? ?? '').trim();
+        registeredPhone = (data?['phone'] as String? ?? '').trim();
+      } catch (error) {
+        debugPrint('Catering cloud profile read failed; using secure local profile: $error');
+      }
+    }
+    const storage = FlutterSecureStorage();
+    registeredName = registeredName.isNotEmpty
+        ? registeredName
+        : (await storage.read(key: 'swad_customer_profile_name_v1') ?? '').trim();
+    registeredPhone = registeredPhone.isNotEmpty
+        ? registeredPhone
+        : (await storage.read(key: 'swad_customer_profile_phone_v1') ?? '').trim();
+    if (!mounted) return;
+    setState(() {
+      _name.text = registeredName;
+      _phone.text = registeredPhone;
+    });
   }
 
   @override
@@ -81,14 +113,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
         return false;
       }
     }
-    if (_step == 1) {
-      if (_name.text.trim().isEmpty ||
-          !RegExp(r'^[6-9][0-9]{9}$').hasMatch(_phone.text.trim())) {
-        _showError('अपना नाम और सही 10 अंकों का मोबाइल नंबर भरें।');
-        return false;
-      }
-    }
-    if (_step == 6 && _eventLocation == null) {
+    if (_step == 5 && _eventLocation == null) {
       _showError('कृपया GPS या नक्शे से कार्यक्रम का स्थान चुनें।');
       return false;
     }
@@ -97,7 +122,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
 
   void _next() {
     if (!_validateStep()) return;
-    if (_step == 8) {
+    if (_step == 7) {
       _submit();
       return;
     }
@@ -117,6 +142,9 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
   Future<void> _submit() async {
     if (_submitting) return;
     final user = FirebaseAuth.instance.currentUser;
+    if (_name.text.trim().isEmpty || _phone.text.trim().isEmpty) {
+      await _loadRegisteredCustomerDetails();
+    }
     final phone = _phone.text.trim();
     final guests = int.tryParse(_guests.text.trim()) ?? 0;
     if (user == null || !user.emailVerified) {
@@ -238,28 +266,6 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
           icon: const Icon(Icons.calendar_month_rounded),
           label: Text(_eventDate == null ? 'कार्यक्रम की तारीख चुनें' : 'तारीख: ${_eventDate!.day}/${_eventDate!.month}/${_eventDate!.year}'),
         ),
-      ],
-    ),
-  );
-
-  Widget _contactStep() => _stepCard(
-    icon: Icons.person_pin_circle_rounded,
-    title: 'आपसे संपर्क',
-    subtitle: 'ताकि हम आपकी जरूरत के अनुसार बात कर सकें।',
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'आपका नाम', prefixIcon: Icon(Icons.person_outline))),
-        const SizedBox(height: 14),
-        TextField(
-          controller: _phone,
-          keyboardType: TextInputType.phone,
-          maxLength: 10,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(labelText: 'मोबाइल नंबर', prefixIcon: Icon(Icons.phone), counterText: ''),
-        ),
-        const SizedBox(height: 8),
-        const Text('आपका नंबर केवल इस अनुरोध पर संपर्क करने के लिए दिया जा रहा है।', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
       ],
     ),
   );
@@ -502,20 +508,19 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
     final sections = _menu.entries.toList();
     switch (_step) {
       case 0: return _eventStep();
-      case 1: return _contactStep();
-      case 2: return _menuStep(sections[0].key, sections[0].value, Icons.free_breakfast_rounded);
-      case 3: return _menuStep(sections[1].key, sections[1].value, Icons.lunch_dining_rounded);
-      case 4: return _menuStep(sections[2].key, sections[2].value, Icons.dinner_dining_rounded);
-      case 5: return _menuStep(sections[3].key, sections[3].value, Icons.icecream_rounded);
-      case 6: return _serviceStep();
-      case 7: return _paymentInfoStep();
+      case 1: return _menuStep(sections[0].key, sections[0].value, Icons.free_breakfast_rounded);
+      case 2: return _menuStep(sections[1].key, sections[1].value, Icons.lunch_dining_rounded);
+      case 3: return _menuStep(sections[2].key, sections[2].value, Icons.dinner_dining_rounded);
+      case 4: return _menuStep(sections[3].key, sections[3].value, Icons.icecream_rounded);
+      case 5: return _serviceStep();
+      case 6: return _paymentInfoStep();
       default: return _reviewStep();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final titles = ['आयोजन', 'संपर्क', 'नाश्ता', 'दोपहर', 'रात्रि', 'मिठाई', 'सेवा', 'भुगतान जानकारी', 'जाँच'];
+    final titles = ['आयोजन', 'नाश्ता', 'दोपहर', 'रात्रि', 'मिठाई', 'सेवा', 'भुगतान जानकारी', 'जाँच'];
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.serviceType),
@@ -528,14 +533,14 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('चरण ${_step + 1} / 9', style: const TextStyle(color: AppTheme.gold, fontSize: 11, fontWeight: FontWeight.w800)),
+                    Text('चरण ${_step + 1} / 8', style: const TextStyle(color: AppTheme.gold, fontSize: 11, fontWeight: FontWeight.w800)),
                     Text(titles[_step], style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
                   ],
                 ),
                 const SizedBox(height: 6),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: LinearProgressIndicator(value: (_step + 1) / 9, minHeight: 5, backgroundColor: Colors.white24, valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.gold)),
+                  child: LinearProgressIndicator(value: (_step + 1) / 8, minHeight: 5, backgroundColor: Colors.white24, valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.gold)),
                 ),
               ],
             ),
@@ -569,8 +574,8 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
               flex: 2,
               child: ElevatedButton.icon(
                 onPressed: _submitting ? null : _next,
-                icon: _submitting ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(_step == 8 ? Icons.send_rounded : Icons.arrow_forward_rounded),
-                label: Text(_submitting ? 'सेव हो रहा है…' : (_step == 8 ? 'अनुरोध सेव करें' : 'अगला चरण')),
+                icon: _submitting ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(_step == 7 ? Icons.send_rounded : Icons.arrow_forward_rounded),
+                label: Text(_submitting ? 'सेव हो रहा है…' : (_step == 7 ? 'अनुरोध सेव करें' : 'अगला चरण')),
                 style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
               ),
             ),
