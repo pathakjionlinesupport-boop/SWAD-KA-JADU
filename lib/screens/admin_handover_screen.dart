@@ -8,7 +8,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../theme/app_theme.dart';
 
 class AdminHandoverScreen extends StatefulWidget {
-  const AdminHandoverScreen({super.key});
+  AdminHandoverScreen({super.key});
 
   @override
   State<AdminHandoverScreen> createState() => _AdminHandoverScreenState();
@@ -63,7 +63,7 @@ class _AdminHandoverScreenState extends State<AdminHandoverScreen> {
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('नया हस्तांतरण रिकॉर्ड'),
+        title: Text('नया हस्तांतरण रिकॉर्ड'),
         content: Form(
           key: formKey,
           child: SingleChildScrollView(
@@ -72,37 +72,37 @@ class _AdminHandoverScreenState extends State<AdminHandoverScreen> {
               children: [
                 TextFormField(
                   controller: from,
-                  decoration: const InputDecoration(labelText: 'पुराना मॉडल / जिम्मेदार व्यक्ति'),
+                  decoration: InputDecoration(labelText: 'पुराना मॉडल / जिम्मेदार व्यक्ति'),
                   validator: (v) => v == null || v.trim().isEmpty ? 'यह जानकारी जरूरी है' : null,
                 ),
                 TextFormField(
                   controller: to,
-                  decoration: const InputDecoration(labelText: 'नया मॉडल / जिम्मेदार व्यक्ति'),
+                  decoration: InputDecoration(labelText: 'नया मॉडल / जिम्मेदार व्यक्ति'),
                   validator: (v) => v == null || v.trim().isEmpty ? 'यह जानकारी जरूरी है' : null,
                 ),
                 TextFormField(
                   controller: reason,
                   maxLines: 2,
-                  decoration: const InputDecoration(labelText: 'कारण / काम की स्थिति'),
+                  decoration: InputDecoration(labelText: 'कारण / काम की स्थिति'),
                   validator: (v) => v == null || v.trim().isEmpty ? 'कारण लिखें' : null,
                 ),
                 TextFormField(
                   controller: duration,
-                  decoration: const InputDecoration(labelText: 'अनुमानित अवधि (वैकल्पिक)'),
+                  decoration: InputDecoration(labelText: 'अनुमानित अवधि (वैकल्पिक)'),
                 ),
               ],
             ),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('रद्द करें')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text('रद्द करें')),
           ElevatedButton(
             onPressed: () {
               if (formKey.currentState!.validate()) {
                 Navigator.pop(dialogContext, true);
               }
             },
-            child: const Text('रिकॉर्ड सेव करें'),
+            child: Text('रिकॉर्ड सेव करें'),
           ),
         ],
       ),
@@ -120,7 +120,7 @@ class _AdminHandoverScreenState extends State<AdminHandoverScreen> {
       if (mounted) {
         setState(() {});
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('हस्तांतरण रिकॉर्ड सुरक्षित हुआ।')),
+          SnackBar(content: Text('हस्तांतरण रिकॉर्ड सुरक्षित हुआ।')),
         );
       }
     }
@@ -144,14 +144,14 @@ class _AdminHandoverScreenState extends State<AdminHandoverScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('HANDOVER & ACTIVITY')),
+        appBar: AppBar(title: Text('HANDOVER & ACTIVITY')),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: _addRecord,
-          icon: const Icon(Icons.add),
-          label: const Text('रिकॉर्ड जोड़ें'),
+          icon: Icon(Icons.add),
+          label: Text('रिकॉर्ड जोड़ें'),
         ),
         body: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? Center(child: CircularProgressIndicator())
             : ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
                 children: [
@@ -161,13 +161,13 @@ class _AdminHandoverScreenState extends State<AdminHandoverScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('मॉडल हस्तांतरण रजिस्टर', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.forest)),
-                          const SizedBox(height: 8),
+                          Text('मॉडल हस्तांतरण रजिस्टर', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
+                          SizedBox(height: 8),
                           Text('कुल रिकॉर्ड: ${_items.length}'),
-                          const SizedBox(height: 8),
-                          const Text(
+                          SizedBox(height: 8),
+                          Text(
                             'यह मालिक द्वारा दर्ज किया जाने वाला सुरक्षित स्थानीय रिकॉर्ड है। यह अपने आप AI मॉडल को बदलता या कार्य हस्तांतरित नहीं करता।',
-                            style: TextStyle(fontSize: 12, color: AppTheme.muted),
+                            style: TextStyle(fontSize: 12, color: AppTheme.adaptiveTextColor(AppTheme.muted)),
                           ),
                         ],
                       ),
@@ -179,36 +179,36 @@ class _AdminHandoverScreenState extends State<AdminHandoverScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Row(children: [
+                          Row(children: [
                             Icon(Icons.psychology_alt_rounded, color: AppTheme.emerald),
                             SizedBox(width: 8),
-                            Expanded(child: Text('AI ONBOARDING / KNOWLEDGE PACK', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.forest))),
+                            Expanded(child: Text('AI ONBOARDING / KNOWLEDGE PACK', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.adaptiveTextColor(AppTheme.forest)))),
                           ]),
-                          const SizedBox(height: 8),
-                          const Text(
+                          SizedBox(height: 8),
+                          Text(
                             'इस साझा संदर्भ में ऐप की ज्ञात संरचना, AI की वास्तविक सीमाएँ, मालिक के अधिकार और नए AI के लिए सत्यापन नियम हैं। यह पूरे ऐप को पढ़ लेने का प्रमाण नहीं है; नया AI इसे पढ़ने के बाद रिपॉज़िटरी और CI की जाँच करेगा।',
-                            style: TextStyle(fontSize: 12, height: 1.45, color: AppTheme.muted),
+                            style: TextStyle(fontSize: 12, height: 1.45, color: AppTheme.adaptiveTextColor(AppTheme.muted)),
                           ),
-                          const SizedBox(height: 10),
+                          SizedBox(height: 10),
                           OutlinedButton.icon(
                             onPressed: () async {
-                              await Clipboard.setData(const ClipboardData(text: AiHandoverContext.promptContext));
+                              await Clipboard.setData(ClipboardData(text: AiHandoverContext.promptContext));
                               if (!context.mounted) return;
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('AI onboarding संदर्भ कॉपी हो गया।')),
+                                SnackBar(content: Text('AI onboarding संदर्भ कॉपी हो गया।')),
                               );
                             },
-                            icon: const Icon(Icons.copy_rounded),
-                            label: const Text('नए AI के लिए संदर्भ कॉपी करें'),
+                            icon: Icon(Icons.copy_rounded),
+                            label: Text('नए AI के लिए संदर्भ कॉपी करें'),
                           ),
-                          const SizedBox(height: 4),
-                          const Text('संदर्भ संस्करण: ${AiHandoverContext.version}', style: TextStyle(fontSize: 11, color: AppTheme.muted)),
+                          SizedBox(height: 4),
+                          Text('संदर्भ संस्करण: ${AiHandoverContext.version}', style: TextStyle(fontSize: 11, color: AppTheme.adaptiveTextColor(AppTheme.muted))),
                         ],
                       ),
                     ),
                   ),
                   if (_items.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.all(30),
                       child: Text('अभी कोई हस्तांतरण रिकॉर्ड नहीं है। नया रिकॉर्ड जोड़ने के लिए नीचे का बटन दबाएँ।', textAlign: TextAlign.center),
                     ),
@@ -224,21 +224,21 @@ class _AdminHandoverScreenState extends State<AdminHandoverScreen> {
                           children: [
                             Row(
                               children: [
-                                const Icon(Icons.swap_horiz_rounded, color: AppTheme.emerald),
-                                const SizedBox(width: 8),
-                                Expanded(child: Text('${item['from'] ?? ''}  →  ${item['to'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.bold))),
+                                Icon(Icons.swap_horiz_rounded, color: AppTheme.emerald),
+                                SizedBox(width: 8),
+                                Expanded(child: Text('${item['from'] ?? ''}  →  ${item['to'] ?? ''}', style: TextStyle(fontWeight: FontWeight.bold))),
                                 IconButton(
                                   tooltip: 'रिकॉर्ड हटाएँ',
                                   onPressed: () => _deleteRecord(index),
-                                  icon: const Icon(Icons.delete_outline),
+                                  icon: Icon(Icons.delete_outline),
                                 ),
                               ],
                             ),
                             Text('कारण: ${item['reason'] ?? ''}'),
                             if ((item['duration'] ?? '').toString().isNotEmpty)
                               Text('अनुमानित अवधि: ${item['duration']}'),
-                            const SizedBox(height: 6),
-                            Text(_dateLabel(item['createdAt']), style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
+                            SizedBox(height: 6),
+                            Text(_dateLabel(item['createdAt']), style: TextStyle(fontSize: 11, color: AppTheme.adaptiveTextColor(AppTheme.muted))),
                           ],
                         ),
                       ),
