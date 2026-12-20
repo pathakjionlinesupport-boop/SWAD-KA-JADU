@@ -41,6 +41,9 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
     try {
       final user = FirebaseAuth.instance.currentUser;
       if (_isApprovedGoogleAdmin(user)) {
+        // Refresh verified Google claims before owner-side Firestore reads.
+        await user!.getIdToken(true);
+        if (!mounted) return;
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (_) => const AdminLocalSecurityScreen()),
         );
@@ -101,6 +104,8 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
         return;
       }
 
+      // Refresh verified Google claims before owner-side Firestore reads.
+      await verifiedUser!.getIdToken(true);
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const AdminLocalSecurityScreen()),
