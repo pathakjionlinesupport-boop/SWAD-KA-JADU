@@ -9,7 +9,7 @@ import '../services/device_location_service.dart';
 import '../theme/app_theme.dart';
 
 class MapLocationPickerScreen extends StatefulWidget {
-  const MapLocationPickerScreen({
+  MapLocationPickerScreen({
     super.key,
     this.initialLocation,
     this.title = 'कार्यक्रम का स्थान चुनें',
@@ -81,7 +81,7 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
   @override
   Widget build(BuildContext context) {
     final center = _selected == null
-        ? const LatLng(22.9734, 78.6569)
+        ? LatLng(22.9734, 78.6569)
         : LatLng(_selected!.latitude, _selected!.longitude);
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
@@ -94,7 +94,7 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
                 return Center(child: Text('नक्शा कैश शुरू नहीं हो सका: ${cacheSnapshot.error}'));
               }
               if (!cacheSnapshot.hasData) {
-                return const Center(child: CircularProgressIndicator());
+                return Center(child: CircularProgressIndicator());
               }
               return FlutterMap(
                 key: ValueKey<String>('${_selected?.latitude}:${_selected?.longitude}'),
@@ -102,7 +102,7 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
                   initialCenter: center,
                   initialZoom: _selected == null ? 4.5 : 15,
                   cameraConstraint: CameraConstraint.containCenter(
-                    bounds: LatLngBounds(const LatLng(6, 68), const LatLng(38, 98)),
+                    bounds: LatLngBounds(LatLng(6, 68), LatLng(38, 98)),
                   ),
                   onTap: widget.allowSelection ? (_, point) => _choose(point) : null,
                 ),
@@ -113,7 +113,7 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
                     maxZoom: 19,
                     tileProvider: CachedTileProvider(
                       store: cacheSnapshot.data!,
-                      maxStale: const Duration(days: 30),
+                      maxStale: Duration(days: 30),
                     ),
                   ),
                   if (_selected != null)
@@ -122,7 +122,7 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
                         point: LatLng(_selected!.latitude, _selected!.longitude),
                         width: 48,
                         height: 48,
-                        child: const Icon(Icons.location_pin, color: Colors.red, size: 46),
+                        child: Icon(Icons.location_pin, color: Colors.red, size: 46),
                       ),
                     ]),
                   RichAttributionWidget(
@@ -139,25 +139,25 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
           decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor,
             boxShadow: [BoxShadow(color: Colors.black.withOpacity(.08), blurRadius: 12)]),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (_loading) const LinearProgressIndicator(minHeight: 3),
+            if (_loading) LinearProgressIndicator(minHeight: 3),
             if (_error != null) Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Text(_error!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+              child: Text(_error!, style: TextStyle(color: Colors.red, fontSize: 12)),
             ),
             Text(_selected?.address ?? 'GPS लोकेशन पाने के लिए बटन दबाएँ या नक्शे पर स्थान चुनें।',
               maxLines: 3, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
+              style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w700)),
+            SizedBox(height: 8),
             Row(children: [
               Expanded(child: OutlinedButton.icon(
                 onPressed: _loading ? null : _useCurrentLocation,
-                icon: const Icon(Icons.my_location_rounded),
-                label: const Text('मेरी GPS लोकेशन'),
+                icon: Icon(Icons.my_location_rounded),
+                label: Text('मेरी GPS लोकेशन'),
               )),
-              const SizedBox(width: 8),
+              SizedBox(width: 8),
               Expanded(child: ElevatedButton.icon(
                 onPressed: _selected == null || _loading ? null : () => Navigator.pop(context, _selected),
-                icon: const Icon(Icons.check_circle_outline_rounded),
+                icon: Icon(Icons.check_circle_outline_rounded),
                 label: Text(widget.allowSelection ? 'यही स्थान चुनें' : 'यही GPS लोकेशन रखें'),
               )),
             ]),
