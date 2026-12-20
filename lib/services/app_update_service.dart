@@ -150,7 +150,7 @@ class AppUpdateService with WidgetsBindingObserver {
                   ? (expectedBytes / (1024 * 1024)).toStringAsFixed(1)
                   : '...';
               final percent = hasLength
-                  ? '\n${(progress * 100).toStringAsFixed(0)}%'
+                  ? '\n${(progress! * 100).toStringAsFixed(0)}%'
                   : '';
               return Column(
                 mainAxisSize: MainAxisSize.min,
