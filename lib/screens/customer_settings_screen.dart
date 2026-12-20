@@ -81,6 +81,8 @@ class CustomerSettingsScreen extends StatelessWidget {
         Card(child: Column(children: [
           ListTile(leading: const Icon(Icons.person_rounded, color: AppTheme.emerald), title: Text(hi ? 'मेरा प्रोफाइल' : 'My profile'), subtitle: Text(hi ? 'प्रोफाइल और कैमरा फोटो' : 'Profile and camera photo'), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerProfileScreen()))),
           const Divider(height: 1),
+          ListTile(leading: const Icon(Icons.receipt_long_rounded, color: AppTheme.emerald), title: Text(hi ? 'मेरे ऑर्डर' : 'My orders'), subtitle: Text(hi ? 'अपने ऑर्डर और उनकी जानकारी देखें' : 'View your orders and details'), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerOrdersScreen()))),
+          const Divider(height: 1),
           ListTile(leading: const Icon(Icons.language_rounded, color: AppTheme.emerald), title: Text(hi ? 'ऐप की भाषा' : 'App language'), subtitle: Text(AppSettings.instance.language.value == 'hi' ? 'हिन्दी' : 'English'), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => _chooseLanguage(context)),
           const Divider(height: 1),
           ListTile(leading: const Icon(Icons.brightness_6_rounded, color: AppTheme.emerald), title: Text(hi ? 'दिखावट और थीम' : 'Appearance and theme'), subtitle: Text(theme == 'light' ? (hi ? 'डे मोड' : 'Day mode') : theme == 'dark' ? (hi ? 'नाइट मोड' : 'Night mode') : (hi ? 'ऑटो मोड' : 'Auto mode')), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => _chooseTheme(context, hi)),
