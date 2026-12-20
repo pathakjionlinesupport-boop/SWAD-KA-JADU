@@ -21,7 +21,7 @@ import '../services/device_location_service.dart';
 import 'map_location_picker_screen.dart';
 
 class CartLine {
-  const CartLine({required this.item, required this.quantity});
+  CartLine({required this.item, required this.quantity});
   final MenuItem item;
   final int quantity;
   double get total => item.price * quantity;
@@ -103,7 +103,7 @@ class PreviewCart {
 
 
 class CustomerPreviewOrder {
-  const CustomerPreviewOrder({
+  CustomerPreviewOrder({
     required this.id,
     required this.createdAt,
     required this.address,
@@ -126,7 +126,7 @@ class CustomerPreviewOrder {
         address: json['address'] as String? ?? '',
         paymentNote: json['paymentNote'] as String? ?? '',
         total: (json['total'] as num?)?.toDouble() ?? 0,
-        items: (json['items'] as List<dynamic>? ?? const [])
+        items: (json['items'] as List<dynamic>? ?? [])
             .whereType<Map<String, dynamic>>()
             .toList(),
       );
@@ -204,7 +204,7 @@ class CustomerOrderHistoryStore {
 }
 
 class CustomerLoginScreen extends StatefulWidget {
-  const CustomerLoginScreen({super.key});
+  CustomerLoginScreen({super.key});
   @override
   State<CustomerLoginScreen> createState() => _CustomerLoginScreenState();
 }
@@ -421,51 +421,51 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
     body: SafeArea(child: Center(child: SingleChildScrollView(
       padding: const EdgeInsets.all(22),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 460),
+        constraints: BoxConstraints(maxWidth: 460),
         child: Container(
           padding: const EdgeInsets.all(26),
           decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(28),
             border: Border.all(color: AppTheme.gold.withOpacity(0.42)),
-            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.16), blurRadius: 26, offset: const Offset(0, 12))]),
+            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.16), blurRadius: 26, offset: Offset(0, 12))]),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const HaridwarWelcomePoster(title: 'हरिद्वार की पावन नगरी में स्वागत है', subtitle: 'गंगा नगरी में आपका अपना शुद्ध शाकाहारी भोजन साथी।'),
-            const SizedBox(height: 18),
+            HaridwarWelcomePoster(title: 'हरिद्वार की पावन नगरी में स्वागत है', subtitle: 'गंगा नगरी में आपका अपना शुद्ध शाकाहारी भोजन साथी।'),
+            SizedBox(height: 18),
             Container(height: 76, alignment: Alignment.center,
               decoration: BoxDecoration(color: AppTheme.emerald.withOpacity(0.10), shape: BoxShape.circle,
                 border: Border.all(color: AppTheme.gold.withOpacity(0.55))),
-              child: const BrandEmblem(size: 58)),
-            const SizedBox(height: 18),
-            const Text('स्वाद का जादू', textAlign: TextAlign.center,
-              style: TextStyle(color: AppTheme.forest, fontSize: 27, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 6),
-            const Text('ग्राहक पंजीकरण और Gmail सत्यापन', textAlign: TextAlign.center,
-              style: TextStyle(color: AppTheme.emerald, fontSize: 17, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 8),
-            const Text('अपना नाम, मोबाइल, जन्मतिथि, जेंडर और ईमेल भरें। सत्यापन लिंक केवल ईमेल पर आएगी; मोबाइल OTP नहीं आएगा।', textAlign: TextAlign.center,
-              style: TextStyle(color: AppTheme.muted, fontSize: 13)),
-            const SizedBox(height: 24),
+              child: BrandEmblem(size: 58)),
+            SizedBox(height: 18),
+            Text('स्वाद का जादू', textAlign: TextAlign.center,
+              style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 27, fontWeight: FontWeight.w900)),
+            SizedBox(height: 6),
+            Text('ग्राहक पंजीकरण और Gmail सत्यापन', textAlign: TextAlign.center,
+              style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.emerald), fontSize: 17, fontWeight: FontWeight.w800)),
+            SizedBox(height: 8),
+            Text('अपना नाम, मोबाइल, जन्मतिथि, जेंडर और ईमेल भरें। सत्यापन लिंक केवल ईमेल पर आएगी; मोबाइल OTP नहीं आएगा।', textAlign: TextAlign.center,
+              style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 13)),
+            SizedBox(height: 24),
             TextField(controller: name, textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(labelText: 'पूरा नाम', prefixIcon: Icon(Icons.person_outline_rounded))),
-            const SizedBox(height: 14),
+              decoration: InputDecoration(labelText: 'पूरा नाम', prefixIcon: Icon(Icons.person_outline_rounded))),
+            SizedBox(height: 14),
             TextField(controller: phone, keyboardType: TextInputType.phone, maxLength: 10,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly], textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(labelText: '10 अंकों का मोबाइल नंबर',
+              decoration: InputDecoration(labelText: '10 अंकों का मोबाइल नंबर',
                 prefixIcon: Icon(Icons.phone_iphone_rounded), prefixText: '+91  ', counterText: '')),
-            const SizedBox(height: 14),
+            SizedBox(height: 14),
             InkWell(
               onTap: _pickDateOfBirth,
               borderRadius: BorderRadius.circular(12),
               child: InputDecorator(
-                decoration: const InputDecoration(labelText: 'जन्मतिथि', prefixIcon: Icon(Icons.calendar_month_outlined)),
+                decoration: InputDecoration(labelText: 'जन्मतिथि', prefixIcon: Icon(Icons.calendar_month_outlined)),
                 child: Text(_dateOfBirth == null ? 'जन्मतिथि चुनें' : _formatDate(_dateOfBirth!)),
               ),
             ),
-            const SizedBox(height: 14),
+            SizedBox(height: 14),
             DropdownButtonFormField<String>(
               value: _gender,
-              decoration: const InputDecoration(labelText: 'जेंडर', prefixIcon: Icon(Icons.person_outline_rounded)),
-              items: const [
+              decoration: InputDecoration(labelText: 'जेंडर', prefixIcon: Icon(Icons.person_outline_rounded)),
+              items: [
                 DropdownMenuItem(value: 'महिला', child: Text('महिला')),
                 DropdownMenuItem(value: 'पुरुष', child: Text('पुरुष')),
                 DropdownMenuItem(value: 'अन्य', child: Text('अन्य')),
@@ -473,34 +473,34 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
               ],
               onChanged: (value) => setState(() => _gender = value),
             ),
-            const SizedBox(height: 14),
+            SizedBox(height: 14),
             TextField(controller: email, keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _sendEmailLink(),
-              decoration: const InputDecoration(labelText: 'Gmail / ईमेल पता', prefixIcon: Icon(Icons.email_outlined))),
-            const SizedBox(height: 8),
+              decoration: InputDecoration(labelText: 'Gmail / ईमेल पता', prefixIcon: Icon(Icons.email_outlined))),
+            SizedBox(height: 8),
             if (_linkSent)
-              const Text('लिंक भेज दी गई है। अपने ईमेल ऐप में वही लिंक खोलें; सत्यापन इसी डिवाइस पर पूरा होगा।',
-                style: TextStyle(fontSize: 12, color: AppTheme.emerald, fontWeight: FontWeight.w700)),
+              Text('लिंक भेज दी गई है। अपने ईमेल ऐप में वही लिंक खोलें; सत्यापन इसी डिवाइस पर पूरा होगा।',
+                style: TextStyle(fontSize: 12, color: AppTheme.adaptiveTextColor(AppTheme.emerald), fontWeight: FontWeight.w700)),
             if (_checkingLink)
-              const Padding(padding: EdgeInsets.symmetric(vertical: 8),
+              Padding(padding: EdgeInsets.symmetric(vertical: 8),
                 child: Center(child: CircularProgressIndicator())),
             if (_profileSavePending) ...[
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: _checkingLink ? null : _retryCloudProfileSave,
-                icon: const Icon(Icons.cloud_upload_outlined),
-                label: const Text('ग्राहक प्रोफ़ाइल फिर से सुरक्षित करें'),
+                icon: Icon(Icons.cloud_upload_outlined),
+                label: Text('ग्राहक प्रोफ़ाइल फिर से सुरक्षित करें'),
               ),
             ],
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
             ElevatedButton.icon(
               onPressed: _sendingLink || _checkingLink ? null : _sendEmailLink,
-              icon: _sendingLink ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.mark_email_read_outlined),
+              icon: _sendingLink ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(Icons.mark_email_read_outlined),
               label: Text(_sendingLink ? 'लिंक भेजी जा रही है…' : 'Gmail सत्यापन लिंक भेजें')),
-            const SizedBox(height: 8),
-            const Text('अभी असली ग्राहक खाता बनाने के लिए Firebase Console में Email Link sign-in चालू होना आवश्यक है।',
-              textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: AppTheme.muted)),
+            SizedBox(height: 8),
+            Text('अभी असली ग्राहक खाता बनाने के लिए Firebase Console में Email Link sign-in चालू होना आवश्यक है।',
+              textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: AppTheme.adaptiveTextColor(AppTheme.muted))),
           ]),
         ),
       ),
@@ -509,23 +509,23 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
 }
 
 class CartScreen extends StatelessWidget {
-  const CartScreen({super.key});
+  CartScreen({super.key});
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('आपका कार्ट'),
+      title: Text('आपका कार्ट'),
       actions: [
         ValueListenableBuilder<Map<String, CartLine>>(
           valueListenable: PreviewCart.instance.items,
           builder: (context, lines, _) => lines.isEmpty
             ? const SizedBox.shrink()
             : TextButton.icon(onPressed: PreviewCart.instance.clear,
-                icon: const Icon(Icons.delete_outline_rounded), label: const Text('खाली करें')),
+                icon: Icon(Icons.delete_outline_rounded), label: Text('खाली करें')),
         ),
       ],
     
-      bottom: const HaridwarWelcomePoster(title: 'यात्रा की थकान मिटाएँ', subtitle: 'आपकी पसंद का शुद्ध शाकाहारी भोजन।')),
+      bottom: HaridwarWelcomePoster(title: 'यात्रा की थकान मिटाएँ', subtitle: 'आपकी पसंद का शुद्ध शाकाहारी भोजन।')),
     body: ValueListenableBuilder<Map<String, CartLine>>(
       valueListenable: PreviewCart.instance.items,
       builder: (context, lines, _) {
@@ -537,16 +537,16 @@ class CartScreen extends StatelessWidget {
                 Container(width: 112, height: 112,
                   decoration: BoxDecoration(color: AppTheme.gold.withOpacity(0.16), shape: BoxShape.circle,
                     border: Border.all(color: AppTheme.gold.withOpacity(0.45))),
-                  child: const Icon(Icons.shopping_bag_outlined, size: 52, color: AppTheme.emerald)),
-                const SizedBox(height: 22),
-                const Text('आपका कार्ट अभी खाली है', textAlign: TextAlign.center,
-                  style: TextStyle(color: AppTheme.forest, fontSize: 21, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 8),
-                const Text('मेन्यू से अपने पसंदीदा व्यंजन चुनें और यहाँ जोड़ें।',
-                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, height: 1.5)),
-                const SizedBox(height: 22),
+                  child: Icon(Icons.shopping_bag_outlined, size: 52, color: AppTheme.emerald)),
+                SizedBox(height: 22),
+                Text('आपका कार्ट अभी खाली है', textAlign: TextAlign.center,
+                  style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 21, fontWeight: FontWeight.w900)),
+                SizedBox(height: 8),
+                Text('मेन्यू से अपने पसंदीदा व्यंजन चुनें और यहाँ जोड़ें।',
+                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), height: 1.5)),
+                SizedBox(height: 22),
                 ElevatedButton.icon(onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.restaurant_menu_rounded), label: const Text('मेन्यू देखें')),
+                  icon: Icon(Icons.restaurant_menu_rounded), label: Text('मेन्यू देखें')),
               ]),
             ),
           );
@@ -564,29 +564,29 @@ class CartScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(17),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [AppTheme.forest, AppTheme.emerald],
+                    gradient: LinearGradient(colors: [AppTheme.forest, AppTheme.emerald],
                       begin: Alignment.topLeft, end: Alignment.bottomRight),
                     borderRadius: BorderRadius.circular(22)),
                   child: Row(children: [
-                    const Icon(Icons.shopping_bag_rounded, color: AppTheme.gold, size: 32),
-                    const SizedBox(width: 13),
+                    Icon(Icons.shopping_bag_rounded, color: AppTheme.gold, size: 32),
+                    SizedBox(width: 13),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('आपकी पसंद, एक जगह',
+                      Text('आपकी पसंद, एक जगह',
                         style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
-                      const SizedBox(height: 4),
+                      SizedBox(height: 4),
                       Text('$itemCount आइटम · ${entries.length} अलग व्यंजन',
-                        style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                        style: TextStyle(color: Colors.white70, fontSize: 12)),
                     ])),
                   ]),
                 ),
-                const SizedBox(height: 16),
+                SizedBox(height: 16),
                 ...entries.map((line) => Container(
                   margin: const EdgeInsets.only(bottom: 11),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(19),
                     border: Border.all(color: AppTheme.gold.withOpacity(0.28)),
                     boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(0.045),
-                      blurRadius: 12, offset: const Offset(0, 4))]),
+                      blurRadius: 12, offset: Offset(0, 4))]),
                   child: Row(children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(14),
@@ -594,51 +594,51 @@ class CartScreen extends StatelessWidget {
                         width: 72, height: 72, color: Colors.white,
                         child: catalogueDishAsset(line.item.name) != null
                             ? Image.asset(catalogueDishAsset(line.item.name)!, fit: BoxFit.contain,
-                                errorBuilder: (_, __, ___) => const Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 27))
+                                errorBuilder: (_, __, ___) => Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 27))
                             : line.item.imageUrl.trim().isNotEmpty
                                 ? Image.network(line.item.imageUrl, fit: BoxFit.contain,
-                                    errorBuilder: (_, __, ___) => const Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 27))
-                                : const Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 27),
+                                    errorBuilder: (_, __, ___) => Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 27))
+                                : Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 27),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    SizedBox(width: 12),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(line.item.name, maxLines: 2, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800, fontSize: 14)),
-                      const SizedBox(height: 5),
+                        style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w800, fontSize: 14)),
+                      SizedBox(height: 5),
                       Text('₹${line.item.price.toStringAsFixed(2)} प्रति आइटम',
-                        style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
-                      const SizedBox(height: 4),
+                        style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
+                      SizedBox(height: 4),
                       Text('₹${line.total.toStringAsFixed(2)}',
-                        style: const TextStyle(color: AppTheme.emerald, fontWeight: FontWeight.w900, fontSize: 15)),
+                        style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.emerald), fontWeight: FontWeight.w900, fontSize: 15)),
                     ])),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
                       decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(24)),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         IconButton(visualDensity: VisualDensity.compact,
-                          constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                          constraints: BoxConstraints(minWidth: 34, minHeight: 34),
                           onPressed: () => PreviewCart.instance.remove(line.item),
-                          icon: const Icon(Icons.remove_rounded, size: 19, color: AppTheme.forest)),
-                        Text('${line.quantity}', style: const TextStyle(fontWeight: FontWeight.w900, color: AppTheme.forest)),
+                          icon: Icon(Icons.remove_rounded, size: 19, color: AppTheme.forest)),
+                        Text('${line.quantity}', style: TextStyle(fontWeight: FontWeight.w900, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
                         IconButton(visualDensity: VisualDensity.compact,
-                          constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                          constraints: BoxConstraints(minWidth: 34, minHeight: 34),
                           onPressed: () => PreviewCart.instance.add(line.item),
-                          icon: const Icon(Icons.add_rounded, size: 19, color: AppTheme.emerald)),
+                          icon: Icon(Icons.add_rounded, size: 19, color: AppTheme.emerald)),
                       ]),
                     ),
                   ]),
                 )),
-                const SizedBox(height: 5),
+                SizedBox(height: 5),
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: AppTheme.gold.withOpacity(0.38))),
                   child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                    const Text('कुल राशि',
-                      style: TextStyle(color: AppTheme.forest, fontSize: 16, fontWeight: FontWeight.w800)),
+                    Text('कुल राशि',
+                      style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 16, fontWeight: FontWeight.w800)),
                     Text('₹${total.toStringAsFixed(2)}',
-                      style: const TextStyle(color: AppTheme.emerald, fontSize: 22, fontWeight: FontWeight.w900)),
+                      style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.emerald), fontSize: 22, fontWeight: FontWeight.w900)),
                   ]),
                 ),
               ],
@@ -648,13 +648,13 @@ class CartScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
             decoration: BoxDecoration(color: Colors.white,
               boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(0.08),
-                blurRadius: 14, offset: const Offset(0, -4))]),
+                blurRadius: 14, offset: Offset(0, -4))]),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               ElevatedButton.icon(
                 onPressed: () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const DeliveryAddressScreen())),
-                icon: const Icon(Icons.arrow_forward_rounded),
-                label: const Text('GPS लोकेशन और पेमेंट आगे बढ़ाएँ')),
+                  MaterialPageRoute(builder: (_) => DeliveryAddressScreen())),
+                icon: Icon(Icons.arrow_forward_rounded),
+                label: Text('GPS लोकेशन और पेमेंट आगे बढ़ाएँ')),
             ]),
           )),
         ]);
@@ -664,7 +664,7 @@ class CartScreen extends StatelessWidget {
 }
 
 class DeliveryAddressScreen extends StatefulWidget {
-  const DeliveryAddressScreen({super.key});
+  DeliveryAddressScreen({super.key});
   @override
   State<DeliveryAddressScreen> createState() => _DeliveryAddressScreenState();
 }
@@ -765,8 +765,8 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('डिलीवरी लोकेशन'),
-      bottom: const HaridwarWelcomePoster(
+      title: Text('डिलीवरी लोकेशन'),
+      bottom: HaridwarWelcomePoster(
         title: 'आपका भोजन, आपके वास्तविक ठिकाने तक',
         subtitle: 'डिलीवरी का स्थान मोबाइल GPS से लिया जाएगा।',
       ),
@@ -774,39 +774,39 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
     body: SafeArea(child: ListView(
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
       children: [
-        const Icon(Icons.my_location_rounded, color: AppTheme.emerald, size: 44),
-        const SizedBox(height: 8),
-        const Text('डिलीवरी की लोकेशन', textAlign: TextAlign.center,
-          style: TextStyle(color: AppTheme.forest, fontSize: 18, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 14),
-        if (_profileLoading) const LinearProgressIndicator(),
+        Icon(Icons.my_location_rounded, color: AppTheme.emerald, size: 44),
+        SizedBox(height: 8),
+        Text('डिलीवरी की लोकेशन', textAlign: TextAlign.center,
+          style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 18, fontWeight: FontWeight.w900)),
+        SizedBox(height: 14),
+        if (_profileLoading) LinearProgressIndicator(),
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppTheme.gold.withOpacity(.45))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Row(children: [
+            Row(children: [
               Icon(Icons.my_location_rounded, color: AppTheme.emerald),
               SizedBox(width: 8),
-              Expanded(child: Text('आपकी डिलीवरी लोकेशन', style: TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900))),
+              Expanded(child: Text('आपकी डिलीवरी लोकेशन', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w900))),
             ]),
-            const SizedBox(height: 8),
-            if (_locating) const LinearProgressIndicator(),
+            SizedBox(height: 8),
+            if (_locating) LinearProgressIndicator(),
             Text(_location?.address ?? 'GPS लोकेशन प्राप्त की जा रही है। मोबाइल की Location चालू रखें।',
-              style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
-            const SizedBox(height: 10),
+              style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
+            SizedBox(height: 10),
             OutlinedButton.icon(onPressed: _locating ? null : _getGpsLocation,
-              icon: const Icon(Icons.refresh_rounded), label: const Text('GPS दोबारा प्राप्त करें')),
+              icon: Icon(Icons.refresh_rounded), label: Text('GPS दोबारा प्राप्त करें')),
             OutlinedButton.icon(onPressed: _chooseOnMap,
-              icon: const Icon(Icons.map_outlined), label: const Text('GPS लोकेशन नक्शे पर देखें')),
-            const Text('नाम और मोबाइल नंबर आपके साइन-अप अकाउंट से अपने-आप लिए जाएँगे। पता लिखने की जरूरत नहीं है।',
-              textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
+              icon: Icon(Icons.map_outlined), label: Text('GPS लोकेशन नक्शे पर देखें')),
+            Text('नाम और मोबाइल नंबर आपके साइन-अप अकाउंट से अपने-आप लिए जाएँगे। पता लिखने की जरूरत नहीं है।',
+              textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11)),
           ]),
         ),
-        const SizedBox(height: 18),
+        SizedBox(height: 18),
         ElevatedButton.icon(onPressed: _next,
-          icon: const Icon(Icons.account_balance_wallet_rounded),
-          label: const Text('पेमेंट पर जाएँ'),
+          icon: Icon(Icons.account_balance_wallet_rounded),
+          label: Text('पेमेंट पर जाएँ'),
           style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(50))),
       ],
     )),
@@ -814,7 +814,7 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
 }
 
 class PaymentPreviewScreen extends StatefulWidget {
-  const PaymentPreviewScreen({super.key, required this.address, required this.latitude, required this.longitude, required this.customerName, required this.customerPhone});
+  PaymentPreviewScreen({super.key, required this.address, required this.latitude, required this.longitude, required this.customerName, required this.customerPhone});
   final String address;
   final double latitude;
   final double longitude;
@@ -883,7 +883,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('UPI ऐप नहीं खुला। QR कोड स्कैन करके भुगतान करें।')),
+        SnackBar(content: Text('UPI ऐप नहीं खुला। QR कोड स्कैन करके भुगतान करें।')),
       );
     }
   }
@@ -895,11 +895,11 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
 
   void _submit() {
     if (!RegExp(r'^[0-9]{8,20}$').hasMatch(utr.text.trim())) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कृपया सही UTR / Transaction Number दर्ज करें।')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('कृपया सही UTR / Transaction Number दर्ज करें।')));
       return;
     }
     if (screenshotPath == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('भुगतान का स्क्रीनशॉट चुनना जरूरी है।')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('भुगतान का स्क्रीनशॉट चुनना जरूरी है।')));
       return;
     }
     Navigator.push(context, MaterialPageRoute(builder: (_) =>
@@ -910,8 +910,8 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
   Widget build(BuildContext context) {
     final amount = PreviewCart.instance.total;
     return Scaffold(
-      appBar: AppBar(title: const Text('UPI भुगतान'),
-        bottom: const HaridwarWelcomePoster(title: 'सहज भुगतान का अनुभव', subtitle: 'भुगतान के चरण पूरे करें।')),
+      appBar: AppBar(title: Text('UPI भुगतान'),
+        bottom: HaridwarWelcomePoster(title: 'सहज भुगतान का अनुभव', subtitle: 'भुगतान के चरण पूरे करें।')),
       body: SafeArea(child: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 4),
@@ -919,14 +919,14 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]),
+              gradient: LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(children: [
-              const Icon(Icons.verified_user_outlined, color: AppTheme.gold, size: 26),
-              const SizedBox(width: 10),
+              Icon(Icons.verified_user_outlined, color: AppTheme.gold, size: 26),
+              SizedBox(width: 10),
               Expanded(child: Text(_step == 0 ? '1 • UPI भुगतान' : '2 • भुगतान का प्रमाण',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17))),
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17))),
             ]),
           ),
         ),
@@ -934,58 +934,58 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 6),
           child: Row(children: [
             Expanded(child: LinearProgressIndicator(value: _step == 0 ? .5 : 1, minHeight: 5, borderRadius: BorderRadius.circular(8))),
-            const SizedBox(width: 10),
-            Text('${_step + 1}/2', style: const TextStyle(color: AppTheme.muted, fontWeight: FontWeight.w800)),
+            SizedBox(width: 10),
+            Text('${_step + 1}/2', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontWeight: FontWeight.w800)),
           ]),
         ),
         Expanded(child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
           child: _step == 0
             ? Column(children: [
-                const Text('भुगतान योग्य राशि', style: TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800)),
-                Text('₹${amount.toStringAsFixed(2)}', style: const TextStyle(color: AppTheme.emerald, fontSize: 28, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 8),
+                Text('भुगतान योग्य राशि', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w800)),
+                Text('₹${amount.toStringAsFixed(2)}', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.emerald), fontSize: 28, fontWeight: FontWeight.w900)),
+                SizedBox(height: 8),
                 Expanded(child: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.border)),
                   child: _qrBytes == null
                     ? Center(child: Text(_settingsLoading ? 'पेमेंट सेटिंग लोड हो रही है…' : upiId.isEmpty ? 'पेमेंट अभी उपलब्ध नहीं है। कृपया बाद में प्रयास करें।' : 'QR उपलब्ध नहीं है। UPI ऐप से भुगतान करें।',
-                        textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted)))
+                        textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted))))
                     : Image.memory(_qrBytes!, fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => const Center(child: Text('QR फोटो दोबारा चुनें'))),
+                        errorBuilder: (_, __, ___) => Center(child: Text('QR फोटो दोबारा चुनें'))),
                 )),
-                const SizedBox(height: 7),
-                const Text('QR स्कैन करें या UPI ऐप से भुगतान करें',
-                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 4),
+                SizedBox(height: 7),
+                Text('QR स्कैन करें या UPI ऐप से भुगतान करें',
+                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w800)),
+                SizedBox(height: 4),
                 Text('प्राप्तकर्ता: $payeeName', textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppTheme.forest, fontSize: 13, fontWeight: FontWeight.w800)),
-                SelectableText(upiId, style: const TextStyle(color: AppTheme.emerald, fontSize: 15, fontWeight: FontWeight.w900)),
+                  style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 13, fontWeight: FontWeight.w800)),
+                SelectableText(upiId, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.emerald), fontSize: 15, fontWeight: FontWeight.w900)),
                 TextButton.icon(onPressed: upiId.isEmpty ? null : _openUpiApp,
-                  icon: const Icon(Icons.account_balance_wallet_outlined), label: const Text('UPI ऐप से भुगतान करें')),
+                  icon: Icon(Icons.account_balance_wallet_outlined), label: Text('UPI ऐप से भुगतान करें')),
               ])
             : SingleChildScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Icon(Icons.receipt_long_rounded, color: AppTheme.emerald, size: 45),
-                const SizedBox(height: 8),
-                const Text('भुगतान का प्रमाण', textAlign: TextAlign.center,
-                  style: TextStyle(color: AppTheme.forest, fontSize: 18, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 16),
+                Icon(Icons.receipt_long_rounded, color: AppTheme.emerald, size: 45),
+                SizedBox(height: 8),
+                Text('भुगतान का प्रमाण', textAlign: TextAlign.center,
+                  style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 18, fontWeight: FontWeight.w900)),
+                SizedBox(height: 16),
                 TextField(controller: utr, keyboardType: TextInputType.number, maxLength: 20,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: const InputDecoration(labelText: 'UTR / Transaction Number',
+                  decoration: InputDecoration(labelText: 'UTR / Transaction Number',
                     prefixIcon: Icon(Icons.receipt_long_rounded), helperText: 'भुगतान पूरा होने के बाद UTR दर्ज करें।', counterText: '')),
-                const SizedBox(height: 10),
-                OutlinedButton.icon(onPressed: _chooseScreenshot, icon: const Icon(Icons.upload_file_rounded),
+                SizedBox(height: 10),
+                OutlinedButton.icon(onPressed: _chooseScreenshot, icon: Icon(Icons.upload_file_rounded),
                   label: Text(screenshotPath == null ? 'पेमेंट स्क्रीनशॉट चुनें' : 'स्क्रीनशॉट चुना गया')),
                 if (screenshotPath != null) ...[
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8),
                   SizedBox(height: 150, child: ClipRRect(borderRadius: BorderRadius.circular(12),
                     child: Image.file(File(screenshotPath!), fit: BoxFit.contain))),
-                ] else const SizedBox(height: 8),
-                const Text('भुगतान की पुष्टि UTR और बैंक रिकॉर्ड के मिलान के बाद ही होगी।',
-                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
+                ] else SizedBox(height: 8),
+                Text('भुगतान की पुष्टि UTR और बैंक रिकॉर्ड के मिलान के बाद ही होगी।',
+                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11)),
               ])),
         )),
         SafeArea(top: false, child: Padding(
@@ -996,13 +996,13 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
                 FocusScope.of(context).unfocus();
                 setState(() => _step = 0);
               },
-              icon: const Icon(Icons.arrow_back_rounded), label: const Text('पिछला चरण'))),
-            if (_step == 1) const SizedBox(width: 10),
+              icon: Icon(Icons.arrow_back_rounded), label: Text('पिछला चरण'))),
+            if (_step == 1) SizedBox(width: 10),
             Expanded(child: ElevatedButton.icon(
               onPressed: () {
                 if (_step == 0) {
                   if (upiId.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('पेमेंट सेटिंग उपलब्ध नहीं है। कृपया बाद में प्रयास करें।')));
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('पेमेंट सेटिंग उपलब्ध नहीं है। कृपया बाद में प्रयास करें।')));
                     return;
                   }
                   setState(() => _step = 1);
@@ -1021,7 +1021,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
 }
 
 class OrderReviewScreen extends StatefulWidget {
-  const OrderReviewScreen({super.key, required this.address, required this.latitude, required this.longitude, required this.customerName, required this.customerPhone, required this.utr, required this.method, this.paymentScreenshotPath});
+  OrderReviewScreen({super.key, required this.address, required this.latitude, required this.longitude, required this.customerName, required this.customerPhone, required this.utr, required this.method, this.paymentScreenshotPath});
   final String address;
   final double latitude;
   final double longitude;
@@ -1053,9 +1053,9 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
 
     Widget heading(String title, IconData icon) => Row(children: [
       Icon(icon, color: AppTheme.emerald, size: 20),
-      const SizedBox(width: 8),
-      Expanded(child: Text(title, style: const TextStyle(
-        color: AppTheme.forest, fontSize: 15, fontWeight: FontWeight.w900))),
+      SizedBox(width: 8),
+      Expanded(child: Text(title, style: TextStyle(
+        color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 15, fontWeight: FontWeight.w900))),
     ]);
 
     Widget infoCard(String title, IconData icon, String value) => Card(
@@ -1067,11 +1067,11 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           heading(title, icon),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Expanded(child: SingleChildScrollView(
-            physics: const NeverScrollableScrollPhysics(),
+            physics: NeverScrollableScrollPhysics(),
             child: Text(value, maxLines: 5, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppTheme.muted, fontSize: 12, height: 1.4)),
+              style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12, height: 1.4)),
           )),
         ],
       )),
@@ -1079,8 +1079,8 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('ऑर्डर की समीक्षा'),
-        bottom: const HaridwarWelcomePoster(
+        title: Text('ऑर्डर की समीक्षा'),
+        bottom: HaridwarWelcomePoster(
           title: 'आपकी पसंद का अंतिम पड़ाव',
           subtitle: 'विवरण जाँचने के लिए छोटे पेजों में आगे बढ़ें।',
         ),
@@ -1094,9 +1094,9 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
               minHeight: 5,
               borderRadius: BorderRadius.circular(8),
             )),
-            const SizedBox(width: 10),
+            SizedBox(width: 10),
             Text(_step == 0 ? '1/2' : '2/2',
-              style: const TextStyle(color: AppTheme.muted, fontWeight: FontWeight.w800)),
+              style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontWeight: FontWeight.w800)),
           ]),
         ),
         Expanded(child: Padding(
@@ -1106,35 +1106,35 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]),
+                    gradient: LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]),
                     borderRadius: BorderRadius.circular(18),
                   ),
                   child: Row(children: [
-                    const Icon(Icons.receipt_long_rounded, color: AppTheme.gold, size: 30),
-                    const SizedBox(width: 12),
+                    Icon(Icons.receipt_long_rounded, color: AppTheme.gold, size: 30),
+                    SizedBox(width: 12),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('आपकी पसंद, एक नज़र में',
+                      Text('आपकी पसंद, एक नज़र में',
                         style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
                       Text('$itemCount आइटम • कुल ₹${total.toStringAsFixed(2)}',
-                        style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                        style: TextStyle(color: Colors.white70, fontSize: 12)),
                     ])),
-                    const Text('PREVIEW', style: TextStyle(color: AppTheme.gold,
+                    Text('PREVIEW', style: TextStyle(color: AppTheme.gold,
                       fontSize: 9, fontWeight: FontWeight.w900)),
                   ]),
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: 10),
                 Expanded(child: infoCard('डिलीवरी की जानकारी',
                   Icons.location_on_outlined, widget.address)),
-                const SizedBox(height: 10),
+                SizedBox(height: 10),
                 Expanded(child: infoCard('भुगतान विवरण',
                   Icons.account_balance_wallet_outlined, widget.method)),
                 if (widget.paymentScreenshotPath != null) ...[
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8),
                   Row(children: [
-                    const Icon(Icons.image_outlined, color: AppTheme.emerald, size: 18),
-                    const SizedBox(width: 7),
-                    const Expanded(child: Text('भुगतान स्क्रीनशॉट संलग्न है',
-                      style: TextStyle(color: AppTheme.muted, fontSize: 11))),
+                    Icon(Icons.image_outlined, color: AppTheme.emerald, size: 18),
+                    SizedBox(width: 7),
+                    Expanded(child: Text('भुगतान स्क्रीनशॉट संलग्न है',
+                      style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11))),
                     ClipRRect(borderRadius: BorderRadius.circular(7),
                       child: Image.file(File(widget.paymentScreenshotPath!), width: 42, height: 42, fit: BoxFit.cover)),
                   ]),
@@ -1142,16 +1142,16 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
               ])
             : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 heading('आपका ऑर्डर', Icons.shopping_bag_outlined),
-                const SizedBox(height: 5),
+                SizedBox(height: 5),
                 Text('आइटम पेज ${_itemPage + 1}/$itemPageCount',
-                  style: const TextStyle(color: AppTheme.muted, fontSize: 11)),
-                const SizedBox(height: 7),
+                  style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11)),
+                SizedBox(height: 7),
                 Expanded(child: pageItems.isEmpty
-                  ? const Center(child: Text('कार्ट में कोई आइटम नहीं है।'))
+                  ? Center(child: Text('कार्ट में कोई आइटम नहीं है।'))
                   : ListView.separated(
                       padding: EdgeInsets.zero,
                       itemCount: pageItems.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 7),
+                      separatorBuilder: (_, __) => SizedBox(height: 7),
                       itemBuilder: (context, index) {
                         final line = pageItems[index];
                         return SizedBox(
@@ -1163,17 +1163,17 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
                               side: BorderSide(color: AppTheme.gold.withOpacity(.25))),
                             child: Padding(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
                               child: Row(children: [
-                                const Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 21),
-                                const SizedBox(width: 9),
+                                Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 21),
+                                SizedBox(width: 9),
                                 Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center,
                                   crossAxisAlignment: CrossAxisAlignment.start, children: [
                                     Text(line.item.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800, fontSize: 12)),
+                                      style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w800, fontSize: 12)),
                                     Text('₹${line.item.price.toStringAsFixed(2)} × ${line.quantity}',
-                                      style: const TextStyle(color: AppTheme.muted, fontSize: 10)),
+                                      style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 10)),
                                   ])),
                                 Text('₹${line.total.toStringAsFixed(2)}',
-                                  style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900, fontSize: 12)),
+                                  style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w900, fontSize: 12)),
                               ]),
                             ),
                           ),
@@ -1184,29 +1184,29 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
                 if (itemPageCount > 1) Row(children: [
                   Expanded(child: OutlinedButton(
                     onPressed: _itemPage == 0 ? null : () => setState(() => _itemPage--),
-                    child: const Text('पिछले आइटम'),
+                    child: Text('पिछले आइटम'),
                   )),
                   Padding(padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: Text('${_itemPage + 1}/$itemPageCount',
-                      style: const TextStyle(color: AppTheme.muted, fontSize: 11))),
+                      style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11))),
                   Expanded(child: OutlinedButton(
                     onPressed: _itemPage + 1 >= itemPageCount ? null : () => setState(() => _itemPage++),
-                    child: const Text('अगले आइटम'),
+                    child: Text('अगले आइटम'),
                   )),
                 ]),
-                const SizedBox(height: 8),
+                SizedBox(height: 8),
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(14)),
                   child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                    const Text('कुल राशि', style: TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900)),
+                    Text('कुल राशि', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w900)),
                     Text('₹${total.toStringAsFixed(2)}',
-                      style: const TextStyle(color: AppTheme.emerald, fontSize: 19, fontWeight: FontWeight.w900)),
+                      style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.emerald), fontSize: 19, fontWeight: FontWeight.w900)),
                   ]),
                 ),
-                const SizedBox(height: 7),
-                const Text('ऑर्डर जमा होने पर विवरण एडमिन पैनल में सेव होंगे। भुगतान की पुष्टि एडमिन द्वारा होगी।',
-                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 10)),
+                SizedBox(height: 7),
+                Text('ऑर्डर जमा होने पर विवरण एडमिन पैनल में सेव होंगे। भुगतान की पुष्टि एडमिन द्वारा होगी।',
+                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 10)),
               ]),
         )),
         SafeArea(top: false, child: Padding(
@@ -1214,8 +1214,8 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
           child: Row(children: [
             if (_step == 1) Expanded(child: OutlinedButton.icon(
               onPressed: () => setState(() => _step = 0),
-              icon: const Icon(Icons.arrow_back_rounded), label: const Text('पिछला पेज'))),
-            if (_step == 1) const SizedBox(width: 9),
+              icon: Icon(Icons.arrow_back_rounded), label: Text('पिछला पेज'))),
+            if (_step == 1) SizedBox(width: 9),
             Expanded(child: ElevatedButton.icon(
               onPressed: _submitting ? null : () async {
                 if (_step == 0) {
@@ -1281,34 +1281,34 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
 }
 
 class OrderSubmittedScreen extends StatelessWidget {
-  const OrderSubmittedScreen({super.key, required this.orderId});
+  OrderSubmittedScreen({super.key, required this.orderId});
   final String orderId;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('ऑर्डर जमा हुआ')),
+    appBar: AppBar(title: Text('ऑर्डर जमा हुआ')),
     body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
-      const Icon(Icons.check_circle, size: 78, color: AppTheme.emerald),
-      const Text('आपका ऑर्डर सफलतापूर्वक जमा हो गया है', textAlign: TextAlign.center, style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: AppTheme.forest)),
-      const SizedBox(height: 10),
+      Icon(Icons.check_circle, size: 78, color: AppTheme.emerald),
+      Text('आपका ऑर्डर सफलतापूर्वक जमा हो गया है', textAlign: TextAlign.center, style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
+      SizedBox(height: 10),
       SelectableText('ऑर्डर आईडी: $orderId'),
-      const SizedBox(height: 8),
-      const Text('आपका UTR और भुगतान स्क्रीनशॉट सुरक्षित रूप से जमा हुआ है। भुगतान की पुष्टि एडमिन द्वारा की जाएगी।', textAlign: TextAlign.center),
-      const SizedBox(height: 18),
-      ElevatedButton(onPressed: () => Navigator.popUntil(context, (route) => route.isFirst), child: const Text('मुख्य मेनू पर जाएँ')),
+      SizedBox(height: 8),
+      Text('आपका UTR और भुगतान स्क्रीनशॉट सुरक्षित रूप से जमा हुआ है। भुगतान की पुष्टि एडमिन द्वारा की जाएगी।', textAlign: TextAlign.center),
+      SizedBox(height: 18),
+      ElevatedButton(onPressed: () => Navigator.popUntil(context, (route) => route.isFirst), child: Text('मुख्य मेनू पर जाएँ')),
     ]))),
   );
 }
 
 class PreviewFinishedScreen extends StatelessWidget {
-  const PreviewFinishedScreen({super.key});
+  PreviewFinishedScreen({super.key});
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('प्रीव्यू पूरा'),
-      bottom: const HaridwarWelcomePoster(title: 'हरिद्वार में आपका स्वागत बना रहे', subtitle: 'स्वाद, सेवा और स्नेह के लिए धन्यवाद।')),
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text('प्रीव्यू पूरा'),
+      bottom: HaridwarWelcomePoster(title: 'हरिद्वार में आपका स्वागत बना रहे', subtitle: 'स्वाद, सेवा और स्नेह के लिए धन्यवाद।')),
     body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
-      const Icon(Icons.check_circle, size: 78, color: AppTheme.emerald),
-      const Text('स्क्रीन फ्लो पूरा हुआ!', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: AppTheme.forest)),
-      const Text('यह टेस्ट था। कोई वास्तविक ऑर्डर या भुगतान नहीं हुआ।', textAlign: TextAlign.center),
-      ElevatedButton(onPressed: () => Navigator.popUntil(context, (route) => route.isFirst), child: const Text('मुख्य मेनू पर जाएँ')),
+      Icon(Icons.check_circle, size: 78, color: AppTheme.emerald),
+      Text('स्क्रीन फ्लो पूरा हुआ!', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
+      Text('यह टेस्ट था। कोई वास्तविक ऑर्डर या भुगतान नहीं हुआ।', textAlign: TextAlign.center),
+      ElevatedButton(onPressed: () => Navigator.popUntil(context, (route) => route.isFirst), child: Text('मुख्य मेनू पर जाएँ')),
     ]))),
   );
 }
