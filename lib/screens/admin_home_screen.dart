@@ -11,7 +11,7 @@ import '../theme/app_theme.dart';
 import '../widgets/brand_identity.dart';
 
 class AdminHomeScreen extends StatefulWidget {
-  const AdminHomeScreen({super.key});
+  AdminHomeScreen({super.key});
 
   @override
   State<AdminHomeScreen> createState() => _AdminHomeScreenState();
@@ -41,7 +41,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       debugPrint('Admin sign-out failed: $error');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('सुरक्षित लॉक नहीं हो सका। दोबारा प्रयास करें।')),
+          SnackBar(content: Text('सुरक्षित लॉक नहीं हो सका। दोबारा प्रयास करें।')),
         );
       }
     } finally {
@@ -57,36 +57,36 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Row(mainAxisSize: MainAxisSize.min, children: [BrandEmblem(size: 34), SizedBox(width: 9), Flexible(child: BrandWordmark(compact: true))]),
+      title: Row(mainAxisSize: MainAxisSize.min, children: [BrandEmblem(size: 34), SizedBox(width: 9), Flexible(child: BrandWordmark(compact: true))]),
       actions: [
         IconButton(
           tooltip: 'ग्राहक ऑर्डर',
-          onPressed: () => _open(const AdminOrdersScreen()),
-          icon: const Icon(Icons.receipt_long_rounded),
+          onPressed: () => _open(AdminOrdersScreen()),
+          icon: Icon(Icons.receipt_long_rounded),
         ),
         IconButton(
           tooltip: 'ड्राफ्ट बॉक्स',
-          onPressed: () => _open(const AdminDraftManagerScreen()),
-          icon: const Icon(Icons.drafts_rounded),
+          onPressed: () => _open(AdminDraftManagerScreen()),
+          icon: Icon(Icons.drafts_rounded),
         ),
         IconButton(
           tooltip: 'बैनर स्टूडियो',
-          onPressed: () => _open(const AdminBannerStudioScreen()),
-          icon: const Icon(Icons.photo_library_rounded),
+          onPressed: () => _open(AdminBannerStudioScreen()),
+          icon: Icon(Icons.photo_library_rounded),
         ),
         IconButton(
           tooltip: 'सेटिंग / मैन्युअल कंट्रोल',
-          onPressed: () => _open(const AdminManualControlScreen()),
-          icon: const Icon(Icons.settings_rounded),
+          onPressed: () => _open(AdminManualControlScreen()),
+          icon: Icon(Icons.settings_rounded),
         ),
         IconButton(
           tooltip: 'लॉगआउट करें',
           onPressed: _locking ? null : _lockAdmin,
-          icon: const Icon(Icons.logout_rounded),
+          icon: Icon(Icons.logout_rounded),
         ),
       ],
     ),
-    body: const SafeArea(
+    body: SafeArea(
       child: AdminGeminiChatScreen(embedded: true),
     ),
   );
@@ -96,7 +96,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
 }
 
 class AdminAppHealthScreen extends StatefulWidget {
-  const AdminAppHealthScreen({super.key});
+  AdminAppHealthScreen({super.key});
 
   @override
   State<AdminAppHealthScreen> createState() => _AdminAppHealthScreenState();
@@ -113,17 +113,17 @@ class _AdminAppHealthScreenState extends State<AdminAppHealthScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('APP HEALTH')),
+    appBar: AppBar(title: Text('APP HEALTH')),
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Card(
+        Card(
           child: Padding(
             padding: EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('सिस्टम स्थिति', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: AppTheme.forest)),
+                Text('सिस्टम स्थिति', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
                 SizedBox(height: 8),
                 Text('यह स्क्रीन ऐप में मौजूद सुविधाओं की वर्तमान विकास-स्थिति बताती है। यह फोन से सर्वर या GitHub की लाइव जाँच नहीं करती।'),
               ],
@@ -158,8 +158,8 @@ class _AdminAppHealthScreenState extends State<AdminAppHealthScreen> {
         ),
         _healthItem(Icons.check_circle, 'ग्राहक ऑर्डर और भुगतान प्रमाण', 'Firestore में सुरक्षित सेव; एडमिन पैनल में लाइव ऑर्डर सूची और UTR/स्क्रीनशॉट जाँच', true),
         _healthItem(Icons.info_outline, 'वास्तविक मेन्यू डेटा', 'असली आइटम, कीमत और फोटो मालिक से मिलने बाकी हैं', false),
-        const SizedBox(height: 12),
-        const Text('सुरक्षा नियम: मालिक की मंजूरी के बिना कोई AI बदलाव प्रकाशित नहीं होगा।', style: TextStyle(fontWeight: FontWeight.w600)),
+        SizedBox(height: 12),
+        Text('सुरक्षा नियम: मालिक की मंजूरी के बिना कोई AI बदलाव प्रकाशित नहीं होगा।', style: TextStyle(fontWeight: FontWeight.w600)),
       ],
     ),
   );
@@ -167,9 +167,9 @@ class _AdminAppHealthScreenState extends State<AdminAppHealthScreen> {
   static Widget _healthItem(IconData icon, String title, String detail, bool available, {String? status}) => Card(
     child: ListTile(
       leading: Icon(icon, color: available ? AppTheme.emerald : Colors.black),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+      title: Text(title, style: TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text(detail),
-      trailing: Text(status ?? (available ? 'उपलब्ध' : 'बाकी'), style: TextStyle(fontSize: 11, color: available ? AppTheme.emerald : Colors.black, fontWeight: FontWeight.bold)),
+      trailing: Text(status ?? (available ? 'उपलब्ध' : 'बाकी'), style: TextStyle(fontSize: 11, color: available ? AppTheme.adaptiveTextColor(AppTheme.emerald) : AppTheme.adaptiveTextColor(Colors.black), fontWeight: FontWeight.bold)),
     ),
   );
 }
