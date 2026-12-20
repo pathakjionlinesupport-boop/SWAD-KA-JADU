@@ -26,8 +26,10 @@ class CateringServicesScreen extends StatelessWidget {
 
   Widget _serviceCard(BuildContext context, int index) {
     final service = _services[index];
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardSurface = isDark ? const Color(0xFF151515) : Colors.white;
     return Material(
-      color: Colors.white,
+      color: cardSurface,
       borderRadius: BorderRadius.circular(19),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -35,7 +37,8 @@ class CateringServicesScreen extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(19),
-            border: Border.all(color: AppTheme.gold.withOpacity(.35)),
+            color: cardSurface,
+            border: Border.all(color: isDark ? const Color(0xFF424242) : AppTheme.gold.withOpacity(.35)),
             boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.055), blurRadius: 13, offset: Offset(0, 5))],
           ),
           child: Column(
@@ -71,16 +74,20 @@ class CateringServicesScreen extends StatelessWidget {
                 child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(service.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 14, fontWeight: FontWeight.w900)),
+                      style: TextStyle(color: isDark ? Colors.white : AppTheme.forest, fontSize: 14, fontWeight: FontWeight.w900)),
                     SizedBox(height: 4),
                     Text(service.detail, maxLines: 2, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 10.5, height: 1.35)),
+                      style: TextStyle(color: isDark ? Colors.white70 : AppTheme.muted, fontSize: 10.5, height: 1.35)),
                   ])),
                   SizedBox(width: 7),
                   Container(
                     padding: const EdgeInsets.all(7),
-                    decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(11)),
-                    child: Icon(Icons.arrow_forward_rounded, color: AppTheme.emerald, size: 18),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF303030) : AppTheme.cream,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Icon(Icons.arrow_forward_rounded,
+                      color: isDark ? Colors.white : AppTheme.emerald, size: 18),
                   ),
                 ]),
               ),
@@ -93,7 +100,7 @@ class CateringServicesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Color(0xFFFFFCF5),
+    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
     appBar: AppBar(
       title: Text('कैटरिंग और टिफिन सेवाएँ'),
       centerTitle: false,
