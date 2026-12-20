@@ -974,7 +974,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
                 TextButton.icon(onPressed: upiId.isEmpty ? null : _openUpiApp,
                   icon: const Icon(Icons.account_balance_wallet_outlined), label: const Text('UPI ऐप से भुगतान करें')),
               ])
-            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            : SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Icon(Icons.receipt_long_rounded, color: AppTheme.emerald, size: 45),
                 const SizedBox(height: 8),
                 const Text('भुगतान का प्रमाण', textAlign: TextAlign.center,
@@ -1000,7 +1000,10 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
           padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
           child: Row(children: [
             if (_step == 1) Expanded(child: OutlinedButton.icon(
-              onPressed: () => setState(() => _step = 0),
+              onPressed: () {
+                FocusScope.of(context).unfocus();
+                setState(() => _step = 0);
+              },
               icon: const Icon(Icons.arrow_back_rounded), label: const Text('पिछला चरण'))),
             if (_step == 1) const SizedBox(width: 10),
             Expanded(child: ElevatedButton.icon(
@@ -1012,6 +1015,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
                   }
                   setState(() => _step = 1);
                 } else {
+                  FocusScope.of(context).unfocus();
                   _submit();
                 }
               },
@@ -1152,29 +1156,38 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
                 const SizedBox(height: 7),
                 Expanded(child: pageItems.isEmpty
                   ? const Center(child: Text('कार्ट में कोई आइटम नहीं है।'))
-                  : Column(children: pageItems.map((line) => Expanded(
-                      child: Card(
-                        margin: const EdgeInsets.only(bottom: 6),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13),
-                          side: BorderSide(color: AppTheme.gold.withOpacity(.25))),
-                        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-                          child: Row(children: [
-                            const Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 21),
-                            const SizedBox(width: 9),
-                            Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text(line.item.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800, fontSize: 12)),
-                                Text('₹${line.item.price.toStringAsFixed(2)} × ${line.quantity}',
-                                  style: const TextStyle(color: AppTheme.muted, fontSize: 10)),
-                              ])),
-                            Text('₹${line.total.toStringAsFixed(2)}',
-                              style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900, fontSize: 12)),
-                          ]),
-                        ),
-                      ),
-                    )).toList()),
+                  : ListView.separated(
+                      padding: EdgeInsets.zero,
+                      itemCount: pageItems.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 7),
+                      itemBuilder: (context, index) {
+                        final line = pageItems[index];
+                        return SizedBox(
+                          height: 76,
+                          child: Card(
+                            margin: EdgeInsets.zero,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13),
+                              side: BorderSide(color: AppTheme.gold.withOpacity(.25))),
+                            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                              child: Row(children: [
+                                const Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 21),
+                                const SizedBox(width: 9),
+                                Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    Text(line.item.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800, fontSize: 12)),
+                                    Text('₹${line.item.price.toStringAsFixed(2)} × ${line.quantity}',
+                                      style: const TextStyle(color: AppTheme.muted, fontSize: 10)),
+                                  ])),
+                                Text('₹${line.total.toStringAsFixed(2)}',
+                                  style: const TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900, fontSize: 12)),
+                              ]),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                 ),
                 if (itemPageCount > 1) Row(children: [
                   Expanded(child: OutlinedButton(
