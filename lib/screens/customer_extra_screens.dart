@@ -1069,7 +1069,7 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
                     hintText: hi ? 'ऐप के बारे में सवाल लिखें…' : 'Ask about the app…',
                     border: OutlineInputBorder(),
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: AppTheme.adaptiveSurfaceColor,
                   ),
                 ),
               ),
