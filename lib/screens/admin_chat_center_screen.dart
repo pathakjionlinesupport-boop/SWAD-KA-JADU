@@ -4,7 +4,7 @@ import '../services/ai_command_orchestrator.dart';
 import '../theme/app_theme.dart';
 
 class AdminChatCenterScreen extends StatefulWidget {
-  const AdminChatCenterScreen({super.key});
+  AdminChatCenterScreen({super.key});
 
   @override
   State<AdminChatCenterScreen> createState() => _AdminChatCenterScreenState();
@@ -72,11 +72,11 @@ class _AdminChatCenterScreenState extends State<AdminChatCenterScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('पूरी कमांड हिस्ट्री हटाएँ?'),
-        content: const Text('सभी सेव किए गए मालिक निर्देश इस डिवाइस से हट जाएँगे। Draft Manager के प्रस्ताव नहीं हटेंगे।'),
+        title: Text('पूरी कमांड हिस्ट्री हटाएँ?'),
+        content: Text('सभी सेव किए गए मालिक निर्देश इस डिवाइस से हट जाएँगे। Draft Manager के प्रस्ताव नहीं हटेंगे।'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('रद्द करें')),
-          TextButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('हटाएँ')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text('रद्द करें')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text('हटाएँ')),
         ],
       ),
     );
@@ -94,17 +94,17 @@ class _AdminChatCenterScreenState extends State<AdminChatCenterScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('AI COMMAND CENTER'),
+      title: Text('AI COMMAND CENTER'),
       actions: [
         IconButton(
           tooltip: 'कमांड हिस्ट्री साफ करें',
           onPressed: _commands.isEmpty || _loading || _sending ? null : _clearHistory,
-          icon: const Icon(Icons.delete_sweep_outlined),
+          icon: Icon(Icons.delete_sweep_outlined),
         ),
       ],
     ),
     body: _loading
-      ? const Center(child: CircularProgressIndicator())
+      ? Center(child: CircularProgressIndicator())
       : Column(
           children: [
             Expanded(
@@ -113,7 +113,7 @@ class _AdminChatCenterScreenState extends State<AdminChatCenterScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(14, 14, 14, 18),
                   children: [
-                    const Card(
+                    Card(
                       child: Padding(
                         padding: EdgeInsets.all(15),
                         child: Column(
@@ -122,12 +122,12 @@ class _AdminChatCenterScreenState extends State<AdminChatCenterScreen> {
                             Row(children: [
                               Icon(Icons.hub_rounded, color: AppTheme.emerald),
                               SizedBox(width: 8),
-                              Expanded(child: Text('एक कमांड · स्वतंत्र विशेषज्ञ ड्राफ्ट', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.forest))),
+                              Expanded(child: Text('एक कमांड · स्वतंत्र विशेषज्ञ ड्राफ्ट', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.adaptiveTextColor(AppTheme.forest)))),
                             ]),
                             SizedBox(height: 8),
                             Text('आपका एक निर्देश चार अलग-अलग विशेषज्ञ भूमिकाओं को भेजा जाएगा। हर भूमिका अपना अलग जवाब बनाएगी और Draft Manager में अलग सेव करेगी। वे एक-दूसरे के ड्राफ्ट नहीं पढ़ते।', style: TextStyle(height: 1.45)),
                             SizedBox(height: 8),
-                            Text('ईमानदार स्थिति: अभी ये चार विशेषज्ञ भूमिकाएँ एक ही जुड़े Gemini इंजन से चलती हैं; Qwen/अन्य offline मॉडल अभी live कनेक्ट नहीं हैं।', style: TextStyle(fontSize: 12, color: AppTheme.muted, height: 1.4)),
+                            Text('ईमानदार स्थिति: अभी ये चार विशेषज्ञ भूमिकाएँ एक ही जुड़े Gemini इंजन से चलती हैं; Qwen/अन्य offline मॉडल अभी live कनेक्ट नहीं हैं।', style: TextStyle(fontSize: 12, color: AppTheme.adaptiveTextColor(AppTheme.muted), height: 1.4)),
                             SizedBox(height: 10),
                             Wrap(spacing: 6, runSpacing: 6, children: [
                               Chip(label: Text('डिजाइन')),
@@ -144,8 +144,8 @@ class _AdminChatCenterScreenState extends State<AdminChatCenterScreen> {
                         child: Padding(
                           padding: const EdgeInsets.all(14),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            const Text('इस कमांड के परिणाम', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.forest)),
-                            const SizedBox(height: 8),
+                            Text('इस कमांड के परिणाम', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
+                            SizedBox(height: 8),
                             ..._lastRuns.map((run) => ListTile(
                               dense: true,
                               contentPadding: EdgeInsets.zero,
@@ -156,28 +156,28 @@ class _AdminChatCenterScreenState extends State<AdminChatCenterScreen> {
                           ]),
                         ),
                       ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     Row(children: [
-                      const Expanded(child: Text('कमांड हिस्ट्री', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppTheme.forest))),
-                      Text('${_commands.length} निर्देश', style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
+                      Expanded(child: Text('कमांड हिस्ट्री', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppTheme.adaptiveTextColor(AppTheme.forest)))),
+                      Text('${_commands.length} निर्देश', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
                     ]),
                     if (_commands.isEmpty)
-                      const Padding(padding: EdgeInsets.all(28), child: Text('अभी कोई कमांड नहीं है। नीचे बॉक्स में अपना पहला निर्देश लिखें।', textAlign: TextAlign.center)),
+                      Padding(padding: EdgeInsets.all(28), child: Text('अभी कोई कमांड नहीं है। नीचे बॉक्स में अपना पहला निर्देश लिखें।', textAlign: TextAlign.center)),
                     ..._commands.map((command) => Card(
                       margin: const EdgeInsets.only(top: 9),
                       child: Padding(
                         padding: const EdgeInsets.all(13),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Row(children: [
-                            const Icon(Icons.terminal_rounded, color: AppTheme.emerald),
-                            const SizedBox(width: 8),
-                            const Expanded(child: Text('मालिक का कमांड', style: TextStyle(fontWeight: FontWeight.bold))),
-                            IconButton(tooltip: 'हटाएँ', onPressed: () => _delete(command), icon: const Icon(Icons.delete_outline)),
+                            Icon(Icons.terminal_rounded, color: AppTheme.emerald),
+                            SizedBox(width: 8),
+                            Expanded(child: Text('मालिक का कमांड', style: TextStyle(fontWeight: FontWeight.bold))),
+                            IconButton(tooltip: 'हटाएँ', onPressed: () => _delete(command), icon: Icon(Icons.delete_outline)),
                           ]),
                           Text(command.text),
-                          const SizedBox(height: 6),
-                          Text(command.createdAt.toLocal().toString().substring(0, 16), style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
-                          const Text('एजेंट परिणाम Draft Manager में सुरक्षित रखें।', style: TextStyle(fontSize: 11, color: AppTheme.emerald)),
+                          SizedBox(height: 6),
+                          Text(command.createdAt.toLocal().toString().substring(0, 16), style: TextStyle(fontSize: 11, color: AppTheme.adaptiveTextColor(AppTheme.muted))),
+                          Text('एजेंट परिणाम Draft Manager में सुरक्षित रखें।', style: TextStyle(fontSize: 11, color: AppTheme.adaptiveTextColor(AppTheme.emerald))),
                         ]),
                       ),
                     )),
@@ -195,19 +195,19 @@ class _AdminChatCenterScreenState extends State<AdminChatCenterScreen> {
                     minLines: 2,
                     maxLines: 5,
                     maxLength: 2000,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText: 'अपना कमांड लिखें… सभी विशेषज्ञों को भेजें',
                       border: OutlineInputBorder(),
                       counterText: '',
                     ),
                   )),
-                  const SizedBox(width: 8),
+                  SizedBox(width: 8),
                   IconButton.filled(
                     tooltip: 'सभी विशेषज्ञों को कमांड भेजें',
                     onPressed: _sending ? null : _sendCommand,
                     icon: _sending
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Icon(Icons.send_rounded),
+                      ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : Icon(Icons.send_rounded),
                     style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white),
                   ),
                 ]),
