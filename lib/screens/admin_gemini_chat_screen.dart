@@ -6,7 +6,7 @@ import '../theme/app_theme.dart';
 
 class AdminGeminiChatScreen extends StatefulWidget {
   final bool embedded;
-  const AdminGeminiChatScreen({super.key, this.embedded = false});
+  AdminGeminiChatScreen({super.key, this.embedded = false});
   @override
   State<AdminGeminiChatScreen> createState() => _AdminGeminiChatScreenState();
 }
@@ -63,7 +63,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
 
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) _scroll.animateTo(_scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      if (_scroll.hasClients) _scroll.animateTo(_scroll.position.maxScrollExtent, duration: Duration(milliseconds: 250), curve: Curves.easeOut);
     });
   }
 
@@ -85,9 +85,9 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(isUser ? 'आप' : (isError ? 'कनेक्शन समस्या' : 'स्वाद का जादू · स्मार्ट सहायक'),
-            style: TextStyle(fontWeight: FontWeight.bold, color: isUser ? Colors.white : (isError ? Colors.red.shade700 : AppTheme.emerald))),
-          const SizedBox(height: 6),
-          SelectableText(content, style: TextStyle(color: isUser ? Colors.white : AppTheme.ink, height: 1.45)),
+            style: TextStyle(fontWeight: FontWeight.bold, color: isUser ? Colors.white : (isError ? Colors.red.shade700 : AppTheme.adaptiveTextColor(AppTheme.emerald)))),
+          SizedBox(height: 6),
+          SelectableText(content, style: TextStyle(color: isUser ? Colors.white : AppTheme.adaptiveTextColor(AppTheme.ink), height: 1.45)),
         ]),
       ),
     );
@@ -100,23 +100,23 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   Widget build(BuildContext context) {
     final chatBody = Column(children: [
       Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 8), child: Card(child: Padding(padding: const EdgeInsets.all(12), child: Row(children: [
-        const Icon(Icons.verified_user_outlined, color: AppTheme.emerald), const SizedBox(width: 8),
-        const Expanded(child: Text('मॉडल: ${AiProviderDefaults.requestedDefaultModelId}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
-        if (_sending) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+        Icon(Icons.verified_user_outlined, color: AppTheme.emerald), SizedBox(width: 8),
+        Expanded(child: Text('मॉडल: ${AiProviderDefaults.requestedDefaultModelId}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
+        if (_sending) SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
       ])))),
       Expanded(child: _messages.isEmpty
-        ? const Center(child: Padding(padding: EdgeInsets.all(28), child: Text('एक कमांड लिखें। जिम्मेदारी के अनुसार AI टीम की रिपोर्ट सीधे यहीं मिलेगी। हर भूमिका का काम, अच्छा परिणाम, बाकी काम और असफलता का कारण स्पष्ट दिखेगा।', textAlign: TextAlign.center, style: TextStyle(height: 1.5))))
+        ? Center(child: Padding(padding: EdgeInsets.all(28), child: Text('एक कमांड लिखें। जिम्मेदारी के अनुसार AI टीम की रिपोर्ट सीधे यहीं मिलेगी। हर भूमिका का काम, अच्छा परिणाम, बाकी काम और असफलता का कारण स्पष्ट दिखेगा।', textAlign: TextAlign.center, style: TextStyle(height: 1.5))))
         : ListView.builder(controller: _scroll, padding: const EdgeInsets.fromLTRB(14, 8, 14, 12), itemCount: _messages.length, itemBuilder: (context, index) => _bubble(_messages[index]))),
       SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Expanded(child: TextField(controller: _input, minLines: 4, maxLines: 9, textInputAction: TextInputAction.newline, decoration: InputDecoration(hintText: 'सामान्य सवाल पूछें या कमांड के अंत में 271903 लिखें...', border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), filled: true))),
-        const SizedBox(width: 8),
-        IconButton.filled(onPressed: _sending ? null : _send, icon: const Icon(Icons.send_rounded), style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white)),
+        SizedBox(width: 8),
+        IconButton.filled(onPressed: _sending ? null : _send, icon: Icon(Icons.send_rounded), style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white)),
       ]))),
     ]);
     if (widget.embedded) return chatBody;
     return Scaffold(
-      appBar: AppBar(title: const Text('AI TEAM COMMAND'), actions: [
-        IconButton(tooltip: 'चैट साफ करें', onPressed: _sending ? null : () => setState(_messages.clear), icon: const Icon(Icons.delete_sweep_outlined)),
+      appBar: AppBar(title: Text('AI TEAM COMMAND'), actions: [
+        IconButton(tooltip: 'चैट साफ करें', onPressed: _sending ? null : () => setState(_messages.clear), icon: Icon(Icons.delete_sweep_outlined)),
       ]),
       body: chatBody,
     );

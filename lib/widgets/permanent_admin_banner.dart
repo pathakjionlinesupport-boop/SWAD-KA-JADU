@@ -24,7 +24,7 @@ class _PermanentAdminBannerState extends State<PermanentAdminBanner> {
     if (_taps >= 7) {
       _taps = 0;
       Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const admin_gate.AdminGateScreen()),
+        MaterialPageRoute(builder: (_) => admin_gate.AdminGateScreen()),
       );
     }
   }
@@ -34,6 +34,6 @@ class _PermanentAdminBannerState extends State<PermanentAdminBanner> {
     key: const ValueKey('permanent_owner_entry_banner'),
     behavior: HitTestBehavior.opaque,
     onTap: _onTap,
-    child: const HomeHeader(),
+    child: HomeHeader(),
   );
 }

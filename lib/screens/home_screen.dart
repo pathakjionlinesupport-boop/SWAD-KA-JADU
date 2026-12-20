@@ -14,7 +14,7 @@ import 'customer_extra_screens.dart';
 import 'customer_settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  HomeScreen({super.key});
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -55,27 +55,27 @@ class _HomeScreenState extends State<HomeScreen> {
               width: 92, height: 92, color: Colors.white,
               child: asset != null
                   ? Image.asset(asset, fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34))
+                      errorBuilder: (_, __, ___) => Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34))
                   : item.imageUrl.trim().isNotEmpty
                       ? Image.network(item.imageUrl, fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => const Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34))
-                      : const Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34),
+                          errorBuilder: (_, __, ___) => Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34))
+                      : Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34),
             ),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(item.name, style: const TextStyle(
-              color: AppTheme.forest, fontSize: 15, fontWeight: FontWeight.w900)),
+            Text(item.name, style: TextStyle(
+              color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 15, fontWeight: FontWeight.w900)),
             if (item.description.trim().isNotEmpty) ...[
-              const SizedBox(height: 4),
+              SizedBox(height: 4),
               Text(item.description, softWrap: true,
-                style: const TextStyle(color: AppTheme.muted, fontSize: 11, height: 1.35)),
+                style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11, height: 1.35)),
             ],
-            const SizedBox(height: 7),
+            SizedBox(height: 7),
             Row(children: [
               Text('₹${item.price.toStringAsFixed(2)}',
-                style: const TextStyle(color: AppTheme.forest, fontSize: 15, fontWeight: FontWeight.w900)),
-              const Spacer(),
+                style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 15, fontWeight: FontWeight.w900)),
+              Spacer(),
               TextButton.icon(
                 onPressed: () {
                   PreviewCart.instance.add(item);
@@ -83,8 +83,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     SnackBar(content: Text('${item.name} कार्ट में जोड़ा गया')),
                   );
                 },
-                icon: const Icon(Icons.add_shopping_cart_rounded, size: 15),
-                label: const Text('जोड़ें'),
+                icon: Icon(Icons.add_shopping_cart_rounded, size: 15),
+                label: Text('जोड़ें'),
               ),
             ]),
           ])),
@@ -106,23 +106,23 @@ class _HomeScreenState extends State<HomeScreen> {
           return ai.compareTo(bi);
         });
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const SizedBox(height: 14),
-        Text('सभी व्यंजन', style: const TextStyle(
-          color: AppTheme.forest, fontSize: 19, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 3),
+        SizedBox(height: 14),
+        Text('सभी व्यंजन', style: TextStyle(
+          color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 19, fontWeight: FontWeight.w900)),
+        SizedBox(height: 3),
         Text('${dishes.length} उपलब्ध डिश • फोटो, पूरी जानकारी और कीमत',
-          style: const TextStyle(color: AppTheme.muted, fontSize: 11)),
-        const SizedBox(height: 6),
+          style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11)),
+        SizedBox(height: 6),
         if (dishes.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 22),
             child: Center(child: Text('मेन्यू लोड हो रहा है…',
-              style: TextStyle(color: AppTheme.muted))),
+              style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted)))),
           )
         else
           ...dishes.map((item) => Column(children: [
             _homeDishRow(item),
-            const Divider(height: 1),
+            Divider(height: 1),
           ])),
       ]);
     },
@@ -133,23 +133,23 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
       children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('स्वाद का जादू', style: TextStyle(
-              color: AppTheme.forest, fontSize: 20, fontWeight: FontWeight.w900)),
+              color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 20, fontWeight: FontWeight.w900)),
             Text('हर निवाले में खुशियों का स्वाद',
-              style: TextStyle(color: AppTheme.muted, fontSize: 11)),
+              style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11)),
           ]),
           IconButton(
             tooltip: 'सेटिंग्स',
             style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppTheme.forest),
-            icon: const Icon(Icons.settings_rounded),
+            icon: Icon(Icons.settings_rounded),
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const CustomerSettingsScreen())),
+              MaterialPageRoute(builder: (_) => CustomerSettingsScreen())),
           ),
         ]),
-        const SizedBox(height: 10),
-        const PermanentAdminBanner(),
-        const SizedBox(height: 12),
+        SizedBox(height: 10),
+        PermanentAdminBanner(),
+        SizedBox(height: 12),
         _allDishesSection(),
       ],
     );
@@ -162,10 +162,10 @@ class _HomeScreenState extends State<HomeScreen> {
       selectedIndex: 0,
       onDestinationSelected: (index) {
         if (index == 0) return;
-        final Widget page = index == 1 ? const CustomerMenuScreen()
-          : index == 2 ? const CustomerOrdersScreen()
-          : index == 3 ? const CateringServicesScreen()
-          : const CartScreen();
+        final Widget page = index == 1 ? CustomerMenuScreen()
+          : index == 2 ? CustomerOrdersScreen()
+          : index == 3 ? CateringServicesScreen()
+          : CartScreen();
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(builder: (_) => page), (route) => route.isFirst);
       },

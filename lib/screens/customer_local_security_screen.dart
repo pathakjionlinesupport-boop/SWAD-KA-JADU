@@ -6,7 +6,7 @@ import '../theme/app_theme.dart';
 import 'home_screen.dart';
 
 class CustomerSecurityGate extends StatefulWidget {
-  const CustomerSecurityGate({super.key, required this.child});
+  CustomerSecurityGate({super.key, required this.child});
   final Widget child;
   @override
   State<CustomerSecurityGate> createState() => _CustomerSecurityGateState();
@@ -20,7 +20,7 @@ class _CustomerSecurityGateState extends State<CustomerSecurityGate> {
   Widget build(BuildContext context) => FutureBuilder<bool>(
     future: _configured,
     builder: (context, snapshot) {
-      if (snapshot.connectionState != ConnectionState.done) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      if (snapshot.connectionState != ConnectionState.done) return Scaffold(body: Center(child: CircularProgressIndicator()));
       if (snapshot.data != true) return widget.child;
       return CustomerLocalSecurityScreen(scope: _scope, asGate: true);
     },
@@ -28,7 +28,7 @@ class _CustomerSecurityGateState extends State<CustomerSecurityGate> {
 }
 
 class CustomerLocalSecurityScreen extends StatefulWidget {
-  const CustomerLocalSecurityScreen({super.key, required this.scope, this.asGate = false});
+  CustomerLocalSecurityScreen({super.key, required this.scope, this.asGate = false});
   final String scope;
   final bool asGate;
   @override
@@ -48,7 +48,7 @@ class _CustomerLocalSecurityScreenState extends State<CustomerLocalSecurityScree
     final c=await security.isConfigured(widget.scope), b=await security.hasBiometric(widget.scope), t=await security.hasTotp(widget.scope), a=await security.canUseBiometrics();
     if(!mounted)return;setState(() { loading=false;configured=c;bio=b;totp=t;bioAvailable=a; });
   }
-  void _done(){if(!mounted)return;if(widget.asGate){Navigator.of(context).pushReplacement(MaterialPageRoute(builder:(_)=>const HomeScreen()));}else{Navigator.of(context).pop();}}
+  void _done(){if(!mounted)return;if(widget.asGate){Navigator.of(context).pushReplacement(MaterialPageRoute(builder:(_)=>HomeScreen()));}else{Navigator.of(context).pop();}}
   Future<void> _save() async {
     setState(() { busy=true;error=null; });
     try{
@@ -58,12 +58,12 @@ class _CustomerLocalSecurityScreenState extends State<CustomerLocalSecurityScree
       final codes=await security.save(scope:widget.scope,biometric:bio,secret:totp?secret:null);
       if(!mounted)return;
       await showDialog<void>(context:context,barrierDismissible:false,builder:(ctx)=>AlertDialog(
-        title:const Text('रिकवरी कोड सुरक्षित रखें'),
+        title:Text('रिकवरी कोड सुरक्षित रखें'),
         content:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const Text('ये कोड केवल अभी दिखेंगे। इन्हें सुरक्षित जगह लिख लें। हर कोड एक बार ही चलेगा।'),
-          const SizedBox(height:12),SelectableText(codes.join('\n'),style:const TextStyle(fontWeight:FontWeight.bold,height:1.7)),
+          Text('ये कोड केवल अभी दिखेंगे। इन्हें सुरक्षित जगह लिख लें। हर कोड एक बार ही चलेगा।'),
+          SizedBox(height:12),SelectableText(codes.join('\n'),style:TextStyle(fontWeight:FontWeight.bold,height:1.7)),
         ])),
-        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('कोड सुरक्षित कर लिए'))],
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text('कोड सुरक्षित कर लिए'))],
       ));
       _done();
     }catch(e){if(mounted)setState(()=>error=e.toString().replaceFirst('Bad state: ',''));}
@@ -83,53 +83,53 @@ class _CustomerLocalSecurityScreenState extends State<CustomerLocalSecurityScree
   }
   Future<void> _disable() async {
     final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('ग्राहक सुरक्षा बंद करें?'),
-      content:const Text('इसके बाद ऐप खोलने पर अतिरिक्त स्थानीय सत्यापन नहीं माँगा जाएगा।'),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('नहीं')),TextButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('बंद करें'))],
+      title:Text('ग्राहक सुरक्षा बंद करें?'),
+      content:Text('इसके बाद ऐप खोलने पर अतिरिक्त स्थानीय सत्यापन नहीं माँगा जाएगा।'),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text('नहीं')),TextButton(onPressed:()=>Navigator.pop(ctx,true),child:Text('बंद करें'))],
     ));
     if(yes==true){await security.clear(widget.scope);if(mounted)Navigator.pop(context);}
   }
   @override
   Widget build(BuildContext context){
-    if(loading)return const Scaffold(body:Center(child:CircularProgressIndicator()));
+    if(loading)return Scaffold(body:Center(child:CircularProgressIndicator()));
     if(configured)return _verifyScreen();
     return _setupScreen();
   }
   Widget _setupScreen()=>Scaffold(
-    backgroundColor:AppTheme.cream,appBar:AppBar(title:const Text('ग्राहक सुरक्षा सेटिंग')),
+    backgroundColor:AppTheme.cream,appBar:AppBar(title:Text('ग्राहक सुरक्षा सेटिंग')),
     body:SafeArea(child:ListView(padding:const EdgeInsets.all(20),children:[
-      const Icon(Icons.shield_rounded,size:54,color:AppTheme.emerald),
-      const Text('अपनी सुविधा से सुरक्षा चुनें',textAlign:TextAlign.center,style:TextStyle(fontSize:21,fontWeight:FontWeight.bold,color:AppTheme.forest)),
-      const Text('यह वैकल्पिक है। ग्राहक ईमेल लॉगिन और ऑर्डर पर कोई बदलाव नहीं होगा।',textAlign:TextAlign.center),
-      SwitchListTile(value:bio,onChanged:bioAvailable?(v)=>setState(()=>bio=v):null,title:const Text('फिंगरप्रिंट / फेस लॉक'),subtitle:Text(bioAvailable?'इस फोन में उपलब्ध':'इस फोन में उपलब्ध नहीं')),
-      SwitchListTile(value:totp,onChanged:(v)=>setState(() { totp=v; secret=v?(secret??security.newSecret()):secret; }),title:const Text('Google Authenticator')),
+      Icon(Icons.shield_rounded,size:54,color:AppTheme.emerald),
+      Text('अपनी सुविधा से सुरक्षा चुनें',textAlign:TextAlign.center,style:TextStyle(fontSize:21,fontWeight:FontWeight.bold,color:AppTheme.adaptiveTextColor(AppTheme.forest))),
+      Text('यह वैकल्पिक है। ग्राहक ईमेल लॉगिन और ऑर्डर पर कोई बदलाव नहीं होगा।',textAlign:TextAlign.center),
+      SwitchListTile(value:bio,onChanged:bioAvailable?(v)=>setState(()=>bio=v):null,title:Text('फिंगरप्रिंट / फेस लॉक'),subtitle:Text(bioAvailable?'इस फोन में उपलब्ध':'इस फोन में उपलब्ध नहीं')),
+      SwitchListTile(value:totp,onChanged:(v)=>setState(() { totp=v; secret=v?(secret??security.newSecret()):secret; }),title:Text('Google Authenticator')),
       if(totp&&secret!=null)...[
         Center(child:QrImageView(data:security.qrUri(secret!,email),size:180)),
-        const Text('Authenticator ऐप से QR स्कैन करें। मैनुअल Key:',textAlign:TextAlign.center),
+        Text('Authenticator ऐप से QR स्कैन करें। मैनुअल Key:',textAlign:TextAlign.center),
         SelectableText(secret!,textAlign:TextAlign.center),
-        TextField(controller:otp,keyboardType:TextInputType.number,maxLength:6,decoration:const InputDecoration(labelText:'6 अंकों का कोड')),
+        TextField(controller:otp,keyboardType:TextInputType.number,maxLength:6,decoration:InputDecoration(labelText:'6 अंकों का कोड')),
       ],
-      if(error!=null)Text(error!,style:const TextStyle(color:Colors.red)),
+      if(error!=null)Text(error!,style:TextStyle(color:Colors.red)),
       ElevatedButton(onPressed:busy?null:_save,child:Text(busy?'सेव हो रहा है…':'सुरक्षा चालू करें')),
-      const Text('रिकवरी कोड बैकअप होंगे। फोन बदलने या ऐप डेटा मिटने पर स्थानीय सेटिंग खो सकती है।',textAlign:TextAlign.center,style:TextStyle(fontSize:12,color:AppTheme.muted)),
+      Text('रिकवरी कोड बैकअप होंगे। फोन बदलने या ऐप डेटा मिटने पर स्थानीय सेटिंग खो सकती है।',textAlign:TextAlign.center,style:TextStyle(fontSize:12,color:AppTheme.adaptiveTextColor(AppTheme.muted))),
     ])));
   Widget _verifyScreen()=>Scaffold(
-    backgroundColor:AppTheme.cream,appBar:AppBar(title:const Text('ग्राहक सुरक्षा जाँच')),
+    backgroundColor:AppTheme.cream,appBar:AppBar(title:Text('ग्राहक सुरक्षा जाँच')),
     body:SafeArea(child:ListView(padding:const EdgeInsets.all(22),children:[
-      const Icon(Icons.verified_user_rounded,size:54,color:AppTheme.emerald),
-      const Text('किसी एक तरीके से प्रवेश करें',textAlign:TextAlign.center,style:TextStyle(fontSize:21,fontWeight:FontWeight.bold,color:AppTheme.forest)),
-      if(bio)ElevatedButton.icon(onPressed:busy?null:_verifyBio,icon:const Icon(Icons.fingerprint),label:const Text('फिंगरप्रिंट / फेस लॉक')),
+      Icon(Icons.verified_user_rounded,size:54,color:AppTheme.emerald),
+      Text('किसी एक तरीके से प्रवेश करें',textAlign:TextAlign.center,style:TextStyle(fontSize:21,fontWeight:FontWeight.bold,color:AppTheme.adaptiveTextColor(AppTheme.forest))),
+      if(bio)ElevatedButton.icon(onPressed:busy?null:_verifyBio,icon:Icon(Icons.fingerprint),label:Text('फिंगरप्रिंट / फेस लॉक')),
       if(totp)...[
-        TextField(controller:otp,keyboardType:TextInputType.number,maxLength:6,decoration:const InputDecoration(labelText:'Google Authenticator कोड')),
-        OutlinedButton(onPressed:busy?null:_verifyOtp,child:const Text('Authenticator से प्रवेश')),
+        TextField(controller:otp,keyboardType:TextInputType.number,maxLength:6,decoration:InputDecoration(labelText:'Google Authenticator कोड')),
+        OutlinedButton(onPressed:busy?null:_verifyOtp,child:Text('Authenticator से प्रवेश')),
       ],
-      TextButton(onPressed:()=>setState(()=>recoveryMode=!recoveryMode),child:const Text('बैकअप कोड इस्तेमाल करें')),
+      TextButton(onPressed:()=>setState(()=>recoveryMode=!recoveryMode),child:Text('बैकअप कोड इस्तेमाल करें')),
       if(recoveryMode)...[
-        TextField(controller:recovery,textCapitalization:TextCapitalization.characters,decoration:const InputDecoration(labelText:'एक बार इस्तेमाल होने वाला बैकअप कोड')),
-        OutlinedButton(onPressed:busy?null:_verifyRecovery,child:const Text('बैकअप कोड से प्रवेश')),
+        TextField(controller:recovery,textCapitalization:TextCapitalization.characters,decoration:InputDecoration(labelText:'एक बार इस्तेमाल होने वाला बैकअप कोड')),
+        OutlinedButton(onPressed:busy?null:_verifyRecovery,child:Text('बैकअप कोड से प्रवेश')),
       ],
-      if(!widget.asGate)TextButton(onPressed:_disable,child:const Text('ग्राहक सुरक्षा बंद करें')),
-      if(error!=null)Text(error!,textAlign:TextAlign.center,style:const TextStyle(color:Colors.red)),
-      if(busy)const Center(child:CircularProgressIndicator()),
+      if(!widget.asGate)TextButton(onPressed:_disable,child:Text('ग्राहक सुरक्षा बंद करें')),
+      if(error!=null)Text(error!,textAlign:TextAlign.center,style:TextStyle(color:Colors.red)),
+      if(busy)Center(child:CircularProgressIndicator()),
     ])));
 }

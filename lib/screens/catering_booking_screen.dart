@@ -12,7 +12,7 @@ import 'map_location_picker_screen.dart';
 
 class CateringBookingScreen extends StatefulWidget {
   final String serviceType;
-  const CateringBookingScreen({super.key, this.serviceType = 'भंडारा / कार्यक्रम कैटरिंग'});
+  CateringBookingScreen({super.key, this.serviceType = 'भंडारा / कार्यक्रम कैटरिंग'});
   @override
   State<CateringBookingScreen> createState() => _CateringBookingScreenState();
 }
@@ -97,7 +97,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
       context: context,
       firstDate: DateTime(now.year, now.month, now.day),
       lastDate: DateTime(now.year + 2),
-      initialDate: _eventDate ?? now.add(const Duration(days: 7)),
+      initialDate: _eventDate ?? now.add(Duration(days: 7)),
     );
     if (picked != null) setState(() => _eventDate = picked);
   }
@@ -202,9 +202,9 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
       showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('कैटरिंग अनुरोध सेव हो गया'),
+          title: Text('कैटरिंग अनुरोध सेव हो गया'),
           content: Text('आपका अनुरोध सुरक्षित रूप से ऐप में सेव हो गया है। अनुरोध आईडी: ${bookingRef.id}। अनुरोध कॉपी भी हो गया है। कीमत, उपलब्धता और भुगतान की पुष्टि के बाद ही बुकिंग पक्की होगी। भुगतान स्क्रीनशॉट अभी ऐप में अपलोड नहीं हुआ है; उसे ईमेल में अलग से संलग्न करें।'),
-          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('ठीक है'))],
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text('ठीक है'))],
         ),
       );
     } on FirebaseException catch (error) {
@@ -229,11 +229,11 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Icon(icon, color: AppTheme.emerald, size: 34),
-        const SizedBox(height: 7),
-        Text(title, textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.forest, fontSize: 19, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 4),
-        Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
-        const SizedBox(height: 16),
+        SizedBox(height: 7),
+        Text(title, textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 19, fontWeight: FontWeight.w900)),
+        SizedBox(height: 4),
+        Text(subtitle, textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
+        SizedBox(height: 16),
         child,
       ],
     );
@@ -249,21 +249,21 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
         DropdownButtonFormField<String>(
           value: _eventType,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'कार्यक्रम का प्रकार', prefixIcon: Icon(Icons.celebration_outlined)),
+          decoration: InputDecoration(labelText: 'कार्यक्रम का प्रकार', prefixIcon: Icon(Icons.celebration_outlined)),
           items: _eventTypes.map((v) => DropdownMenuItem(value: v, child: Text(v, overflow: TextOverflow.ellipsis))).toList(),
           onChanged: (v) { if (v != null) setState(() => _eventType = v); },
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         TextField(
           controller: _guests,
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(labelText: 'कुल मेहमानों की संख्या', prefixIcon: Icon(Icons.groups_outlined)),
+          decoration: InputDecoration(labelText: 'कुल मेहमानों की संख्या', prefixIcon: Icon(Icons.groups_outlined)),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: _pickDate,
-          icon: const Icon(Icons.calendar_month_rounded),
+          icon: Icon(Icons.calendar_month_rounded),
           label: Text(_eventDate == null ? 'कार्यक्रम की तारीख चुनें' : 'तारीख: ${_eventDate!.day}/${_eventDate!.month}/${_eventDate!.year}'),
         ),
       ],
@@ -285,17 +285,17 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
           decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(11)),
           child: Row(
             children: [
-              Expanded(child: Text(item, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.forest))),
+              Expanded(child: Text(item, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.forest)))),
               IconButton(
                 visualDensity: VisualDensity.compact,
                 onPressed: qty == 0 ? null : () => setState(() => _quantities[item] = qty - 1),
-                icon: const Icon(Icons.remove_circle_outline, size: 20),
+                icon: Icon(Icons.remove_circle_outline, size: 20),
               ),
-              SizedBox(width: 22, child: Text('$qty', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900))),
+              SizedBox(width: 22, child: Text('$qty', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900))),
               IconButton(
                 visualDensity: VisualDensity.compact,
                 onPressed: () => setState(() => _quantities[item] = qty + 1),
-                icon: const Icon(Icons.add_circle_outline, size: 20, color: AppTheme.emerald),
+                icon: Icon(Icons.add_circle_outline, size: 20, color: AppTheme.emerald),
               ),
             ],
           ),
@@ -361,8 +361,8 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
           contentPadding: EdgeInsets.zero,
           value: _needHalwai,
           onChanged: (v) => setState(() => _needHalwai = v),
-          title: const Text('हलवाई / कुकिंग टीम चाहिए', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-          subtitle: const Text('रसोई टीम और आयोजन के अनुसार सेवा', style: TextStyle(fontSize: 11)),
+          title: Text('हलवाई / कुकिंग टीम चाहिए', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+          subtitle: Text('रसोई टीम और आयोजन के अनुसार सेवा', style: TextStyle(fontSize: 11)),
         ),
         Container(
           width: double.infinity,
@@ -373,34 +373,34 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
             border: Border.all(color: AppTheme.gold.withOpacity(.4)),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('कार्यक्रम का स्थान', style: TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 6),
+            Text('कार्यक्रम का स्थान', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w900)),
+            SizedBox(height: 6),
             Text(_eventLocation?.address ?? 'GPS से वर्तमान स्थान लें या नक्शे पर कार्यक्रम की दूसरी जगह चुनें।',
-              style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
-            const SizedBox(height: 8),
+              style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
+            SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: _useCurrentEventLocation,
-              icon: const Icon(Icons.my_location_rounded),
-              label: const Text('कार्यक्रम यहीं है — GPS लें'),
+              icon: Icon(Icons.my_location_rounded),
+              label: Text('कार्यक्रम यहीं है — GPS लें'),
             ),
             OutlinedButton.icon(
               onPressed: _chooseEventLocationOnMap,
-              icon: const Icon(Icons.map_outlined),
-              label: const Text('कार्यक्रम की दूसरी जगह नक्शे पर चुनें'),
+              icon: Icon(Icons.map_outlined),
+              label: Text('कार्यक्रम की दूसरी जगह नक्शे पर चुनें'),
             ),
             OutlinedButton.icon(
               onPressed: _useProfileHomeLocation,
-              icon: const Icon(Icons.home_work_outlined),
-              label: const Text('प्रोफाइल वाला घर का स्थान चुनें'),
+              icon: Icon(Icons.home_work_outlined),
+              label: Text('प्रोफाइल वाला घर का स्थान चुनें'),
             ),
           ]),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         TextField(
           controller: _notes,
           minLines: 2,
           maxLines: 2,
-          decoration: const InputDecoration(labelText: 'विशेष निर्देश (वैकल्पिक)', alignLabelWithHint: true, prefixIcon: Icon(Icons.notes_rounded)),
+          decoration: InputDecoration(labelText: 'विशेष निर्देश (वैकल्पिक)', alignLabelWithHint: true, prefixIcon: Icon(Icons.notes_rounded)),
         ),
       ],
     ),
@@ -423,51 +423,51 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
           decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppTheme.gold.withOpacity(.45))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
-            const Text('SWAD KA JADU — भुगतान', style: TextStyle(fontWeight: FontWeight.w900, color: AppTheme.forest)),
-            const SizedBox(height: 10),
+            Text('SWAD KA JADU — भुगतान', style: TextStyle(fontWeight: FontWeight.w900, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
+            SizedBox(height: 10),
             Container(padding: const EdgeInsets.all(9), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
               child: Image.asset('assets/images/payment_qr.png', width: 210, height: 210, fit: BoxFit.contain)),
-            const SizedBox(height: 8),
-            const Text('QR कोड स्कैन करके भुगतान करें', style: TextStyle(color: AppTheme.forest, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 12),
-            const Align(alignment: Alignment.centerLeft, child: Text('खाताधारक', style: TextStyle(color: AppTheme.muted, fontSize: 11))),
-            const Align(alignment: Alignment.centerLeft, child: SelectableText('अनुपम कुमार पाठक', style: TextStyle(color: AppTheme.forest, fontSize: 16, fontWeight: FontWeight.w900))),
-            const Divider(height: 22),
-            const Align(alignment: Alignment.centerLeft, child: Text('UPI ID', style: TextStyle(color: AppTheme.muted, fontSize: 11))),
-            const Align(alignment: Alignment.centerLeft, child: SelectableText('9877839519@upi', style: TextStyle(color: AppTheme.emerald, fontSize: 16, fontWeight: FontWeight.w900))),
+            SizedBox(height: 8),
+            Text('QR कोड स्कैन करके भुगतान करें', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w800)),
+            SizedBox(height: 12),
+            Align(alignment: Alignment.centerLeft, child: Text('खाताधारक', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11))),
+            Align(alignment: Alignment.centerLeft, child: SelectableText('अनुपम कुमार पाठक', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 16, fontWeight: FontWeight.w900))),
+            Divider(height: 22),
+            Align(alignment: Alignment.centerLeft, child: Text('UPI ID', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11))),
+            Align(alignment: Alignment.centerLeft, child: SelectableText('9877839519@upi', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.emerald), fontSize: 16, fontWeight: FontWeight.w900))),
             Align(alignment: Alignment.centerRight, child: TextButton.icon(
-              onPressed: () async { await Clipboard.setData(const ClipboardData(text: '9877839519@upi')); if (mounted) _showError('UPI ID कॉपी हो गई।'); },
-              icon: const Icon(Icons.copy_rounded), label: const Text('UPI ID कॉपी करें'))),
-            const Divider(height: 18),
-            const Align(alignment: Alignment.centerLeft, child: Text('बैंक विवरण — बड़े कैटरिंग ऑर्डर', style: TextStyle(fontWeight: FontWeight.w900, color: AppTheme.forest))),
-            const SizedBox(height: 7),
-            const Align(alignment: Alignment.centerLeft, child: Text('बैंक: Airtel Payments Bank Limited')),
-            const Align(alignment: Alignment.centerLeft, child: SelectableText('खाता संख्या: 9877839519')),
-            const Align(alignment: Alignment.centerLeft, child: SelectableText('IFSC: AIRP0000001')),
+              onPressed: () async { await Clipboard.setData(ClipboardData(text: '9877839519@upi')); if (mounted) _showError('UPI ID कॉपी हो गई।'); },
+              icon: Icon(Icons.copy_rounded), label: Text('UPI ID कॉपी करें'))),
+            Divider(height: 18),
+            Align(alignment: Alignment.centerLeft, child: Text('बैंक विवरण — बड़े कैटरिंग ऑर्डर', style: TextStyle(fontWeight: FontWeight.w900, color: AppTheme.adaptiveTextColor(AppTheme.forest)))),
+            SizedBox(height: 7),
+            Align(alignment: Alignment.centerLeft, child: Text('बैंक: Airtel Payments Bank Limited')),
+            Align(alignment: Alignment.centerLeft, child: SelectableText('खाता संख्या: 9877839519')),
+            Align(alignment: Alignment.centerLeft, child: SelectableText('IFSC: AIRP0000001')),
             Align(alignment: Alignment.centerRight, child: TextButton.icon(
               onPressed: () async {
-                await Clipboard.setData(const ClipboardData(text: 'खाताधारक: अनुपम कुमार पाठक\nबैंक: Airtel Payments Bank Limited\nखाता संख्या: 9877839519\nIFSC: AIRP0000001'));
+                await Clipboard.setData(ClipboardData(text: 'खाताधारक: अनुपम कुमार पाठक\nबैंक: Airtel Payments Bank Limited\nखाता संख्या: 9877839519\nIFSC: AIRP0000001'));
                 if (mounted) _showError('बैंक विवरण कॉपी हो गए।');
               },
-              icon: const Icon(Icons.copy_rounded), label: const Text('बैंक विवरण कॉपी करें'))),
+              icon: Icon(Icons.copy_rounded), label: Text('बैंक विवरण कॉपी करें'))),
           ]),
         ),
-        const SizedBox(height: 14),
+        SizedBox(height: 14),
         TextField(controller: _paymentUtr, keyboardType: TextInputType.number, maxLength: 20,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(labelText: 'भुगतान यूटीआर / लेनदेन संख्या (भुगतान के बाद)',
+          decoration: InputDecoration(labelText: 'भुगतान यूटीआर / लेनदेन संख्या (भुगतान के बाद)',
             prefixIcon: Icon(Icons.receipt_long_rounded), helperText: 'कोटेशन मिलने और भुगतान करने के बाद ही भरें।')),
         OutlinedButton.icon(onPressed: _pickPaymentScreenshot,
-          icon: const Icon(Icons.upload_file_rounded),
+          icon: Icon(Icons.upload_file_rounded),
           label: Text(_paymentScreenshotPath == null ? 'भुगतान रसीद का स्क्रीनशॉट चुनें' : 'स्क्रीनशॉट चुना गया')),
         if (_paymentScreenshotPath != null) ...[
-          const SizedBox(height: 9),
+          SizedBox(height: 9),
           ClipRRect(borderRadius: BorderRadius.circular(12),
             child: Image.file(File(_paymentScreenshotPath!), height: 160, fit: BoxFit.contain)),
         ],
-        const SizedBox(height: 10),
-        const Text('महत्वपूर्ण: यह सामान्य बचत खाता है, व्यापारी सत्यापन सेवा नहीं। यूटीआर और स्क्रीनशॉट केवल भुगतान का दावा हैं; इनसे भुगतान अपने-आप सत्यापित नहीं होता। वास्तविक बैंक रिकॉर्ड से मिलान होने तक बुकिंग लंबित रहेगी। स्क्रीनशॉट को ईमेल में अलग से संलग्न करना होगा।',
-          style: TextStyle(color: AppTheme.muted, fontSize: 11, height: 1.45)),
+        SizedBox(height: 10),
+        Text('महत्वपूर्ण: यह सामान्य बचत खाता है, व्यापारी सत्यापन सेवा नहीं। यूटीआर और स्क्रीनशॉट केवल भुगतान का दावा हैं; इनसे भुगतान अपने-आप सत्यापित नहीं होता। वास्तविक बैंक रिकॉर्ड से मिलान होने तक बुकिंग लंबित रहेगी। स्क्रीनशॉट को ईमेल में अलग से संलग्न करना होगा।',
+          style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11, height: 1.45)),
       ],
     ),
   );
@@ -489,8 +489,8 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
           _reviewLine('हलवाई सेवा', _needHalwai ? 'हाँ' : 'नहीं'),
           _reviewLine('चुने गए मेन्यू', selected.isEmpty ? 'अभी कोई आइटम नहीं' : selected.map((e) => '${e.key} × ${e.value}').join(', ')),
           _reviewLine('कार्यक्रम स्थान', _eventLocation == null ? 'अभी नहीं चुना' : '${_eventLocation!.address} ( ${_eventLocation!.latitude.toStringAsFixed(5)}, ${_eventLocation!.longitude.toStringAsFixed(5)} )'),
-          const SizedBox(height: 8),
-          const Text('यह केवल अनुरोध तैयार करेगा। कीमत, उपलब्धता और बुकिंग की पुष्टि बातचीत के बाद होगी।', style: TextStyle(color: AppTheme.muted, fontSize: 11, height: 1.4)),
+          SizedBox(height: 8),
+          Text('यह केवल अनुरोध तैयार करेगा। कीमत, उपलब्धता और बुकिंग की पुष्टि बातचीत के बाद होगी।', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11, height: 1.4)),
         ],
       ),
     );
@@ -499,8 +499,8 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
   Widget _reviewLine(String label, String value) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SizedBox(width: 112, child: Text(label, style: const TextStyle(color: AppTheme.muted, fontSize: 11, fontWeight: FontWeight.w700))),
-      Expanded(child: Text(value.isEmpty ? '—' : value, style: const TextStyle(color: AppTheme.forest, fontSize: 12, fontWeight: FontWeight.w700))),
+      SizedBox(width: 112, child: Text(label, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11, fontWeight: FontWeight.w700))),
+      Expanded(child: Text(value.isEmpty ? '—' : value, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 12, fontWeight: FontWeight.w700))),
     ]),
   );
 
@@ -533,11 +533,11 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('चरण ${_step + 1} / 8', style: const TextStyle(color: AppTheme.gold, fontSize: 11, fontWeight: FontWeight.w800)),
-                    Text(titles[_step], style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+                    Text('चरण ${_step + 1} / 8', style: TextStyle(color: AppTheme.gold, fontSize: 11, fontWeight: FontWeight.w800)),
+                    Text(titles[_step], style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
                   ],
                 ),
-                const SizedBox(height: 6),
+                SizedBox(height: 6),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: LinearProgressIndicator(value: (_step + 1) / 8, minHeight: 5, backgroundColor: Colors.white24, valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.gold)),
@@ -552,7 +552,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 220),
+            duration: Duration(milliseconds: 220),
             child: KeyedSubtree(key: ValueKey<int>(_step), child: _currentStep()),
           ),
         ),
@@ -564,17 +564,17 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: _back,
-                icon: const Icon(Icons.arrow_back_rounded),
+                icon: Icon(Icons.arrow_back_rounded),
                 label: Text(_step == 0 ? 'वापस' : 'पिछला'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
               ),
             ),
-            const SizedBox(width: 10),
+            SizedBox(width: 10),
             Expanded(
               flex: 2,
               child: ElevatedButton.icon(
                 onPressed: _submitting ? null : _next,
-                icon: _submitting ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(_step == 7 ? Icons.send_rounded : Icons.arrow_forward_rounded),
+                icon: _submitting ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(_step == 7 ? Icons.send_rounded : Icons.arrow_forward_rounded),
                 label: Text(_submitting ? 'सेव हो रहा है…' : (_step == 7 ? 'अनुरोध सेव करें' : 'अगला चरण')),
                 style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
               ),

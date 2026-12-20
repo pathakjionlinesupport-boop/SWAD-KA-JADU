@@ -7,7 +7,7 @@ import 'customer_flow.dart';
 import 'catering_booking_screen.dart';
 
 class CateringServicesScreen extends StatelessWidget {
-  const CateringServicesScreen({super.key});
+  CateringServicesScreen({super.key});
 
   static const _services = <({String title, String detail, String image, String tag, IconData icon})>[
     (title: 'टिफिन सर्विस', detail: 'घर, ऑफिस और यात्रियों के लिए रोज़ाना ताज़ा भोजन।', image: 'assets/images/dishes/dish_01.jpg', tag: 'रोज़ाना भोजन', icon: Icons.lunch_dining_rounded),
@@ -36,7 +36,7 @@ class CateringServicesScreen extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(19),
             border: Border.all(color: AppTheme.gold.withOpacity(.35)),
-            boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.055), blurRadius: 13, offset: const Offset(0, 5))],
+            boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.055), blurRadius: 13, offset: Offset(0, 5))],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -57,7 +57,7 @@ class CateringServicesScreen extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(color: AppTheme.forest.withOpacity(.92), borderRadius: BorderRadius.circular(30),
                       border: Border.all(color: AppTheme.gold.withOpacity(.8))),
-                    child: Text(service.tag, style: const TextStyle(color: AppTheme.gold, fontSize: 10, fontWeight: FontWeight.w900)),
+                    child: Text(service.tag, style: TextStyle(color: AppTheme.gold, fontSize: 10, fontWeight: FontWeight.w900)),
                   )),
                   Positioned(right: 10, bottom: 9, child: Container(
                     padding: const EdgeInsets.all(7),
@@ -71,16 +71,16 @@ class CateringServicesScreen extends StatelessWidget {
                 child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(service.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppTheme.forest, fontSize: 14, fontWeight: FontWeight.w900)),
-                    const SizedBox(height: 4),
+                      style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 14, fontWeight: FontWeight.w900)),
+                    SizedBox(height: 4),
                     Text(service.detail, maxLines: 2, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppTheme.muted, fontSize: 10.5, height: 1.35)),
+                      style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 10.5, height: 1.35)),
                   ])),
-                  const SizedBox(width: 7),
+                  SizedBox(width: 7),
                   Container(
                     padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(11)),
-                    child: const Icon(Icons.arrow_forward_rounded, color: AppTheme.emerald, size: 18),
+                    child: Icon(Icons.arrow_forward_rounded, color: AppTheme.emerald, size: 18),
                   ),
                 ]),
               ),
@@ -93,9 +93,9 @@ class CateringServicesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFFFFCF5),
+    backgroundColor: Color(0xFFFFFCF5),
     appBar: AppBar(
-      title: const Text('कैटरिंग और टिफिन सेवाएँ'),
+      title: Text('कैटरिंग और टिफिन सेवाएँ'),
       centerTitle: false,
     ),
     body: ListView(
@@ -104,11 +104,11 @@ class CateringServicesScreen extends StatelessWidget {
         Container(
           height: 214,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
               colors: [AppTheme.forest, AppTheme.emerald, AppTheme.forest]),
             borderRadius: BorderRadius.circular(23),
             border: Border.all(color: AppTheme.gold.withOpacity(.8), width: 1.2),
-            boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.16), blurRadius: 18, offset: const Offset(0, 8))],
+            boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.16), blurRadius: 18, offset: Offset(0, 8))],
           ),
           child: Stack(children: [
             Positioned(right: -18, top: -26, child: Icon(Icons.restaurant_rounded, size: 170, color: Colors.white.withOpacity(.055))),
@@ -119,56 +119,56 @@ class CateringServicesScreen extends StatelessWidget {
                 Row(children: [
                   Container(padding: const EdgeInsets.all(7), decoration: BoxDecoration(color: AppTheme.gold.withOpacity(.16), shape: BoxShape.circle,
                     border: Border.all(color: AppTheme.gold.withOpacity(.65))),
-                    child: const BrandEmblem(size: 34)),
-                  const SizedBox(width: 8),
-                  const BrandWordmark(compact: true),
+                    child: BrandEmblem(size: 34)),
+                  SizedBox(width: 8),
+                  BrandWordmark(compact: true),
                 ]),
-                const Spacer(),
-                const Text('हर आयोजन में\nस्वाद का शाही अंदाज़', style: TextStyle(color: Colors.white, fontSize: 23, height: 1.13, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 7),
+                Spacer(),
+                Text('हर आयोजन में\nस्वाद का शाही अंदाज़', style: TextStyle(color: Colors.white, fontSize: 23, height: 1.13, fontWeight: FontWeight.w900)),
+                SizedBox(height: 7),
                 Text('ताज़ा भोजन • मनपसंद मेन्यू • आपकी जरूरत के अनुसार सेवा',
                   style: TextStyle(color: Colors.white.withOpacity(.88), fontSize: 10.5, height: 1.35)),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                   decoration: BoxDecoration(color: AppTheme.gold, borderRadius: BorderRadius.circular(30)),
-                  child: const Text('अपनी सेवा चुनें  →', style: TextStyle(color: AppTheme.forest, fontSize: 11, fontWeight: FontWeight.w900))),
+                  child: Text('अपनी सेवा चुनें  →', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 11, fontWeight: FontWeight.w900))),
               ]),
             ),
           ]),
         ),
-        const SizedBox(height: 19),
+        SizedBox(height: 19),
         Row(children: [
           Container(width: 4, height: 27, decoration: BoxDecoration(color: AppTheme.gold, borderRadius: BorderRadius.circular(4))),
-          const SizedBox(width: 9),
-          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('हमारी विशेष सेवाएँ', style: TextStyle(color: AppTheme.forest, fontSize: 17, fontWeight: FontWeight.w900)),
-            Text('अपनी जरूरत के अनुसार विकल्प चुनें', style: TextStyle(color: AppTheme.muted, fontSize: 10.5)),
+          SizedBox(width: 9),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('हमारी विशेष सेवाएँ', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 17, fontWeight: FontWeight.w900)),
+            Text('अपनी जरूरत के अनुसार विकल्प चुनें', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 10.5)),
           ])),
-          const Icon(Icons.stars_rounded, color: AppTheme.gold, size: 22),
+          Icon(Icons.stars_rounded, color: AppTheme.gold, size: 22),
         ]),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         GridView.builder(
           shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
+          physics: NeverScrollableScrollPhysics(),
           itemCount: _services.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2, crossAxisSpacing: 11, mainAxisSpacing: 12, mainAxisExtent: 220,
           ),
           itemBuilder: (context, index) => _serviceCard(context, index),
         ),
-        const SizedBox(height: 17),
+        SizedBox(height: 17),
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: AppTheme.cream, borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppTheme.gold.withOpacity(.55))),
-          child: const Row(children: [
+          child: Row(children: [
             Icon(Icons.support_agent_rounded, color: AppTheme.emerald, size: 29),
             SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('आपका आयोजन, हमारी जिम्मेदारी', style: TextStyle(color: AppTheme.forest, fontSize: 12, fontWeight: FontWeight.w900)),
+              Text('आपका आयोजन, हमारी जिम्मेदारी', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 12, fontWeight: FontWeight.w900)),
               SizedBox(height: 3),
               Text('अनुरोध भेजें। मेन्यू, उपलब्धता और कीमत पर आपसे बात करके पुष्टि की जाएगी।',
-                style: TextStyle(color: AppTheme.muted, fontSize: 10.5, height: 1.35)),
+                style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 10.5, height: 1.35)),
             ])),
           ]),
         ),
@@ -182,8 +182,8 @@ class CateringServicesScreen extends StatelessWidget {
           Navigator.of(context).popUntil((route) => route.isFirst);
           return;
         }
-        final Widget page = index == 1 ? const CustomerMenuScreen()
-          : index == 2 ? const CustomerOrdersScreen() : const CartScreen();
+        final Widget page = index == 1 ? CustomerMenuScreen()
+          : index == 2 ? CustomerOrdersScreen() : CartScreen();
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(builder: (_) => page), (route) => route.isFirst);
       },
