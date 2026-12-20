@@ -40,7 +40,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     final compact = height < 700;
 
     return Scaffold(
-      backgroundColor: AppTheme.cream,
+      backgroundColor: AppTheme.adaptiveSurfaceColor,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) => Padding(
