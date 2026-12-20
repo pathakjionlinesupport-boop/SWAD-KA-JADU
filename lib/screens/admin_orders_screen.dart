@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -25,7 +26,29 @@ class AdminOrdersScreen extends StatelessWidget {
     body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance.collection('orders').orderBy('createdAt', descending: true).snapshots(),
       builder: (context, snapshot) {
-        if (snapshot.hasError) return const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('ऑर्डर लोड नहीं हुए। एडमिन लॉगिन और Firestore Rules जाँचें।', textAlign: TextAlign.center)));
+        if (snapshot.hasError) {
+          final user = FirebaseAuth.instance.currentUser;
+          debugPrint('Admin orders stream failed: ${snapshot.error}');
+          return Center(child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.lock_outline_rounded, size: 42, color: AppTheme.muted),
+              const SizedBox(height: 10),
+              const Text('ऑर्डर लोड नहीं हुए', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+              const SizedBox(height: 8),
+              Text('Firebase त्रुटि: ${snapshot.error}', textAlign: TextAlign.center),
+              const SizedBox(height: 8),
+              Text('एडमिन अकाउंट: ${user?.email ?? 'लॉगिन नहीं'}', textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).pushReplacement(
+                  MaterialPageRoute(builder: (_) => const AdminOrdersScreen())),
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('दोबारा जाँचें'),
+              ),
+            ]),
+          ));
+        }
         if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
         final orders = snapshot.data!.docs;
         if (orders.isEmpty) return const Center(child: Text('अभी कोई ग्राहक ऑर्डर नहीं आया है।'));
@@ -199,10 +222,29 @@ class CateringBookingsAdminScreen extends StatelessWidget {
       stream: FirebaseFirestore.instance.collection('cateringBookings')
         .orderBy('createdAt', descending: true).snapshots(),
       builder: (context, snapshot) {
-        if (snapshot.hasError) return const Center(child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text('कैटरिंग अनुरोध लोड नहीं हुए। लॉगिन और Firestore Rules जाँचें।', textAlign: TextAlign.center),
-        ));
+        if (snapshot.hasError) {
+          final user = FirebaseAuth.instance.currentUser;
+          debugPrint('Admin catering stream failed: ${snapshot.error}');
+          return Center(child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.lock_outline_rounded, size: 42, color: AppTheme.muted),
+              const SizedBox(height: 10),
+              const Text('कैटरिंग अनुरोध लोड नहीं हुए', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+              const SizedBox(height: 8),
+              Text('Firebase त्रुटि: ${snapshot.error}', textAlign: TextAlign.center),
+              const SizedBox(height: 8),
+              Text('एडमिन अकाउंट: ${user?.email ?? 'लॉगिन नहीं'}', textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).pushReplacement(
+                  MaterialPageRoute(builder: (_) => const CateringBookingsAdminScreen())),
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('दोबारा जाँचें'),
+              ),
+            ]),
+          ));
+        }
         if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
         final docs = snapshot.data!.docs;
         if (docs.isEmpty) return const Center(child: Text('अभी कोई कैटरिंग अनुरोध नहीं है।'));
