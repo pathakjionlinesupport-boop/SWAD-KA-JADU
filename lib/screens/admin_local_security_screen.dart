@@ -66,7 +66,7 @@ class _AdminLocalSecurityScreenState extends State<AdminLocalSecurityScreen> {
     return configured?_verifyScreen():_setupScreen();
   }
   Widget _setupScreen()=>Scaffold(
-    backgroundColor:AppTheme.cream,appBar:AppBar(title:Text('एडमिन अतिरिक्त सुरक्षा')),
+    backgroundColor:AppTheme.adaptiveSurfaceColor,appBar:AppBar(title:Text('एडमिन अतिरिक्त सुरक्षा')),
     body:SafeArea(child:ListView(padding:const EdgeInsets.all(20),children:[
       Icon(Icons.shield_rounded,size:58,color:AppTheme.emerald),
       SizedBox(height:10),
@@ -85,7 +85,7 @@ class _AdminLocalSecurityScreenState extends State<AdminLocalSecurityScreen> {
       Text('फोन बदलने या ऐप डेटा मिटने पर स्थानीय सुरक्षा सेटिंग खो सकती है।',textAlign:TextAlign.center,style:TextStyle(fontSize:12,color:AppTheme.adaptiveTextColor(AppTheme.muted))),
     ])));
   Widget _verifyScreen()=>Scaffold(
-    backgroundColor:AppTheme.cream,appBar:AppBar(title:Text('एडमिन सुरक्षा जाँच')),
+    backgroundColor:AppTheme.adaptiveSurfaceColor,appBar:AppBar(title:Text('एडमिन सुरक्षा जाँच')),
     body:SafeArea(child:ListView(padding:const EdgeInsets.all(22),children:[
       Icon(Icons.verified_user_rounded,size:58,color:AppTheme.emerald),
       SizedBox(height:12),
