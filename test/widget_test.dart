@@ -18,7 +18,7 @@ Future<void> pumpHindiHome(WidgetTester tester) async {
 void main() {
   testWidgets('welcome screen is the first customer screen', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         locale: Locale('hi'),
         supportedLocales: [Locale('hi'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
