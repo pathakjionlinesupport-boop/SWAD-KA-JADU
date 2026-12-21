@@ -1,0 +1,33 @@
+name: Publish Privacy Policy
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Prepare Firebase credentials
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          data = json.loads(os.environ["FIREBASE_SERVICE_ACCOUNT"])
+          if data.get("project_id") != "swad-ka-jadu":
+              raise SystemExit("Unexpected Firebase project")
+          path = Path(os.environ["RUNNER_TEMP"]) / "firebase-hosting.json"
+          path.write_text(json.dumps(data), encoding="utf-8")
+          path.chmod(0o600)
+          PY
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-hosting.json" >> "$GITHUB_ENV"
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+      - name: Publish hosting only
+        run: firebase deploy --only hosting --project swad-ka-jadu --non-interactive
