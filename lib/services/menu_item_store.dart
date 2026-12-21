@@ -177,38 +177,13 @@ class MenuItemStore {
     );
   }
 
-  /// Admin catalogue: imports owner-created legacy items once, then watches all
-  /// cloud products. Starter/demo entries are deliberately not published.
+  /// Admin catalogue: watches cloud products without automatically importing
+  /// old local records. Local data is preserved.
   Future<void> loadForAdmin() async {
-    await _loadLocalPreservingData();
+    // Do not re-import local records on every visit: a deleted cloud product
+    // must not be recreated from a legacy copy. Local data remains untouched.
     cloudError = null;
     migrationWarning = null;
-    final legacyItems = items.value.where((item) =>
-      !item.id.startsWith('starter_') &&
-      !item.id.startsWith('SKJ-PRD-')
-    ).toList(growable: false);
-    final failedLegacyIds = <String>[];
-    for (final item in legacyItems) {
-      try {
-        await ProductCloudStore.instance.importLegacyProduct(
-          legacyId: item.id,
-          name: item.name,
-          description: item.description,
-          categoryId: item.categoryId,
-          price: item.price,
-          available: item.available,
-          imageUrl: item.imageUrl,
-        );
-      } catch (_) {
-        // Keep going so one bad legacy record cannot block the cloud catalogue.
-        failedLegacyIds.add(item.id);
-      }
-    }
-    if (failedLegacyIds.isNotEmpty) {
-      migrationWarning =
-          '${failedLegacyIds.length} पुराने प्रोडक्ट क्लाउड में नहीं जा सके। '
-          'पुराना डेटा फोन में सुरक्षित है; इंटरनेट/एडमिन अनुमति जाँचकर दोबारा खोलें।';
-    }
     // Do not automatically recreate products removed by the owner.
     await _cloudSubscription?.cancel();
     items.value = [];
