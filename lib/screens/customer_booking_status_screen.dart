@@ -31,6 +31,16 @@ class CustomerBookingStatusScreen extends StatelessWidget {
       },
     );
   }
+  String _paymentLabel(dynamic value) {
+    switch (value) {
+      case 'verified':
+      case 'paid': return 'सत्यापित';
+      case 'rejected': return 'अस्वीकृत';
+      case 'pending_verification':
+      case 'pending': return 'सत्यापन बाकी';
+      default: return 'जानकारी उपलब्ध नहीं';
+    }
+  }
   Widget _tile(QueryDocumentSnapshot<Map<String,dynamic>> doc,String field,String prefix,IconData icon){
     final d=doc.data();
     final p=prefix.isEmpty?(d['bookingType']=='vehicle'?'VEH':'ROOM'):prefix;
@@ -38,6 +48,6 @@ class CustomerBookingStatusScreen extends StatelessWidget {
     final status=raw=='accepted'||raw=='confirmed'?'कन्फर्म':raw=='rejected'?'रिजेक्ट / रद्द':raw=='completed'?'पूरा हो गया':raw=='contacted'?'संपर्क किया गया':'प्रतीक्षा में';
     return Card(child:ListTile(leading:Icon(p=='ROOM'?Icons.home:p=='VEH'?Icons.local_taxi:icon),
       title:Text(status,style:const TextStyle(fontWeight:FontWeight.bold)),
-      subtitle:Text('पर्ची ID: '+p+'-'+doc.id)));
+      subtitle:Text('पर्ची ID: '+p+'-'+doc.id+'\nभुगतान: '+_paymentLabel(d['paymentStatus']))));
   }
 }
