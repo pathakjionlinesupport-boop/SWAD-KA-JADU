@@ -1,4 +1,5 @@
 import 'dart:ui' show ImageByteFormat;
+import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -16,6 +17,41 @@ class ServiceReceiptScreen extends StatefulWidget {
 class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
   final _receipt = GlobalKey();
   bool _busy=false;
+  late final Future<DocumentSnapshot<Map<String, dynamic>>>? _proof =
+      widget.collection == 'orders' && !widget.printMode
+          ? FirebaseFirestore.instance.collection(widget.collection).doc(widget.id)
+              .collection('paymentProof').doc('submission').get()
+          : null;
+
+  Widget _paymentProof() {
+    return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      future: _proof,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const ListTile(title: Text('भुगतान स्क्रीनशॉट लोड नहीं हुआ'));
+        }
+        if (!snapshot.hasData) {
+          return const ListTile(title: Text('भुगतान स्क्रीनशॉट लोड हो रहा है…'));
+        }
+        final encoded = snapshot.data!.data()?['imageBase64'];
+        if (encoded is! String || encoded.isEmpty) {
+          return const ListTile(title: Text('भुगतान स्क्रीनशॉट उपलब्ध नहीं है'));
+        }
+        try {
+          final bytes = base64Decode(encoded);
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('ग्राहक का भुगतान स्क्रीनशॉट', style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Image.memory(bytes, fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => const Text('स्क्रीनशॉट पढ़ा नहीं जा सका।')),
+            const Text('भुगतान की पुष्टि बैंक रिकॉर्ड से करें।'),
+          ]);
+        } catch (_) {
+          return const ListTile(title: Text('स्क्रीनशॉट पढ़ा नहीं जा सका'));
+        }
+      },
+    );
+  }
   String get displayId=>widget.prefix+'-'+widget.id;
   Future<void> _status(String value) async {
     final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
@@ -94,6 +130,7 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
             ])),
           )))),
           const SizedBox(height:12),
+          if (_proof != null) _paymentProof(),
           if(widget.printMode)
             ElevatedButton.icon(onPressed:_busy?null:_print,icon:const Icon(Icons.print),label:const Text('प्रिंट नाउ'))
           else
