@@ -18,6 +18,24 @@ class AdminTravelBookingsScreen extends StatelessWidget {
     }
   }
 
+  Widget _locationDetail(String label, dynamic address, dynamic latitude, dynamic longitude, IconData icon) {
+    final lat = (latitude as num?)?.toDouble();
+    final lng = (longitude as num?)?.toDouble();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 7),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(icon, size: 17, color: AppTheme.adaptiveTextColor(AppTheme.emerald)),
+        const SizedBox(width: 6),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('$label: ${address ?? 'स्थान उपलब्ध नहीं'}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+          if (lat != null && lng != null)
+            Text('GPS: ${lat.toStringAsFixed(6)}, ${lng.toStringAsFixed(6)}',
+              style: TextStyle(fontSize: 10, color: AppTheme.adaptiveTextColor(AppTheme.muted))),
+        ])),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('यात्रा बुकिंग अनुरोध')),
@@ -46,9 +64,13 @@ class AdminTravelBookingsScreen extends StatelessWidget {
               ]),
               Text('${data['customerName'] ?? '—'} • ${data['customerPhone'] ?? '—'}', style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 5),
-              Text(vehicle
-                ? '${data['vehicleType']} • ${data['pickupLocation']} → ${data['dropLocation']}'
-                : '${data['roomType']} • ${data['roomCount']} कमरे'),
+              if (vehicle) ...[
+                Text('${data['vehicleType'] ?? 'गाड़ी'}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 6),
+                _locationDetail('पिकअप', data['pickupLocation'], data['pickupLatitude'], data['pickupLongitude'], Icons.trip_origin_rounded),
+                _locationDetail('ड्रॉप', data['dropLocation'], data['dropLatitude'], data['dropLongitude'], Icons.location_on_rounded),
+              ] else
+                Text('${data['roomType']} • ${data['roomCount']} कमरे'),
               Text(vehicle ? 'तारीख: ${date(start)} • समय: ${data['travelTime']} • यात्री: ${data['peopleCount']}' : 'चेक-इन: ${date(start)} • चेक-आउट: ${date(end)}'),
               if ((data['notes'] as String? ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 5), child: Text('नोट: ${data['notes']}')),
               const SizedBox(height: 10),
