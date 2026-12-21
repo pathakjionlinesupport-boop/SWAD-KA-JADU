@@ -17,6 +17,10 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
   static const _upiKey = 'swad_payment_upi_id_v1';
   final _upi = TextEditingController();
   final _payeeName = TextEditingController(text: 'ANUPAM KUMAR PATHAK');
+  final _bankName = TextEditingController();
+  final _accountName = TextEditingController();
+  final _accountNumber = TextEditingController();
+  final _ifsc = TextEditingController();
   Uint8List? _qr;
   bool _busy = true;
 
@@ -38,6 +42,10 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
         _qr = image == null || image.isEmpty ? null : base64Decode(image);
         _upi.text = data?['upiId'] as String? ?? upi ?? '';
         _payeeName.text = data?['payeeName'] as String? ?? 'ANUPAM KUMAR PATHAK';
+        _bankName.text = data?['bankName'] as String? ?? '';
+        _accountName.text = data?['accountName'] as String? ?? '';
+        _accountNumber.text = data?['accountNumber'] as String? ?? '';
+        _ifsc.text = data?['ifsc'] as String? ?? '';
       });
     } catch (_) {
       if (mounted) _message('सेटिंग पढ़ी नहीं जा सकी।');
@@ -63,6 +71,10 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
         'qrBase64': base64Encode(bytes),
         'upiId': _upi.text.trim(),
         'payeeName': _payeeName.text.trim(),
+        'bankName': _bankName.text.trim(),
+        'accountName': _accountName.text.trim(),
+        'accountNumber': _accountNumber.text.trim(),
+        'ifsc': _ifsc.text.trim(),
       });
       if (!mounted) return;
       setState(() => _qr = bytes);
@@ -87,6 +99,10 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
         'upiId': value,
         'qrBase64': _qr == null ? '' : base64Encode(_qr!),
         'payeeName': _payeeName.text.trim(),
+        'bankName': _bankName.text.trim(),
+        'accountName': _accountName.text.trim(),
+        'accountNumber': _accountNumber.text.trim(),
+        'ifsc': _ifsc.text.trim(),
       });
       if (mounted) _message('UPI ID सर्वर पर सेव हुई।');
     } catch (_) {
@@ -100,6 +116,10 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
   void dispose() {
     _upi.dispose();
     _payeeName.dispose();
+    _bankName.dispose();
+    _accountName.dispose();
+    _accountNumber.dispose();
+    _ifsc.dispose();
     super.dispose();
   }
 
@@ -107,7 +127,8 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('पेमेंट सेटिंग')),
     body: ListView(padding: const EdgeInsets.all(16), children: [
-      const Text('UPI QR फोटो', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+      const Text('एकीकृत पेमेंट सेटिंग', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+      const Text('यही UPI और बैंक जानकारी सभी सेवाओं के भुगतान निर्देशों के लिए केंद्रीय रिकॉर्ड रहेगी।', style: TextStyle(fontSize: 12)),
       const SizedBox(height: 12),
       if (_qr != null) Image.memory(_qr!, height: 220, fit: BoxFit.contain),
       if (_qr == null) const Text('अभी QR फोटो नहीं लगी है।'),
@@ -123,6 +144,18 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
         decoration: const InputDecoration(labelText: 'पेमेंट प्राप्तकर्ता का नाम')),
       const SizedBox(height: 8),
       ElevatedButton(onPressed: _busy ? null : _saveUpi, child: const Text('UPI ID सेव करें')),
+      const SizedBox(height: 20),
+      const Text('बड़े ऑर्डर के लिए बैंक ट्रांसफर', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      TextField(controller: _accountName, enabled: !_busy, decoration: const InputDecoration(labelText: 'खाताधारक का नाम')),
+      const SizedBox(height: 8),
+      TextField(controller: _bankName, enabled: !_busy, decoration: const InputDecoration(labelText: 'बैंक का नाम')),
+      const SizedBox(height: 8),
+      TextField(controller: _accountNumber, enabled: !_busy, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'खाता संख्या')),
+      const SizedBox(height: 8),
+      TextField(controller: _ifsc, enabled: !_busy, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'IFSC कोड')),
+      const SizedBox(height: 8),
+      ElevatedButton(onPressed: _busy ? null : _saveUpi, child: const Text('सभी पेमेंट सेटिंग सेव करें')),
       const SizedBox(height: 16),
       const Text('QR और UPI ID का प्राप्तकर्ता अलग फोन से स्कैन करके जाँचें। सेव करने पर सेटिंग ग्राहक के फोन पर भी उपलब्ध होगी।'),
     ]),
