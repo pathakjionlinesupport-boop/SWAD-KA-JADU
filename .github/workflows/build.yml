@@ -487,6 +487,9 @@ jobs:
                   for item in entries[:12]:
                       print(f"  {item.compress_size / 1024:.1f} KiB {item.filename}")
           PY
+      - name: Read-only duplicate asset audit
+        run: python3 scripts/release_audit.py
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
