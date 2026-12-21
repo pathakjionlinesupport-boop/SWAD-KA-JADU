@@ -322,5 +322,68 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Haridwar vehicle and room booking requests. Customers may create and
+    // read only their own requests; approved admins review and update status.
+    match /haridwarTravelBookings/{bookingId} {
+      allow get, list: if isApprovedAdmin()
+        || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly([
+          'uid', 'customerEmail', 'customerName', 'customerPhone', 'city',
+          'bookingType', 'vehicleType', 'pickupLocation', 'dropLocation',
+          'roomType', 'startDate', 'endDate', 'travelTime', 'peopleCount',
+          'roomCount', 'notes', 'bookingStatus', 'adminNote', 'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'uid', 'customerEmail', 'customerName', 'customerPhone', 'city',
+          'bookingType', 'vehicleType', 'pickupLocation', 'dropLocation',
+          'roomType', 'startDate', 'endDate', 'travelTime', 'peopleCount',
+          'roomCount', 'notes', 'bookingStatus', 'adminNote', 'createdAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.customerEmail == request.auth.token.email
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() > 0
+        && request.resource.data.customerName.size() <= 100
+        && request.resource.data.customerPhone is string
+        && request.resource.data.customerPhone.matches('^[6-9][0-9]{9}$')
+        && request.resource.data.city == 'Haridwar'
+        && request.resource.data.bookingType in ['vehicle', 'room']
+        && request.resource.data.vehicleType is string
+        && request.resource.data.pickupLocation is string
+        && request.resource.data.dropLocation is string
+        && request.resource.data.roomType is string
+        && request.resource.data.startDate is timestamp
+        && request.resource.data.endDate is timestamp
+        && request.resource.data.travelTime is string
+        && request.resource.data.peopleCount is int
+        && request.resource.data.peopleCount >= 0
+        && request.resource.data.roomCount is int
+        && request.resource.data.roomCount >= 0
+        && request.resource.data.notes is string
+        && request.resource.data.notes.size() <= 1000
+        && request.resource.data.bookingStatus == 'pending'
+        && request.resource.data.adminNote == ''
+        && request.resource.data.createdAt == request.time
+        && (request.resource.data.bookingType != 'vehicle'
+          || (request.resource.data.vehicleType.size() > 0
+            && request.resource.data.pickupLocation.size() > 0
+            && request.resource.data.dropLocation.size() > 0
+            && request.resource.data.peopleCount > 0))
+        && (request.resource.data.bookingType != 'room'
+          || (request.resource.data.roomType.size() > 0
+            && request.resource.data.roomCount > 0
+            && request.resource.data.endDate > request.resource.data.startDate));
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['bookingStatus', 'adminNote', 'updatedAt'])
+        && request.resource.data.bookingStatus in ['pending', 'confirmed', 'rejected']
+        && request.resource.data.adminNote is string
+        && request.resource.data.adminNote.size() <= 1000
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
   }
 }

@@ -7,6 +7,7 @@ import 'admin_banner_studio_screen.dart';
 import 'admin_gemini_chat_screen.dart';
 import 'admin_manual_control_screen.dart';
 import 'admin_orders_screen.dart';
+import 'admin_travel_bookings_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_identity.dart';
 
@@ -63,6 +64,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           tooltip: 'ग्राहक ऑर्डर',
           onPressed: () => _open(AdminOrdersScreen()),
           icon: Icon(Icons.receipt_long_rounded),
+        ),
+        IconButton(
+          tooltip: 'यात्रा बुकिंग',
+          onPressed: () => _open(const AdminTravelBookingsScreen()),
+          icon: Icon(Icons.travel_explore_rounded),
         ),
         IconButton(
           tooltip: 'ड्राफ्ट बॉक्स',
