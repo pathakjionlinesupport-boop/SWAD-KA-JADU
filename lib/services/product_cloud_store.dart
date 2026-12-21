@@ -119,6 +119,7 @@ class ProductCloudStore {
       'description': description.trim(),
       'categoryId': categoryId.trim(),
       'price': price,
+      'discountPercent': discountPercent,
       'available': available,
       'imageUrl': imageUrl.trim(),
       'updatedAt': FieldValue.serverTimestamp(),
