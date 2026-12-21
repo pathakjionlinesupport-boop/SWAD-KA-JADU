@@ -118,14 +118,22 @@ service cloud.firestore {
     match /paymentSettings/current {
       allow read: if true;
       allow create, update: if isApprovedAdmin()
-        && request.resource.data.keys().hasOnly(['upiId', 'qrBase64', 'payeeName'])
+        && request.resource.data.keys().hasOnly(['upiId', 'qrBase64', 'payeeName', 'bankName', 'accountName', 'accountNumber', 'ifsc'])
         && request.resource.data.upiId is string
         && request.resource.data.upiId.size() <= 150
         && request.resource.data.qrBase64 is string
         && request.resource.data.qrBase64.size() <= 800000
         && request.resource.data.payeeName is string
         && request.resource.data.payeeName.size() > 0
-        && request.resource.data.payeeName.size() <= 100;
+        && request.resource.data.payeeName.size() <= 100
+        && request.resource.data.bankName is string
+        && request.resource.data.bankName.size() <= 100
+        && request.resource.data.accountName is string
+        && request.resource.data.accountName.size() <= 100
+        && request.resource.data.accountNumber is string
+        && request.resource.data.accountNumber.size() <= 40
+        && request.resource.data.ifsc is string
+        && request.resource.data.ifsc.size() <= 20;
       allow delete: if false;
     }
 
