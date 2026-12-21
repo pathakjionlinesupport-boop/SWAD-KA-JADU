@@ -50,7 +50,7 @@ class AdminDraftStore {
       // Rejected drafts are not part of history; retain pending and applied records only.
       final drafts = allDrafts.where((draft) => draft.status != 'rejected').toList();
       if (drafts.length != allDrafts.length) {
-        await _storage.write(key: _key, value: jsonEncode(drafts.map((draft) => draft.toJson()).toList()));
+        await _storage.write(key: _key, value: jsonEncode(drafts.where((draft) => draft.status != 'rejected').map((draft) => draft.toJson()).toList()));
       }
       drafts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       return drafts;
