@@ -331,7 +331,8 @@ service cloud.firestore {
         && request.auth.token.email_verified == true
         && request.resource.data.keys().hasOnly([
           'uid', 'customerEmail', 'customerName', 'customerPhone', 'city',
-          'bookingType', 'vehicleType', 'pickupLocation', 'dropLocation',
+          'bookingType', 'vehicleType', 'pickupLocation', 'pickupLatitude', 'pickupLongitude',
+          'dropLocation', 'dropLatitude', 'dropLongitude', 'locationSource',
           'roomType', 'startDate', 'endDate', 'travelTime', 'peopleCount',
           'roomCount', 'notes', 'bookingStatus', 'adminNote', 'createdAt'
         ])
@@ -353,6 +354,7 @@ service cloud.firestore {
         && request.resource.data.vehicleType is string
         && request.resource.data.pickupLocation is string
         && request.resource.data.dropLocation is string
+        && request.resource.data.locationSource is string
         && request.resource.data.roomType is string
         && request.resource.data.startDate is timestamp
         && request.resource.data.endDate is timestamp
@@ -370,6 +372,19 @@ service cloud.firestore {
           || (request.resource.data.vehicleType.size() > 0
             && request.resource.data.pickupLocation.size() > 0
             && request.resource.data.dropLocation.size() > 0
+            && request.resource.data.locationSource == 'gps_map_pin'
+            && request.resource.data.pickupLatitude is number
+            && request.resource.data.pickupLatitude >= 6
+            && request.resource.data.pickupLatitude <= 38
+            && request.resource.data.pickupLongitude is number
+            && request.resource.data.pickupLongitude >= 68
+            && request.resource.data.pickupLongitude <= 98
+            && request.resource.data.dropLatitude is number
+            && request.resource.data.dropLatitude >= 6
+            && request.resource.data.dropLatitude <= 38
+            && request.resource.data.dropLongitude is number
+            && request.resource.data.dropLongitude >= 68
+            && request.resource.data.dropLongitude <= 98
             && request.resource.data.peopleCount > 0))
         && (request.resource.data.bookingType != 'room'
           || (request.resource.data.roomType.size() > 0
