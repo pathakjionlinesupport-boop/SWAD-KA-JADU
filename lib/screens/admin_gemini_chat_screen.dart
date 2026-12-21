@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/material.dart';
 import '../services/ai_command_orchestrator.dart';
 import '../services/gemini_api_service.dart';
@@ -16,12 +18,47 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   final _scroll = ScrollController();
   final List<Map<String, String>> _messages = [];
   bool _sending = false;
+  bool _loaded = false;
+  static const _storage = FlutterSecureStorage();
+  static const _historyKey = 'swad_admin_chat_history_v1';
+  Future<void> _writes = Future<void>.value();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadHistory();
+  }
+
+  Future<void> _loadHistory() async {
+    try {
+      final raw = await _storage.read(key: _historyKey);
+      final entries = raw == null ? <dynamic>[] : jsonDecode(raw) as List<dynamic>;
+      if (!mounted) return;
+      setState(() {
+        _messages.addAll(entries.map((e) => Map<String, String>.from(e as Map)));
+        _loaded = true;
+      });
+      _scrollToBottom();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('चैट इतिहास लोड नहीं हुआ।')));
+      }
+    }
+  }
+
+  void _saveHistory() {
+    final data = jsonEncode(_messages);
+    _writes = _writes.then((_) => _storage.write(key: _historyKey, value: data)).catchError((Object error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('चैट इतिहास सेव नहीं हुआ।')));
+    });
+  }
 
   Future<void> _send() async {
     final prompt = _input.text.trim();
-    if (prompt.isEmpty || _sending) return;
+    if (prompt.isEmpty || _sending || !_loaded) return;
     _input.clear();
     setState(() { _messages.add({'role': 'user', 'text': prompt}); _sending = true; });
+    _saveHistory();
     _scrollToBottom();
     try {
       if (!prompt.endsWith('271903')) {
@@ -57,7 +94,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
     } catch (e) {
       if (mounted) setState(() => _messages.add({'role': 'error', 'text': e.toString()}));
     } finally {
-      if (mounted) { setState(() => _sending = false); _scrollToBottom(); }
+      if (mounted) { setState(() => _sending = false); _saveHistory(); _scrollToBottom(); }
     }
   }
 
@@ -110,14 +147,12 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
       SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Expanded(child: TextField(controller: _input, minLines: 4, maxLines: 9, textInputAction: TextInputAction.newline, decoration: InputDecoration(hintText: 'सामान्य सवाल पूछें या कमांड के अंत में 271903 लिखें...', border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), filled: true))),
         SizedBox(width: 8),
-        IconButton.filled(onPressed: _sending ? null : _send, icon: Icon(Icons.send_rounded), style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white)),
+        IconButton.filled(onPressed: _sending || !_loaded ? null : _send, icon: Icon(Icons.send_rounded), style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white)),
       ]))),
     ]);
     if (widget.embedded) return chatBody;
     return Scaffold(
-      appBar: AppBar(title: Text('AI TEAM COMMAND'), actions: [
-        IconButton(tooltip: 'चैट साफ करें', onPressed: _sending ? null : () => setState(_messages.clear), icon: Icon(Icons.delete_sweep_outlined)),
-      ]),
+      appBar: AppBar(title: Text('AI TEAM COMMAND')),
       body: chatBody,
     );
   }
