@@ -33,7 +33,7 @@ class ProductCloudStore {
       throw StateError('उत्पाद जोड़ने के लिए सत्यापित एडमिन लॉगिन जरूरी है।');
     }
     if (discountPercent < 0 || discountPercent > 99) throw ArgumentError('डिस्काउंट 0 से 99 प्रतिशत तक रखें।');
-    if (name.trim().isEmpty || categoryId.trim().isEmpty || price <= 0) {
+    if (name.trim().isEmpty || categoryId.trim().isEmpty || !price.isFinite || price <= 0) {
       throw ArgumentError('उत्पाद का नाम, कैटेगरी और सही कीमत जरूरी है।');
     }
 
@@ -111,7 +111,7 @@ class ProductCloudStore {
     if (!id.startsWith('SKJ-PRD-') ||
         name.trim().isEmpty ||
         categoryId.trim().isEmpty ||
-        price <= 0) {
+        !price.isFinite || price <= 0) {
       throw ArgumentError('उत्पाद का विवरण या यूनिक आईडी अमान्य है।');
     }
     await _products.doc(id).update({
