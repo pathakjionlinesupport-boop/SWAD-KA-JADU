@@ -473,6 +473,20 @@ jobs:
           path: build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
 
+      - name: Report release package sizes
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          for path in [Path("build/app/outputs/flutter-apk/app-release.apk"), Path("build/app/outputs/bundle/release/app-release.aab")]:
+              if not path.is_file():
+                  raise SystemExit(f"Missing release package: {path}")
+              print(f"{path.name}: {path.stat().st_size / 1048576:.2f} MiB")
+              with ZipFile(path) as archive:
+                  entries = sorted(archive.infolist(), key=lambda item: item.compress_size, reverse=True)
+                  for item in entries[:12]:
+                      print(f"  {item.compress_size / 1024:.1f} KiB {item.filename}")
+          PY
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
