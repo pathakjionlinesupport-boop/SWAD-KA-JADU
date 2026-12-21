@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:geocoding/geocoding.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter_map_cache/flutter_map_cache.dart';
@@ -26,6 +27,7 @@ class MapLocationPickerScreen extends StatefulWidget {
 
 class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
   DeliveryLocation? _selected;
+  final TextEditingController _addressController = TextEditingController();
   bool _loading = false;
   String? _error;
   late final Future<dynamic> _cacheStoreFuture = _createCacheStore();
@@ -33,6 +35,12 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
   static Future<dynamic> _createCacheStore() async {
     final directory = await getApplicationSupportDirectory();
     return FileCacheStore('${directory.path}${Platform.pathSeparator}OpenStreetMapTiles');
+  }
+
+  @override
+  void dispose() {
+    _addressController.dispose();
+    super.dispose();
   }
 
   @override
@@ -52,6 +60,28 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
       setState(() => _selected = point);
     } catch (error) {
       if (mounted) setState(() => _error = error is StateError ? error.message : 'GPS लोकेशन नहीं मिल सकी।');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _searchAddress() async {
+    final query = _addressController.text.trim();
+    if (query.isEmpty || _loading) return;
+    setState(() { _loading = true; _error = null; });
+    try {
+      final matches = await locationFromAddress('$query, India');
+      if (matches.isEmpty) throw StateError('इस पते की जगह नहीं मिली। पूरा पता या नजदीकी लैंडमार्क लिखें।');
+      final match = matches.firstWhere(
+        (item) => item.latitude >= 6 && item.latitude <= 38 && item.longitude >= 68 && item.longitude <= 98,
+        orElse: () => throw StateError('यह पता भारत की सीमा के बाहर मिला। कृपया हरिद्वार का सही पता लिखें।'),
+      );
+      final location = await DeviceLocationService.fromCoordinates(match.latitude, match.longitude);
+      if (mounted) setState(() => _selected = location);
+    } catch (error) {
+      if (mounted) setState(() => _error = error is StateError
+          ? error.message
+          : 'पता खोजा नहीं जा सका। पूरा पता, शहर या नजदीकी लैंडमार्क लिखकर फिर प्रयास करें।');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -139,6 +169,25 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
           decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor,
             boxShadow: [BoxShadow(color: Colors.black.withOpacity(.08), blurRadius: 12)]),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            TextField(
+              controller: _addressController,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _searchAddress(),
+              decoration: InputDecoration(
+                labelText: 'पता लिखकर खोजें',
+                hintText: 'मोहल्ला, सड़क, होटल, घाट या लैंडमार्क',
+                prefixIcon: Icon(Icons.search_rounded),
+                suffixIcon: IconButton(
+                  tooltip: 'पता खोजें',
+                  onPressed: _loading ? null : _searchAddress,
+                  icon: Icon(Icons.arrow_forward_rounded),
+                ),
+              ),
+            ),
+            SizedBox(height: 6),
+            Text('पता खोजने के बाद मैप पर पिन जाँचें। जरूरत हो तो पिन को सही जगह टैप करके बदलें।',
+              style: TextStyle(fontSize: 11, color: AppTheme.adaptiveTextColor(AppTheme.muted))),
+            SizedBox(height: 8),
             if (_loading) LinearProgressIndicator(minHeight: 3),
             if (_error != null) Padding(
               padding: const EdgeInsets.only(bottom: 8),
