@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import '../widgets/product_image.dart';
 import '../services/menu_item_store.dart';
 import '../theme/app_theme.dart';
 
@@ -53,6 +56,27 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
     final imageUrl = TextEditingController(text: old?.imageUrl ?? '');
     final key = GlobalKey<FormState>();
     String cat = old?.categoryId ?? 'breakfast';
+    bool picking = false;
+    Future<void> pickPhoto(StateSetter refresh) async {
+      if (picking) return;
+      refresh(() => picking = true);
+      try {
+        final file = await ImagePicker().pickImage(
+          source: ImageSource.gallery, maxWidth: 640, maxHeight: 640, imageQuality: 65,
+        );
+        if (file == null) return;
+        final bytes = await file.readAsBytes();
+        if (bytes.length > 450000) {
+          _message('फोटो बड़ी है। कृपया छोटी फोटो चुनें।');
+          return;
+        }
+        imageUrl.text = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+      } catch (e) {
+        _message('फोटो नहीं चुनी जा सकी: $e');
+      } finally {
+        if (mounted) refresh(() => picking = false);
+      }
+    }
 
     final ok = await showDialog<bool>(
       context: context,
@@ -79,6 +103,20 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                     maxLines: 2,
                     decoration: InputDecoration(labelText: 'विवरण (वैकल्पिक)'),
                   ),
+                  if (imageUrl.text.startsWith('data:image/jpeg;base64,'))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: SizedBox(height: 120, child: productImage(imageUrl.text)),
+                    ),
+                  OutlinedButton.icon(
+                    onPressed: picking ? null : () => pickPhoto(refresh),
+                    icon: const Icon(Icons.photo_library_rounded),
+                    label: const Text('गैलरी से फोटो चुनें'),
+                  ),
+                  if (imageUrl.text.startsWith('data:image/jpeg;base64,'))
+                    TextButton(onPressed: () => refresh(() => imageUrl.clear()),
+                      child: const Text('फोटो हटाएँ')),
+                  if (!imageUrl.text.startsWith('data:image/jpeg;base64,'))
                   TextFormField(
                     controller: imageUrl,
                     onChanged: (_) => refresh(() {}),
@@ -145,7 +183,7 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
             ),
             ElevatedButton(
               onPressed: () {
-                if (key.currentState!.validate()) Navigator.pop(dc, true);
+                if (!picking && key.currentState!.validate()) Navigator.pop(dc, true);
               },
               child: Text('क्लाउड में सेव करें'),
             ),
@@ -300,13 +338,9 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                                     child: item.imageUrl.trim().isEmpty
                                         ? Icon(Icons.restaurant_rounded,
                                             color: AppTheme.forest)
-                                        : Image.network(
-                                            item.imageUrl,
-                                            fit: BoxFit.contain,
-                                            errorBuilder: (_, __, ___) =>
-                                                Icon(Icons.broken_image_outlined,
-                                                    color: AppTheme.adaptiveTextColor(AppTheme.muted)),
-                                          ),
+                                        : productImage(item.imageUrl,
+                                            fallback: Icon(Icons.broken_image_outlined,
+                                                color: AppTheme.adaptiveTextColor(AppTheme.muted))),
                                   ),
                                 ),
                                 title: Text(
