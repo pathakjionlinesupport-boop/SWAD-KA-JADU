@@ -75,10 +75,6 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
         'accountName': _accountName.text.trim(),
         'accountNumber': _accountNumber.text.trim(),
         'ifsc': _ifsc.text.trim(),
-        'bankName': _bankName.text.trim(),
-        'accountName': _accountName.text.trim(),
-        'accountNumber': _accountNumber.text.trim(),
-        'ifsc': _ifsc.text.trim(),
       });
       if (!mounted) return;
       setState(() => _qr = bytes);
