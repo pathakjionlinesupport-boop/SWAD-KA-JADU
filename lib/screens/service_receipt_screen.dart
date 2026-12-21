@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import '../widgets/brand_identity.dart';
 
 class ServiceReceiptScreen extends StatefulWidget {
   const ServiceReceiptScreen({super.key, required this.collection, required this.id, required this.prefix});
@@ -77,7 +78,9 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
         return ListView(padding:const EdgeInsets.all(12),children:[
           Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:300),child:RepaintBoundary(key:_receipt,child:Container(
             color:Colors.white,padding:const EdgeInsets.all(12),child:DefaultTextStyle(style:const TextStyle(color:Colors.black,fontSize:13),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+              Center(child:BrandEmblem(size:48)),
               const Text('SWAD KA JADU',textAlign:TextAlign.center,style:TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:Colors.black)),
+              const Text('THE ART OF PURE VEGETARIAN TASTE',textAlign:TextAlign.center,style:TextStyle(fontSize:9,fontWeight:FontWeight.bold,color:Colors.black)),
               const Text('स्वाद का जादू',textAlign:TextAlign.center,style:TextStyle(fontSize:16,fontWeight:FontWeight.bold,color:Colors.black)),
               const Divider(color:Colors.black),
               Icon(icon,color:Colors.black,size:30),
