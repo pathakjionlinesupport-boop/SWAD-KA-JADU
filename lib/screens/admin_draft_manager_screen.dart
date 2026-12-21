@@ -143,15 +143,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
   }
 
   Future<void> _reject(AdminDraft draft) async {
-    final ok = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
-      title: Text('प्रस्ताव अस्वीकार करें?'),
-      content: Text('“${draft.title}” को अस्वीकार करके इतिहास में सुरक्षित रखना चाहते हैं? रिकॉर्ड हटाया नहीं जाएगा।'),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: Text('रद्द करें')),
-        TextButton(onPressed: () => Navigator.pop(context, true), child: Text('अस्वीकार करें')),
-      ],
-    ));
-    if (ok == true && mounted) {
+    if (mounted) {
       setState(() => _busyDraftIds.add(draft.id));
       try {
         await AdminDraftStore.instance.delete(draft.id);
