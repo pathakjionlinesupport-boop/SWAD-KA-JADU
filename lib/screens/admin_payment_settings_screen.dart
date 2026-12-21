@@ -75,6 +75,10 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
         'accountName': _accountName.text.trim(),
         'accountNumber': _accountNumber.text.trim(),
         'ifsc': _ifsc.text.trim(),
+        'bankName': _bankName.text.trim(),
+        'accountName': _accountName.text.trim(),
+        'accountNumber': _accountNumber.text.trim(),
+        'ifsc': _ifsc.text.trim(),
       });
       if (!mounted) return;
       setState(() => _qr = bytes);
@@ -99,6 +103,10 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
         'upiId': value,
         'qrBase64': _qr == null ? '' : base64Encode(_qr!),
         'payeeName': _payeeName.text.trim(),
+        'bankName': _bankName.text.trim(),
+        'accountName': _accountName.text.trim(),
+        'accountNumber': _accountNumber.text.trim(),
+        'ifsc': _ifsc.text.trim(),
       });
       if (mounted) _message('UPI ID सर्वर पर सेव हुई।');
     } catch (_) {
