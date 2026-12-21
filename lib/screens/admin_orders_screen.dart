@@ -160,6 +160,35 @@ class AdminOrderDetailScreen extends StatelessWidget {
 }
 
 class CateringBookingsAdminScreen extends StatelessWidget {
+  Future<void> _setQuote(BuildContext context, String id, num? existing) async {
+    final controller = TextEditingController(text: existing?.toString() ?? '');
+    final amount = await showDialog<double>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('कैटरिंग कोटेशन'),
+        content: TextField(controller: controller, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(labelText: 'कुल राशि (₹)')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('रद्द')),
+          TextButton(onPressed: () {
+            final value = double.tryParse(controller.text.trim());
+            if (value != null && value.isFinite && value > 0) Navigator.pop(dialogContext, value);
+          }, child: const Text('राशि चुनें')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (amount == null || !context.mounted) return;
+    try {
+      await FirebaseFirestore.instance.collection('cateringBookings').doc(id).update({
+        'paymentAmount': amount, 'updatedAt': FieldValue.serverTimestamp(),
+      });
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कोटेशन राशि सेव हुई।')));
+    } catch (_) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कोटेशन सेव नहीं हुआ।')));
+    }
+  }
+
   CateringBookingsAdminScreen({super.key});
 
   Future<void> _setPaymentStatus(BuildContext context, String id, String status) async {
@@ -254,6 +283,7 @@ class CateringBookingsAdminScreen extends StatelessWidget {
                   SelectableText('GPS: ${d['eventLatitude']}, ${d['eventLongitude']}'),
                 Text('भुगतान UTR: ${(d['paymentUtr'] as String?)?.isNotEmpty == true ? d['paymentUtr'] : 'नहीं दिया'}'),
                 Text('बुकिंग स्थिति: $status'),
+                Text('कोटेशन राशि: ${d['paymentAmount'] ?? 'अभी तय नहीं'}'),
                 Text('भुगतान स्थिति: ${d['paymentStatus'] ?? 'pending_verification'}'),
                 if ((d['notes'] as String? ?? '').isNotEmpty) Text('निर्देश: ${d['notes']}'),
                 if (d['eventLatitude'] is num && d['eventLongitude'] is num)
@@ -269,6 +299,7 @@ class CateringBookingsAdminScreen extends StatelessWidget {
                   ),
                 SizedBox(height: 10),
                 Wrap(spacing: 8, runSpacing: 8, children: [
+                  OutlinedButton(onPressed: () => _setQuote(context, doc.id, d['paymentAmount'] is num ? d['paymentAmount'] as num : null), child: const Text('कोटेशन राशि')), 
                   OutlinedButton(onPressed: () => _setStatus(context, doc.id, 'contacted'), child: Text('संपर्क किया')),
                   OutlinedButton(onPressed: () => _setStatus(context, doc.id, 'confirmed'), child: Text('बुकिंग पक्की')),
                   OutlinedButton(onPressed: () => _setStatus(context, doc.id, 'rejected'), child: Text('अस्वीकार')),
