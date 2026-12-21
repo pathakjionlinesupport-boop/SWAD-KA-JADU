@@ -854,7 +854,6 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
       },
       onError: (Object error) {
         if (mounted) setState(() {
-          _settingsLoading = false;
           upiId = '';
           _step = 0;
         });
