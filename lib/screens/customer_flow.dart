@@ -1061,8 +1061,13 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
           ])),
           section('भुगतान विवरण', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(widget.method),
-            if (widget.paymentScreenshotPath != null)
+            if (widget.paymentScreenshotPath != null) ...[
+              const SizedBox(height: 8),
               const Text('भुगतान स्क्रीनशॉट संलग्न है'),
+              Image.file(File(widget.paymentScreenshotPath!), height: 120,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => const Text('स्क्रीनशॉट नहीं खुला। कृपया भुगतान स्क्रीन पर वापस जाकर फिर चुनें।')),
+            ],
           ])),
           section('आपका ऑर्डर • $itemCount आइटम', Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
