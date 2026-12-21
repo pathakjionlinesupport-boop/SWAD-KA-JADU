@@ -41,18 +41,12 @@ class CustomerDishDetailScreen extends StatelessWidget {
               height: compact ? 170 : 220,
               width: double.infinity,
               color: Colors.white,
-              child: catalogueDishAsset(item.name) != null
-                  ? Image.asset(
-                      catalogueDishAsset(item.name)!,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => Center(
-                        child: Icon(Icons.restaurant_rounded,
-                            color: AppTheme.forest, size: 64)),
-                    )
-                  : item.imageUrl.trim().isNotEmpty
-                      ? productImage(item.imageUrl, fallback: Center(child: Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 64)))
-                      : Center(child: Icon(Icons.restaurant_rounded,
-                          color: AppTheme.forest, size: 64)),
+              child: item.imageUrl.trim().isNotEmpty
+                  ? productImage(item.imageUrl, fallback: Center(child: Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 64)))
+                  : catalogueDishAsset(item.name) != null
+                      ? Image.asset(catalogueDishAsset(item.name)!, fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => Center(child: Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 64)))
+                      : Center(child: Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 64)),
             ),
           ),
           SizedBox(height: compact ? 12 : 18),
@@ -83,7 +77,7 @@ class CustomerDishDetailScreen extends StatelessWidget {
             ],
           ),
           SizedBox(height: 9),
-          Text(item.discountPercent > 0 ? '₹${item.salePrice.toStringAsFixed(2)}  ·  ${item.discountPercent}% छूट (₹${item.price.toStringAsFixed(2)})' : '₹${item.price.toStringAsFixed(2)}',
+          Text(item.discountPercent > 0 ? '₹${item.salePrice.toStringAsFixed(2)}  ·  ${item.discountPercent}% ${hi ? 'छूट' : 'off'} (₹${item.price.toStringAsFixed(2)})' : '₹${item.price.toStringAsFixed(2)}',
             style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.emerald),
               fontSize: 23, fontWeight: FontWeight.w900)),
           SizedBox(height: compact ? 12 : 18),
