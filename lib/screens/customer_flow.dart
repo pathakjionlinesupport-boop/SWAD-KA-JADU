@@ -734,7 +734,7 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
       context,
       MaterialPageRoute(builder: (_) => MapLocationPickerScreen(
         initialLocation: _location,
-        allowSelection: false,
+        allowSelection: true,
         title: 'डिलीवरी की GPS लोकेशन',
       )),
     );
