@@ -1,3 +1,4 @@
+import 'customer_booking_status_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -312,7 +313,7 @@ class CustomerOrdersScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     return Scaffold(
-      appBar: AppBar(title: Text(hi ? 'मेरे ऑर्डर' : 'My Orders'),
+      appBar: AppBar(actions: [IconButton(tooltip: 'ऑर्डर की स्थिति', icon: const Icon(Icons.track_changes), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CustomerBookingStatusScreen())))], title: Text(hi ? 'मेरे ऑर्डर' : 'My Orders'),
       bottom: HaridwarWelcomePoster(title: 'आपकी भोजन यात्रा का रिकॉर्ड', subtitle: 'अपने पिछले ऑर्डर यहाँ देखें।')),
       body: FutureBuilder<List<CustomerPreviewOrder>>(
         future: CustomerOrderHistoryStore.instance.load(),
