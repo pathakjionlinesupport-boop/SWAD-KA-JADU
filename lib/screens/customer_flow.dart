@@ -26,7 +26,7 @@ class CartLine {
   CartLine({required this.item, required this.quantity});
   final MenuItem item;
   final int quantity;
-  double get total => item.price * quantity;
+  double get total => item.salePrice * quantity;
 }
 
 class PreviewCart {
@@ -185,7 +185,7 @@ class CustomerOrderHistoryStore {
       total: total,
       items: lines.map((line) => {
         'name': line.item.name,
-        'price': line.item.price,
+        'price': line.item.salePrice,
         'quantity': line.quantity,
         'lineTotal': line.total,
       }).toList(),
@@ -607,7 +607,7 @@ class CartScreen extends StatelessWidget {
                       Text(line.item.name, maxLines: 2, overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w800, fontSize: 14)),
                       SizedBox(height: 5),
-                      Text('₹${line.item.price.toStringAsFixed(2)} प्रति आइटम',
+                      Text('₹${line.item.salePrice.toStringAsFixed(2)} प्रति आइटम',
                         style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
                       SizedBox(height: 4),
                       Text('₹${line.total.toStringAsFixed(2)}',
@@ -1016,7 +1016,7 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
                     utr: widget.utr,
                     items: items.map((line) => {
                       'name': line.item.name,
-                      'price': line.item.price,
+                      'price': line.item.salePrice,
                       'quantity': line.quantity,
                       'lineTotal': line.total,
                     }).toList(),
