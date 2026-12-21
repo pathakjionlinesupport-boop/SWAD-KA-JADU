@@ -27,7 +27,7 @@ class CustomerBookingStatusScreen extends StatelessWidget {
         return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Padding(padding:const EdgeInsets.all(12),child:Text(title,style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold))),
           if(docs.isEmpty)const Padding(padding:EdgeInsets.all(12),child:Text('अभी कोई रिकॉर्ड नहीं।')),
-          for(final doc in docs) _tile(doc,field,prefix,icon),
+          for(final doc in docs) _tile(context,doc,field,prefix,icon),
         ]);
       },
     );
@@ -53,7 +53,7 @@ class CustomerBookingStatusScreen extends StatelessWidget {
     String two(int n) => n.toString().padLeft(2, '0');
     return '\nदिनांक: ${two(date.day)}/${two(date.month)}/${date.year}';
   }
-  Widget _tile(QueryDocumentSnapshot<Map<String,dynamic>> doc,String field,String prefix,IconData icon){
+  Widget _tile(BuildContext context, QueryDocumentSnapshot<Map<String,dynamic>> doc,String field,String prefix,IconData icon){
     final d=doc.data();
     final p=prefix.isEmpty?(d['bookingType']=='vehicle'?'VEH':'ROOM'):prefix;
     final raw=d[field]?.toString()??'pending';
