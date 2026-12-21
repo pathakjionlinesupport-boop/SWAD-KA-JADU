@@ -42,7 +42,7 @@ class CustomerOrderSubmissionService {
     if (!RegExp(r'^[0-9]{8,20}$').hasMatch(cleanUtr)) {
       throw StateError('कृपया 8 से 20 अंकों का सही UTR दर्ज करें।');
     }
-    if (items.isEmpty || items.length > 40 || total <= 0) {
+    if (items.isEmpty || items.length > 40 || !total.isFinite || total <= 0) {
       throw StateError('कार्ट खाली है या उसमें बहुत अधिक आइटम हैं। कृपया कार्ट जाँचें।');
     }
 
@@ -57,11 +57,13 @@ class CustomerOrderSubmissionService {
           name.trim().isEmpty ||
           name.length > 120 ||
           price is! num ||
+          !price.isFinite ||
           price <= 0 ||
           quantity is! int ||
           quantity < 1 ||
           quantity > 99 ||
           lineTotal is! num ||
+          !lineTotal.isFinite ||
           (lineTotal - price * quantity).abs() > 0.01) {
         throw StateError('कार्ट में किसी आइटम का विवरण सही नहीं है। कृपया कार्ट दोबारा जाँचें।');
       }
