@@ -1,3 +1,4 @@
+import '../widgets/product_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -597,8 +598,7 @@ class CartScreen extends StatelessWidget {
                             ? Image.asset(catalogueDishAsset(line.item.name)!, fit: BoxFit.contain,
                                 errorBuilder: (_, __, ___) => Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 27))
                             : line.item.imageUrl.trim().isNotEmpty
-                                ? Image.network(line.item.imageUrl, fit: BoxFit.contain,
-                                    errorBuilder: (_, __, ___) => Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 27))
+                                ? productImage(line.item.imageUrl, fallback: Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 27))
                                 : Icon(Icons.restaurant_rounded, color: AppTheme.emerald, size: 27),
                       ),
                     ),
