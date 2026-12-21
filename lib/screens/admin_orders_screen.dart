@@ -26,9 +26,9 @@ class AdminOrdersScreen extends StatelessWidget {
                 if(travel.hasError)return _error('गाड़ी/कमरा',travel.error);
                 if(!travel.hasData)return const Center(child:CircularProgressIndicator());
                 final rows=<_ReceiptEntry>[];
-                for(final d in food.data!.docs){rows.add(_ReceiptEntry('FOOD','orders',d.id,d.data(),Icons.restaurant));}
-                for(final d in cat.data!.docs){rows.add(_ReceiptEntry('CAT','cateringBookings',d.id,d.data(),Icons.restaurant_menu));}
-                for(final d in travel.data!.docs){final v=d.data()['bookingType']=='vehicle';rows.add(_ReceiptEntry(v?'VEH':'ROOM','haridwarTravelBookings',d.id,d.data(),v?Icons.local_taxi:Icons.home));}
+                for(final d in food.data!.docs){if(d.data()['orderStatus']!='rejected') rows.add(_ReceiptEntry('FOOD','orders',d.id,d.data(),Icons.restaurant));}
+                for(final d in cat.data!.docs){if(d.data()['bookingStatus']!='rejected') rows.add(_ReceiptEntry('CAT','cateringBookings',d.id,d.data(),Icons.restaurant_menu));}
+                for(final d in travel.data!.docs){final v=d.data()['bookingType']=='vehicle';if(d.data()['bookingStatus']!='rejected') rows.add(_ReceiptEntry(v?'VEH':'ROOM','haridwarTravelBookings',d.id,d.data(),v?Icons.local_taxi:Icons.home));}
                 rows.sort((a,b)=>b.time.compareTo(a.time));
                 return rows.isEmpty?const Center(child:Text('अभी कोई ऑर्डर नहीं है।')):ListView.separated(
                   padding:const EdgeInsets.all(12),itemCount:rows.length,separatorBuilder:(_,__)=>const SizedBox(height:8),
