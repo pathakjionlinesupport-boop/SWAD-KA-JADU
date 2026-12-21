@@ -126,6 +126,14 @@ class ProductCloudStore {
     });
   }
 
+  Future<void> deleteProduct(String id) async {
+    final user = _auth.currentUser;
+    if (user == null || !user.emailVerified || !id.startsWith('SKJ-PRD-')) {
+      throw StateError('प्रोडक्ट डिलीट करने के लिए सत्यापित एडमिन लॉगिन जरूरी है।');
+    }
+    await _products.doc(id).delete();
+  }
+
   Future<void> setAvailability(String id, bool available) async {
     final user = _auth.currentUser;
     if (user == null || !user.emailVerified || !id.startsWith('SKJ-PRD-')) {
