@@ -124,6 +124,7 @@ class AdminOrderDetailScreen extends StatelessWidget {
             FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
               future: orderRef.collection('paymentProof').doc('submission').get(),
               builder: (context, proofSnapshot) {
+                if (proofSnapshot.hasError) return ListTile(title: Text('भुगतान स्क्रीनशॉट'), subtitle: Text('स्क्रीनशॉट लोड नहीं हुआ। कृपया इंटरनेट जाँचकर दोबारा खोलें।'));
                 if (!proofSnapshot.hasData) return ListTile(title: Text('भुगतान स्क्रीनशॉट'), subtitle: Text('लोड हो रहा है…'));
                 final proof = proofSnapshot.data!.data();
                 if (proof == null) return ListTile(title: Text('भुगतान स्क्रीनशॉट नहीं मिला'));
