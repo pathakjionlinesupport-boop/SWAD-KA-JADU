@@ -903,90 +903,37 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
       appBar: AppBar(title: Text('UPI भुगतान'),
         bottom: HaridwarWelcomePoster(title: 'सहज भुगतान का अनुभव', subtitle: 'भुगतान के चरण पूरे करें।')),
       body: SafeArea(child: Column(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 10, 18, 4),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(children: [
-              Icon(Icons.verified_user_outlined, color: AppTheme.gold, size: 26),
-              SizedBox(width: 10),
-              Expanded(child: Text(_step == 0 ? '1 • UPI भुगतान' : '2 • भुगतान का प्रमाण',
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17))),
-            ]),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 10, 18, 6),
-          child: Row(children: [
-            Expanded(child: LinearProgressIndicator(value: _step == 0 ? .5 : 1, minHeight: 5, borderRadius: BorderRadius.circular(8))),
-            SizedBox(width: 10),
-            Text('${_step + 1}/2', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontWeight: FontWeight.w800)),
+        Expanded(child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            PaymentDetailsPanel(amount: amount,
+              onPayWithUpi: upiId.isEmpty ? null : _openUpiApp),
+            const SizedBox(height: 16),
+            TextField(controller: utr, keyboardType: TextInputType.number, maxLength: 20,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: const InputDecoration(labelText: 'UTR / Transaction Number',
+                prefixIcon: Icon(Icons.receipt_long_rounded),
+                helperText: 'भुगतान पूरा होने के बाद UTR दर्ज करें।', counterText: '')),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(onPressed: _chooseScreenshot, icon: const Icon(Icons.upload_file_rounded),
+              label: Text(screenshotPath == null ? 'पेमेंट स्क्रीनशॉट चुनें' : 'स्क्रीनशॉट चुना गया')),
+            if (screenshotPath != null) ...[
+              const SizedBox(height: 8),
+              SizedBox(height: 150, child: ClipRRect(borderRadius: BorderRadius.circular(12),
+                child: Image.file(File(screenshotPath!), fit: BoxFit.contain))),
+            ],
+            const SizedBox(height: 8),
+            Text('भुगतान की पुष्टि UTR और बैंक रिकॉर्ड के मिलान के बाद ही होगी।',
+              textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11)),
           ]),
-        ),
-        Expanded(child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
-          child: _step == 0
-            ? Column(children: [
-                Expanded(child: PaymentDetailsPanel(
-                  amount: amount,
-                  onPayWithUpi: upiId.isEmpty ? null : _openUpiApp,
-                )),
-              ])
-            : SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Icon(Icons.receipt_long_rounded, color: AppTheme.emerald, size: 45),
-                SizedBox(height: 8),
-                Text('भुगतान का प्रमाण', textAlign: TextAlign.center,
-                  style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 18, fontWeight: FontWeight.w900)),
-                SizedBox(height: 16),
-                TextField(controller: utr, keyboardType: TextInputType.number, maxLength: 20,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: InputDecoration(labelText: 'UTR / Transaction Number',
-                    prefixIcon: Icon(Icons.receipt_long_rounded), helperText: 'भुगतान पूरा होने के बाद UTR दर्ज करें।', counterText: '')),
-                SizedBox(height: 10),
-                OutlinedButton.icon(onPressed: _chooseScreenshot, icon: Icon(Icons.upload_file_rounded),
-                  label: Text(screenshotPath == null ? 'पेमेंट स्क्रीनशॉट चुनें' : 'स्क्रीनशॉट चुना गया')),
-                if (screenshotPath != null) ...[
-                  SizedBox(height: 8),
-                  SizedBox(height: 150, child: ClipRRect(borderRadius: BorderRadius.circular(12),
-                    child: Image.file(File(screenshotPath!), fit: BoxFit.contain))),
-                ] else SizedBox(height: 8),
-                Text('भुगतान की पुष्टि UTR और बैंक रिकॉर्ड के मिलान के बाद ही होगी।',
-                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11)),
-              ])),
         )),
         SafeArea(top: false, child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
-          child: Row(children: [
-            if (_step == 1) Expanded(child: OutlinedButton.icon(
-              onPressed: () {
-                FocusScope.of(context).unfocus();
-                setState(() => _step = 0);
-              },
-              icon: Icon(Icons.arrow_back_rounded), label: Text('पिछला चरण'))),
-            if (_step == 1) SizedBox(width: 10),
-            Expanded(child: ElevatedButton.icon(
-              onPressed: () {
-                if (_step == 0) {
-                  if (upiId.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('पेमेंट सेटिंग उपलब्ध नहीं है। कृपया बाद में प्रयास करें।')));
-                    return;
-                  }
-                  setState(() => _step = 1);
-                } else {
-                  FocusScope.of(context).unfocus();
-                  _submit();
-                }
-              },
-              icon: Icon(_step == 0 ? Icons.arrow_forward_rounded : Icons.check_circle_outline_rounded),
-              label: Text(_step == 0 ? 'आगे बढ़ें' : 'भुगतान विवरण जमा करें'))),
-          ]),
+          child: SizedBox(width: double.infinity, child: ElevatedButton.icon(
+            onPressed: () { FocusScope.of(context).unfocus(); _submit(); },
+            icon: const Icon(Icons.check_circle_outline_rounded),
+            label: const Text('भुगतान विवरण जमा करें'))),
         )),
       ])),
     );
