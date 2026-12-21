@@ -83,7 +83,7 @@ class CustomerDishDetailScreen extends StatelessWidget {
             ],
           ),
           SizedBox(height: 9),
-          Text('₹${item.price.toStringAsFixed(2)}',
+          Text(item.discountPercent > 0 ? '₹${item.salePrice.toStringAsFixed(2)}  ·  ${item.discountPercent}% छूट (₹${item.price.toStringAsFixed(2)})' : '₹${item.price.toStringAsFixed(2)}',
             style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.emerald),
               fontSize: 23, fontWeight: FontWeight.w900)),
           SizedBox(height: compact ? 12 : 18),
