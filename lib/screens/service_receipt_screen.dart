@@ -17,7 +17,7 @@ class ServiceReceiptScreen extends StatefulWidget {
 class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
   final _receipt = GlobalKey();
   bool _busy=false;
-  late final Future<DocumentSnapshot<Map<String, dynamic>>>? _proof =
+  late Future<DocumentSnapshot<Map<String, dynamic>>>? _proof =
       widget.collection == 'orders' && !widget.printMode
           ? FirebaseFirestore.instance.collection(widget.collection).doc(widget.id)
               .collection('paymentProof').doc('submission').get()
@@ -28,7 +28,11 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
       future: _proof,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return const ListTile(title: Text('भुगतान स्क्रीनशॉट लोड नहीं हुआ'));
+          return ListTile(title: const Text('भुगतान स्क्रीनशॉट लोड नहीं हुआ'),
+            trailing: TextButton(onPressed: () => setState(() {
+              _proof = FirebaseFirestore.instance.collection(widget.collection).doc(widget.id)
+                .collection('paymentProof').doc('submission').get();
+            }), child: const Text('फिर प्रयास करें')));
         }
         if (!snapshot.hasData) {
           return const ListTile(title: Text('भुगतान स्क्रीनशॉट लोड हो रहा है…'));
@@ -51,6 +55,19 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
         }
       },
     );
+  }
+  String _statusLabel(dynamic value) {
+    switch (value) {
+      case 'new': return 'नया';
+      case 'accepted':
+      case 'confirmed': return 'स्वीकृत';
+      case 'rejected': return 'रिजेक्ट';
+      case 'pending': return 'प्रतीक्षारत';
+      case 'pending_verification': return 'सत्यापन बाकी';
+      case 'paid':
+      case 'verified': return 'भुगतान सत्यापित';
+      default: return value?.toString() ?? '';
+    }
   }
   String get displayId=>widget.prefix+'-'+widget.id;
   Future<void> _status(String value) async {
@@ -111,7 +128,7 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
         line('चेक-इन',d['checkInDate']??d['startDate']);line('चेक-आउट',d['checkOutDate']??d['endDate']);
         line('यात्रा',d['travelDate']);line('यात्री',d['peopleCount']);line('कार्यक्रम',d['eventType']);line('मेहमान',d['guestCount']);
         if(items is List){for(final item in items){if(item is Map){line('आइटम', (item['name']??'आइटम').toString()+' × '+(item['quantity']??1).toString()+(item['lineTotal']!=null?'  ₹'+item['lineTotal'].toString():''));}}}
-        line('कुल राशि',d['total']);line('UTR',d['utr']);line('भुगतान',d['paymentStatus']);line('स्थिति',status);line('अन्य जानकारी',d['notes']);
+        line('कुल राशि',d['total']);line('UTR',d['utr']);line('भुगतान',_statusLabel(d['paymentStatus']));line('स्थिति',_statusLabel(status));line('अन्य जानकारी',d['notes']);
         return ListView(padding:const EdgeInsets.all(12),children:[
           Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:300),child:RepaintBoundary(key:_receipt,child:Container(
             color:Colors.white,padding:const EdgeInsets.all(12),child:DefaultTextStyle(style:const TextStyle(color:Colors.black,fontSize:13),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
