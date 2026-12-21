@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -30,19 +32,34 @@ class DeviceLocationService {
       throw StateError('GPS अनुमति बंद है। मोबाइल की App permissions में जाकर Location अनुमति दें।');
     }
 
-    final position = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-        timeLimit: Duration(seconds: 25),
-      ),
-    );
+    Position position;
+    try {
+      position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 25),
+        ),
+      );
+    } on TimeoutException {
+      // A recent cached GPS fix can help customers on slow GPS devices.
+      final cached = await Geolocator.getLastKnownPosition();
+      final age = cached == null
+          ? null
+          : DateTime.now().difference(cached.timestamp).abs();
+      if (cached == null || age == null || age > const Duration(minutes: 10) ||
+          !cached.accuracy.isFinite || cached.accuracy > 1000) {
+        throw StateError('GPS लोकेशन मिलने में समय लग रहा है। खुले स्थान पर जाकर दोबारा प्रयास करें या मैप पर लोकेशन चुनें।');
+      }
+      position = cached;
+    }
     return fromCoordinates(position.latitude, position.longitude);
   }
 
   static Future<DeliveryLocation> fromCoordinates(double latitude, double longitude) async {
     var address = 'GPS लोकेशन: ${latitude.toStringAsFixed(6)}, ${longitude.toStringAsFixed(6)}';
     try {
-      final marks = await placemarkFromCoordinates(latitude, longitude);
+      final marks = await placemarkFromCoordinates(latitude, longitude)
+          .timeout(const Duration(seconds: 8));
       if (marks.isNotEmpty) {
         final p = marks.first;
         final parts = [
