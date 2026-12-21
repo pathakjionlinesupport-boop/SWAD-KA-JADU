@@ -232,6 +232,27 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
     discount.dispose();
   }
 
+  Future<void> _deleteProduct(MenuItem item) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('प्रोडक्ट डिलीट करें?'),
+        content: Text('“${item.name}” को डिलीट करना है? यह वापस नहीं आएगा।'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('रद्द करें')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('डिलीट करें')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await MenuItemStore.instance.deletePermanently(item.id);
+      _message('प्रोडक्ट डिलीट हो गया।');
+    } catch (error) {
+      _message('प्रोडक्ट डिलीट नहीं हुआ: $error');
+    }
+  }
+
   Future<void> _archive(MenuItem item) async {
     final yes = await showDialog<bool>(
       context: context,
@@ -367,6 +388,7 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                                   onSelected: (v) {
                                     if (v == 'edit') _edit(item);
                                     if (v == 'hide') _archive(item);
+                                    if (v == 'delete') _deleteProduct(item);
                                   },
                                   itemBuilder: (_) => [
                                     PopupMenuItem(
@@ -378,6 +400,10 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                                         value: 'hide',
                                         child: Text('ग्राहकों से छिपाएँ'),
                                       ),
+                                    const PopupMenuItem(
+                                      value: 'delete',
+                                      child: Text('प्रोडक्ट डिलीट करें'),
+                                    ),
                                   ],
                                 ),
                               ),
