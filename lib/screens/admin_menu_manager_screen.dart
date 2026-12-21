@@ -134,7 +134,8 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                           ? null : 'फोटो का सही HTTPS लिंक डालें';
                     },
                   ),
-                  if (imageUrl.text.trim().isNotEmpty)
+                  if (imageUrl.text.trim().isNotEmpty &&
+                      !imageUrl.text.startsWith('data:image/jpeg;base64,'))
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: ClipRRect(
