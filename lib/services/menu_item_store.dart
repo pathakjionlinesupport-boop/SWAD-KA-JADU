@@ -209,7 +209,7 @@ class MenuItemStore {
           '${failedLegacyIds.length} पुराने प्रोडक्ट क्लाउड में नहीं जा सके। '
           'पुराना डेटा फोन में सुरक्षित है; इंटरनेट/एडमिन अनुमति जाँचकर दोबारा खोलें।';
     }
-    await _ensureDefaultCatalogue();
+    // Do not automatically recreate products removed by the owner.
     await _cloudSubscription?.cancel();
     items.value = [];
     _cloudSubscription = ProductCloudStore.instance.watchProducts(availableOnly: false).listen(
