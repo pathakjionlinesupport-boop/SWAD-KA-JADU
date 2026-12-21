@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../services/device_location_service.dart';
 import '../theme/app_theme.dart';
+import 'map_location_picker_screen.dart';
 
 class HaridwarTravelBookingScreen extends StatefulWidget {
   const HaridwarTravelBookingScreen({super.key});
@@ -11,14 +13,14 @@ class HaridwarTravelBookingScreen extends StatefulWidget {
 
 class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _name = TextEditingController(), _phone = TextEditingController();
-  final _pickup = TextEditingController(), _drop = TextEditingController(), _notes = TextEditingController();
+  final _name = TextEditingController(), _phone = TextEditingController(), _notes = TextEditingController();
+  DeliveryLocation? _pickup, _drop;
   String _kind = 'vehicle', _vehicle = 'ई-रिक्शा', _room = 'सामान्य कमरा';
   DateTime _start = DateTime.now().add(const Duration(days: 1));
   DateTime _end = DateTime.now().add(const Duration(days: 2));
   TimeOfDay _time = TimeOfDay.now();
   int _people = 2, _rooms = 1;
-  bool _saving = false;
+  bool _saving = false, _locating = false;
 
   @override
   void initState() { super.initState(); _loadCustomer(); }
@@ -38,7 +40,7 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
   }
 
   @override
-  void dispose() { _name.dispose(); _phone.dispose(); _pickup.dispose(); _drop.dispose(); _notes.dispose(); super.dispose(); }
+  void dispose() { _name.dispose(); _phone.dispose(); _notes.dispose(); super.dispose(); }
 
   String _date(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
@@ -57,8 +59,71 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
     });
   }
 
+  Future<void> _pickLocation({required bool pickup}) async {
+    if (_locating) return;
+    setState(() => _locating = true);
+    try {
+      DeliveryLocation? initial = pickup ? _pickup : (_drop ?? _pickup);
+      if (initial == null && pickup) initial = await DeviceLocationService.current();
+      if (!mounted) return;
+      final selected = await Navigator.of(context).push<DeliveryLocation>(MaterialPageRoute(
+        builder: (_) => MapLocationPickerScreen(
+          initialLocation: initial,
+          title: pickup ? 'पिकअप स्थान चुनें' : 'ड्रॉप स्थान चुनें',
+        ),
+      ));
+      if (selected != null && mounted) {
+        setState(() { if (pickup) { _pickup = selected; } else { _drop = selected; } });
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(error is StateError ? error.message : 'GPS लोकेशन नहीं मिल सकी। Location चालू करके दोबारा प्रयास करें।'),
+        action: SnackBarAction(label: 'फिर प्रयास', onPressed: () => _pickLocation(pickup: pickup)),
+      ));
+    } finally { if (mounted) setState(() => _locating = false); }
+  }
+
+  Widget _locationCard({required String title, required String subtitle, required IconData icon, required DeliveryLocation? location, required VoidCallback onTap, required bool isPickup}) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: _locating ? null : onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(13),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(
+              color: isPickup ? Colors.green.withOpacity(.12) : Colors.red.withOpacity(.12),
+              borderRadius: BorderRadius.circular(12)),
+              child: Icon(icon, color: isPickup ? Colors.green : Colors.red)),
+            const SizedBox(width: 11),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+              const SizedBox(height: 3),
+              Text(location?.address ?? subtitle, maxLines: 3, overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: AppTheme.adaptiveTextColor(location == null ? AppTheme.muted : AppTheme.forest), fontSize: 12, height: 1.35)),
+              if (location != null) ...[
+                const SizedBox(height: 3),
+                Text('GPS: ${location.latitude.toStringAsFixed(5)}, ${location.longitude.toStringAsFixed(5)}',
+                  style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 10)),
+              ],
+            ])),
+            const SizedBox(width: 6),
+            Icon(location == null ? Icons.add_location_alt_rounded : Icons.edit_location_alt_rounded,
+              color: isDark ? Colors.white : AppTheme.emerald),
+          ]),
+        ),
+      ),
+    );
+  }
+
   Future<void> _submit() async {
     if (_saving || !_formKey.currentState!.validate()) return;
+    if (_kind == 'vehicle' && (_pickup == null || _drop == null)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('मैप पर पिकअप और ड्रॉप दोनों स्थान चुनना जरूरी है।')));
+      return;
+    }
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || user.emailVerified != true) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('बुकिंग के लिए सत्यापित ग्राहक खाते से लॉगिन करें।')));
@@ -75,8 +140,13 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
         'customerName': _name.text.trim(), 'customerPhone': _phone.text.trim(),
         'city': 'Haridwar', 'bookingType': _kind,
         'vehicleType': _kind == 'vehicle' ? _vehicle : '',
-        'pickupLocation': _kind == 'vehicle' ? _pickup.text.trim() : '',
-        'dropLocation': _kind == 'vehicle' ? _drop.text.trim() : '',
+        'pickupLocation': _kind == 'vehicle' ? _pickup!.address : '',
+        'pickupLatitude': _kind == 'vehicle' ? _pickup!.latitude : null,
+        'pickupLongitude': _kind == 'vehicle' ? _pickup!.longitude : null,
+        'dropLocation': _kind == 'vehicle' ? _drop!.address : '',
+        'dropLatitude': _kind == 'vehicle' ? _drop!.latitude : null,
+        'dropLongitude': _kind == 'vehicle' ? _drop!.longitude : null,
+        'locationSource': _kind == 'vehicle' ? 'gps_map_pin' : '',
         'roomType': _kind == 'room' ? _room : '',
         'startDate': Timestamp.fromDate(DateTime(_start.year, _start.month, _start.day)),
         'endDate': Timestamp.fromDate(DateTime(_end.year, _end.month, _end.day)),
@@ -102,6 +172,7 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(title: const Text('हरिद्वार यात्रा सुविधा')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
@@ -111,7 +182,7 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
           child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('हरिद्वार में यात्रा और ठहरने की सुविधा', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
             SizedBox(height: 5),
-            Text('लोकल गाड़ी या कमरे का अनुरोध भेजें। उपलब्धता और किराया टीम पुष्टि करके बताएगी।', style: TextStyle(color: Colors.white, height: 1.4)),
+            Text('अपनी यात्रा के लिए गाड़ी चुनें या कमरे का अनुरोध भेजें।', style: TextStyle(color: Colors.white, height: 1.4)),
           ])),
         const SizedBox(height: 14),
         SegmentedButton<String>(
@@ -122,12 +193,18 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
           _field('यात्री का नाम', _name, validator: (v) => v == null || v.trim().isEmpty ? 'नाम आवश्यक है' : null),
           _field('मोबाइल नंबर', _phone, keyboard: TextInputType.phone, validator: (v) => v == null || !RegExp(r'^[6-9][0-9]{9}$').hasMatch(v.trim()) ? '10 अंकों का सही मोबाइल नंबर भरें' : null),
           if (_kind == 'vehicle') ...[
+            const SizedBox(height: 3),
+            Text('अपनी यात्रा के स्थान चुनें', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
+            const SizedBox(height: 3),
+            Text('GPS से शुरुआत करें और जरूरत हो तो मैप पर पिन सही जगह रखें।', style: TextStyle(fontSize: 11, color: AppTheme.adaptiveTextColor(AppTheme.muted))),
+            const SizedBox(height: 10),
+            _locationCard(title: 'पिकअप कहाँ से?', subtitle: 'वर्तमान GPS लोकेशन चुनें', icon: Icons.my_location_rounded, location: _pickup, isPickup: true, onTap: () => _pickLocation(pickup: true)),
+            _locationCard(title: 'ड्रॉप कहाँ तक?', subtitle: 'मैप पर गंतव्य का पिन चुनें', icon: Icons.location_on_rounded, location: _drop, isPickup: false, onTap: () => _pickLocation(pickup: false)),
+            if (_locating) const Padding(padding: EdgeInsets.only(bottom: 10), child: LinearProgressIndicator()),
             DropdownButtonFormField<String>(value: _vehicle, decoration: const InputDecoration(labelText: 'गाड़ी का प्रकार'),
               items: const ['ई-रिक्शा', 'ऑटो', 'कार / टैक्सी', 'बड़ी गाड़ी'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
               onChanged: (v) => setState(() => _vehicle = v ?? _vehicle)),
             const SizedBox(height: 12),
-            _field('कहाँ से लेना है?', _pickup, hint: 'हरिद्वार का स्थान / घाट / होटल', validator: (v) => v == null || v.trim().isEmpty ? 'पिकअप स्थान भरें' : null),
-            _field('कहाँ जाना है?', _drop, validator: (v) => v == null || v.trim().isEmpty ? 'गंतव्य भरें' : null),
             OutlinedButton.icon(onPressed: () async { final t = await showTimePicker(context: context, initialTime: _time); if (t != null && mounted) setState(() => _time = t); }, icon: const Icon(Icons.schedule), label: Text('समय: ${_time.format(context)}')),
             _counter('यात्रियों की संख्या', _people, (v) => setState(() => _people = v), 1, 20),
           ] else ...[
