@@ -26,11 +26,13 @@ class ProductCloudStore {
     bool available = true,
     String? legacyId,
     String imageUrl = '',
+    int discountPercent = 0,
   }) async {
     final user = _auth.currentUser;
     if (user == null || !user.emailVerified) {
       throw StateError('उत्पाद जोड़ने के लिए सत्यापित एडमिन लॉगिन जरूरी है।');
     }
+    if (discountPercent < 0 || discountPercent > 99) throw ArgumentError('डिस्काउंट 0 से 99 प्रतिशत तक रखें।');
     if (name.trim().isEmpty || categoryId.trim().isEmpty || price <= 0) {
       throw ArgumentError('उत्पाद का नाम, कैटेगरी और सही कीमत जरूरी है।');
     }
@@ -55,6 +57,7 @@ class ProductCloudStore {
       'description': description.trim(),
       'categoryId': categoryId.trim(),
       'price': price,
+      'discountPercent': discountPercent,
       'available': available,
       if (imageUrl.trim().isNotEmpty) 'imageUrl': imageUrl.trim(),
       'createdAt': now,
@@ -76,6 +79,7 @@ class ProductCloudStore {
     required double price,
     required bool available,
     String imageUrl = '',
+    int discountPercent = 0,
   }) {
     return addProduct(
       legacyId: legacyId,
@@ -85,6 +89,7 @@ class ProductCloudStore {
       price: price,
       available: available,
       imageUrl: imageUrl,
+      discountPercent: discountPercent,
     );
   }
 
@@ -96,11 +101,13 @@ class ProductCloudStore {
     required double price,
     required bool available,
     String imageUrl = '',
+    int discountPercent = 0,
   }) async {
     final user = _auth.currentUser;
     if (user == null || !user.emailVerified) {
       throw StateError('उत्पाद बदलने के लिए सत्यापित एडमिन लॉगिन जरूरी है।');
     }
+    if (discountPercent < 0 || discountPercent > 99) throw ArgumentError('डिस्काउंट 0 से 99 प्रतिशत तक रखें।');
     if (!id.startsWith('SKJ-PRD-') ||
         name.trim().isEmpty ||
         categoryId.trim().isEmpty ||
