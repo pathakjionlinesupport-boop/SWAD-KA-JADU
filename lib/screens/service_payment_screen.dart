@@ -6,8 +6,9 @@ import '../widgets/payment_details_panel.dart';
 
 /// Payment entry for a confirmed service booking.
 class ServicePaymentScreen extends StatefulWidget {
-  const ServicePaymentScreen({super.key, required this.bookingId, required this.amount});
+  const ServicePaymentScreen({super.key, required this.bookingId, required this.amount, this.collection = 'haridwarTravelBookings'});
   final String bookingId;
+  final String collection;
   final double amount;
   @override
   State<ServicePaymentScreen> createState() => _ServicePaymentScreenState();
@@ -43,7 +44,7 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
     }
     setState(() => _saving = true);
     try {
-      await FirebaseFirestore.instance.collection('haridwarTravelBookings').doc(widget.bookingId).update({
+      await FirebaseFirestore.instance.collection(widget.collection).doc(widget.bookingId).update({
         'paymentUtr': _utr.text.trim(), 'paymentStatus': 'pending_verification',
         'updatedAt': FieldValue.serverTimestamp(),
       });
