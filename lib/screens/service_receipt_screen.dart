@@ -1,0 +1,101 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+
+class ServiceReceiptScreen extends StatefulWidget {
+  const ServiceReceiptScreen({super.key, required this.collection, required this.id, required this.prefix});
+  final String collection, id, prefix;
+  @override State<ServiceReceiptScreen> createState()=>_ServiceReceiptScreenState();
+}
+class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
+  final _receipt = GlobalKey();
+  bool _busy=false;
+  String get displayId=>widget.prefix+'-'+widget.id;
+  Future<void> _status(String value) async {
+    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
+      title:Text(value=='accepted'?'ऑर्डर कन्फर्म करें?':'ऑर्डर कैंसिल करें?'),
+      content:Text(displayId),
+      actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('वापस')),
+      TextButton(onPressed:()=>Navigator.pop(c,true),child:const Text('हाँ'))],
+    ));
+    if(ok!=true||!mounted)return;
+    setState(()=>_busy=true);
+    try {
+      final field=widget.collection=='orders'?'orderStatus':'bookingStatus';
+      final status=widget.collection=='orders'?value:(value=='accepted'?'confirmed':'rejected');
+      await FirebaseFirestore.instance.collection(widget.collection).doc(widget.id).update({field:status,'updatedAt':FieldValue.serverTimestamp()});
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(value=='accepted'?'ऑर्डर कन्फर्म हो गया।':'ऑर्डर कैंसिल हो गया।')));
+    } catch(e) {
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('स्थिति सेव नहीं हुई।')));
+    } finally {if(mounted)setState(()=>_busy=false);}
+  }
+  Future<void> _print() async {
+    setState(()=>_busy=true);
+    try {
+      final boundary=_receipt.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final image=await boundary.toImage(pixelRatio:2);
+      final bytes=await image.toByteData(format:ImageByteFormat.png);
+      if(bytes==null)throw StateError('Receipt image unavailable');
+      final data=bytes.buffer.asUint8List();
+      final doc=pw.Document();
+      final width=58*PdfPageFormat.mm;
+      final height=width*image.height/image.width;
+      doc.addPage(pw.Page(pageFormat:PdfPageFormat(width,height,marginAll:0),build:(_)=>pw.Image(pw.MemoryImage(data),fit:pw.BoxFit.contain)));
+      image.dispose();
+      await Printing.layoutPdf(onLayout:(_)=>doc.save(),name:displayId,format:PdfPageFormat(width,height,marginAll:0),dynamicLayout:false);
+    } catch(e) {
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('प्रिंट नहीं खुला। प्रिंटर सेटिंग जाँचें।')));
+    } finally {if(mounted)setState(()=>_busy=false);}
+  }
+  @override Widget build(BuildContext context)=>Scaffold(
+    appBar:AppBar(title:const Text('ऑर्डर पर्ची')),
+    body:StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(
+      stream:FirebaseFirestore.instance.collection(widget.collection).doc(widget.id).snapshots(),
+      builder:(c,s){
+        if(s.hasError)return const Center(child:Text('पर्ची लोड नहीं हुई।'));
+        if(!s.hasData)return const Center(child:CircularProgressIndicator());
+        final d=s.data!.data();
+        if(d==null)return const Center(child:Text('ऑर्डर नहीं मिला।'));
+        final items=d['items'];
+        final title=widget.prefix=='FOOD'?'खाना':widget.prefix=='CAT'?'कैटरिंग':widget.prefix=='VEH'?'गाड़ी':'कमरा';
+        final icon=widget.prefix=='FOOD'?Icons.restaurant:widget.prefix=='CAT'?Icons.restaurant_menu:widget.prefix=='VEH'?Icons.local_taxi:Icons.home;
+        final status=d[widget.collection=='orders'?'orderStatus':'bookingStatus']??'pending';
+        final rows=<Widget>[];
+        void line(String label,dynamic value){if(value!=null&&value.toString().isNotEmpty)rows.add(Padding(padding:const EdgeInsets.symmetric(vertical:3),child:Text(label+': '+value.toString())));}
+        line('पर्ची ID',displayId);line('सेवा',title);line('ग्राहक',d['customerName']??d['name']);line('मोबाइल',d['customerPhone']??d['phone']);
+        line('पता',d['deliveryAddress']??d['eventAddress']);
+        line('पिकअप',d['pickupLocation']);line('ड्रॉप',d['dropLocation']);
+        line('गाड़ी',d['vehicleType']);line('कमरा',d['roomType']);line('कमरों की संख्या',d['roomCount']);
+        line('चेक-इन',d['checkInDate']??d['startDate']);line('चेक-आउट',d['checkOutDate']??d['endDate']);
+        line('यात्रा',d['travelDate']);line('यात्री',d['peopleCount']);line('कार्यक्रम',d['eventType']);line('मेहमान',d['guestCount']);
+        if(items is List){for(final item in items){if(item is Map){line('आइटम', (item['name']??'आइटम').toString()+' × '+(item['quantity']??1).toString()+(item['lineTotal']!=null?'  ₹'+item['lineTotal'].toString():''));}}}
+        line('कुल राशि',d['total']);line('UTR',d['utr']);line('भुगतान',d['paymentStatus']);line('स्थिति',status);line('अन्य जानकारी',d['notes']);
+        return ListView(padding:const EdgeInsets.all(12),children:[
+          Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:300),child:RepaintBoundary(key:_receipt,child:Container(
+            color:Colors.white,padding:const EdgeInsets.all(12),child:DefaultTextStyle(style:const TextStyle(color:Colors.black,fontSize:13),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+              const Text('SWAD KA JADU',textAlign:TextAlign.center,style:TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:Colors.black)),
+              const Text('स्वाद का जादू',textAlign:TextAlign.center,style:TextStyle(fontSize:16,fontWeight:FontWeight.bold,color:Colors.black)),
+              const Divider(color:Colors.black),
+              Icon(icon,color:Colors.black,size:30),
+              Text(title+' • ऑर्डर पर्ची',textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.bold,color:Colors.black)),
+              const Divider(color:Colors.black),
+              ...rows,
+              const Divider(color:Colors.black),
+              const Text('SWAD KA JADU • मुहर',textAlign:TextAlign.center,style:TextStyle(fontWeight:FontWeight.bold,color:Colors.black)),
+              const Text('हमारी सेवा चुनने के लिए धन्यवाद। फिर पधारें!',textAlign:TextAlign.center,style:TextStyle(color:Colors.black)),
+            ])),
+          )))),
+          const SizedBox(height:12),
+          Wrap(alignment:WrapAlignment.center,spacing:8,runSpacing:8,children:[
+            ElevatedButton.icon(onPressed:_busy?null:()=>_status('accepted'),icon:const Icon(Icons.check),label:const Text('एक्सेप्ट')),
+            OutlinedButton.icon(onPressed:_busy?null:()=>_status('rejected'),icon:const Icon(Icons.close),label:const Text('रिजेक्ट')),
+            ElevatedButton.icon(onPressed:_busy?null:_print,icon:const Icon(Icons.print),label:const Text('प्रिंट नाउ')),
+          ]),
+        ]);
+      },
+    ),
+  );
+}
