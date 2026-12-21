@@ -90,7 +90,7 @@ class AppUpdateService with WidgetsBindingObserver {
         '${updateDirectory.path}/swad-ka-jadu-update-$latestBuild.apk',
       );
       if (await partialApk.exists() && await partialApk.length() > 0) {
-        await _downloadAndInstall(downloadUrl, latestBuild);
+        await _downloadAndInstall(downloadUrl, latestBuild, apk?['size'] as int?);
         return;
       }
 
@@ -140,7 +140,7 @@ class AppUpdateService with WidgetsBindingObserver {
     return directory;
   }
 
-  Future<void> _downloadAndInstall(String url, int buildNumber) async {
+  Future<void> _downloadAndInstall(String url, int buildNumber, int? assetSize) async {
     _downloading = true;
     final context = navigatorKey.currentContext;
     if (context == null || !context.mounted) {
@@ -197,6 +197,14 @@ class AppUpdateService with WidgetsBindingObserver {
         var existingBytes = await file.exists() ? await file.length() : 0;
         progressBytes.value = existingBytes;
 
+        // A complete cached APK must not be requested with an invalid Range.
+        if (assetSize != null && assetSize > 0 && existingBytes > assetSize) {
+          await file.writeAsBytes(const <int>[], flush: true);
+          existingBytes = 0;
+        }
+        if (assetSize != null && assetSize >= 1024 * 1024 && existingBytes == assetSize) {
+          expectedBytes = assetSize;
+        } else {
         final request = http.Request('GET', Uri.parse(url));
         request.headers['User-Agent'] = 'SWAD-KA-JADU-Android-App';
         if (existingBytes > 0) {
@@ -237,6 +245,7 @@ class AppUpdateService with WidgetsBindingObserver {
           await sink.close();
         }
 
+        }
         if (expectedBytes == 0) {
           expectedBytes = existingBytes;
         }
