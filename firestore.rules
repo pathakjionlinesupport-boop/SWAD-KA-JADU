@@ -400,10 +400,29 @@ service cloud.firestore {
             && request.resource.data.endDate > request.resource.data.startDate));
       allow update: if isApprovedAdmin()
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['bookingStatus', 'adminNote', 'updatedAt'])
+          .hasOnly(['bookingStatus', 'adminNote', 'updatedAt', 'paymentAmount', 'paymentStatus'])
         && request.resource.data.bookingStatus in ['pending', 'confirmed', 'rejected']
         && request.resource.data.adminNote is string
         && request.resource.data.adminNote.size() <= 1000
+        && (!request.resource.data.keys().hasAny(['paymentAmount']) ||
+          (request.resource.data.paymentAmount is number && request.resource.data.paymentAmount > 0 && request.resource.data.paymentAmount <= 1000000))
+        && request.resource.data.updatedAt == request.time;
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && resource.data.bookingStatus == 'confirmed'
+        && resource.data.paymentAmount is number
+        && resource.data.paymentAmount > 0
+        && (!resource.data.keys().hasAny(['paymentStatus']) || resource.data.paymentStatus == 'rejected')
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['paymentUtr', 'paymentStatus', 'updatedAt'])
+        && request.resource.data.paymentUtr is string
+        && request.resource.data.paymentUtr.matches('^[0-9]{8,20}
+    }
+
+  }
+}
+)
+        && request.resource.data.paymentStatus == 'pending_verification'
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }

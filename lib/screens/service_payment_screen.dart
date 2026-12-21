@@ -1,0 +1,72 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../widgets/payment_details_panel.dart';
+
+/// Payment entry for a confirmed service booking.
+class ServicePaymentScreen extends StatefulWidget {
+  const ServicePaymentScreen({super.key, required this.bookingId, required this.amount});
+  final String bookingId;
+  final double amount;
+  @override
+  State<ServicePaymentScreen> createState() => _ServicePaymentScreenState();
+}
+
+class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
+  final _utr = TextEditingController();
+  bool _saving = false;
+  @override
+  void dispose() { _utr.dispose(); super.dispose(); }
+
+  Future<void> _pay() async {
+    try {
+      final snap = await FirebaseFirestore.instance.doc('paymentSettings/current').get();
+      final data = snap.data();
+      final upi = data?['upiId'];
+      final name = data?['payeeName'];
+      if (upi is! String || upi.trim().isEmpty) throw StateError('UPI unavailable');
+      final uri = Uri(scheme: 'upi', host: 'pay', queryParameters: {
+        'pa': upi.trim(), 'pn': name is String ? name : 'SWAD KA JADU',
+        'am': widget.amount.toStringAsFixed(2), 'cu': 'INR',
+      });
+      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) throw StateError('UPI unavailable');
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('UPI ऐप नहीं खुला। उपलब्ध QR या बैंक विवरण का उपयोग करें।')));
+    }
+  }
+
+  Future<void> _submit() async {
+    if (!RegExp(r'^[0-9]{8,20}$').hasMatch(_utr.text.trim())) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('सही UTR नंबर दर्ज करें।')));
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      await FirebaseFirestore.instance.collection('haridwarTravelBookings').doc(widget.bookingId).update({
+        'paymentUtr': _utr.text.trim(), 'paymentStatus': 'pending_verification',
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('UTR भेज दिया गया। भुगतान सत्यापन बाकी है।')));
+        Navigator.of(context).pop();
+      }
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('UTR सेव नहीं हुआ। दोबारा प्रयास करें।')));
+    } finally { if (mounted) setState(() => _saving = false); }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('एकीकृत भुगतान')),
+    body: SafeArea(child: Column(children: [
+      Expanded(child: PaymentDetailsPanel(amount: widget.amount, onPayWithUpi: _pay)),
+      Padding(padding: const EdgeInsets.all(12), child: Column(children: [
+        TextField(controller: _utr, keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: const InputDecoration(labelText: 'UTR / Transaction Number')),
+        const SizedBox(height: 8),
+        FilledButton(onPressed: _saving ? null : _submit, child: const Text('UTR जमा करें')),
+      ])),
+    ])),
+  );

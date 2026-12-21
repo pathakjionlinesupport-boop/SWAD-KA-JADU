@@ -18,6 +18,33 @@ class AdminTravelBookingsScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _setFare(BuildContext context, String id, dynamic existing) async {
+    final controller = TextEditingController(text: existing?.toString() ?? '');
+    final amount = await showDialog<double>(context: context, builder: (dialogContext) =>
+      AlertDialog(title: const Text('किराया / भुगतान राशि तय करें'),
+        content: TextField(controller: controller, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(labelText: 'राशि (₹)')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('वापस')),
+          TextButton(onPressed: () {
+            final value = double.tryParse(controller.text.trim());
+            if (value != null && value.isFinite && value > 0 && value <= 1000000) {
+              Navigator.pop(dialogContext, value);
+            }
+          }, child: const Text('सेव करें')),
+        ]));
+    controller.dispose();
+    if (amount == null || !context.mounted) return;
+    try {
+      await FirebaseFirestore.instance.collection('haridwarTravelBookings').doc(id).update({
+        'paymentAmount': amount, 'updatedAt': FieldValue.serverTimestamp(),
+      });
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('राशि सेव हो गई।')));
+    } catch (e) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('राशि सेव नहीं हुई।')));
+    }
+  }
+
   Widget _locationDetail(String label, dynamic address, dynamic latitude, dynamic longitude, IconData icon) {
     final lat = (latitude as num?)?.toDouble();
     final lng = (longitude as num?)?.toDouble();
@@ -74,7 +101,9 @@ class AdminTravelBookingsScreen extends StatelessWidget {
               Text(vehicle ? 'तारीख: ${date(start)} • समय: ${data['travelTime']} • यात्री: ${data['peopleCount']}' : 'चेक-इन: ${date(start)} • चेक-आउट: ${date(end)}'),
               if ((data['notes'] as String? ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 5), child: Text('नोट: ${data['notes']}')),
               const SizedBox(height: 10),
+              if (data['paymentAmount'] != null) Text('भुगतान राशि: ₹${data['paymentAmount']}'),
               Wrap(spacing: 8, children: [
+                OutlinedButton(onPressed: () => _setFare(context, doc.id, data['paymentAmount']), child: const Text('राशि तय करें')),
                 OutlinedButton(onPressed: status == 'confirmed' ? null : () => _setStatus(context, doc.id, 'confirmed'), child: const Text('पुष्ट करें')),
                 OutlinedButton(onPressed: status == 'rejected' ? null : () => _setStatus(context, doc.id, 'rejected'), child: const Text('रद्द करें')),
                 TextButton(onPressed: status == 'pending' ? null : () => _setStatus(context, doc.id, 'pending'), child: const Text('लंबित रखें')),
