@@ -74,7 +74,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
             SizedBox(height: 7),
             Row(children: [
-              Text('₹${item.price.toStringAsFixed(2)}',
+              Text(item.discountPercent > 0 ? '₹${item.salePrice.toStringAsFixed(2)}  ·  ${item.discountPercent}% छूट (₹${item.price.toStringAsFixed(2)})' : '₹${item.price.toStringAsFixed(2)}',
                 style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 15, fontWeight: FontWeight.w900)),
               Spacer(),
               TextButton.icon(
