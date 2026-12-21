@@ -830,7 +830,6 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
   String payeeName = 'ANUPAM KUMAR PATHAK';
   final utr = TextEditingController();
   String? screenshotPath;
-  int _step = 0;
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _paymentSubscription;
 
   @override
@@ -849,13 +848,11 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
         setState(() {
           upiId = id is String ? id.trim() : '';
           payeeName = name is String && name.trim().isNotEmpty ? name.trim() : 'ANUPAM KUMAR PATHAK';
-          if (upiId.isEmpty) _step = 0;
         });
       },
       onError: (Object error) {
         if (mounted) setState(() {
           upiId = '';
-          _step = 0;
         });
       },
     );
