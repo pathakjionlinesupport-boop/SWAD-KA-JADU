@@ -140,7 +140,7 @@ class AppUpdateService with WidgetsBindingObserver {
     return directory;
   }
 
-  Future<void> _downloadAndInstall(String url, int buildNumber, int? assetSize) async {
+  Future<void> _downloadAndInstall(String url, int buildNumber, [int? assetSize]) async {
     _downloading = true;
     final context = navigatorKey.currentContext;
     if (context == null || !context.mounted) {
