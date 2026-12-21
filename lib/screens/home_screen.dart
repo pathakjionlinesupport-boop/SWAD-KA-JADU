@@ -55,11 +55,11 @@ class _HomeScreenState extends State<HomeScreen> {
             borderRadius: BorderRadius.circular(12),
             child: Container(
               width: 92, height: 92, color: Colors.white,
-              child: asset != null
-                  ? Image.asset(asset, fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34))
-                  : item.imageUrl.trim().isNotEmpty
-                      ? productImage(item.imageUrl, fallback: Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34))
+              child: item.imageUrl.trim().isNotEmpty
+                  ? productImage(item.imageUrl, fallback: Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34))
+                  : asset != null
+                      ? Image.asset(asset, fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34))
                       : Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34),
             ),
           ),
