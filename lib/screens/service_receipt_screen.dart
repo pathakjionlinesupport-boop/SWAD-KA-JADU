@@ -8,8 +8,9 @@ import 'package:printing/printing.dart';
 import '../widgets/brand_identity.dart';
 
 class ServiceReceiptScreen extends StatefulWidget {
-  const ServiceReceiptScreen({super.key, required this.collection, required this.id, required this.prefix});
+  const ServiceReceiptScreen({super.key, required this.collection, required this.id, required this.prefix, this.printMode=false});
   final String collection, id, prefix;
+  final bool printMode;
   @override State<ServiceReceiptScreen> createState()=>_ServiceReceiptScreenState();
 }
 class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
@@ -53,7 +54,7 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
     } finally {if(mounted)setState(()=>_busy=false);}
   }
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('ऑर्डर पर्ची')),
+    appBar:AppBar(title:Text(widget.printMode?'प्रिंट पर्ची':'ऑर्डर पर्ची')),
     body:StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(
       stream:FirebaseFirestore.instance.collection(widget.collection).doc(widget.id).snapshots(),
       builder:(c,s){
@@ -93,11 +94,14 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
             ])),
           )))),
           const SizedBox(height:12),
-          Wrap(alignment:WrapAlignment.center,spacing:8,runSpacing:8,children:[
-            ElevatedButton.icon(onPressed:_busy?null:()=>_status('accepted'),icon:const Icon(Icons.check),label:const Text('एक्सेप्ट')),
-            OutlinedButton.icon(onPressed:_busy?null:()=>_status('rejected'),icon:const Icon(Icons.close),label:const Text('रिजेक्ट')),
-            ElevatedButton.icon(onPressed:_busy?null:_print,icon:const Icon(Icons.print),label:const Text('प्रिंट नाउ')),
-          ]),
+          if(widget.printMode)
+            ElevatedButton.icon(onPressed:_busy?null:_print,icon:const Icon(Icons.print),label:const Text('प्रिंट नाउ'))
+          else
+            Wrap(alignment:WrapAlignment.center,spacing:8,runSpacing:8,children:[
+              ElevatedButton.icon(onPressed:_busy?null:()=>_status('accepted'),icon:const Icon(Icons.check),label:const Text('एक्सेप्ट')),
+              OutlinedButton.icon(onPressed:_busy?null:()=>_status('rejected'),icon:const Icon(Icons.close),label:const Text('रिजेक्ट')),
+              ElevatedButton.icon(onPressed:_busy?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ServiceReceiptScreen(collection:widget.collection,id:widget.id,prefix:widget.prefix,printMode:true))),icon:const Icon(Icons.print),label:const Text('प्रिंट पर्ची')),
+            ]),
         ]);
       },
     ),
