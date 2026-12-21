@@ -172,7 +172,6 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(title: const Text('हरिद्वार यात्रा सुविधा')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
