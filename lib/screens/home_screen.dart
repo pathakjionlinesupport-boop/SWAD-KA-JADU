@@ -1,3 +1,4 @@
+import '../widgets/product_image.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -58,8 +59,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ? Image.asset(asset, fit: BoxFit.contain,
                       errorBuilder: (_, __, ___) => Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34))
                   : item.imageUrl.trim().isNotEmpty
-                      ? Image.network(item.imageUrl, fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34))
+                      ? productImage(item.imageUrl, fallback: Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34))
                       : Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34),
             ),
           ),
