@@ -33,7 +33,7 @@ class CustomerBookingStatusScreen extends StatelessWidget {
     );
   }
   bool collectionPaymentAvailable(String prefix, String status, Map<String, dynamic> data) =>
-      prefix.isEmpty && status == 'confirmed' && data['paymentAmount'] is num &&
+      (prefix.isEmpty || prefix == 'CAT') && status == 'confirmed' && data['paymentAmount'] is num &&
       (data['paymentAmount'] as num) > 0 && data['paymentStatus'] != 'verified' &&
       data['paymentStatus'] != 'paid' && data['paymentStatus'] != 'pending_verification';
 
@@ -63,7 +63,8 @@ class CustomerBookingStatusScreen extends StatelessWidget {
       subtitle:Text('पर्ची ID: '+p+'-'+doc.id+'\nभुगतान: '+_paymentLabel(d['paymentStatus'])+_dateLabel(d['createdAt'])),
       trailing: collectionPaymentAvailable(prefix, raw, d) ? TextButton(
         onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) =>
-          ServicePaymentScreen(bookingId: doc.id, amount: (d['paymentAmount'] as num).toDouble()))),
+          ServicePaymentScreen(bookingId: doc.id, amount: (d['paymentAmount'] as num).toDouble(),
+            collection: prefix == 'CAT' ? 'cateringBookings' : 'haridwarTravelBookings'))),
         child: const Text('भुगतान')) : null));
   }
 }
