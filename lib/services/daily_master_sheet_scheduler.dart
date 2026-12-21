@@ -36,7 +36,7 @@ class DailyMasterSheetScheduler {
       );
       final now = DateTime.now();
       var nextRun = DateTime(now.year, now.month, now.day, 22);
-      if (!nextRun.isAfter(now) && now.hour < 22) {
+      if (!nextRun.isAfter(now)) {
         nextRun = nextRun.add(const Duration(days: 1));
       }
       await Workmanager().registerPeriodicTask(
