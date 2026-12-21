@@ -122,7 +122,7 @@ class AppUpdateService with WidgetsBindingObserver {
       );
 
       if (shouldUpdate == true) {
-        await _downloadAndInstall(downloadUrl, latestBuild);
+        await _downloadAndInstall(downloadUrl, latestBuild, apk?['size'] as int?);
       }
     } catch (_) {
       // Update checks must never interrupt normal app use.
