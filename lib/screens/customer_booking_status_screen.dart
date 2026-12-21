@@ -1,0 +1,43 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+
+class CustomerBookingStatusScreen extends StatelessWidget {
+  const CustomerBookingStatusScreen({super.key});
+  @override Widget build(BuildContext context) {
+    final uid=FirebaseAuth.instance.currentUser?.uid;
+    return Scaffold(appBar:AppBar(title:const Text('मेरे ऑर्डर और स्थिति')),
+      body:uid==null?const Center(child:Text('पहले लॉगिन करें।')):ListView(children:[
+        _section('खाना','orders','orderStatus','FOOD',Icons.restaurant,uid),
+        _section('कैटरिंग','cateringBookings','bookingStatus','CAT',Icons.restaurant_menu,uid),
+        _section('गाड़ी और कमरा','haridwarTravelBookings','bookingStatus','',Icons.directions_car,uid),
+      ]));
+  }
+  Widget _section(String title,String collection,String field,String prefix,IconData icon,String uid) {
+    return StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
+      stream:FirebaseFirestore.instance.collection(collection).where('uid',isEqualTo:uid).snapshots(),
+      builder:(context,s){
+        if(s.hasError)return ListTile(title:Text(title),subtitle:const Text('रिकॉर्ड लोड नहीं हुए।'));
+        if(!s.hasData)return const LinearProgressIndicator();
+        final docs=s.data!.docs.toList()..sort((a,b){
+          final x=a.data()['createdAt'],y=b.data()['createdAt'];
+          return (y is Timestamp?y.millisecondsSinceEpoch:0).compareTo(x is Timestamp?x.millisecondsSinceEpoch:0);
+        });
+        return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Padding(padding:const EdgeInsets.all(12),child:Text(title,style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold))),
+          if(docs.isEmpty)const Padding(padding:EdgeInsets.all(12),child:Text('अभी कोई रिकॉर्ड नहीं।')),
+          for(final doc in docs) _tile(doc,field,prefix,icon),
+        ]);
+      },
+    );
+  }
+  Widget _tile(QueryDocumentSnapshot<Map<String,dynamic>> doc,String field,String prefix,IconData icon){
+    final d=doc.data();
+    final p=prefix.isEmpty?(d['bookingType']=='vehicle'?'VEH':'ROOM'):prefix;
+    final raw=d[field]?.toString()??'pending';
+    final status=raw=='accepted'||raw=='confirmed'?'कन्फर्म':raw=='rejected'?'रिजेक्ट / रद्द':raw=='completed'?'पूरा हो गया':raw=='contacted'?'संपर्क किया गया':'प्रतीक्षा में';
+    return Card(child:ListTile(leading:Icon(p=='ROOM'?Icons.home:p=='VEH'?Icons.local_taxi:icon),
+      title:Text(status,style:const TextStyle(fontWeight:FontWeight.bold)),
+      subtitle:Text('पर्ची ID: '+p+'-'+doc.id)));
+  }
+}
