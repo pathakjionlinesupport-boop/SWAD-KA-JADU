@@ -18,6 +18,7 @@ import '../services/customer_profile_store.dart';
 import '../services/auth_link_inbox.dart';
 import '../services/customer_order_submission_service.dart';
 import '../services/device_location_service.dart';
+import '../widgets/payment_details_panel.dart';
 import 'map_location_picker_screen.dart';
 
 class CartLine {
@@ -942,27 +943,10 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
           child: _step == 0
             ? Column(children: [
-                Text('भुगतान योग्य राशि', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w800)),
-                Text('₹${amount.toStringAsFixed(2)}', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.emerald), fontSize: 28, fontWeight: FontWeight.w900)),
-                SizedBox(height: 8),
-                Expanded(child: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.border)),
-                  child: _qrBytes == null
-                    ? Center(child: Text(_settingsLoading ? 'पेमेंट सेटिंग लोड हो रही है…' : upiId.isEmpty ? 'पेमेंट अभी उपलब्ध नहीं है। कृपया बाद में प्रयास करें।' : 'QR उपलब्ध नहीं है। UPI ऐप से भुगतान करें।',
-                        textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted))))
-                    : Image.memory(_qrBytes!, fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => Center(child: Text('QR फोटो दोबारा चुनें'))),
+                Expanded(child: PaymentDetailsPanel(
+                  amount: amount,
+                  onPayWithUpi: upiId.isEmpty ? null : _openUpiApp,
                 )),
-                SizedBox(height: 7),
-                Text('QR स्कैन करें या UPI ऐप से भुगतान करें',
-                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w800)),
-                SizedBox(height: 4),
-                Text('प्राप्तकर्ता: $payeeName', textAlign: TextAlign.center,
-                  style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 13, fontWeight: FontWeight.w800)),
-                SelectableText(upiId, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.emerald), fontSize: 15, fontWeight: FontWeight.w900)),
-                TextButton.icon(onPressed: upiId.isEmpty ? null : _openUpiApp,
-                  icon: Icon(Icons.account_balance_wallet_outlined), label: Text('UPI ऐप से भुगतान करें')),
               ])
             : SingleChildScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,

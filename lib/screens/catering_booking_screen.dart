@@ -10,6 +10,7 @@ import 'package:image_picker/image_picker.dart';
 import '../theme/app_theme.dart';
 import '../services/device_location_service.dart';
 import 'map_location_picker_screen.dart';
+import '../widgets/payment_details_panel.dart';
 
 class CateringBookingScreen extends StatefulWidget {
   final String serviceType;
@@ -26,14 +27,6 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
   final _notes = TextEditingController();
   final _paymentUtr = TextEditingController();
   String? _paymentScreenshotPath;
-  String? _paymentQrBase64;
-  String _paymentUpiId = '';
-  String _paymentPayeeName = '';
-  String _paymentBankName = '';
-  String _paymentAccountName = '';
-  String _paymentAccountNumber = '';
-  String _paymentIfsc = '';
-  bool _paymentSettingsLoading = true;
   final Map<String, int> _quantities = {};
   String _eventType = 'भंडारा / कार्यक्रम कैटरिंग';
   DateTime? _eventDate;
@@ -60,31 +53,6 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
     _eventType = _eventTypes.contains(widget.serviceType) ? widget.serviceType : 'भंडारा / कार्यक्रम कैटरिंग';
     // Keep signup contact details ready before the final review/save step.
     unawaited(_loadRegisteredCustomerDetails());
-    unawaited(_loadPaymentSettings());
-  }
-
-  Future<void> _loadPaymentSettings() async {
-    try {
-      final snapshot = await FirebaseFirestore.instance
-          .doc('paymentSettings/current')
-          .get();
-      final data = snapshot.data() ?? <String, dynamic>{};
-      if (!mounted) return;
-      setState(() {
-        _paymentQrBase64 = data['qrBase64'] as String?;
-        _paymentUpiId = (data['upiId'] as String? ?? '').trim();
-        _paymentPayeeName = (data['payeeName'] as String? ?? '').trim();
-        _paymentBankName = (data['bankName'] as String? ?? '').trim();
-        _paymentAccountName = (data['accountName'] as String? ?? '').trim();
-        _paymentAccountNumber = (data['accountNumber'] as String? ?? '').trim();
-        _paymentIfsc = (data['ifsc'] as String? ?? '').trim();
-      });
-    } catch (error) {
-      debugPrint('Catering payment settings load failed: $error');
-      if (mounted) _showError('भुगतान सेटिंग अभी नहीं पढ़ी जा सकी। कृपया इंटरनेट जाँचें।');
-    } finally {
-      if (mounted) setState(() => _paymentSettingsLoading = false);
-    }
   }
 
   Future<void> _loadRegisteredCustomerDetails() async {
@@ -447,104 +415,13 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
 
   Widget _paymentInfoStep() => _stepCard(
     icon: Icons.account_balance_rounded,
-    title: 'बड़े आयोजन की भुगतान जानकारी',
-    subtitle: 'पहले लिखित कोटेशन प्राप्त करें। भुगतान के बाद UTR दर्ज करें।',
+    title: 'एकीकृत भुगतान जानकारी',
+    subtitle: 'प्रोडक्ट, डिलीवरी और कैटरिंग—सभी के लिए यही एक भुगतान खाता और UPI विवरण लागू हैं।',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          padding: const EdgeInsets.all(15),
-          decoration: BoxDecoration(
-            color: AppTheme.adaptiveSurfaceColor,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.gold.withOpacity(.45)),
-          ),
-          child: _paymentSettingsLoading
-              ? const Center(child: Padding(
-                  padding: EdgeInsets.all(20),
-                  child: CircularProgressIndicator(),
-                ))
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text('SWAD KA JADU — भुगतान',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontWeight: FontWeight.w900,
-                        color: AppTheme.adaptiveTextColor(AppTheme.forest))),
-                    const SizedBox(height: 10),
-                    if (_paymentQrBase64 != null && _paymentQrBase64!.isNotEmpty)
-                      Center(child: Container(
-                        padding: const EdgeInsets.all(9),
-                        decoration: BoxDecoration(color: Colors.white,
-                          borderRadius: BorderRadius.circular(14)),
-                        child: Image.memory(base64Decode(_paymentQrBase64!),
-                          width: 210, height: 210, fit: BoxFit.contain),
-                      ))
-                    else
-                      const Text('QR कोड अभी एडमिन द्वारा उपलब्ध नहीं कराया गया है।'),
-                    if (_paymentPayeeName.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      const Text('पेमेंट प्राप्तकर्ता'),
-                      SelectableText(_paymentPayeeName,
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900,
-                          color: AppTheme.adaptiveTextColor(AppTheme.forest))),
-                    ],
-                    if (_paymentUpiId.isNotEmpty) ...[
-                      const Divider(height: 22),
-                      const Text('UPI ID'),
-                      SelectableText(_paymentUpiId,
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900,
-                          color: AppTheme.adaptiveTextColor(AppTheme.emerald))),
-                      Align(alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          onPressed: () async {
-                            await Clipboard.setData(ClipboardData(text: _paymentUpiId));
-                            if (mounted) _showError('UPI ID कॉपी हो गई।');
-                          },
-                          icon: const Icon(Icons.copy_rounded),
-                          label: const Text('UPI ID कॉपी करें'),
-                        )),
-                    ],
-                    if (_paymentBankName.isNotEmpty ||
-                        _paymentAccountName.isNotEmpty ||
-                        _paymentAccountNumber.isNotEmpty ||
-                        _paymentIfsc.isNotEmpty) ...[
-                      const Divider(height: 18),
-                      const Text('बैंक विवरण — बड़े कैटरिंग ऑर्डर',
-                        style: TextStyle(fontWeight: FontWeight.w900)),
-                      if (_paymentAccountName.isNotEmpty)
-                        SelectableText('खाताधारक: $_paymentAccountName'),
-                      if (_paymentBankName.isNotEmpty)
-                        SelectableText('बैंक: $_paymentBankName'),
-                      if (_paymentAccountNumber.isNotEmpty)
-                        SelectableText('खाता संख्या: $_paymentAccountNumber'),
-                      if (_paymentIfsc.isNotEmpty)
-                        SelectableText('IFSC: $_paymentIfsc'),
-                      Align(alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          onPressed: () async {
-                            final details = [
-                              if (_paymentAccountName.isNotEmpty) 'खाताधारक: $_paymentAccountName',
-                              if (_paymentBankName.isNotEmpty) 'बैंक: $_paymentBankName',
-                              if (_paymentAccountNumber.isNotEmpty) 'खाता संख्या: $_paymentAccountNumber',
-                              if (_paymentIfsc.isNotEmpty) 'IFSC: $_paymentIfsc',
-                            ].join('\n');
-                            await Clipboard.setData(ClipboardData(text: details));
-                            if (mounted) _showError('बैंक विवरण कॉपी हो गए।');
-                          },
-                          icon: const Icon(Icons.copy_rounded),
-                          label: const Text('बैंक विवरण कॉपी करें'),
-                        )),
-                    ],
-                    if ((_paymentQrBase64 == null || _paymentQrBase64!.isEmpty) &&
-                        _paymentUpiId.isEmpty &&
-                        _paymentBankName.isEmpty &&
-                        _paymentAccountNumber.isEmpty)
-                      const Text('अभी एडमिन ने ऑनलाइन भुगतान विवरण सेव नहीं किए हैं। भुगतान करने से पहले एडमिन से संपर्क करें।',
-                        style: TextStyle(fontWeight: FontWeight.w700)),
-                  ],
-                ),
-        ),
+        const SizedBox(height: 8),
+        const PaymentDetailsPanel(),
         const SizedBox(height: 14),
         TextField(controller: _paymentUtr, keyboardType: TextInputType.number,
           maxLength: 20,
@@ -556,7 +433,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
         OutlinedButton.icon(onPressed: _pickPaymentScreenshot,
           icon: const Icon(Icons.upload_file_rounded),
           label: Text(_paymentScreenshotPath == null
-            ? 'स्क्रीनशॉट चुनें (ईमेल से भेजना होगा)'
+            ? 'स्क्रीनशॉट चुनें (अभी ईमेल से भेजना होगा)'
             : 'स्क्रीनशॉट चुना गया')),
         if (_paymentScreenshotPath != null) ...[
           const SizedBox(height: 9),
@@ -565,7 +442,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
               fit: BoxFit.contain)),
         ],
         const SizedBox(height: 10),
-        Text('महत्वपूर्ण: UTR और चुना गया स्क्रीनशॉट ऐप में भुगतान सत्यापित नहीं करते। स्क्रीनशॉट अभी अनुरोध के साथ सर्वर पर अपलोड नहीं होता; उसे ईमेल से अलग भेजना होगा। वास्तविक बैंक रिकॉर्ड से मिलान होने तक बुकिंग लंबित रहेगी।',
+        Text('महत्वपूर्ण: कैटरिंग का भुगतान लिखित कोटेशन मिलने के बाद ही करें। UTR और स्क्रीनशॉट अपने आप भुगतान सत्यापित नहीं करते। स्क्रीनशॉट अभी अनुरोध के साथ सर्वर पर अपलोड नहीं होता; उसे ईमेल से अलग भेजना होगा।',
           style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted),
             fontSize: 11, height: 1.45)),
       ],
