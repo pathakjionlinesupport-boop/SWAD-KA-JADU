@@ -54,6 +54,7 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
       text: old?.price.toStringAsFixed(2) ?? '',
     );
     final imageUrl = TextEditingController(text: old?.imageUrl ?? '');
+    final discount = TextEditingController(text: '${old?.discountPercent ?? 0}');
     final key = GlobalKey<FormState>();
     String cat = old?.categoryId ?? 'breakfast';
     bool picking = false;
@@ -164,6 +165,15 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                     onChanged: (v) => refresh(() => cat = v ?? cat),
                   ),
                   TextFormField(
+                    controller: discount,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'डिस्काउंट (%)', helperText: 'बिना ऑफर के 0 रखें'),
+                    validator: (v) {
+                      final n = int.tryParse(v ?? '');
+                      return n == null || n < 0 || n > 99 ? '0 से 99 तक अंक डालें' : null;
+                    },
+                  ),
+                  TextFormField(
                     controller: price,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(labelText: 'कीमत (₹)'),
@@ -200,6 +210,7 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
           description: desc.text.trim(),
           categoryId: cat,
           price: double.parse(price.text),
+          discountPercent: int.parse(discount.text),
           available: old?.available ?? true,
           imageUrl: imageUrl.text.trim(),
         );
@@ -218,6 +229,7 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
     desc.dispose();
     price.dispose();
     imageUrl.dispose();
+    discount.dispose();
   }
 
   Future<void> _archive(MenuItem item) async {
@@ -348,7 +360,7 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                                   style: TextStyle(fontWeight: FontWeight.bold),
                                 ),
                                 subtitle: Text(
-                                  '${cats[item.categoryId] ?? item.categoryId} · ₹${item.price.toStringAsFixed(2)}\nID: ${item.id}${item.description.isEmpty ? '' : '\n${item.description}'}',
+                                  '${cats[item.categoryId] ?? item.categoryId} · ₹${item.price.toStringAsFixed(2)} · ${item.discountPercent}% छूट · ₹${item.salePrice.toStringAsFixed(2)}\nID: ${item.id}${item.description.isEmpty ? '' : '\n${item.description}'}',
                                 ),
                                 isThreeLine: true,
                                 trailing: PopupMenuButton<String>(
