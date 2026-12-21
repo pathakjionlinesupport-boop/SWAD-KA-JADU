@@ -831,8 +831,6 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
   final utr = TextEditingController();
   String? screenshotPath;
   int _step = 0;
-  Uint8List? _qrBytes;
-  bool _settingsLoading = true;
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _paymentSubscription;
 
   @override
@@ -847,17 +845,10 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
         final data = doc.data();
         if (!mounted) return;
         final id = data?['upiId'];
-        final qr = data?['qrBase64'];
         final name = data?['payeeName'];
-        Uint8List? bytes;
-        if (qr is String && qr.isNotEmpty) {
-          try { bytes = base64Decode(qr); } catch (_) {}
-        }
         setState(() {
-          _settingsLoading = false;
           upiId = id is String ? id.trim() : '';
           payeeName = name is String && name.trim().isNotEmpty ? name.trim() : 'ANUPAM KUMAR PATHAK';
-          _qrBytes = bytes;
           if (upiId.isEmpty) _step = 0;
         });
       },
@@ -865,7 +856,6 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
         if (mounted) setState(() {
           _settingsLoading = false;
           upiId = '';
-          _qrBytes = null;
           _step = 0;
         });
       },
