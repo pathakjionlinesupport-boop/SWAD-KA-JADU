@@ -14,6 +14,7 @@ class MenuItem {
     required this.price,
     this.available = true,
     this.imageUrl = '',
+    this.discountPercent = 0,
   });
 
   final String id;
@@ -23,6 +24,8 @@ class MenuItem {
   final double price;
   final bool available;
   final String imageUrl;
+  final int discountPercent;
+  double get salePrice => (price * (100 - discountPercent) / 100 * 100).round() / 100;
 
   MenuItem copyWith({
     String? name,
@@ -31,6 +34,7 @@ class MenuItem {
     double? price,
     bool? available,
     String? imageUrl,
+    int? discountPercent,
   }) => MenuItem(
     id: id,
     name: name ?? this.name,
@@ -39,6 +43,7 @@ class MenuItem {
     price: price ?? this.price,
     available: available ?? this.available,
     imageUrl: imageUrl ?? this.imageUrl,
+    discountPercent: discountPercent ?? this.discountPercent,
   );
 
   Map<String, dynamic> toJson() => {
@@ -49,6 +54,7 @@ class MenuItem {
     'price': price,
     'available': available,
     'imageUrl': imageUrl,
+    'discountPercent': discountPercent,
   };
 
   factory MenuItem.fromJson(Map<String, dynamic> json) => MenuItem(
@@ -59,6 +65,7 @@ class MenuItem {
     price: (json['price'] as num).toDouble(),
     available: json['available'] as bool? ?? true,
     imageUrl: json['imageUrl'] as String? ?? '',
+    discountPercent: ((json['discountPercent'] as num?)?.toInt() ?? 0).clamp(0, 99).toInt(),
   );
 
   factory MenuItem.fromCloud(Map<String, dynamic> data) => MenuItem(
@@ -69,6 +76,7 @@ class MenuItem {
     price: (data['price'] as num).toDouble(),
     available: data['available'] as bool? ?? true,
     imageUrl: data['imageUrl'] as String? ?? '',
+    discountPercent: ((data['discountPercent'] as num?)?.toInt() ?? 0).clamp(0, 99).toInt(),
   );
 }
 
@@ -249,6 +257,7 @@ class MenuItemStore {
       price: item.price,
       available: item.available,
       imageUrl: item.imageUrl,
+      discountPercent: item.discountPercent,
     );
   }
 
@@ -261,6 +270,7 @@ class MenuItemStore {
       price: item.price,
       available: item.available,
       imageUrl: item.imageUrl,
+      discountPercent: item.discountPercent,
     );
   }
 
