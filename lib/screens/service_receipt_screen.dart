@@ -154,7 +154,8 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
             Wrap(alignment:WrapAlignment.center,spacing:8,runSpacing:8,children:[
               ElevatedButton.icon(onPressed:_busy?null:()=>_status('accepted'),icon:const Icon(Icons.check),label:const Text('एक्सेप्ट')),
               OutlinedButton.icon(onPressed:_busy?null:()=>_status('rejected'),icon:const Icon(Icons.close),label:const Text('रिजेक्ट')),
-              ElevatedButton.icon(onPressed:_busy?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ServiceReceiptScreen(collection:widget.collection,id:widget.id,prefix:widget.prefix,printMode:true))),icon:const Icon(Icons.print),label:const Text('प्रिंट पर्ची')),
+              if(status=='accepted'||status=='confirmed'||status=='rejected')
+                ElevatedButton.icon(onPressed:_busy?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ServiceReceiptScreen(collection:widget.collection,id:widget.id,prefix:widget.prefix,printMode:true))),icon:const Icon(Icons.print),label:const Text('प्रिंट पर्ची')),
             ]),
         ]);
       },
