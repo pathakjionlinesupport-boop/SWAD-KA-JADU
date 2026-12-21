@@ -1,3 +1,4 @@
+import '../widgets/product_image.dart';
 import 'package:flutter/material.dart';
 import '../services/menu_item_store.dart';
 import '../services/catalogue_defaults.dart';
@@ -49,13 +50,7 @@ class CustomerDishDetailScreen extends StatelessWidget {
                             color: AppTheme.forest, size: 64)),
                     )
                   : item.imageUrl.trim().isNotEmpty
-                      ? Image.network(
-                          item.imageUrl,
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => Center(
-                            child: Icon(Icons.restaurant_rounded,
-                                color: AppTheme.forest, size: 64)),
-                        )
+                      ? productImage(item.imageUrl, fallback: Center(child: Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 64)))
                       : Center(child: Icon(Icons.restaurant_rounded,
                           color: AppTheme.forest, size: 64)),
             ),
