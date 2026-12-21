@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../services/admin_draft_store.dart';
 import '../services/ai_command_orchestrator.dart';
 import '../theme/app_theme.dart';
@@ -247,7 +248,30 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
             ),
             SizedBox(height: 10),
           ],
-          Text(draft.details),
+          SelectableText(draft.details),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              icon: Icon(Icons.copy_rounded),
+              label: Text('टेक्स्ट कॉपी करें'),
+              onPressed: () async {
+                try {
+                  await Clipboard.setData(ClipboardData(text: draft.details));
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('ड्राफ्ट का टेक्स्ट कॉपी हो गया।')),
+                    );
+                  }
+                } catch (_) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('कॉपी नहीं हुआ। दोबारा प्रयास करें।')),
+                    );
+                  }
+                }
+              },
+            ),
+          ),
           Divider(height: 22),
           Text('विभाग: ${draft.category}'),
           Text('लागत: ${draft.costType} · ₹${draft.cost}'),
