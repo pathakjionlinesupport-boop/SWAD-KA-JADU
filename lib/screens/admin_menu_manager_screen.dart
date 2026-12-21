@@ -180,7 +180,7 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                     decoration: InputDecoration(labelText: 'कीमत (₹)'),
                     validator: (v) {
                       final n = double.tryParse(v ?? '');
-                      return n == null || n <= 0 ? 'सही कीमत डालें' : null;
+                      return n == null || !n.isFinite || n <= 0 ? 'सही कीमत डालें' : null;
                     },
                   ),
                 ],
