@@ -218,8 +218,6 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
     try {
       await record.reference.update({
         'status': status,
-        if (status == 'paid') 'paidAt': FieldValue.serverTimestamp(),
-        if (status == 'rejected') 'rejectedAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कैशबैक रिकॉर्ड अपडेट हुआ।')));
@@ -324,7 +322,7 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
                 title: Text('${d['customerName'] ?? 'ग्राहक'} · ₹${(d['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'}'),
                 subtitle: Text(
                   '${d['customerId'] ?? ''} · ${_cashbackStatusLabel((d['status'] ?? 'pending').toString())}\n${d['note'] ?? ''}' +
-                  (d['paidAt'] is Timestamp ? '\nभुगतान दर्ज: ${_indiaDate(d['paidAt'] as Timestamp)}' : ''),
+                  (d['status'] == 'paid' && d['updatedAt'] is Timestamp ? '\nभुगतान दर्ज: ${_indiaDate(d['updatedAt'] as Timestamp)}' : ''),
                 ),
                 isThreeLine: true,
                 trailing: d['status'] == 'pending'
