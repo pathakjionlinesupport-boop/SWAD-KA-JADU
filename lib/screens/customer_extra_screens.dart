@@ -266,17 +266,6 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
                         Text('${available.length} डिश', style: TextStyle(color: AppTheme.gold, fontWeight: FontWeight.w800, fontSize: 11)),
                       ]),
                     ),
-                    SizedBox(height: 9),
-                    TextField(
-                      onChanged: (value) => setState(() => _query = value),
-                      decoration: InputDecoration(
-                        hintText: hi ? 'डिश या सामग्री खोजें...' : 'Search dishes or ingredients...',
-                        prefixIcon: Icon(Icons.search_rounded),
-                        suffixIcon: _query.isEmpty ? null : IconButton(
-                          onPressed: () => setState(() => _query = ''),
-                          icon: Icon(Icons.close_rounded)),
-                      ),
-                    ),
                     if (widget.initialCategory == null && _query.trim().isEmpty) ...[
                       SizedBox(height: 12),
                       _categoryBanners(),
