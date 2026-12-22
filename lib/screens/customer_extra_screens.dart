@@ -172,7 +172,7 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10,
-            childAspectRatio: 0.94,
+            childAspectRatio: 0.73,
           ),
           itemCount: entries.length,
           itemBuilder: (context, i) {
@@ -289,7 +289,7 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
                       Card(child: ListTile(
                         leading: Icon(Icons.directions_car_rounded, color: AppTheme.emerald),
                         title: Text(hi ? 'गाड़ी सर्विस' : 'Vehicle Service'),
-                        subtitle: Text(hi ? 'यात्रा सेवा में गाड़ी का अनुरोध' : 'Request a vehicle in travel services'),
+                        subtitle: Text(hi ? 'हर सफर बने सुहाना, गाड़ी की सुविधा आपके साथ।' : 'Make every journey a pleasant one.'),
                         trailing: Icon(Icons.chevron_right),
                         onTap: () => Navigator.of(context).push(MaterialPageRoute(
                           builder: (_) => const HaridwarTravelBookingScreen())),
@@ -297,7 +297,7 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
                       Card(child: ListTile(
                         leading: Icon(Icons.hotel_rounded, color: AppTheme.emerald),
                         title: Text(hi ? 'रूम बुकिंग सर्विस' : 'Room Booking Service'),
-                        subtitle: Text(hi ? 'यात्रा सेवा में कमरा बुकिंग' : 'Request a room in travel services'),
+                        subtitle: Text(hi ? 'सुकून भरा ठहराव, यात्रा में आराम का एहसास।' : 'A restful stay for your journey.'),
                         trailing: Icon(Icons.chevron_right),
                         onTap: () => Navigator.of(context).push(MaterialPageRoute(
                           builder: (_) => const HaridwarTravelBookingScreen())),
