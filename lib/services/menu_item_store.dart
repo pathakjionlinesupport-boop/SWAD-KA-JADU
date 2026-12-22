@@ -65,7 +65,7 @@ class MenuItem {
     price: (json['price'] as num).toDouble(),
     available: json['available'] as bool? ?? true,
     imageUrl: json['imageUrl'] as String? ?? '',
-    discountPercent: ((json['discountPercent'] as num?)?.toInt() ?? 0).clamp(0, 99).toInt(),
+    discountPercent: ((json['discountPercent'] as num?)?.toInt() ?? 0).clamp(0, 100).toInt(),
   );
 
   factory MenuItem.fromCloud(Map<String, dynamic> data) => MenuItem(
@@ -76,7 +76,7 @@ class MenuItem {
     price: (data['price'] as num).toDouble(),
     available: data['available'] as bool? ?? true,
     imageUrl: data['imageUrl'] as String? ?? '',
-    discountPercent: ((data['discountPercent'] as num?)?.toInt() ?? 0).clamp(0, 99).toInt(),
+    discountPercent: ((data['discountPercent'] as num?)?.toInt() ?? 0).clamp(0, 100).toInt(),
   );
 }
 
