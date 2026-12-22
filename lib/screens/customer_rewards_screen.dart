@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../services/reward_month_rules.dart';
-import '../theme/app_theme.dart';
 
 class CustomerRewardsScreen extends StatefulWidget {
   const CustomerRewardsScreen({super.key});
