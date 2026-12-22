@@ -96,7 +96,8 @@ class AppUpdateService with WidgetsBindingObserver {
           release = item;
         }
       }
-      if (latestBuild <= 0) {
+      final selectedRelease = release;
+      if (latestBuild <= 0 || selectedRelease == null) {
         if (manual) _showMessage('नए संस्करण की जानकारी नहीं मिली।');
         return;
       }
@@ -106,7 +107,7 @@ class AppUpdateService with WidgetsBindingObserver {
       }
       if (!manual && latestBuild == _lastPromptedBuild) return;
 
-      final assets = release['assets'] as List<dynamic>? ?? const [];
+      final assets = selectedRelease['assets'] as List<dynamic>? ?? const [];
       Map<String, dynamic>? apk;
       for (final item in assets) {
         if (item is Map<String, dynamic> && item['name'] == _apkAssetName) {
