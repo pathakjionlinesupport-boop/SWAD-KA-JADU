@@ -33,9 +33,9 @@ class CustomerBottomNavigationBar extends StatelessWidget {
           label: hi ? 'मेन्यू' : 'Menu',
         ),
         NavigationDestination(
-          icon: const Icon(Icons.receipt_long_outlined),
-          selectedIcon: const Icon(Icons.receipt_long_rounded),
-          label: hi ? 'ऑर्डर' : 'Orders',
+          icon: const Icon(Icons.shopping_bag_outlined),
+          selectedIcon: const Icon(Icons.shopping_bag_rounded),
+          label: hi ? 'कार्ट' : 'Cart',
         ),
         NavigationDestination(
           icon: const Icon(Icons.room_service_outlined),
@@ -43,9 +43,9 @@ class CustomerBottomNavigationBar extends StatelessWidget {
           label: hi ? 'कैटरर्स' : 'Caterers',
         ),
         NavigationDestination(
-          icon: const Icon(Icons.shopping_bag_outlined),
-          selectedIcon: const Icon(Icons.shopping_bag_rounded),
-          label: hi ? 'कार्ट' : 'Cart',
+          icon: const Icon(Icons.settings_outlined),
+          selectedIcon: const Icon(Icons.settings_rounded),
+          label: hi ? 'सेटिंग्स' : 'Settings',
         ),
       ],
     );
