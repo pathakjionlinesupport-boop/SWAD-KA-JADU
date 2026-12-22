@@ -904,6 +904,29 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // Show the actual catalogue discount before payment. The UPI amount
+            // remains the same cart total used by the order review.
+            Card(child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(Localizations.localeOf(context).languageCode == 'en'
+                    ? 'Order savings' : 'ऑर्डर की बचत',
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                for (final line in PreviewCart.instance.items.value.values)
+                  if (line.item.discountPercent > 0)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Text('${line.item.name} × ${line.quantity}: '
+                        '₹${(line.item.price * line.quantity).toStringAsFixed(2)} → '
+                        '₹${line.total.toStringAsFixed(2)} '
+                        '(${line.item.discountPercent}% off)'),
+                    ),
+                Text(Localizations.localeOf(context).languageCode == 'en'
+                    ? 'Total payable: ₹${amount.toStringAsFixed(2)}'
+                    : 'कुल भुगतान: ₹${amount.toStringAsFixed(2)}'),
+              ]),
+            )),
+            const SizedBox(height: 8),
             PaymentDetailsPanel(amount: amount,
               onPayWithUpi: upiId.isEmpty ? null : _openUpiApp),
             const SizedBox(height: 16),
