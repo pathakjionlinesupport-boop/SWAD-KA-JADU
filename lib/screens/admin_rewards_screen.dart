@@ -27,6 +27,7 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
   String _cashbackFilter = 'all';
   String _customerSearch = '';
   String _applicationFilter = 'all';
+  String _recordSearch = '';
 
   @override
   void initState() {
@@ -434,7 +435,13 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
                 .fold<double>(0, (sum, doc) => sum + ((doc.data()['amount'] as num?)?.toDouble() ?? 0));
             final pendingTotal = all.where((doc) => doc.data()['status'] == 'pending')
                 .fold<double>(0, (sum, doc) => sum + ((doc.data()['amount'] as num?)?.toDouble() ?? 0));
-            final visible = all.where((doc) => _cashbackFilter == 'all' || doc.data()['status'] == _cashbackFilter).toList();
+            final query = _recordSearch.trim().toLowerCase();
+            final visible = all.where((doc) {
+              final d = doc.data();
+              return (_cashbackFilter == 'all' || d['status'] == _cashbackFilter) &&
+                  (query.isEmpty || [d['customerName'], d['customerId'], d['orderId'], d['paymentReference']]
+                      .any((value) => (value ?? '').toString().toLowerCase().contains(query)));
+            }).toList();
             return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -442,6 +449,11 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
                   Text('लंबित: $pending · ₹${pendingTotal.toStringAsFixed(2)}'),
                   Text('भुगतान दर्ज: $paid · ₹${paidTotal.toStringAsFixed(2)}'),
                   Text('अस्वीकृत: $rejected'),
+                  TextField(
+                    decoration: const InputDecoration(labelText: 'रिकॉर्ड खोजें', hintText: 'नाम, ग्राहक आईडी, ऑर्डर या संदर्भ', prefixIcon: Icon(Icons.search)),
+                    onChanged: (value) => setState(() => _recordSearch = value),
+                  ),
+                  Text('मिले रिकॉर्ड: ${visible.length} / ${all.length}'),
                   const SizedBox(height: 8),
                   Wrap(spacing: 6, children: [
                     for (final entry in const {'all': 'सभी', 'pending': 'लंबित', 'paid': 'भुगतान', 'rejected': 'अस्वीकृत'}.entries)
