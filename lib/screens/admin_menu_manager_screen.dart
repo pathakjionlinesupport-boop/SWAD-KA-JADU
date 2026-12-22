@@ -24,6 +24,11 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
     'snacks': 'स्नैक्स',
     'chaat_street_food': 'चाट एवं स्ट्रीट फूड',
     'paratha_kulcha': 'पराठा एवं कुलचा',
+    'tea': 'चाय',
+    'sweets': 'मिठाई',
+    'rice': 'चावल एवं बिरयानी',
+    'beverages': 'पेय पदार्थ',
+    'thali': 'थाली एवं संपूर्ण भोजन',
   };
 
   @override
