@@ -8,7 +8,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/device_location_service.dart';
 import 'map_location_picker_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../services/app_settings.dart';
 import '../services/gemini_api_service.dart';
 import '../services/menu_item_store.dart';
 import '../services/catalogue_defaults.dart';
