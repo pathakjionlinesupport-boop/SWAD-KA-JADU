@@ -127,6 +127,22 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
 
   Future<void> _addCashbackRecord(QueryDocumentSnapshot<Map<String, dynamic>> customer) async {
     final data = customer.data();
+    final orders = await FirebaseFirestore.instance.collection('orders')
+        .where('uid', isEqualTo: customer.id).get();
+    if (!mounted) return;
+    final eligible = orders.docs.where((doc) {
+      final d = doc.data();
+      final completed = d['completedAt'];
+      return d['orderStatus'] == 'completed' &&
+          d['paymentStatus'] == 'verified' &&
+          completed is Timestamp &&
+          !RewardMonthRules.cashbackDue(completed.toDate()).isAfter(DateTime.now());
+    }).toList();
+    if (eligible.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('24 घंटे पुराने सत्यापित पूर्ण ऑर्डर नहीं मिले।')));
+      return;
+    }
+    String? selectedOrder;
     final amountController = TextEditingController();
     final noteController = TextEditingController();
     final accepted = await showDialog<bool>(
@@ -136,6 +152,13 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Text('ग्राहक: ${data['name'] ?? '—'}'),
           Text('UPI: ${data['cashbackUpiId'] ?? 'नहीं दिया गया'}'),
+          StatefulBuilder(builder: (context, setDialogState) => DropdownButtonFormField<String>(
+            decoration: const InputDecoration(labelText: 'संबंधित ऑर्डर'),
+            isExpanded: true,
+            value: selectedOrder,
+            items: eligible.map((doc) => DropdownMenuItem(value: doc.id, child: Text(doc.id, overflow: TextOverflow.ellipsis))).toList(),
+            onChanged: (value) => setDialogState(() => selectedOrder = value),
+          )),
           TextField(controller: amountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'राशि ₹5 से ₹50')),
           TextField(controller: noteController, maxLength: 300, decoration: InputDecoration(labelText: 'नोट (वैकल्पिक)')),
         ]),
@@ -151,6 +174,12 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
       return;
     }
     final amount = double.tryParse(amountController.text.trim());
+    if (selectedOrder == null) {
+      amountController.dispose();
+      noteController.dispose();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('संबंधित ऑर्डर चुनें।')));
+      return;
+    }
     if (amount == null || !amount.isFinite || amount < 5 || amount > 50) {
       amountController.dispose();
       noteController.dispose();
@@ -166,6 +195,7 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
     try {
       await FirebaseFirestore.instance.collection('cashbackRecords').add({
         'uid': customer.id,
+        'orderId': selectedOrder,
         'customerName': (data['name'] ?? '').toString(),
         'customerId': data['customerNumber'] is int
             ? 'SKJ-CUS-${(data['customerNumber'] as int).toString().padLeft(6, '0')}'
