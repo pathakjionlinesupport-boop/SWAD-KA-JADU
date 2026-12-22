@@ -68,7 +68,7 @@ class CustomerProfileStore {
   }) async {
     final cleanUpi = upiId.trim();
     if (cleanUpi.isNotEmpty &&
-        !RegExp(r'^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+).hasMatch(cleanUpi)) {
+        !RegExp(r"^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$").hasMatch(cleanUpi)) {
       throw StateError('कैशबैक UPI ID सही नहीं है।');
     }
     if (qrBase64.length > 400000) {
