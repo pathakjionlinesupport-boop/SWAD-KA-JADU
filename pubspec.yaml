@@ -41,4 +41,14 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/payment_qr.png
+    - assets/images/01_drinks_chai_pani_thanda.jpg
+    - assets/images/02_chinese_fast_food.jpg
+    - assets/images/03_south_indian_food.jpg
+    - assets/images/04_indian_khana.jpg
+    - assets/images/05_indian_nashta.jpg
+    - assets/images/06_snacks.jpg
+    - assets/images/07_chaat.jpg
+    - assets/images/08_mithai.jpg
+    - assets/images/09_vehicle_booking.jpg
+    - assets/images/10_hotel_room_booking.jpg
     - assets/images/dishes/
