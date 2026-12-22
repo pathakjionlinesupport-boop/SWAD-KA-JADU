@@ -107,7 +107,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         textAlign: TextAlign.center,
                         style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 22, fontWeight: FontWeight.w900)),
                       SizedBox(height: 6),
-                      Text(hindi ? 'आगे बढ़ने से पहले अपनी भाषा चुनें।' : 'Choose your language to continue.',
+                      Text(hindi ? 'अपनी भाषा चुनें' : 'Choose your language to continue.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12.5)),
                       SizedBox(height: 17),
@@ -141,7 +141,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
                           ),
                           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            Text(hindi ? 'शुरू करें' : 'GET STARTED',
+                            Text(hindi ? 'आगे बढ़ें' : 'GET STARTED',
                               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: .4)),
                             SizedBox(width: 9),
                             Icon(Icons.arrow_forward_rounded, size: 20),
