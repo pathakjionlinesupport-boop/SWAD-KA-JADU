@@ -18,6 +18,7 @@ class _CustomerRewardsScreenState extends State<CustomerRewardsScreen> {
   Timer? _timer;
   late DateTime _now;
   bool _applying = false;
+  String _historyFilter = 'all';
 
   @override
   void initState() {
@@ -239,7 +240,24 @@ class _CustomerRewardsScreenState extends State<CustomerRewardsScreen> {
                         final entries = records.data!.docs.toList()
                           ..sort((a, b) => _timestamp(b.data()['createdAt']).compareTo(_timestamp(a.data()['createdAt'])));
                         if (entries.isEmpty) return Text(_t(hi, 'अभी कोई कैशबैक रिकॉर्ड नहीं है।', 'No cashback records yet.'));
-                        return Column(children: entries.map((doc) {
+                        final visible = entries.where((doc) => _historyFilter == 'all' || doc.data()['status'] == _historyFilter).toList();
+                        final paidTotal = entries.where((doc) => doc.data()['status'] == 'paid')
+                            .fold<double>(0, (sum, doc) => sum + ((doc.data()['amount'] as num?)?.toDouble() ?? 0));
+                        final pendingTotal = entries.where((doc) => doc.data()['status'] == 'pending')
+                            .fold<double>(0, (sum, doc) => sum + ((doc.data()['amount'] as num?)?.toDouble() ?? 0));
+                        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(_t(hi, 'भुगतान दर्ज: ₹${paidTotal.toStringAsFixed(2)}', 'Payment recorded: ₹${paidTotal.toStringAsFixed(2)}')),
+                          Text(_t(hi, 'लंबित: ₹${pendingTotal.toStringAsFixed(2)}', 'Pending: ₹${pendingTotal.toStringAsFixed(2)}')),
+                          Wrap(spacing: 6, children: [
+                            for (final status in const ['all', 'pending', 'paid', 'rejected'])
+                              ChoiceChip(
+                                label: Text(status == 'all' ? _t(hi, 'सभी', 'All') : _cashbackStatus(hi, status)),
+                                selected: _historyFilter == status,
+                                onSelected: (_) => setState(() => _historyFilter = status),
+                              ),
+                          ]),
+                          if (visible.isEmpty) Text(_t(hi, 'इस स्थिति का कोई रिकॉर्ड नहीं है।', 'No records for this status.')),
+                          ...visible.map((doc) {
                           final data = doc.data();
                           final amount = (data['amount'] as num?)?.toDouble() ?? 0;
                           return Card(child: ListTile(
@@ -247,12 +265,14 @@ class _CustomerRewardsScreenState extends State<CustomerRewardsScreen> {
                             title: Text('₹${amount.toStringAsFixed(2)}'),
                             subtitle: Text(
                               _cashbackStatus(hi, (data['status'] ?? 'pending').toString()) +
+                              ((data['orderId'] ?? '').toString().isNotEmpty ? '\n${_t(hi, 'ऑर्डर', 'Order')}: ${data['orderId']}' : '') +
                               ((data['note'] ?? '').toString().isEmpty ? '' : ' · ${data['note']}') +
                               (data['status'] == 'paid' && data['updatedAt'] is Timestamp ? '\n${_t(hi, 'भुगतान दर्ज', 'Payment recorded')}: ${_indiaDate(data['updatedAt'] as Timestamp)}' : '') +
                               (data['status'] == 'paid' && (data['paymentReference'] ?? '').toString().isNotEmpty ? '\n${_t(hi, 'भुगतान संदर्भ', 'Payment reference')}: ${data['paymentReference']}' : ''),
                             ),
                           ));
-                        }).toList());
+                        }),
+                        ]);
                       },
                     ),
                     const SizedBox(height: 12),
