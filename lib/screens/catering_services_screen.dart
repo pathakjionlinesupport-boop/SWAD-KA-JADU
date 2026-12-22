@@ -128,6 +128,7 @@ class CateringServicesScreen extends StatelessWidget {
             boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.16), blurRadius: 18, offset: Offset(0, 8))],
           ),
           child: Stack(children: [
+            Positioned.fill(child: Opacity(opacity: .20, child: Image.asset('assets/images/22_main_services.jpg', fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink()))),
             Positioned(right: -18, top: -26, child: Icon(Icons.restaurant_rounded, size: 170, color: Colors.white.withOpacity(.055))),
             Positioned(right: 16, bottom: 13, child: Icon(Icons.soup_kitchen_rounded, size: 76, color: AppTheme.gold.withOpacity(.16))),
             Padding(
