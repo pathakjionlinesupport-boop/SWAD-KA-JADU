@@ -736,6 +736,7 @@ class CustomerProfileScreen extends StatelessWidget {
               }
             },
           )),
+          _CustomerProfilePreferences(),
           SizedBox(height: 14),
         ],
       ),
@@ -1601,5 +1602,101 @@ class _CustomerAccountDeletionRequestScreenState extends State<CustomerAccountDe
         ),
       ),
     );
+  }
+}
+
+class _CustomerProfilePreferences extends StatefulWidget {
+  @override
+  State<_CustomerProfilePreferences> createState() => _CustomerProfilePreferencesState();
+}
+
+class _CustomerProfilePreferencesState extends State<_CustomerProfilePreferences> {
+  String? gender;
+  String mobile = '';
+  String upi = '';
+  bool loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    try {
+      final doc = await FirebaseFirestore.instance.collection('customers').doc(user.uid).get();
+      final data = doc.data() ?? <String, dynamic>{};
+      if (!mounted) return;
+      setState(() {
+        gender = data['gender'] is String ? data['gender'] as String : null;
+        mobile = data['alternateMobile'] is String ? data['alternateMobile'] as String : '';
+        upi = data['rewardUpiId'] is String ? data['rewardUpiId'] as String : '';
+        loaded = true;
+      });
+    } catch (_) {
+      if (mounted) setState(() => loaded = false);
+    }
+  }
+
+  Future<void> _edit(String field, bool hi) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    final controller = TextEditingController(text: field == 'alternateMobile' ? mobile : upi);
+    String? selected = gender;
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
+        title: Text(field == 'gender' ? (hi ? 'जेंडर' : 'Gender') : field == 'alternateMobile' ? (hi ? 'वैकल्पिक मोबाइल' : 'Alternate mobile') : (hi ? 'लाभ के लिए UPI ID' : 'UPI ID for rewards')),
+        content: field == 'gender'
+          ? Column(mainAxisSize: MainAxisSize.min, children: [
+              for (final option in ['महिला', 'पुरुष', 'ट्रांसजेंडर'])
+                RadioListTile<String>(title: Text(hi ? option : (option == 'महिला' ? 'Female' : option == 'पुरुष' ? 'Male' : 'Transgender')), value: option, groupValue: selected, onChanged: (v) => setDialogState(() => selected = v)),
+            ])
+          : TextField(controller: controller, keyboardType: field == 'alternateMobile' ? TextInputType.phone : TextInputType.emailAddress,
+              decoration: InputDecoration(hintText: field == 'alternateMobile' ? (hi ? 'वैकल्पिक मोबाइल नंबर' : 'Optional mobile number') : 'name@bank')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(hi ? 'रद्द' : 'Cancel')),
+          TextButton(onPressed: () {
+            final value = field == 'gender' ? selected ?? '' : controller.text.trim();
+            if (field == 'alternateMobile' && value.isNotEmpty && !RegExp(r'^\+?[0-9]{10,15}$').hasMatch(value)) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(hi ? 'सही मोबाइल नंबर लिखें' : 'Enter a valid mobile number')));
+              return;
+            }
+            if (field == 'rewardUpiId' && value.isNotEmpty && !RegExp(r'^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$').hasMatch(value)) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(hi ? 'सही UPI ID लिखें' : 'Enter a valid UPI ID')));
+              return;
+            }
+            Navigator.pop(dialogContext, value);
+          }, child: Text(hi ? 'सेव करें' : 'Save')),
+        ],
+      )),
+    );
+    controller.dispose();
+    if (result == null || !mounted) return;
+    try {
+      await FirebaseFirestore.instance.collection('customers').doc(user.uid).update({field: result});
+      if (!mounted) return;
+      setState(() {
+        if (field == 'gender') gender = result;
+        if (field == 'alternateMobile') mobile = result;
+        if (field == 'rewardUpiId') upi = result;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(hi ? 'जानकारी सेव हो गई' : 'Saved')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(hi ? 'सेव नहीं हुआ, फिर कोशिश करें' : 'Could not save; please try again')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    return Column(children: [
+      Card(child: ListTile(leading: Icon(Icons.person_outline), title: Text(hi ? 'जेंडर' : 'Gender'), subtitle: Text(gender?.isNotEmpty == true ? gender! : (hi ? 'वैकल्पिक' : 'Optional')), onTap: () => _edit('gender', hi))),
+      Card(child: ListTile(leading: Icon(Icons.phone_outlined), title: Text(hi ? 'वैकल्पिक मोबाइल नंबर' : 'Alternate mobile number'), subtitle: Text(mobile.isEmpty ? (hi ? 'वैकल्पिक' : 'Optional') : mobile), onTap: () => _edit('alternateMobile', hi))),
+      Card(child: ListTile(leading: Icon(Icons.account_balance_wallet_outlined), title: Text(hi ? 'लाभ के लिए UPI ID' : 'UPI ID for rewards'), subtitle: Text(upi.isEmpty ? (hi ? 'वैकल्पिक' : 'Optional') : upi), onTap: () => _edit('rewardUpiId', hi))),
+      if (!loaded) TextButton(onPressed: _load, child: Text(hi ? 'प्रोफाइल जानकारी फिर लोड करें' : 'Reload profile information')),
+    ]);
   }
 }
