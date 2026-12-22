@@ -985,6 +985,10 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
                         '(${line.item.discountPercent}% off)'),
                     ),
                 Text(Localizations.localeOf(context).languageCode == 'en'
+                    ? 'Total saved: ₹${PreviewCart.instance.items.value.values.fold<double>(0, (sum, line) => sum + (line.item.price * line.quantity - line.total)).toStringAsFixed(2)}'
+                    : 'कुल बचत: ₹${PreviewCart.instance.items.value.values.fold<double>(0, (sum, line) => sum + (line.item.price * line.quantity - line.total)).toStringAsFixed(2)}',
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text(Localizations.localeOf(context).languageCode == 'en'
                     ? 'Total payable: ₹${amount.toStringAsFixed(2)}'
                     : 'कुल भुगतान: ₹${amount.toStringAsFixed(2)}'),
               ]),
