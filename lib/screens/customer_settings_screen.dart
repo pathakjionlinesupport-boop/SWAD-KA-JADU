@@ -82,9 +82,9 @@ class CustomerSettingsScreen extends StatelessWidget {
         Card(child: Column(children: [
           ListTile(leading: Icon(Icons.person_rounded, color: AppTheme.emerald), title: Text(hi ? 'मेरा प्रोफाइल' : 'My profile'), subtitle: Text(hi ? 'प्रोफाइल और कैमरा फोटो' : 'Profile and camera photo'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerProfileScreen()))),
         ])),
-        Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 4), child: Text(hi ? 'दिखावट' : 'Appearance', style: TextStyle(fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.muted)))),
+        Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 4), child: Text(hi ? 'थीम' : 'Theme', style: TextStyle(fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.muted)))),
         Card(child: Column(children: [
-          ListTile(leading: Icon(Icons.brightness_6_rounded, color: AppTheme.emerald), title: Text(hi ? 'दिखावट और थीम' : 'Appearance and theme'), subtitle: Text(theme == 'light' ? (hi ? 'डे मोड' : 'Day mode') : theme == 'dark' ? (hi ? 'नाइट मोड' : 'Night mode') : (hi ? 'ऑटो मोड' : 'Auto mode')), trailing: Icon(Icons.chevron_right_rounded), onTap: () => _chooseTheme(context, hi)),
+          ListTile(leading: Icon(Icons.brightness_6_rounded, color: AppTheme.emerald), title: Text(hi ? 'थीम' : 'Theme'), subtitle: Text(theme == 'light' ? (hi ? 'डे मोड' : 'Day mode') : theme == 'dark' ? (hi ? 'नाइट मोड' : 'Night mode') : (hi ? 'ऑटो मोड' : 'Auto mode')), trailing: Icon(Icons.chevron_right_rounded), onTap: () => _chooseTheme(context, hi)),
         ])),
         Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 4), child: Text(hi ? 'सुरक्षा और गोपनीयता' : 'Security and privacy', style: TextStyle(fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.muted)))),
         Card(child: Column(children: [
