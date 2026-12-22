@@ -1,3 +1,4 @@
+import '../widgets/product_image.dart';
 import 'customer_booking_status_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
