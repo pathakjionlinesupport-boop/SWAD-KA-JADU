@@ -101,7 +101,7 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
 
   Widget _categoryBanners() {
     const categories = <String, String>{
-      'breakfast': 'नाश्ता',
+      'breakfast': 'इंडियन नाश्ता',
       'indian': 'इंडियन फूड',
       'fast_food': 'फास्ट फूड',
       'chinese': 'चाइनीज',
