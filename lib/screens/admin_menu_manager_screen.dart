@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../widgets/product_image.dart';
+import '../services/catalogue_defaults.dart';
 import '../services/menu_item_store.dart';
 import '../theme/app_theme.dart';
 
@@ -401,12 +402,15 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                                     width: 54,
                                     height: 54,
                                     color: Colors.white,
-                                    child: item.imageUrl.trim().isEmpty
-                                        ? Icon(Icons.restaurant_rounded,
-                                            color: AppTheme.forest)
-                                        : productImage(item.imageUrl,
+                                    child: item.imageUrl.trim().isNotEmpty
+                                        ? productImage(item.imageUrl,
                                             fallback: Icon(Icons.broken_image_outlined,
-                                                color: AppTheme.adaptiveTextColor(AppTheme.muted))),
+                                                color: AppTheme.adaptiveTextColor(AppTheme.muted)))
+                                        : catalogueDishAsset(item.name) != null
+                                            ? Image.asset(catalogueDishAsset(item.name)!,
+                                                fit: BoxFit.contain,
+                                                errorBuilder: (_, __, ___) => Icon(Icons.restaurant_rounded, color: AppTheme.forest))
+                                            : Icon(Icons.restaurant_rounded, color: AppTheme.forest),
                                   ),
                                 ),
                                 title: Text(
