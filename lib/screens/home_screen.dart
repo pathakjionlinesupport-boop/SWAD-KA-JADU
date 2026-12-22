@@ -13,7 +13,6 @@ import '../services/catalogue_defaults.dart';
 import 'customer_flow.dart' show PreviewCart, CartScreen;
 import 'catering_services_screen.dart';
 import 'customer_extra_screens.dart';
-import 'customer_settings_screen.dart';
 import 'haridwar_travel_booking_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -139,17 +138,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Text('हर निवाले में खुशियों का स्वाद',
               style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11)),
           ]),
-          IconButton(
-            tooltip: 'सेटिंग्स',
-            style: IconButton.styleFrom(
-              backgroundColor: Theme.of(context).brightness == Brightness.dark ? Colors.black : Colors.white,
-              foregroundColor: AppTheme.adaptiveTextColor(AppTheme.forest),
-              side: BorderSide(color: Theme.of(context).dividerColor),
-            ),
-            icon: Icon(Icons.settings_rounded),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => CustomerSettingsScreen())),
-          ),
+
         ]),
         SizedBox(height: 10),
         PermanentAdminBanner(),
