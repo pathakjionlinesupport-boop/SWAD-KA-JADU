@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -56,6 +57,8 @@ class _AdminCustomerDirectoryScreenState
         'phone': data['phone'],
         'email': data['email'],
         'createdAt': data['createdAt'],
+        'cashbackUpiId': data['cashbackUpiId'],
+        'cashbackQrBase64': data['cashbackQrBase64'],
       };
     }).toList();
 
@@ -219,6 +222,23 @@ class _AdminCustomerDirectoryScreenState
                               Text(_customerId(customer['customerNumber'])),
                               if (phone.isNotEmpty) Text('मोबाइल: $phone'),
                               if (email.isNotEmpty) Text(email),
+                              if ((customer['cashbackUpiId'] ?? '').toString().isNotEmpty)
+                                Text('कैशबैक UPI: ${customer['cashbackUpiId']}'),
+                              if ((customer['cashbackQrBase64'] ?? '').toString().isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 8),
+                                  child: Builder(builder: (context) {
+                                    try {
+                                      final bytes = base64Decode(customer['cashbackQrBase64'] as String);
+                                      return ClipRRect(
+                                        borderRadius: BorderRadius.circular(8),
+                                        child: Image.memory(bytes, height: 100, width: 100, fit: BoxFit.contain),
+                                      );
+                                    } catch (_) {
+                                      return const Text('कैशबैक QR फोटो पढ़ी नहीं जा सकी।');
+                                    }
+                                  }),
+                                ),
                             ],
                           ),
                         ),
