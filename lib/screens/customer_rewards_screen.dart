@@ -248,7 +248,8 @@ class _CustomerRewardsScreenState extends State<CustomerRewardsScreen> {
                             subtitle: Text(
                               _cashbackStatus(hi, (data['status'] ?? 'pending').toString()) +
                               ((data['note'] ?? '').toString().isEmpty ? '' : ' · ${data['note']}') +
-                              (data['status'] == 'paid' && data['updatedAt'] is Timestamp ? '\n${_t(hi, 'भुगतान दर्ज', 'Payment recorded')}: ${_indiaDate(data['updatedAt'] as Timestamp)}' : ''),
+                              (data['status'] == 'paid' && data['updatedAt'] is Timestamp ? '\n${_t(hi, 'भुगतान दर्ज', 'Payment recorded')}: ${_indiaDate(data['updatedAt'] as Timestamp)}' : '') +
+                              (data['status'] == 'paid' && (data['paymentReference'] ?? '').toString().isNotEmpty ? '\n${_t(hi, 'भुगतान संदर्भ', 'Payment reference')}: ${data['paymentReference']}' : ''),
                             ),
                           ));
                         }).toList());
