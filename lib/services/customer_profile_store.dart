@@ -59,4 +59,26 @@ class CustomerProfileStore {
       return _formatCustomerId(nextNumber);
     });
   }
+  /// Saves optional customer cashback destination details to the authenticated
+  /// customer's private Firestore profile so approved admins can review them.
+  Future<void> saveCashbackPaymentDetails({
+    required String uid,
+    required String upiId,
+    required String qrBase64,
+  }) async {
+    final cleanUpi = upiId.trim();
+    if (cleanUpi.isNotEmpty &&
+        !RegExp(r'^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+).hasMatch(cleanUpi)) {
+      throw StateError('कैशबैक UPI ID सही नहीं है।');
+    }
+    if (qrBase64.length > 400000) {
+      throw StateError('कैशबैक QR फोटो बहुत बड़ी है।');
+    }
+    await _firestore.collection('customers').doc(uid).update({
+      'cashbackUpiId': cleanUpi,
+      'cashbackQrBase64': qrBase64,
+      'cashbackDetailsUpdatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
 }
