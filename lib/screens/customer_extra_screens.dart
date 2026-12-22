@@ -205,7 +205,9 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
         valueListenable: MenuItemStore.instance.items,
         builder: (context, all, _) {
           final available = all.where((item) => item.available &&
-            (widget.initialCategory == null || item.categoryId == widget.initialCategory)).toList();
+            (widget.initialCategory == null || item.categoryId == widget.initialCategory ||
+              (widget.initialCategory == 'tea' &&
+                (item.name.contains('चाय') || RegExp(r'\btea\b', caseSensitive: false).hasMatch(item.name))))).toList();
           final query = _query.trim().toLowerCase();
           final items = available.where((item) {
             return query.isEmpty ||
