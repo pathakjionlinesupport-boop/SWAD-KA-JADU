@@ -170,7 +170,7 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                     value: previewDiscount,
                     isExpanded: true,
                     decoration: const InputDecoration(
-                      labelText: 'डिस्काउंट का पूर्वावलोकन (%)',
+                      labelText: 'डिस्काउंट (%)',
                       helperText: 'चुनने पर नई कीमत नीचे दिखेगी',
                     ),
                     items: [
@@ -178,7 +178,10 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                         DropdownMenuItem(value: percent, child: Text('$percent%')),
                     ],
                     onChanged: (value) {
-                      if (value != null) refresh(() => previewDiscount = value);
+                      if (value != null) refresh(() {
+                        previewDiscount = value;
+                        discount.text = '$value';
+                      });
                     },
                   ),
                   TextFormField(
@@ -206,7 +209,7 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                             Text(sale == null ? 'पहले सही कीमत डालें' : 'नई कीमत: ₹${sale.toStringAsFixed(2)}',
                               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
                             if (sale != null) Text('बचत: ₹${(original - sale).toStringAsFixed(2)}'),
-                            const Text('यह केवल पूर्वावलोकन है; छूट अभी सेव नहीं होगी।'),
+                            const Text('सेव करने पर यह ऑफर ग्राहकों को दिखेगा।'),
                           ],
                         ),
                       ),
