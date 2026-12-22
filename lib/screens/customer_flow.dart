@@ -387,6 +387,12 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
     await _secureStorage.write(key: 'swad_customer_profile_gender_v1', value: savedGender);
     await _secureStorage.write(key: 'swad_customer_profile_id_v1', value: customerId);
     final pendingUpi = await _secureStorage.read(key: 'swad_customer_pending_cashback_upi_v1');
+    final pendingQrForCloud = await _secureStorage.read(key: 'swad_customer_pending_cashback_qr_v1');
+    await CustomerProfileStore.instance.saveCashbackPaymentDetails(
+      uid: user.uid,
+      upiId: pendingUpi ?? '',
+      qrBase64: pendingQrForCloud ?? '',
+    );
     if (pendingUpi != null && pendingUpi.isNotEmpty) {
       await _secureStorage.write(key: 'swad_customer_cashback_upi_v1_${user.uid}', value: pendingUpi);
     }
