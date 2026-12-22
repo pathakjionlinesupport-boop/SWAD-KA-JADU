@@ -511,10 +511,14 @@ service cloud.firestore {
         || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if isApprovedAdmin()
         && request.resource.data.keys().hasOnly([
-          'uid', 'amount', 'status', 'note', 'orderId',
-          'paymentReference', 'createdAt', 'updatedAt'
+          'uid', 'customerName', 'customerId', 'amount', 'status',
+          'note', 'orderId', 'paymentReference', 'createdAt', 'updatedAt'
         ])
         && request.resource.data.uid is string
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() <= 100
+        && request.resource.data.customerId is string
+        && request.resource.data.customerId.size() <= 40
         && request.resource.data.amount is number
         && request.resource.data.amount >= 5
         && request.resource.data.amount <= 50
