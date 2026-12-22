@@ -245,6 +245,19 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
               ),
               if (widget.initialCategory == null && _query.trim().isEmpty)
                 SliverToBoxAdapter(child: SizedBox(height: 12))
+              else if (widget.initialCategory != null && items.isNotEmpty)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 24),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) => Column(children: [
+                        _dishRow(context, items[index], hi),
+                        Divider(height: 1),
+                      ]),
+                      childCount: items.length,
+                    ),
+                  ),
+                )
               else if (items.isEmpty)
                 SliverFillRemaining(hasScrollBody: false, child: Center(
                   child: Text(available.isEmpty
