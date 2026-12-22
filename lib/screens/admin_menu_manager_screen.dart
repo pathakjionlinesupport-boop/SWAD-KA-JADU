@@ -167,8 +167,9 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                   ),
                   TextFormField(
                     controller: discount,
+                    readOnly: true,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'डिस्काउंट (%)', helperText: 'बिना ऑफर के 0 रखें'),
+                    decoration: const InputDecoration(labelText: 'डिस्काउंट (%)', helperText: 'फिलहाल डिस्काउंट बदलना उपलब्ध नहीं है'),
                     validator: (v) {
                       final n = int.tryParse(v ?? '');
                       return n == null || n < 0 || n > 99 ? '0 से 99 तक अंक डालें' : null;
