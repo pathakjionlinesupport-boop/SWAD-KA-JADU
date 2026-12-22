@@ -48,8 +48,15 @@ class AppUpdateService with WidgetsBindingObserver {
     }
   }
 
-  Future<void> checkForUpdate() async {
-    if (_checking || _downloading) return;
+  Future<void> checkForUpdate({bool manual = false}) async {
+    if (_isPlayStoreBuild) {
+      if (manual) _showMessage('Play Store से ऐप अपडेट करें।');
+      return;
+    }
+    if (_checking || _downloading) {
+      if (manual) _showMessage('अपडेट की जाँच या डाउनलोड पहले से चल रहा है।');
+      return;
+    }
     _checking = true;
     try {
       final info = await PackageInfo.fromPlatform();
@@ -63,14 +70,23 @@ class AppUpdateService with WidgetsBindingObserver {
         },
       ).timeout(const Duration(seconds: 20));
 
-      if (response.statusCode != 200) return;
+      if (response.statusCode != 200) {
+        if (manual) _showMessage('अपडेट की जाँच अभी उपलब्ध नहीं है। बाद में प्रयास करें।');
+        return;
+      }
       final release = jsonDecode(response.body) as Map<String, dynamic>;
       final tag = (release['tag_name'] ?? '').toString();
       final match = RegExp(r'(\d+)$').firstMatch(tag);
       final latestBuild = int.tryParse(match?.group(1) ?? '') ?? 0;
-      if (latestBuild <= currentBuild || latestBuild == _lastPromptedBuild) {
+      if (latestBuild <= 0) {
+        if (manual) _showMessage('नए संस्करण की जानकारी नहीं मिली।');
         return;
       }
+      if (latestBuild <= currentBuild) {
+        if (manual) _showMessage('कोई नया अपडेट उपलब्ध नहीं है।');
+        return;
+      }
+      if (!manual && latestBuild == _lastPromptedBuild) return;
 
       final assets = release['assets'] as List<dynamic>? ?? const [];
       Map<String, dynamic>? apk;
@@ -81,7 +97,10 @@ class AppUpdateService with WidgetsBindingObserver {
         }
       }
       final downloadUrl = apk?['browser_download_url']?.toString();
-      if (downloadUrl == null || downloadUrl.isEmpty) return;
+      if (downloadUrl == null || downloadUrl.isEmpty) {
+        if (manual) _showMessage('नए अपडेट की APK अभी उपलब्ध नहीं है।');
+        return;
+      }
 
       // If the app was closed during a previous download, continue it
       // automatically on the next launch without asking the user again.
@@ -125,7 +144,8 @@ class AppUpdateService with WidgetsBindingObserver {
         await _downloadAndInstall(downloadUrl, latestBuild, apk?['size'] as int?);
       }
     } catch (_) {
-      // Update checks must never interrupt normal app use.
+      // Automatic checks must never interrupt normal app use.
+      if (manual) _showMessage('अपडेट की जाँच असफल हुई। इंटरनेट जाँचकर दोबारा प्रयास करें।');
     } finally {
       _checking = false;
     }

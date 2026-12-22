@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'welcome_screen.dart';
 import '../services/app_settings.dart';
+import '../services/app_update_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_identity.dart';
 import 'customer_extra_screens.dart';
@@ -129,6 +130,14 @@ class CustomerSettingsScreen extends StatelessWidget {
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => CustomerAccountDeletionRequestScreen()),
             ),
+          ),
+          Divider(height: 1),
+          ListTile(
+            leading: Icon(Icons.system_update_rounded, color: AppTheme.emerald),
+            title: Text(hi ? 'अपडेट की जाँच करें' : 'Check for updates'),
+            subtitle: Text(hi ? 'नए संस्करण की स्थिति देखें' : 'Check the latest version'),
+            trailing: Icon(Icons.chevron_right_rounded),
+            onTap: () => AppUpdateService.instance.checkForUpdate(manual: true),
           ),
           Divider(height: 1),
           ListTile(leading: Icon(Icons.info_outline_rounded, color: AppTheme.emerald), title: Text(hi ? 'ऐप के बारे में' : 'About the app'), subtitle: Text(hi ? 'स्वाद का जादू · शुद्ध शाकाहारी स्वाद' : 'Swad Ka Jadu · Pure vegetarian food'), onTap: () => showAboutDialog(context: context, applicationName: 'SWAD KA JADU', applicationVersion: '1.0.1', applicationLegalese: hi ? 'हरिद्वार की पावन नगरी से' : 'A warm welcome from Haridwar')),
