@@ -512,27 +512,7 @@ class CustomerOrdersScreen extends StatelessWidget {
           );
         },
       ),
-      bottomNavigationBar: CustomerBottomNavigationBar(
-        selectedIndex: 2,
-        onDestinationSelected: (index) {
-          if (index == 2) return;
-          if (index == 0) {
-            Navigator.of(context).popUntil((route) => route.isFirst);
-            return;
-          }
-          final page = index == 1
-              ? CustomerMenuScreen()
-              : index == 2
-                  ? CustomerOrdersScreen()
-                  : index == 3
-                      ? CateringServicesScreen()
-                      : CartScreen();
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => page),
-            (route) => route.isFirst,
-          );
-        },
-      ),
+
     );
   }
 }
@@ -616,7 +596,6 @@ class CustomerProfileScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(hi ? 'मेरा प्रोफाइल' : 'My Profile'),
-        actions: [IconButton(tooltip: hi ? 'सभी सेटिंग्स' : 'All settings', icon: Icon(Icons.settings_rounded), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerSettingsScreen())))],
         bottom: HaridwarWelcomePoster(
           title: 'आपकी पसंद, आपका अपना खाता',
           subtitle: 'अपनी जानकारी और पसंद सँभालें।',
@@ -705,6 +684,13 @@ class CustomerProfileScreen extends StatelessWidget {
             ]),
           ),
           SizedBox(height: 18),
+          Card(child: ListTile(
+            leading: Icon(Icons.receipt_long_rounded, color: AppTheme.emerald),
+            title: Text(hi ? 'मेरे ऑर्डर' : 'My orders'),
+            subtitle: Text(hi ? 'अपने पिछले ऑर्डर और स्थिति देखें' : 'View your orders and status'),
+            trailing: Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerOrdersScreen())),
+          )),
           Card(child: ListTile(
             leading: Icon(Icons.home_work_outlined, color: AppTheme.emerald),
             title: Text(hi ? 'प्रोफाइल का घर का स्थान' : 'Home location in profile'),
