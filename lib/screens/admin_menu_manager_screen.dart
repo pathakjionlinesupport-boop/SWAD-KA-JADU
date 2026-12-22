@@ -415,9 +415,7 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                                 activeColor: AppTheme.emerald,
                                 onChanged: (v) async {
                                   try {
-                                    await MenuItemStore.instance.update(
-                                      item.copyWith(available: v),
-                                    );
+                                    await MenuItemStore.instance.setAvailability(item.id, v);
                                   } catch (error) {
                                     _message('बदलाव नहीं हुआ: $error');
                                   }
