@@ -127,10 +127,22 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
 
   Future<void> _addCashbackRecord(QueryDocumentSnapshot<Map<String, dynamic>> customer) async {
     final data = customer.data();
-    final orders = await FirebaseFirestore.instance.collection('orders')
-        .where('uid', isEqualTo: customer.id).get();
+    QuerySnapshot<Map<String, dynamic>> orders;
+    QuerySnapshot<Map<String, dynamic>> records;
+    try {
+      orders = await FirebaseFirestore.instance.collection('orders')
+          .where('uid', isEqualTo: customer.id).get();
+      records = await FirebaseFirestore.instance.collection('cashbackRecords')
+          .where('uid', isEqualTo: customer.id).get();
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ऑर्डर या कैशबैक रिकॉर्ड लोड नहीं हुए।')));
+      return;
+    }
     if (!mounted) return;
+    final used = records.docs.where((doc) => doc.data()['status'] != 'rejected')
+        .map((doc) => doc.data()['orderId']).toSet();
     final eligible = orders.docs.where((doc) {
+      if (used.contains(doc.id)) return false;
       final d = doc.data();
       final completed = d['completedAt'];
       return d['orderStatus'] == 'completed' &&
@@ -139,7 +151,7 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
           !RewardMonthRules.cashbackDue(completed.toDate()).isAfter(DateTime.now());
     }).toList();
     if (eligible.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('24 घंटे पुराने सत्यापित पूर्ण ऑर्डर नहीं मिले।')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('24 घंटे पुराने पात्र ऑर्डर नहीं मिले या उनका कैशबैक पहले से दर्ज है।')));
       return;
     }
     String? selectedOrder;
@@ -149,6 +161,7 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text('कैशबैक रिकॉर्ड जोड़ें'),
+        scrollable: true,
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Text('ग्राहक: ${data['name'] ?? '—'}'),
           Text('UPI: ${data['cashbackUpiId'] ?? 'नहीं दिया गया'}'),
