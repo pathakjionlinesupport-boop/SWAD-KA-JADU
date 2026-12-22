@@ -179,17 +179,17 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
             final entry = entries[i];
             const posterAssets = <String, String>{
               'tea': 'assets/images/01_drinks_chai_pani_thanda.jpg',
-              'chinese': 'assets/images/02_chinese_fast_food.jpg',
-              'fast_food': 'assets/images/02_chinese_fast_food.jpg',
+              'chinese': 'assets/images/11_chinese_food.jpg',
+              'fast_food': 'assets/images/12_fast_food.jpg',
               'south_indian': 'assets/images/03_south_indian_food.jpg',
               'indian': 'assets/images/04_indian_khana.jpg',
               'breakfast': 'assets/images/05_indian_nashta.jpg',
               'snacks': 'assets/images/06_snacks.jpg',
               'chaat_street_food': 'assets/images/07_chaat.jpg',
               'sweets': 'assets/images/08_mithai.jpg',
-              'rice': 'assets/images/04_indian_khana.jpg',
-              'thali': 'assets/images/04_indian_khana.jpg',
-              'paratha_kulcha': 'assets/images/05_indian_nashta.jpg',
+              'rice': 'assets/images/14_rice_biryani.jpg',
+              'thali': 'assets/images/15_thali_meals.jpg',
+              'paratha_kulcha': 'assets/images/13_paratha_kulcha.jpg',
             };
             final asset = posterAssets[entry.key];
             return Material(
