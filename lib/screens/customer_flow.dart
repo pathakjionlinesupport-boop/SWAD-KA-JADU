@@ -216,6 +216,27 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
   final phone = TextEditingController();
   final email = TextEditingController();
   final cashbackUpi = TextEditingController();
+  String? _cashbackQrBase64;
+  bool _pickingCashbackQr = false;
+
+  Future<void> _pickCashbackQr() async {
+    if (_pickingCashbackQr) return;
+    setState(() => _pickingCashbackQr = true);
+    try {
+      final image = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 900, maxHeight: 900, imageQuality: 75);
+      if (image == null) return;
+      final bytes = await image.readAsBytes();
+      if (bytes.length > 300000) {
+        _showMessage('कृपया छोटी QR फोटो चुनें।');
+        return;
+      }
+      if (mounted) setState(() => _cashbackQrBase64 = base64Encode(bytes));
+    } catch (_) {
+      _showMessage('QR फोटो नहीं चुनी जा सकी।');
+    } finally {
+      if (mounted) setState(() => _pickingCashbackQr = false);
+    }
+  }
   DateTime? _dateOfBirth;
   String? _gender;
   static const _secureStorage = FlutterSecureStorage();
@@ -297,6 +318,11 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
       _linkSent = false;
     });
     try {
+      if (_cashbackQrBase64 == null) {
+        await _secureStorage.delete(key: 'swad_customer_pending_cashback_qr_v1');
+      } else {
+        await _secureStorage.write(key: 'swad_customer_pending_cashback_qr_v1', value: _cashbackQrBase64!);
+      }
       await _secureStorage.write(key: 'swad_customer_pending_cashback_upi_v1', value: cashbackUpi.text.trim());
       await _secureStorage.write(key: _pendingEmailKey, value: customerEmail);
       await _secureStorage.write(key: 'swad_customer_pending_name_v1', value: customerName);
@@ -364,6 +390,11 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
     if (pendingUpi != null && pendingUpi.isNotEmpty) {
       await _secureStorage.write(key: 'swad_customer_cashback_upi_v1_${user.uid}', value: pendingUpi);
     }
+    final pendingQr = await _secureStorage.read(key: 'swad_customer_pending_cashback_qr_v1');
+    if (pendingQr != null && pendingQr.isNotEmpty) {
+      await _secureStorage.write(key: 'swad_customer_cashback_qr_v1_${user.uid}', value: pendingQr);
+    }
+    await _secureStorage.delete(key: 'swad_customer_pending_cashback_qr_v1');
     await _secureStorage.delete(key: 'swad_customer_pending_cashback_upi_v1');
     await _secureStorage.delete(key: _pendingEmailKey);
     await _secureStorage.delete(key: 'swad_customer_pending_name_v1');
@@ -498,6 +529,14 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
               decoration: InputDecoration(labelText: 'कैशबैक के लिए UPI ID (वैकल्पिक)',
                 helperText: 'अभी केवल इस डिवाइस पर सुरक्षित होगी।',
                 prefixIcon: Icon(Icons.account_balance_wallet_outlined))),
+            SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _pickingCashbackQr ? null : _pickCashbackQr,
+              icon: Icon(Icons.qr_code_rounded),
+              label: Text(_cashbackQrBase64 == null ? 'कैशबैक QR फोटो चुनें (वैकल्पिक)' : 'QR फोटो चुनी गई — बदलें'),
+            ),
+            if (_cashbackQrBase64 != null)
+              TextButton(onPressed: () => setState(() => _cashbackQrBase64 = null), child: Text('QR फोटो हटाएँ')),
             SizedBox(height: 8),
             if (_linkSent)
               Text('लिंक भेज दी गई है। अपने ईमेल ऐप में वही लिंक खोलें; सत्यापन इसी डिवाइस पर पूरा होगा।',
