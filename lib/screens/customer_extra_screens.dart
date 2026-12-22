@@ -629,10 +629,6 @@ class CustomerProfileScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(hi ? 'मेरा प्रोफाइल' : 'My Profile'),
-        bottom: HaridwarWelcomePoster(
-          title: 'आपकी पसंद, आपका अपना खाता',
-          subtitle: 'अपनी जानकारी और पसंद सँभालें।',
-        ),
       ),
       body: ListView(
         padding: const EdgeInsets.all(18),
