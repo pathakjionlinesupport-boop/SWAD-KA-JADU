@@ -59,6 +59,13 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
       case 'chinese': return Icons.ramen_dining_rounded;
       case 'south_indian': return Icons.breakfast_dining_rounded;
       case 'snacks': return Icons.tapas_rounded;
+      case 'chaat_street_food': return Icons.ramen_dining_rounded;
+      case 'paratha_kulcha': return Icons.bakery_dining_rounded;
+      case 'tea': return Icons.emoji_food_beverage_rounded;
+      case 'sweets': return Icons.cake_rounded;
+      case 'rice': return Icons.rice_bowl_rounded;
+      case 'beverages': return Icons.local_drink_rounded;
+      case 'thali': return Icons.restaurant_menu_rounded;
       default: return Icons.restaurant_rounded;
     }
   }
