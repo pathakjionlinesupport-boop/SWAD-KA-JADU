@@ -58,6 +58,7 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
     final key = GlobalKey<FormState>();
     String cat = old?.categoryId ?? 'breakfast';
     bool picking = false;
+    int previewDiscount = old?.discountPercent ?? 0;
     Future<void> pickPhoto(StateSetter refresh) async {
       if (picking) return;
       refresh(() => picking = true);
@@ -165,18 +166,24 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                         .toList(),
                     onChanged: (v) => refresh(() => cat = v ?? cat),
                   ),
-                  TextFormField(
-                    controller: discount,
-                    readOnly: true,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'डिस्काउंट (%)', helperText: 'फिलहाल डिस्काउंट बदलना उपलब्ध नहीं है'),
-                    validator: (v) {
-                      final n = int.tryParse(v ?? '');
-                      return n == null || n < 0 || n > 99 ? '0 से 99 तक अंक डालें' : null;
+                  DropdownButtonFormField<int>(
+                    value: previewDiscount,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'डिस्काउंट का पूर्वावलोकन (%)',
+                      helperText: 'चुनने पर नई कीमत नीचे दिखेगी',
+                    ),
+                    items: [
+                      for (final percent in [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100])
+                        DropdownMenuItem(value: percent, child: Text('$percent%')),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) refresh(() => previewDiscount = value);
                     },
                   ),
                   TextFormField(
                     controller: price,
+                    onChanged: (_) => refresh(() {}),
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(labelText: 'कीमत (₹)'),
                     validator: (v) {
@@ -184,6 +191,27 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                       return n == null || !n.isFinite || n <= 0 ? 'सही कीमत डालें' : null;
                     },
                   ),
+                  Builder(builder: (_) {
+                    final original = double.tryParse(price.text);
+                    final valid = original != null && original.isFinite && original > 0;
+                    final sale = valid ? original * (100 - previewDiscount) / 100 : null;
+                    return Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('ऑफर का पूर्वावलोकन', style: TextStyle(fontWeight: FontWeight.bold)),
+                            Text('छूट: $previewDiscount%'),
+                            Text(sale == null ? 'पहले सही कीमत डालें' : 'नई कीमत: ₹${sale.toStringAsFixed(2)}',
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
+                            if (sale != null) Text('बचत: ₹${(original! - sale).toStringAsFixed(2)}'),
+                            const Text('यह केवल पूर्वावलोकन है; छूट अभी सेव नहीं होगी।'),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
                 ],
               ),
             ),
