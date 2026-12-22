@@ -24,6 +24,7 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
   bool _loading = true;
   bool _saving = false;
   bool _recordingCashback = false;
+  String _cashbackFilter = 'all';
 
   @override
   void initState() {
@@ -368,7 +369,32 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
             if (records.hasError) return const Text('कैशबैक रिकॉर्ड लोड नहीं हुए।');
             if (!records.hasData) return const LinearProgressIndicator();
             if (records.data!.docs.isEmpty) return const Text('अभी कोई कैशबैक रिकॉर्ड नहीं है।');
-            return Column(children: records.data!.docs.map((doc) {
+            final all = records.data!.docs;
+            final pending = all.where((doc) => doc.data()['status'] == 'pending').length;
+            final paid = all.where((doc) => doc.data()['status'] == 'paid').length;
+            final rejected = all.where((doc) => doc.data()['status'] == 'rejected').length;
+            final paidTotal = all.where((doc) => doc.data()['status'] == 'paid')
+                .fold<double>(0, (sum, doc) => sum + ((doc.data()['amount'] as num?)?.toDouble() ?? 0));
+            final pendingTotal = all.where((doc) => doc.data()['status'] == 'pending')
+                .fold<double>(0, (sum, doc) => sum + ((doc.data()['amount'] as num?)?.toDouble() ?? 0));
+            final visible = all.where((doc) => _cashbackFilter == 'all' || doc.data()['status'] == _cashbackFilter).toList();
+            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('कैशबैक सारांश', style: TextStyle(fontWeight: FontWeight.bold)),
+                  Text('लंबित: $pending · ₹${pendingTotal.toStringAsFixed(2)}'),
+                  Text('भुगतान दर्ज: $paid · ₹${paidTotal.toStringAsFixed(2)}'),
+                  Text('अस्वीकृत: $rejected'),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 6, children: [
+                    for (final entry in const {'all': 'सभी', 'pending': 'लंबित', 'paid': 'भुगतान', 'rejected': 'अस्वीकृत'}.entries)
+                      ChoiceChip(label: Text(entry.value), selected: _cashbackFilter == entry.key,
+                        onSelected: (_) => setState(() => _cashbackFilter = entry.key)),
+                  ]),
+                ],
+              ))),
+              if (visible.isEmpty) const Text('इस स्थिति का कोई रिकॉर्ड नहीं है।'),
+              ...visible.map((doc) {
               final d = doc.data();
               return Card(child: ListTile(
                 title: Text('${d['customerName'] ?? 'ग्राहक'} · ₹${(d['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'}'),
@@ -389,7 +415,8 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
                     )
                   : Text((d['status'] ?? '').toString()),
               ));
-            }).toList());
+            }),
+            ]);
           },
         ),
         const SizedBox(height: 12),
