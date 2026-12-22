@@ -262,7 +262,7 @@ class _CustomerRewardsScreenState extends State<CustomerRewardsScreen> {
                         if (!records.hasData) return const LinearProgressIndicator();
                         final entries = records.data!.docs.toList()
                           ..sort((a, b) => _timestamp(b.data()['createdAt']).compareTo(_timestamp(a.data()['createdAt'])));
-                        if (entries.isEmpty) return Text(_t(hi, 'अभी कोई कैशबैक रिकॉर्ड नहीं है।', 'No cashback records yet.'));
+                        if (entries.isEmpty) return Text(_t(hi, 'आपके कैशबैक और विशेष लाभ की जानकारी यहाँ दिखाई देगी।', 'Your cashback and special benefits will appear here.'));
                         final visible = entries.where((doc) => _historyFilter == 'all' || doc.data()['status'] == _historyFilter).toList();
                         final paidTotal = entries.where((doc) => doc.data()['status'] == 'paid')
                             .fold<double>(0, (sum, doc) => sum + ((doc.data()['amount'] as num?)?.toDouble() ?? 0));
