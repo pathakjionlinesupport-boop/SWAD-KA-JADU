@@ -1,3 +1,4 @@
+import '../widgets/offer_price.dart';
 import '../widgets/product_image.dart';
 import 'customer_booking_status_screen.dart';
 import 'package:flutter/material.dart';
@@ -81,9 +82,7 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
             ],
             SizedBox(height: 5),
             Row(children: [
-              Text('₹${item.price.toStringAsFixed(2)}',
-                style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.emerald), fontWeight: FontWeight.w900, fontSize: 14)),
-              Spacer(),
+              Expanded(child: OfferPrice(item: item, priceColor: AppTheme.adaptiveTextColor(AppTheme.emerald))),
               TextButton.icon(
                 onPressed: () {
                   PreviewCart.instance.add(item);
