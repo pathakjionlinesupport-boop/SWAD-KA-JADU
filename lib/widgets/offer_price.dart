@@ -10,6 +10,8 @@ class OfferPrice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasOffer = item.discountPercent > 0;
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    final savings = item.price - item.salePrice;
     return Wrap(
       spacing: 6,
       runSpacing: 3,
@@ -25,9 +27,11 @@ class OfferPrice extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
             decoration: BoxDecoration(color: const Color(0xff176b45),
               borderRadius: BorderRadius.circular(6)),
-            child: Text('${item.discountPercent}% OFF',
+            child: Text(hi ? '${item.discountPercent}% छूट' : '${item.discountPercent}% OFF',
               style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 10)),
           ),
+          Text(hi ? 'बचत ₹${savings.toStringAsFixed(2)}' : 'Save ₹${savings.toStringAsFixed(2)}',
+            style: TextStyle(color: priceColor, fontWeight: FontWeight.w600, fontSize: 11)),
         ],
       ],
     );
