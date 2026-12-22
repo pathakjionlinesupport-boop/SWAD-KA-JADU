@@ -8,6 +8,7 @@ import '../services/app_update_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_identity.dart';
 import 'customer_extra_screens.dart';
+import 'customer_rewards_screen.dart';
 import 'customer_local_security_screen.dart';
 
 class CustomerSettingsScreen extends StatelessWidget {
@@ -85,6 +86,8 @@ class CustomerSettingsScreen extends StatelessWidget {
         ),
         SizedBox(height: 14),
         Card(child: Column(children: [
+          ListTile(leading: Icon(Icons.card_membership_rounded, color: AppTheme.emerald), title: Text(hi ? 'मेरे लाभ एवं सम्मान' : 'My Rewards & Recognition'), subtitle: Text(hi ? 'मासिक ऑर्डर और पात्रता' : 'Monthly orders and eligibility'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerRewardsScreen()))),
+          Divider(height: 1),
           ListTile(leading: Icon(Icons.person_rounded, color: AppTheme.emerald), title: Text(hi ? 'मेरा प्रोफाइल' : 'My profile'), subtitle: Text(hi ? 'प्रोफाइल और कैमरा फोटो' : 'Profile and camera photo'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerProfileScreen()))),
           Divider(height: 1),
           ListTile(leading: Icon(Icons.receipt_long_rounded, color: AppTheme.emerald), title: Text(hi ? 'मेरे ऑर्डर' : 'My orders'), subtitle: Text(hi ? 'अपने ऑर्डर और उनकी जानकारी देखें' : 'View your orders and details'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerOrdersScreen()))),
