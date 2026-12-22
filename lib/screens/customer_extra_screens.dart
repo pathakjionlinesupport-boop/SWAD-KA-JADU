@@ -177,8 +177,21 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
           itemCount: entries.length,
           itemBuilder: (context, i) {
             final entry = entries[i];
-            final index = catalogueDefaults.indexWhere((dish) => dish.categoryId == entry.key);
-            final asset = index < 0 ? null : catalogueDishAsset(catalogueDefaults[index].name);
+            const posterAssets = <String, String>{
+              'tea': 'assets/images/01_drinks_chai_pani_thanda.jpg',
+              'chinese': 'assets/images/02_chinese_fast_food.jpg',
+              'fast_food': 'assets/images/02_chinese_fast_food.jpg',
+              'south_indian': 'assets/images/03_south_indian_food.jpg',
+              'indian': 'assets/images/04_indian_khana.jpg',
+              'breakfast': 'assets/images/05_indian_nashta.jpg',
+              'snacks': 'assets/images/06_snacks.jpg',
+              'chaat_street_food': 'assets/images/07_chaat.jpg',
+              'sweets': 'assets/images/08_mithai.jpg',
+              'rice': 'assets/images/04_indian_khana.jpg',
+              'thali': 'assets/images/04_indian_khana.jpg',
+              'paratha_kulcha': 'assets/images/05_indian_nashta.jpg',
+            };
+            final asset = posterAssets[entry.key];
             return Material(
               color: AppTheme.forest,
               borderRadius: BorderRadius.circular(16),
@@ -275,18 +288,22 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
                         fontSize: 18, fontWeight: FontWeight.w900)),
                       Text(hi ? 'कैटरिंग सर्विस' : 'Catering Service', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                       CateringServicesScreen(embedded: true),
-                      Card(child: ListTile(
-                        leading: Icon(Icons.directions_car_rounded, color: AppTheme.emerald),
+                      Card(clipBehavior: Clip.antiAlias, child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                        leading: ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.asset(
+                          'assets/images/09_vehicle_booking.jpg', width: 76, height: 66, fit: BoxFit.cover)),
                         title: Text(hi ? 'गाड़ी सर्विस' : 'Vehicle Service'),
-                        subtitle: Text(hi ? 'हर सफर बने सुहाना, गाड़ी की सुविधा आपके साथ।' : 'Make every journey a pleasant one.'),
+                        subtitle: Text(hi ? 'हर सफर बने सुहाना, सुरक्षित यात्रा का भरोसा।' : 'A comfortable and dependable journey.'),
                         trailing: Icon(Icons.chevron_right),
                         onTap: () => Navigator.of(context).push(MaterialPageRoute(
                           builder: (_) => const HaridwarTravelBookingScreen())),
                       )),
-                      Card(child: ListTile(
-                        leading: Icon(Icons.hotel_rounded, color: AppTheme.emerald),
+                      Card(clipBehavior: Clip.antiAlias, child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                        leading: ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.asset(
+                          'assets/images/10_hotel_room_booking.jpg', width: 76, height: 66, fit: BoxFit.cover)),
                         title: Text(hi ? 'रूम बुकिंग सर्विस' : 'Room Booking Service'),
-                        subtitle: Text(hi ? 'सुकून भरा ठहराव, यात्रा में आराम का एहसास।' : 'A restful stay for your journey.'),
+                        subtitle: Text(hi ? 'सुकून भरा ठहराव, यात्रा में आराम का एहसास।' : 'A restful and relaxing stay.'),
                         trailing: Icon(Icons.chevron_right),
                         onTap: () => Navigator.of(context).push(MaterialPageRoute(
                           builder: (_) => const HaridwarTravelBookingScreen())),
