@@ -124,6 +124,24 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
     );
   }
 
+  String _categoryCaption(String id, bool hi) {
+    const lines = <String, List<String>>{
+      'breakfast': ['सुबह की शुरुआत, स्वाद और मुस्कान के साथ।', 'Start your morning with flavour and a smile.'],
+      'indian': ['देसी स्वाद की खुशबू, हर निवाले में अपनापन।', 'A taste of home in every bite.'],
+      'fast_food': ['झटपट स्वाद, हर पल को बनाए खास।', 'Quick bites for special moments.'],
+      'chinese': ['चटपटे स्वाद का अनोखा संगम।', 'A delicious meeting of bold flavours.'],
+      'south_indian': ['दक्षिण के पारंपरिक स्वाद का आनंद।', 'Enjoy the flavours of South India.'],
+      'snacks': ['छोटी भूख के लिए बड़े स्वाद का मज़ा।', 'Big flavour for little cravings.'],
+      'chaat_street_food': ['चटपटी चाट, हर निवाले में मस्ती।', 'Tangy street-food joy in every bite.'],
+      'paratha_kulcha': ['गरमागरम पराठे और कुलचे, स्वाद का पूरा आनंद।', 'Enjoy the warmth of parathas and kulchas.'],
+      'tea': ['चाय की चुस्की से ठंडे पेय तक, ताज़गी हर घूंट में।', 'From tea to cool drinks, refresh every sip.'],
+      'sweets': ['मीठे स्वाद से हर खुशी हो और भी मीठी।', 'Make every happy moment sweeter.'],
+      'rice': ['खुशबूदार चावल, हर दाने में स्वाद।', 'Fragrant rice with flavour in every grain.'],
+      'thali': ['एक थाली में स्वाद का पूरा संसार।', 'A whole world of flavour on one plate.'],
+    };
+    return lines[id]?[hi ? 0 : 1] ?? (hi ? 'हर पसंद के लिए स्वाद का आनंद।' : 'Enjoy flavour for every taste.');
+  }
+
   Widget _categoryBanners() {
     const categories = <String, String>{
       'breakfast': 'इंडियन नाश्ता',
@@ -178,10 +196,16 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
                           errorBuilder: (_, __, ___) => Icon(_categoryIcon(entry.key), color: AppTheme.gold, size: 44)),
                   )),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(6, 4, 6, 10),
+                    padding: const EdgeInsets.fromLTRB(6, 4, 6, 3),
                     child: Text(entry.value, textAlign: TextAlign.center, maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(7, 0, 7, 8),
+                    child: Text(_categoryCaption(entry.key, Localizations.localeOf(context).languageCode != 'en'),
+                      textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.25)),
                   ),
                 ]),
               ),
