@@ -30,6 +30,31 @@ class CustomerMenuScreen extends StatefulWidget {
 
 class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
   String _query = '';
+  bool _postersPrecached = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_postersPrecached) return;
+    _postersPrecached = true;
+    const posterAssets = [
+      'assets/images/01_drinks_chai_pani_thanda.jpg',
+      'assets/images/11_chinese_food.jpg',
+      'assets/images/12_fast_food.jpg',
+      'assets/images/03_south_indian_food.jpg',
+      'assets/images/04_indian_khana.jpg',
+      'assets/images/05_indian_nashta.jpg',
+      'assets/images/06_snacks.jpg',
+      'assets/images/07_chaat.jpg',
+      'assets/images/08_mithai.jpg',
+      'assets/images/14_rice_biryani.jpg',
+      'assets/images/15_thali_meals.jpg',
+      'assets/images/13_paratha_kulcha.jpg',
+    ];
+    for (final asset in posterAssets) {
+      precacheImage(AssetImage(asset), context).catchError((_) {});
+    }
+  }
 
   String _categoryTitle(String id, {bool english = false}) {
     const titles = <String, List<String>>{
@@ -205,7 +230,8 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
                     child: asset == null
                       ? Icon(entry.key == 'tea' ? Icons.emoji_food_beverage_rounded : _categoryIcon(entry.key),
                           color: AppTheme.gold, size: 44)
-                      : Image.asset(asset, fit: BoxFit.contain,
+                      : Image.asset(asset, fit: BoxFit.contain, gaplessPlayback: true,
+                          filterQuality: FilterQuality.medium,
                           errorBuilder: (_, __, ___) => Icon(_categoryIcon(entry.key), color: AppTheme.gold, size: 44)),
                   )),
                   Padding(
@@ -272,21 +298,44 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
                         borderRadius: BorderRadius.circular(17),
                       ),
                       child: Row(children: [
-                        Icon(Icons.restaurant_menu_rounded, color: AppTheme.gold, size: 27),
-                        SizedBox(width: 10),
-                        Expanded(child: Text(hi ? 'हर पसंद का शुद्ध स्वाद' : 'A flavour for every mood',
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15))),
-                        Text('${available.length} डिश', style: TextStyle(color: AppTheme.gold, fontWeight: FontWeight.w800, fontSize: 11)),
+                        Icon(Icons.restaurant_menu_rounded, color: AppTheme.gold, size: 29),
+                        SizedBox(width: 9),
+                        Expanded(child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(hi ? 'हर पसंद का शुद्ध स्वाद' : 'A flavour for every mood',
+                            maxLines: 1,
+                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22, letterSpacing: .15)),
+                        )),
+                        SizedBox(width: 8),
+                        Text('${available.length} डिश', style: TextStyle(color: AppTheme.gold, fontWeight: FontWeight.w900, fontSize: 11)),
                       ]),
                     ),
                     if (widget.initialCategory == null && _query.trim().isEmpty) ...[
                       SizedBox(height: 12),
                       _categoryBanners(),
                       SizedBox(height: 16),
-                      Text(hi ? 'सेवाएँ' : 'Services', style: TextStyle(
-                        color: AppTheme.adaptiveTextColor(AppTheme.forest),
-                        fontSize: 18, fontWeight: FontWeight.w900)),
-                      Text(hi ? 'कैटरिंग सर्विस' : 'Catering Service', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                        decoration: BoxDecoration(
+                          color: AppTheme.adaptiveSurfaceColor,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppTheme.gold.withOpacity(.55)),
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(Icons.room_service_rounded, color: AppTheme.gold, size: 22),
+                            SizedBox(width: 8),
+                            Text(hi ? 'सेवाएं  •  कैटरिंग सर्विसेज' : 'SERVICES  •  CATERING SERVICES',
+                              maxLines: 1,
+                              style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest),
+                                fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: .25)),
+                          ]),
+                        ),
+                      ),
                       CateringServicesScreen(embedded: true),
                       Card(clipBehavior: Clip.antiAlias, child: ListTile(
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
