@@ -142,7 +142,19 @@ class CustomerSettingsScreen extends StatelessWidget {
           ),
         ])),
         Card(child: Column(children: [
-          ListTile(leading: Icon(Icons.info_outline_rounded, color: AppTheme.emerald), title: Text(hi ? 'ऐप के बारे में' : 'About the app'), subtitle: Text(hi ? 'स्वाद का जादू · शुद्ध शाकाहारी स्वाद' : 'Swad Ka Jadu · Pure vegetarian food'), onTap: () => showAboutDialog(context: context, applicationName: 'SWAD KA JADU', applicationVersion: '1.0.1', applicationLegalese: hi ? 'हरिद्वार की पावन नगरी से' : 'A warm welcome from Haridwar')),
+          ListTile(leading: Icon(Icons.info_outline_rounded, color: AppTheme.emerald), title: Text(hi ? 'ऐप के बारे में' : 'About the app'), subtitle: Text(hi ? 'स्वाद का जादू · शुद्ध शाकाहारी स्वाद' : 'Swad Ka Jadu · Pure vegetarian food'), onTap: () => showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+            title: Text(hi ? 'SWAD KA JADU के बारे में' : 'About SWAD KA JADU'),
+            content: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(hi ? 'हरिद्वार की पावन नगरी से आपका स्वागत है।' : 'A warm welcome from Haridwar.', style: TextStyle(fontWeight: FontWeight.bold)),
+              SizedBox(height: 12),
+              Text(hi ? 'SWAD KA JADU शुद्ध शाकाहारी भोजन और खानपान सेवाओं के लिए बनाया गया ऐप है। हमारा उद्देश्य स्वाद, सुविधा और भरोसे को एक जगह लाना है।' : 'SWAD KA JADU brings pure vegetarian food and catering services together for taste, convenience and trust.'),
+              SizedBox(height: 12),
+              Text(hi ? 'ऐप में आप मेन्यू और ऑफर देख सकते हैं, पसंदीदा व्यंजन कार्ट में जोड़कर ऑर्डर कर सकते हैं, कैटरिंग की जानकारी ले सकते हैं, अपने ऑर्डर और लाभ देख सकते हैं तथा ग्राहक सहायता से संपर्क कर सकते हैं।' : 'Explore menus and offers, add dishes to your cart, place orders, explore catering, view orders and rewards, and contact customer support.'),
+              SizedBox(height: 12),
+              Text(hi ? 'आइए, अपने अगले भोजन के लिए SWAD KA JADU आजमाएँ। आपकी प्रतिक्रिया हमें बेहतर बनाने में मदद करती है।' : 'Try SWAD KA JADU for your next meal. Your feedback helps us improve.'),
+            ])),
+            actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(hi ? 'बंद करें' : 'Close'))],
+          ))),
         ])),
         Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 4), child: Text(hi ? 'खाते से बाहर निकलें' : 'Sign out', style: TextStyle(fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.muted)))),
         Card(child: Column(children: [
