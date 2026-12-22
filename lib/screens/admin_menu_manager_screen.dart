@@ -208,7 +208,7 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                             Text('छूट: $previewDiscount%'),
                             Text(sale == null ? 'पहले सही कीमत डालें' : 'नई कीमत: ₹${sale.toStringAsFixed(2)}',
                               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
-                            if (sale != null) Text('बचत: ₹${(original - sale).toStringAsFixed(2)}'),
+                            if (sale != null) Text('बचत: ₹${((original ?? 0) - sale).toStringAsFixed(2)}'),
                             const Text('सेव करने पर यह ऑफर ग्राहकों को दिखेगा।'),
                           ],
                         ),
