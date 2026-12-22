@@ -186,6 +186,20 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
     }
   }
 
+  String _cashbackStatusLabel(String status) {
+    switch (status) {
+      case 'paid': return 'भुगतान दर्ज';
+      case 'rejected': return 'अस्वीकृत';
+      case 'pending': return 'लंबित';
+      default: return 'स्थिति उपलब्ध नहीं';
+    }
+  }
+
+  String _indiaDate(Timestamp value) {
+    final d = RewardMonthRules.inIndia(value.toDate());
+    return '${d.day.toString().padLeft(2, '0')}-${d.month.toString().padLeft(2, '0')}-${d.year}';
+  }
+
   Future<void> _updateCashbackRecord(DocumentSnapshot<Map<String, dynamic>> record, String status) async {
     if (status == 'paid') {
       final confirmed = await showDialog<bool>(
@@ -308,7 +322,10 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
               final d = doc.data();
               return Card(child: ListTile(
                 title: Text('${d['customerName'] ?? 'ग्राहक'} · ₹${(d['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'}'),
-                subtitle: Text('${d['customerId'] ?? ''} · ${d['status'] ?? 'pending'}\n${d['note'] ?? ''}'),
+                subtitle: Text(
+                  '${d['customerId'] ?? ''} · ${_cashbackStatusLabel((d['status'] ?? 'pending').toString())}\n${d['note'] ?? ''}' +
+                  (d['paidAt'] is Timestamp ? '\nभुगतान दर्ज: ${_indiaDate(d['paidAt'] as Timestamp)}' : ''),
+                ),
                 isThreeLine: true,
                 trailing: d['status'] == 'pending'
                   ? PopupMenuButton<String>(
