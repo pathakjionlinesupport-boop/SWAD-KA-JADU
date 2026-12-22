@@ -184,6 +184,8 @@ class _CustomerRewardsScreenState extends State<CustomerRewardsScreen> {
                                     Text((design['brandName'] ?? 'SWAD KA JADU').toString(), style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF245B3D))),
                                     Text((design['cardTitle'] ?? 'विशेष ग्राहक सम्मान').toString(), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Color(0xFF805A16)), textAlign: TextAlign.center),
                                     Text((design['tagline'] ?? 'स्वाद, विश्वास और सम्मान').toString(), textAlign: TextAlign.center),
+                                    Text((latest['name'] ?? '').toString(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+                                    Text(_t(hi, 'सम्मान माह', 'Honor month') + ': ${latest['month'] ?? '—'}', textAlign: TextAlign.center),
                                     const Divider(),
                                     if (design['showCustomerId'] != false) Text('ग्राहक आईडी: ${latest['customerId'] ?? ''}'),
                                     if (design['showGender'] == true) Text((latest['gender'] ?? '').toString()),
@@ -228,6 +230,27 @@ class _CustomerRewardsScreenState extends State<CustomerRewardsScreen> {
                           ));
                         }
                         return const SizedBox.shrink();
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                      stream: firestore.collection('honorApplications').where('uid', isEqualTo: uid).snapshots(),
+                      builder: (context, snapshot) {
+                        if (snapshot.hasError) return Text(_t(hi, 'सम्मान इतिहास उपलब्ध नहीं है।', 'Honor history unavailable.'));
+                        if (!snapshot.hasData) return const LinearProgressIndicator();
+                        final past = snapshot.data!.docs.where((doc) =>
+                            doc.data()['status'] == 'approved' &&
+                            doc.data()['month'] != RewardMonthRules.monthKey(_now)).toList()
+                          ..sort((a, b) => (b.data()['month'] ?? '').toString().compareTo((a.data()['month'] ?? '').toString()));
+                        if (past.isEmpty) return const SizedBox.shrink();
+                        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(_t(hi, 'पिछले सम्मान पत्र', 'Previous honor passes'), style: Theme.of(context).textTheme.titleMedium),
+                          ...past.map((doc) => ListTile(
+                            leading: const Icon(Icons.workspace_premium_outlined),
+                            title: Text((doc.data()['month'] ?? '—').toString()),
+                            subtitle: Text((doc.data()['cardNumber'] ?? '—').toString()),
+                          )),
+                        ]);
                       },
                     ),
                     const SizedBox(height: 12),
