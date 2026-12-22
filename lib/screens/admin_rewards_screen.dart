@@ -23,6 +23,7 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
   bool _showGender = false;
   bool _loading = true;
   bool _saving = false;
+  bool _recordingCashback = false;
 
   @override
   void initState() {
@@ -98,6 +99,80 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
     }
   }
 
+
+  Future<void> _addCashbackRecord(QueryDocumentSnapshot<Map<String, dynamic>> customer) async {
+    final data = customer.data();
+    final amountController = TextEditingController();
+    final noteController = TextEditingController();
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('कैशबैक रिकॉर्ड जोड़ें'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('ग्राहक: ${data['name'] ?? '—'}'),
+          Text('UPI: ${data['cashbackUpiId'] ?? 'नहीं दिया गया'}'),
+          TextField(controller: amountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'राशि ₹5 से ₹50')),
+          TextField(controller: noteController, maxLength: 300, decoration: InputDecoration(labelText: 'नोट (वैकल्पिक)')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text('रद्द करें')),
+          ElevatedButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text('रिकॉर्ड सेव करें')),
+        ],
+      ),
+    );
+    if (accepted != true) {
+      amountController.dispose();
+      noteController.dispose();
+      return;
+    }
+    final amount = double.tryParse(amountController.text.trim());
+    if (amount == null || !amount.isFinite || amount < 5 || amount > 50) {
+      amountController.dispose();
+      noteController.dispose();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('राशि ₹5 से ₹50 के बीच दर्ज करें।')));
+      return;
+    }
+    if (_recordingCashback) {
+      amountController.dispose();
+      noteController.dispose();
+      return;
+    }
+    setState(() => _recordingCashback = true);
+    try {
+      await FirebaseFirestore.instance.collection('cashbackRecords').add({
+        'uid': customer.id,
+        'customerName': (data['name'] ?? '').toString(),
+        'customerId': data['customerNumber'] is int
+            ? 'SKJ-CUS-${(data['customerNumber'] as int).toString().padLeft(6, '0')}'
+            : '',
+        'amount': amount,
+        'status': 'pending',
+        'note': noteController.text.trim(),
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कैशबैक रिकॉर्ड बन गया। भुगतान करने के बाद इसे पूरा चिह्नित करें।')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कैशबैक रिकॉर्ड सेव नहीं हुआ।')));
+    } finally {
+      amountController.dispose();
+      noteController.dispose();
+      if (mounted) setState(() => _recordingCashback = false);
+    }
+  }
+
+  Future<void> _updateCashbackRecord(DocumentSnapshot<Map<String, dynamic>> record, String status) async {
+    try {
+      await record.reference.update({
+        'status': status,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कैशबैक रिकॉर्ड अपडेट हुआ।')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कैशबैक रिकॉर्ड अपडेट नहीं हुआ।')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('ग्राहक लाभ एवं सम्मान')),
@@ -155,6 +230,54 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
                   ]),
                   if (d['status'] == 'approved') Text('कार्ड क्रमांक: ${d['cardNumber'] ?? '—'}'),
                 ]),
+              ));
+            }).toList());
+          },
+        ),
+        const SizedBox(height: 12),
+        const Text('कैशबैक प्रबंधन', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppTheme.forest)),
+        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance.collection('customers').snapshots(),
+          builder: (context, customers) {
+            if (customers.hasError) return const Text('ग्राहक कैशबैक विवरण उपलब्ध नहीं हैं।');
+            if (!customers.hasData) return const LinearProgressIndicator();
+            final docs = customers.data!.docs.toList()
+              ..sort((a, b) => (a.data()['name'] ?? '').toString().compareTo((b.data()['name'] ?? '').toString()));
+            return Column(children: docs.map((customer) {
+              final d = customer.data();
+              return Card(child: ListTile(
+                title: Text((d['name'] ?? 'ग्राहक').toString()),
+                subtitle: Text('मोबाइल: ${d['phone'] ?? '—'}\\nUPI: ${(d['cashbackUpiId'] ?? '').toString().isEmpty ? 'नहीं दिया गया' : d['cashbackUpiId']}'),
+                trailing: IconButton(
+                  tooltip: 'कैशबैक रिकॉर्ड जोड़ें',
+                  onPressed: _recordingCashback ? null : () => _addCashbackRecord(customer),
+                  icon: const Icon(Icons.add_circle_outline_rounded),
+                ),
+              ));
+            }).toList());
+          },
+        ),
+        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance.collection('cashbackRecords').orderBy('createdAt', descending: true).snapshots(),
+          builder: (context, records) {
+            if (records.hasError) return const Text('कैशबैक रिकॉर्ड लोड नहीं हुए।');
+            if (!records.hasData) return const LinearProgressIndicator();
+            if (records.data!.docs.isEmpty) return const Text('अभी कोई कैशबैक रिकॉर्ड नहीं है।');
+            return Column(children: records.data!.docs.map((doc) {
+              final d = doc.data();
+              return Card(child: ListTile(
+                title: Text('${d['customerName'] ?? 'ग्राहक'} · ₹${(d['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'}'),
+                subtitle: Text('${d['customerId'] ?? ''} · ${d['status'] ?? 'pending'}\\n${d['note'] ?? ''}'),
+                isThreeLine: true,
+                trailing: d['status'] == 'pending'
+                  ? PopupMenuButton<String>(
+                      onSelected: (value) => _updateCashbackRecord(doc, value),
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'paid', child: Text('भुगतान पूरा')),
+                        PopupMenuItem(value: 'rejected', child: Text('अस्वीकार')),
+                      ],
+                    )
+                  : Text((d['status'] ?? '').toString()),
               ));
             }).toList());
           },
