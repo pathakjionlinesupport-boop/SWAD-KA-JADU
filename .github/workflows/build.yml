@@ -236,6 +236,28 @@ jobs:
           print("Configured AGP 8.9.1, Kotlin 1.9.24, compileSdk/targetSdk 36, and Gradle 8.11.1.")
           PY
 
+      - name: Configure Maven Central mirror fallback
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          for name in ("android/settings.gradle", "android/build.gradle"):
+              path = Path(name)
+              if not path.is_file():
+                  raise SystemExit(f"Expected generated Gradle file is missing: {name}")
+              source = path.read_text(encoding="utf-8")
+              mirror = 'maven { url "https://maven-central.storage-download.googleapis.com/maven2" }'
+              if mirror not in source:
+                  if "mavenCentral()" not in source:
+                      raise SystemExit(f"Could not find mavenCentral() in {name}; refusing an unsafe repository edit")
+                  source = source.replace("mavenCentral()", mirror + "\\n        mavenCentral()")
+                  path.write_text(source, encoding="utf-8")
+              print(f"Maven Central mirror fallback configured in {name}.")
+          PY
+
+      - name: Cache Gradle dependencies
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Configure Firebase Android Plugin
         run: |
           set -euo pipefail
