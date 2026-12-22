@@ -153,7 +153,7 @@ class _CustomerRewardsScreenState extends State<CustomerRewardsScreen> {
                         Text(honor == 0 ? _t(hi, 'आवेदन की पात्रता पूरी', 'Eligible to apply') : _t(hi, '$honor और सफल ऑर्डर बाकी', '$honor more successful orders')),
                       ]),
                     )),
-                    Text(_t(hi, 'गिनती भारतीय समय के अनुसार हर महीने पहली तारीख से शुरू होती है। केवल भुगतान सत्यापित और पूर्ण ऑर्डर गिने जाते हैं।', 'Counts restart on the first of each month in India. Only completed orders with verified payment count.')),
+                    Text(_t(hi, 'हर सफल ऑर्डर के साथ विशेष ऑफर और सम्मान की ओर बढ़ें। SWAD KA JADU में आपका स्वागत है!', 'Every successful order brings you closer to special offers and recognition. Welcome to SWAD KA JADU!')),
                     const SizedBox(height: 12),
                     StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                       stream: firestore.collection('honorApplications').where('uid', isEqualTo: uid).snapshots(),
@@ -299,7 +299,7 @@ class _CustomerRewardsScreenState extends State<CustomerRewardsScreen> {
                       },
                     ),
                     const SizedBox(height: 12),
-                    Text(_t(hi, 'पात्रता किसी निश्चित छूट या भुगतान की गारंटी नहीं है। कैशबैक रिकॉर्ड तभी दिखेगा जब एडमिन उसे दर्ज करेगा।', 'Eligibility does not guarantee a specific discount or payment. Cashback appears only after an admin records it.')),
+                    Text(_t(hi, 'स्वाद, विश्वास और सम्मान — आपके हर ऑर्डर के साथ।', 'Taste, trust and recognition — with every order.')),
                   ],
                 );
               },
