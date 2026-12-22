@@ -244,23 +244,32 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
   }
 
   Future<void> _updateCashbackRecord(DocumentSnapshot<Map<String, dynamic>> record, String status) async {
+    String? paymentReference;
     if (status == 'paid') {
+      final referenceController = TextEditingController();
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: const Text('भुगतान की पुष्टि'),
-          content: const Text('क्या आपने ग्राहक को वास्तव में कैशबैक भेज दिया है और बैंक या UPI में सफल भुगतान जाँच लिया है?'),
+          content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('क्या आपने ग्राहक को वास्तव में कैशबैक भेज दिया है और बैंक या UPI में सफल भुगतान जाँच लिया है?'),
+            TextField(controller: referenceController, maxLength: 100,
+              decoration: const InputDecoration(labelText: 'UPI / बैंक संदर्भ (वैकल्पिक)')),
+          ])),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('नहीं')),
             ElevatedButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('हाँ, भुगतान हो गया')),
           ],
         ),
       );
+      paymentReference = referenceController.text.trim();
+      referenceController.dispose();
       if (confirmed != true || !mounted) return;
     }
     try {
       await record.reference.update({
         'status': status,
+        if (paymentReference != null && paymentReference.isNotEmpty) 'paymentReference': paymentReference,
         'updatedAt': FieldValue.serverTimestamp(),
       });
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कैशबैक रिकॉर्ड अपडेट हुआ।')));
@@ -365,7 +374,9 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
                 title: Text('${d['customerName'] ?? 'ग्राहक'} · ₹${(d['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'}'),
                 subtitle: Text(
                   '${d['customerId'] ?? ''} · ${_cashbackStatusLabel((d['status'] ?? 'pending').toString())}\n${d['note'] ?? ''}' +
-                  (d['status'] == 'paid' && d['updatedAt'] is Timestamp ? '\nभुगतान दर्ज: ${_indiaDate(d['updatedAt'] as Timestamp)}' : ''),
+                  '\nऑर्डर: ${d['orderId'] ?? '—'}' +
+                  (d['status'] == 'paid' && d['updatedAt'] is Timestamp ? '\nभुगतान दर्ज: ${_indiaDate(d['updatedAt'] as Timestamp)}' : '') +
+                  ((d['paymentReference'] ?? '').toString().isNotEmpty ? '\nसंदर्भ: ${d['paymentReference']}' : ''),
                 ),
                 isThreeLine: true,
                 trailing: d['status'] == 'pending'
