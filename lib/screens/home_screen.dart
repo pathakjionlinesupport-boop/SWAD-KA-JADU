@@ -1,3 +1,4 @@
+import '../widgets/offer_price.dart';
 import '../widgets/product_image.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -74,9 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
             SizedBox(height: 7),
             Row(children: [
-              Text(item.discountPercent > 0 ? '₹${item.salePrice.toStringAsFixed(2)}  ·  ${item.discountPercent}% छूट (₹${item.price.toStringAsFixed(2)})' : '₹${item.price.toStringAsFixed(2)}',
-                style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 15, fontWeight: FontWeight.w900)),
-              Spacer(),
+              Expanded(child: OfferPrice(item: item, priceColor: AppTheme.adaptiveTextColor(AppTheme.forest))),
               TextButton.icon(
                 onPressed: () {
                   PreviewCart.instance.add(item);

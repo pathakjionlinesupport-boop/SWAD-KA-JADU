@@ -1,3 +1,5 @@
+import '../widgets/offer_price.dart';
+import '../widgets/product_image.dart';
 import 'customer_booking_status_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -60,11 +62,11 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
             borderRadius: BorderRadius.circular(12),
             child: Container(
               width: 76, height: 76, color: Colors.white,
-              child: asset != null
-                ? Image.asset(asset, fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => Icon(_categoryIcon(item.categoryId), color: AppTheme.emerald, size: 30))
-                : item.imageUrl.trim().isNotEmpty
-                  ? Image.network(item.imageUrl, fit: BoxFit.contain,
+              child: item.imageUrl.trim().isNotEmpty
+                ? productImage(item.imageUrl,
+                    fallback: Icon(_categoryIcon(item.categoryId), color: AppTheme.emerald, size: 30))
+                : asset != null
+                  ? Image.asset(asset, fit: BoxFit.contain,
                       errorBuilder: (_, __, ___) => Icon(_categoryIcon(item.categoryId), color: AppTheme.emerald, size: 30))
                   : Icon(_categoryIcon(item.categoryId), color: AppTheme.emerald, size: 30),
             ),
@@ -80,9 +82,7 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
             ],
             SizedBox(height: 5),
             Row(children: [
-              Text('₹${item.price.toStringAsFixed(2)}',
-                style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.emerald), fontWeight: FontWeight.w900, fontSize: 14)),
-              Spacer(),
+              Expanded(child: OfferPrice(item: item, priceColor: AppTheme.adaptiveTextColor(AppTheme.emerald))),
               TextButton.icon(
                 onPressed: () {
                   PreviewCart.instance.add(item);

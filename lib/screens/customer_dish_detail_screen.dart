@@ -1,3 +1,4 @@
+import '../widgets/offer_price.dart';
 import '../widgets/product_image.dart';
 import 'package:flutter/material.dart';
 import '../services/menu_item_store.dart';
@@ -77,9 +78,7 @@ class CustomerDishDetailScreen extends StatelessWidget {
             ],
           ),
           SizedBox(height: 9),
-          Text(item.discountPercent > 0 ? '₹${item.salePrice.toStringAsFixed(2)}  ·  ${item.discountPercent}% ${hi ? 'छूट' : 'off'} (₹${item.price.toStringAsFixed(2)})' : '₹${item.price.toStringAsFixed(2)}',
-            style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.emerald),
-              fontSize: 23, fontWeight: FontWeight.w900)),
+          OfferPrice(item: item, priceColor: AppTheme.adaptiveTextColor(AppTheme.emerald)),
           SizedBox(height: compact ? 12 : 18),
           Text(hi ? 'डिश के बारे में' : 'About this dish',
             style: Theme.of(context).textTheme.titleLarge),
