@@ -18,7 +18,6 @@ import 'customer_flow.dart';
 import 'customer_dish_detail_screen.dart';
 import '../widgets/customer_bottom_navigation.dart';
 import '../widgets/customer_profile_avatar.dart';
-import 'customer_settings_screen.dart';
 import 'catering_services_screen.dart';
 
 class CustomerMenuScreen extends StatefulWidget {
