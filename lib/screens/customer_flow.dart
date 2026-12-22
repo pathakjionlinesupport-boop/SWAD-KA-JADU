@@ -533,7 +533,7 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
             SizedBox(height: 14),
             TextField(controller: cashbackUpi, keyboardType: TextInputType.emailAddress,
               decoration: InputDecoration(labelText: 'कैशबैक के लिए UPI ID (वैकल्पिक)',
-                helperText: 'अभी केवल इस डिवाइस पर सुरक्षित होगी।',
+                helperText: 'आपके खाते में सुरक्षित रहेगी; एडमिन इसे केवल कैशबैक सत्यापन के लिए देख सकता है।',
                 prefixIcon: Icon(Icons.account_balance_wallet_outlined))),
             SizedBox(height: 8),
             OutlinedButton.icon(
