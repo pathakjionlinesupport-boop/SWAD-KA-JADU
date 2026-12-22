@@ -32,6 +32,25 @@ class CustomerMenuScreen extends StatefulWidget {
 class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
   String _query = '';
 
+  String _categoryTitle(String id, {bool english = false}) {
+    const titles = <String, List<String>>{
+      'breakfast': ['इंडियन नाश्ता', 'Breakfast'],
+      'indian': ['इंडियन फूड', 'Indian Food'],
+      'fast_food': ['फास्ट फूड', 'Fast Food'],
+      'chinese': ['चाइनीज', 'Chinese'],
+      'south_indian': ['साउथ इंडियन', 'South Indian'],
+      'snacks': ['स्नैक्स', 'Snacks'],
+      'chaat_street_food': ['चाट एवं स्ट्रीट फूड', 'Chaat & Street Food'],
+      'paratha_kulcha': ['पराठा एवं कुलचा', 'Paratha & Kulcha'],
+      'tea': ['चाय', 'Tea'],
+      'sweets': ['मिठाई', 'Sweets'],
+      'rice': ['चावल एवं बिरयानी', 'Rice & Biryani'],
+      'beverages': ['पेय पदार्थ', 'Beverages'],
+      'thali': ['थाली एवं संपूर्ण भोजन', 'Thali & Meals'],
+    };
+    return titles[id]?[english ? 1 : 0] ?? id.replaceAll('_', ' ');
+  }
+
   IconData _categoryIcon(String categoryId) {
     switch (categoryId) {
       case 'breakfast': return Icons.free_breakfast_rounded;
@@ -172,8 +191,9 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     return Scaffold(
-      appBar: AppBar(title: Text(widget.initialCategory == 'breakfast'
-          ? (hi ? 'नाश्ता श्रेणी' : 'Breakfast') : (hi ? 'पूरा मेन्यू' : 'Full Menu'))),
+      appBar: AppBar(title: Text(widget.initialCategory == null
+          ? (hi ? 'पूरा मेन्यू' : 'Full Menu')
+          : (hi ? _categoryTitle(widget.initialCategory!) : _categoryTitle(widget.initialCategory!, english: true)))),
       body: ValueListenableBuilder<List<MenuItem>>(
         valueListenable: MenuItemStore.instance.items,
         builder: (context, all, _) {
