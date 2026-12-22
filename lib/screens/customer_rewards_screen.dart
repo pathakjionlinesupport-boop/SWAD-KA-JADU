@@ -163,7 +163,9 @@ class _CustomerRewardsScreenState extends State<CustomerRewardsScreen> {
                         if (!apps.hasData) return const LinearProgressIndicator();
                         final docs = apps.data!.docs.toList();
                         docs.sort((a, b) => (b.data()['month'] ?? '').toString().compareTo((a.data()['month'] ?? '').toString()));
-                        final latest = docs.isEmpty ? null : docs.first.data();
+                        final currentMonth = RewardMonthRules.monthKey(_now);
+                        final current = docs.where((doc) => doc.data()['month'] == currentMonth);
+                        final latest = current.isEmpty ? null : current.first.data();
                         if (latest != null && latest['status'] == 'approved') {
                           return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
                             stream: firestore.doc('rewardSettings/current').snapshots(),
