@@ -250,7 +250,7 @@ jobs:
               if mirror not in source:
                   if "mavenCentral()" not in source:
                       raise SystemExit(f"Could not find mavenCentral() in {name}; refusing an unsafe repository edit")
-                  source = source.replace("mavenCentral()", mirror + "\\n        mavenCentral()")
+                  source = source.replace("mavenCentral()", mirror + "\n        mavenCentral()")
                   path.write_text(source, encoding="utf-8")
               print(f"Maven Central mirror fallback configured in {name}.")
           PY
