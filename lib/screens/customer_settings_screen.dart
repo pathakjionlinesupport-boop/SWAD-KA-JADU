@@ -77,11 +77,14 @@ class CustomerSettingsScreen extends StatelessWidget {
         SizedBox(height: 14),
         Card(child: Column(children: [
           ListTile(leading: Icon(Icons.card_membership_rounded, color: AppTheme.emerald), title: Text(hi ? 'मेरे लाभ एवं सम्मान' : 'My Rewards & Recognition'), subtitle: Text(hi ? 'मासिक ऑर्डर और पात्रता' : 'Monthly orders and eligibility'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerRewardsScreen()))),
-          Divider(height: 1),
+        ])),
+        Card(child: Column(children: [
           ListTile(leading: Icon(Icons.person_rounded, color: AppTheme.emerald), title: Text(hi ? 'मेरा प्रोफाइल' : 'My profile'), subtitle: Text(hi ? 'प्रोफाइल और कैमरा फोटो' : 'Profile and camera photo'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerProfileScreen()))),
-          Divider(height: 1),
+        ])),
+        Card(child: Column(children: [
           ListTile(leading: Icon(Icons.brightness_6_rounded, color: AppTheme.emerald), title: Text(hi ? 'दिखावट और थीम' : 'Appearance and theme'), subtitle: Text(theme == 'light' ? (hi ? 'डे मोड' : 'Day mode') : theme == 'dark' ? (hi ? 'नाइट मोड' : 'Night mode') : (hi ? 'ऑटो मोड' : 'Auto mode')), trailing: Icon(Icons.chevron_right_rounded), onTap: () => _chooseTheme(context, hi)),
-          Divider(height: 1),
+        ])),
+        Card(child: Column(children: [
           ListTile(
             leading: Icon(Icons.shield_rounded, color: AppTheme.emerald),
             title: Text(hi ? 'अतिरिक्त सुरक्षा' : 'Extra security'),
@@ -92,9 +95,11 @@ class CustomerSettingsScreen extends StatelessWidget {
               Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerLocalSecurityScreen(scope: 'customer_$uid')));
             },
           ),
-          Divider(height: 1),
+        ])),
+        Card(child: Column(children: [
           ListTile(leading: Icon(Icons.support_agent_rounded, color: AppTheme.emerald), title: Text(hi ? 'ग्राहक सहायता' : 'Customer support'), subtitle: Text('swadkajaaduindia@gmail.com'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerSupportScreen()))),
-          Divider(height: 1),
+        ])),
+        Card(child: Column(children: [
           ListTile(
             leading: Icon(Icons.privacy_tip_outlined, color: AppTheme.emerald),
             title: Text(hi ? 'गोपनीयता नीति' : 'Privacy Policy'),
@@ -110,7 +115,8 @@ class CustomerSettingsScreen extends StatelessWidget {
               }
             },
           ),
-          Divider(height: 1),
+        ])),
+        Card(child: Column(children: [
           ListTile(
             leading: Icon(Icons.delete_forever_outlined, color: AppTheme.adaptiveTextColor(AppTheme.ink)),
             title: Text(hi ? 'खाता और डेटा हटाने का अनुरोध' : 'Request account and data deletion'),
@@ -120,7 +126,8 @@ class CustomerSettingsScreen extends StatelessWidget {
               MaterialPageRoute(builder: (_) => CustomerAccountDeletionRequestScreen()),
             ),
           ),
-          Divider(height: 1),
+        ])),
+        Card(child: Column(children: [
           ListTile(
             leading: Icon(Icons.system_update_rounded, color: AppTheme.emerald),
             title: Text(hi ? 'अपडेट की जाँच करें' : 'Check for updates'),
@@ -128,9 +135,11 @@ class CustomerSettingsScreen extends StatelessWidget {
             trailing: Icon(Icons.chevron_right_rounded),
             onTap: () => AppUpdateService.instance.checkForUpdate(manual: true),
           ),
-          Divider(height: 1),
+        ])),
+        Card(child: Column(children: [
           ListTile(leading: Icon(Icons.info_outline_rounded, color: AppTheme.emerald), title: Text(hi ? 'ऐप के बारे में' : 'About the app'), subtitle: Text(hi ? 'स्वाद का जादू · शुद्ध शाकाहारी स्वाद' : 'Swad Ka Jadu · Pure vegetarian food'), onTap: () => showAboutDialog(context: context, applicationName: 'SWAD KA JADU', applicationVersion: '1.0.1', applicationLegalese: hi ? 'हरिद्वार की पावन नगरी से' : 'A warm welcome from Haridwar')),
-          Divider(height: 1),
+        ])),
+        Card(child: Column(children: [
           ListTile(leading: Icon(Icons.logout_rounded, color: AppTheme.adaptiveTextColor(AppTheme.ink)), title: Text(hi ? 'लॉगआउट करें' : 'Log out'), subtitle: Text(hi ? 'इस डिवाइस से अपने खाते से बाहर निकलें' : 'Sign out of your account on this device'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => _logout(context, hi)),
         ])),
         SizedBox(height: 12),
