@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../screens/customer_flow.dart' show CartScreen;
+import '../screens/customer_settings_screen.dart';
 
 class CustomerBottomNavigationBar extends StatelessWidget {
   final int selectedIndex;
@@ -20,7 +22,15 @@ class CustomerBottomNavigationBar extends StatelessWidget {
       height: 70,
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       selectedIndex: selectedIndex,
-      onDestinationSelected: onDestinationSelected,
+      onDestinationSelected: (index) {
+        if (index == selectedIndex) return;
+        if (index == 2 || index == 4) {
+          final Widget page = index == 2 ? CartScreen() : CustomerSettingsScreen();
+          Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+          return;
+        }
+        onDestinationSelected(index);
+      },
       destinations: [
         NavigationDestination(
           icon: const Icon(Icons.home_outlined),
