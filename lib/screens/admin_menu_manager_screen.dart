@@ -174,7 +174,7 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                       helperText: 'चुनने पर नई कीमत नीचे दिखेगी',
                     ),
                     items: [
-                      for (final percent in [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100])
+                      for (final percent in List<int>.generate(101, (i) => i))
                         DropdownMenuItem(value: percent, child: Text('$percent%')),
                     ],
                     onChanged: (value) {
@@ -194,7 +194,7 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                   Builder(builder: (_) {
                     final original = double.tryParse(price.text);
                     final valid = original != null && original.isFinite && original > 0;
-                    final sale = valid ? original * (100 - previewDiscount) / 100 : null;
+                    final sale = valid ? original! * (100 - previewDiscount) / 100 : null;
                     return Card(
                       child: Padding(
                         padding: const EdgeInsets.all(12),
