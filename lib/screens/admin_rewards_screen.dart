@@ -25,6 +25,7 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
   bool _saving = false;
   bool _recordingCashback = false;
   String _cashbackFilter = 'all';
+  String _customerSearch = '';
 
   @override
   void initState() {
@@ -349,7 +350,21 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
             if (!customers.hasData) return const LinearProgressIndicator();
             final docs = customers.data!.docs.toList()
               ..sort((a, b) => (a.data()['name'] ?? '').toString().compareTo((b.data()['name'] ?? '').toString()));
-            return Column(children: docs.map((customer) {
+            final query = _customerSearch.trim().toLowerCase();
+            final visible = docs.where((customer) {
+              final d = customer.data();
+              return query.isEmpty || [
+                d['name'], d['phone'], d['cashbackUpiId'], d['customerNumber'], customer.id,
+              ].any((value) => (value ?? '').toString().toLowerCase().contains(query));
+            }).toList();
+            return Column(children: [
+              TextField(
+                decoration: const InputDecoration(labelText: 'ग्राहक खोजें', hintText: 'नाम, मोबाइल, UPI या ग्राहक नंबर', prefixIcon: Icon(Icons.search)),
+                onChanged: (value) => setState(() => _customerSearch = value),
+              ),
+              Text('ग्राहक: ${visible.length} / ${docs.length}'),
+              if (visible.isEmpty) const Text('कोई ग्राहक नहीं मिला।'),
+              ...visible.map((customer) {
               final d = customer.data();
               return Card(child: ListTile(
                 title: Text((d['name'] ?? 'ग्राहक').toString()),
@@ -360,7 +375,8 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
                   icon: const Icon(Icons.add_circle_outline_rounded),
                 ),
               ));
-            }).toList());
+            }),
+            ]);
           },
         ),
         StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
