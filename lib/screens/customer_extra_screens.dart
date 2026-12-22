@@ -101,7 +101,7 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
 
   Widget _categoryBanners() {
     const categories = <String, String>{
-      'breakfast': 'इंडियन नाश्ता',
+      'breakfast': 'नाश्ता',
       'indian': 'इंडियन फूड',
       'fast_food': 'फास्ट फूड',
       'chinese': 'चाइनीज',
@@ -109,49 +109,62 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
       'snacks': 'स्नैक्स',
       'chaat_street_food': 'चाट एवं स्ट्रीट फूड',
       'paratha_kulcha': 'पराठा एवं कुलचा',
+      'tea': 'चाय',
+      'sweets': 'मिठाई',
+      'rice': 'चावल एवं बिरयानी',
+      'beverages': 'पेय पदार्थ',
+      'thali': 'थाली एवं संपूर्ण भोजन',
     };
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: categories.entries.map((entry) {
-        final index = catalogueDefaults.indexWhere((dish) => dish.categoryId == entry.key);
-        final asset = index < 0 ? null : catalogueDishAsset(catalogueDefaults[index].name);
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Material(
-            color: AppTheme.forest,
-            borderRadius: BorderRadius.circular(16),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => CustomerMenuScreen(initialCategory: entry.key),
-              )),
-              child: SizedBox(
-                height: 108,
-                child: Row(children: [
-                  Expanded(child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(entry.value, style: TextStyle(
-                          color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
-                        SizedBox(height: 4),
-                        Text('मेन्यू देखें  ›', style: TextStyle(
-                          color: AppTheme.gold, fontSize: 12, fontWeight: FontWeight.w700)),
-                      ],
-                    ),
+    return ValueListenableBuilder<List<MenuItem>>(
+      valueListenable: MenuItemStore.instance.items,
+      builder: (context, items, _) {
+        final labels = Map<String, String>.of(categories);
+        for (final item in items) {
+          if (item.categoryId.trim().isNotEmpty) {
+            labels.putIfAbsent(item.categoryId, () => item.categoryId);
+          }
+        }
+        final entries = labels.entries.toList();
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10,
+            childAspectRatio: 0.94,
+          ),
+          itemCount: entries.length,
+          itemBuilder: (context, i) {
+            final entry = entries[i];
+            final index = catalogueDefaults.indexWhere((dish) => dish.categoryId == entry.key);
+            final asset = index < 0 ? null : catalogueDishAsset(catalogueDefaults[index].name);
+            return Material(
+              color: AppTheme.forest,
+              borderRadius: BorderRadius.circular(16),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => CustomerMenuScreen(initialCategory: entry.key),
+                )),
+                child: Column(children: [
+                  Expanded(child: Center(
+                    child: asset == null
+                      ? Icon(entry.key == 'tea' ? Icons.emoji_food_beverage_rounded : _categoryIcon(entry.key),
+                          color: AppTheme.gold, size: 44)
+                      : Image.asset(asset, fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => Icon(_categoryIcon(entry.key), color: AppTheme.gold, size: 44)),
                   )),
-                  if (asset != null)
-                    SizedBox(width: 110, height: 108,
-                      child: Image.asset(asset, fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const SizedBox.shrink())),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 4, 6, 10),
+                    child: Text(entry.value, textAlign: TextAlign.center, maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
+                  ),
                 ]),
               ),
-            ),
-          ),
+            );
+          },
         );
-      }).toList(),
+      },
     );
   }
 
