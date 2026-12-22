@@ -187,6 +187,20 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
   }
 
   Future<void> _updateCashbackRecord(DocumentSnapshot<Map<String, dynamic>> record, String status) async {
+    if (status == 'paid') {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('भुगतान की पुष्टि'),
+          content: const Text('क्या आपने ग्राहक को वास्तव में कैशबैक भेज दिया है और बैंक या UPI में सफल भुगतान जाँच लिया है?'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('नहीं')),
+            ElevatedButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('हाँ, भुगतान हो गया')),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
     try {
       await record.reference.update({
         'status': status,
@@ -272,7 +286,7 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
               final d = customer.data();
               return Card(child: ListTile(
                 title: Text((d['name'] ?? 'ग्राहक').toString()),
-                subtitle: Text('मोबाइल: ${d['phone'] ?? '—'}\\nUPI: ${(d['cashbackUpiId'] ?? '').toString().isEmpty ? 'नहीं दिया गया' : d['cashbackUpiId']}'),
+                subtitle: Text('मोबाइल: ${d['phone'] ?? '—'}\nUPI: ${(d['cashbackUpiId'] ?? '').toString().isEmpty ? 'नहीं दिया गया' : d['cashbackUpiId']}'),
                 trailing: IconButton(
                   tooltip: 'कैशबैक रिकॉर्ड जोड़ें',
                   onPressed: _recordingCashback ? null : () => _addCashbackRecord(customer),
@@ -292,7 +306,7 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
               final d = doc.data();
               return Card(child: ListTile(
                 title: Text('${d['customerName'] ?? 'ग्राहक'} · ₹${(d['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'}'),
-                subtitle: Text('${d['customerId'] ?? ''} · ${d['status'] ?? 'pending'}\\n${d['note'] ?? ''}'),
+                subtitle: Text('${d['customerId'] ?? ''} · ${d['status'] ?? 'pending'}\n${d['note'] ?? ''}'),
                 isThreeLine: true,
                 trailing: d['status'] == 'pending'
                   ? PopupMenuButton<String>(
