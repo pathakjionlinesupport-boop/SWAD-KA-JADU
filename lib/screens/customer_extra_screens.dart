@@ -260,13 +260,8 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
                       Text(hi ? 'सेवाएँ' : 'Services', style: TextStyle(
                         color: AppTheme.adaptiveTextColor(AppTheme.forest),
                         fontSize: 18, fontWeight: FontWeight.w900)),
-                      Card(child: ListTile(
-                        leading: Icon(Icons.restaurant_rounded, color: AppTheme.emerald),
-                        title: Text(hi ? 'कैटरिंग सर्विस' : 'Catering Service'),
-                        trailing: Icon(Icons.chevron_right),
-                        onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                          builder: (_) => CateringServicesScreen())),
-                      )),
+                      Text(hi ? 'कैटरिंग सर्विस' : 'Catering Service', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                      CateringServicesScreen(embedded: true),
                       Card(child: ListTile(
                         leading: Icon(Icons.directions_car_rounded, color: AppTheme.emerald),
                         title: Text(hi ? 'गाड़ी सर्विस' : 'Vehicle Service'),
