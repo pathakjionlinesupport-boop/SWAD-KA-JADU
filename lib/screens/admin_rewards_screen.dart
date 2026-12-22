@@ -86,6 +86,31 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ग्राहक आईडी सत्यापित नहीं हुई; कार्ड जारी नहीं किया।')));
       return;
     }
+    if (status == 'approved') {
+      try {
+        final currentMonth = RewardMonthRules.monthKey(DateTime.now());
+        if (data['month'] != currentMonth) {
+          throw StateError('यह आवेदन वर्तमान महीने का नहीं है।');
+        }
+        final uid = (data['uid'] ?? '').toString();
+        final orders = await FirebaseFirestore.instance.collection('orders').where('uid', isEqualTo: uid).get();
+        final completed = <DateTime>[];
+        for (final order in orders.docs) {
+          final row = order.data();
+          final stamp = row['completedAt'];
+          if (row['orderStatus'] == 'completed' && row['paymentStatus'] == 'verified' && stamp is Timestamp) {
+            completed.add(stamp.toDate());
+          }
+        }
+        final count = RewardMonthRules.countForMonth(completed, DateTime.now());
+        if (count < RewardMonthRules.honorPassOrders) {
+          throw StateError('30 सत्यापित और पूर्ण मासिक ऑर्डर पूरे नहीं हैं। कार्ड जारी नहीं किया।');
+        }
+      } catch (error) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString().replaceFirst('Bad state: ', ''))));
+        return;
+      }
+    }
     try {
       await doc.reference.update({
         'status': status,
