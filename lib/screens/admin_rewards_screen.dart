@@ -26,6 +26,7 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
   bool _recordingCashback = false;
   String _cashbackFilter = 'all';
   String _customerSearch = '';
+  String _applicationFilter = 'all';
 
   @override
   void initState() {
@@ -319,7 +320,20 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
             if (snapshot.hasError) return const Text('आवेदन सूची नहीं खुली। Firestore नियम जाँचें।');
             if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
             if (snapshot.data!.docs.isEmpty) return const Text('अभी कोई आवेदन नहीं आया।');
-            return Column(children: snapshot.data!.docs.map((doc) {
+            final all = snapshot.data!.docs;
+            final pending = all.where((doc) => doc.data()['status'] == 'pending').length;
+            final approved = all.where((doc) => doc.data()['status'] == 'approved').length;
+            final rejected = all.where((doc) => doc.data()['status'] == 'rejected').length;
+            final visible = all.where((doc) => _applicationFilter == 'all' || doc.data()['status'] == _applicationFilter).toList();
+            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('लंबित: $pending · मंज़ूर: $approved · अस्वीकृत: $rejected'),
+              Wrap(spacing: 6, children: [
+                for (final entry in const {'all': 'सभी', 'pending': 'लंबित', 'approved': 'मंज़ूर', 'rejected': 'अस्वीकृत'}.entries)
+                  ChoiceChip(label: Text(entry.value), selected: _applicationFilter == entry.key,
+                    onSelected: (_) => setState(() => _applicationFilter = entry.key)),
+              ]),
+              if (visible.isEmpty) const Text('इस स्थिति का कोई आवेदन नहीं है।'),
+              ...visible.map((doc) {
               final d = doc.data();
               final photo = d['photoBase64'];
               return Card(child: Padding(
@@ -338,7 +352,8 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
                   if (d['status'] == 'approved') Text('कार्ड क्रमांक: ${d['cardNumber'] ?? '—'}'),
                 ]),
               ));
-            }).toList());
+            }),
+            ]);
           },
         ),
         const SizedBox(height: 12),
