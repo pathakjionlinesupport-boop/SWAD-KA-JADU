@@ -249,6 +249,11 @@ class MenuItemStore {
     );
   }
 
+  /// Change visibility without rewriting the product details or discount.
+  Future<void> setAvailability(String id, bool available) async {
+    await ProductCloudStore.instance.setAvailability(id, available);
+  }
+
   Future<void> deletePermanently(String id) async {
     await ProductCloudStore.instance.deleteProduct(id);
   }
