@@ -204,6 +204,8 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
     try {
       await record.reference.update({
         'status': status,
+        if (status == 'paid') 'paidAt': FieldValue.serverTimestamp(),
+        if (status == 'rejected') 'rejectedAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कैशबैक रिकॉर्ड अपडेट हुआ।')));
