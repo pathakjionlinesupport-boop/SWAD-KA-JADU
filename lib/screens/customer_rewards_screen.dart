@@ -34,7 +34,7 @@ class _CustomerRewardsScreenState extends State<CustomerRewardsScreen> {
     super.dispose();
   }
 
-  String _t(bool hi, String h, String e) => hi ? h : e;
+  static String _t(bool hi, String h, String e) => hi ? h : e;
 
   Future<void> _applyForHonorPass(String uid, bool hi) async {
     if (_applying) return;
