@@ -1,3 +1,4 @@
+import 'haridwar_travel_booking_screen.dart';
 import '../widgets/offer_price.dart';
 import '../widgets/product_image.dart';
 import 'customer_booking_status_screen.dart';
@@ -40,7 +41,7 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
       'snacks': ['स्नैक्स', 'Snacks'],
       'chaat_street_food': ['चाट एवं स्ट्रीट फूड', 'Chaat & Street Food'],
       'paratha_kulcha': ['पराठा एवं कुलचा', 'Paratha & Kulcha'],
-      'tea': ['चाय', 'Tea'],
+      'tea': ['चाय पानी ठंडा', 'Tea & Drinks'],
       'sweets': ['मिठाई', 'Sweets'],
       'rice': ['चावल एवं बिरयानी', 'Rice & Biryani'],
       'beverages': ['पेय पदार्थ', 'Beverages'],
@@ -133,10 +134,9 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
       'snacks': 'स्नैक्स',
       'chaat_street_food': 'चाट एवं स्ट्रीट फूड',
       'paratha_kulcha': 'पराठा एवं कुलचा',
-      'tea': 'चाय',
+      'tea': 'चाय पानी ठंडा',
       'sweets': 'मिठाई',
       'rice': 'चावल एवं बिरयानी',
-      'beverages': 'पेय पदार्थ',
       'thali': 'थाली एवं संपूर्ण भोजन',
     };
     return ValueListenableBuilder<List<MenuItem>>(
@@ -144,7 +144,7 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
       builder: (context, items, _) {
         final labels = Map<String, String>.of(categories);
         for (final item in items) {
-          if (item.categoryId.trim().isNotEmpty) {
+          if (item.categoryId.trim().isNotEmpty && item.categoryId != 'beverages') {
             labels.putIfAbsent(item.categoryId, () => item.categoryId);
           }
         }
@@ -197,7 +197,7 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     return Scaffold(
       appBar: AppBar(title: Text(widget.initialCategory == null
-          ? (hi ? 'पूरा मेन्यू' : 'Full Menu')
+          ? (hi ? 'कैटेगरी एवं सेवाएँ' : 'Categories & Services')
           : (hi ? _categoryTitle(widget.initialCategory!) : _categoryTitle(widget.initialCategory!, english: true)))),
       body: ValueListenableBuilder<List<MenuItem>>(
         valueListenable: MenuItemStore.instance.items,
@@ -205,7 +205,7 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
           final available = all.where((item) => item.available &&
             (widget.initialCategory == null || item.categoryId == widget.initialCategory ||
               (widget.initialCategory == 'tea' &&
-                (item.name.contains('चाय') || RegExp(r'\btea\b', caseSensitive: false).hasMatch(item.name))))).toList();
+                (item.categoryId == 'beverages' || item.name.contains('चाय') || RegExp(r'\btea\b', caseSensitive: false).hasMatch(item.name))))).toList();
           final query = _query.trim().toLowerCase();
           final items = available.where((item) {
             return query.isEmpty ||
@@ -256,6 +256,33 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
                     if (widget.initialCategory == null && _query.trim().isEmpty) ...[
                       SizedBox(height: 12),
                       _categoryBanners(),
+                      SizedBox(height: 16),
+                      Text(hi ? 'सेवाएँ' : 'Services', style: TextStyle(
+                        color: AppTheme.adaptiveTextColor(AppTheme.forest),
+                        fontSize: 18, fontWeight: FontWeight.w900)),
+                      Card(child: ListTile(
+                        leading: Icon(Icons.restaurant_rounded, color: AppTheme.emerald),
+                        title: Text(hi ? 'कैटरिंग सर्विस' : 'Catering Service'),
+                        trailing: Icon(Icons.chevron_right),
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => CateringServicesScreen())),
+                      )),
+                      Card(child: ListTile(
+                        leading: Icon(Icons.directions_car_rounded, color: AppTheme.emerald),
+                        title: Text(hi ? 'गाड़ी सर्विस' : 'Vehicle Service'),
+                        subtitle: Text(hi ? 'यात्रा सेवा में गाड़ी का अनुरोध' : 'Request a vehicle in travel services'),
+                        trailing: Icon(Icons.chevron_right),
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => const HaridwarTravelBookingScreen())),
+                      )),
+                      Card(child: ListTile(
+                        leading: Icon(Icons.hotel_rounded, color: AppTheme.emerald),
+                        title: Text(hi ? 'रूम बुकिंग सर्विस' : 'Room Booking Service'),
+                        subtitle: Text(hi ? 'यात्रा सेवा में कमरा बुकिंग' : 'Request a room in travel services'),
+                        trailing: Icon(Icons.chevron_right),
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => const HaridwarTravelBookingScreen())),
+                      )),
                     ],
                     if (widget.initialCategory != null || _query.trim().isNotEmpty)
                     Padding(
