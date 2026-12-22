@@ -245,7 +245,11 @@ class _CustomerRewardsScreenState extends State<CustomerRewardsScreen> {
                           return Card(child: ListTile(
                             leading: const Icon(Icons.account_balance_wallet_rounded),
                             title: Text('₹${amount.toStringAsFixed(2)}'),
-                            subtitle: Text((data['status'] ?? 'pending').toString() + ' · ' + (data['note'] ?? '').toString()),
+                            subtitle: Text(
+                              _cashbackStatus(hi, (data['status'] ?? 'pending').toString()) +
+                              ((data['note'] ?? '').toString().isEmpty ? '' : ' · ${data['note']}') +
+                              (data['paidAt'] is Timestamp ? '\n${_t(hi, 'भुगतान दर्ज', 'Payment recorded')}: ${_indiaDate(data['paidAt'] as Timestamp)}' : ''),
+                            ),
                           ));
                         }).toList());
                       },
@@ -257,6 +261,20 @@ class _CustomerRewardsScreenState extends State<CustomerRewardsScreen> {
               },
             ),
     );
+  }
+
+  static String _cashbackStatus(bool hi, String status) {
+    switch (status) {
+      case 'paid': return _t(hi, 'भुगतान दर्ज', 'Payment recorded');
+      case 'rejected': return _t(hi, 'अस्वीकृत', 'Rejected');
+      case 'pending': return _t(hi, 'लंबित', 'Pending');
+      default: return _t(hi, 'स्थिति उपलब्ध नहीं', 'Status unavailable');
+    }
+  }
+
+  static String _indiaDate(Timestamp value) {
+    final d = RewardMonthRules.inIndia(value.toDate());
+    return '${d.day.toString().padLeft(2, '0')}-${d.month.toString().padLeft(2, '0')}-${d.year}';
   }
 
   static DateTime _timestamp(dynamic value) => value is Timestamp ? value.toDate() : DateTime.fromMillisecondsSinceEpoch(0);
