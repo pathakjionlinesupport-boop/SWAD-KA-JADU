@@ -157,7 +157,11 @@ class _CustomerRewardsScreenState extends State<CustomerRewardsScreen> {
                     StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                       stream: firestore.collection('honorApplications').where('uid', isEqualTo: uid).snapshots(),
                       builder: (context, apps) {
-                        final docs = (apps.data?.docs ?? []).toList();
+                        if (apps.hasError) {
+                          return Text(_t(hi, 'सम्मान आवेदन की जानकारी उपलब्ध नहीं है।', 'Honor application information is unavailable.'));
+                        }
+                        if (!apps.hasData) return const LinearProgressIndicator();
+                        final docs = apps.data!.docs.toList();
                         docs.sort((a, b) => (b.data()['month'] ?? '').toString().compareTo((a.data()['month'] ?? '').toString()));
                         final latest = docs.isEmpty ? null : docs.first.data();
                         if (latest != null && latest['status'] == 'approved') {
@@ -195,6 +199,14 @@ class _CustomerRewardsScreenState extends State<CustomerRewardsScreen> {
                         }
                         if (latest != null && latest['status'] == 'pending') {
                           return Card(child: ListTile(leading: const Icon(Icons.hourglass_top_rounded), title: Text(_t(hi, 'आवेदन समीक्षा में है', 'Application under review')), subtitle: Text((latest['month'] ?? '').toString())));
+                        }
+                        if (latest != null && latest['status'] == 'rejected' &&
+                            latest['month'] == RewardMonthRules.monthKey(_now)) {
+                          return Card(child: ListTile(
+                            leading: const Icon(Icons.info_outline),
+                            title: Text(_t(hi, 'इस महीने का आवेदन अस्वीकार हुआ', 'Application rejected this month')),
+                            subtitle: Text(_t(hi, 'जानकारी के लिए एडमिन से संपर्क करें।', 'Contact the admin for details.')),
+                          ));
                         }
                         if (count >= RewardMonthRules.honorPassOrders) {
                           return Card(child: Padding(
