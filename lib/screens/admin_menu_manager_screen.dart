@@ -237,8 +237,8 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('प्रोडक्ट डिलीट करें?'),
-        content: Text('“${item.name}” को डिलीट करना है? यह वापस नहीं आएगा।'),
+        title: const Text('प्रोडक्ट सूची से हटाएँ?'),
+        content: Text('“${item.name}” ग्राहकों की सूची से हटेगा। रिकॉर्ड सुरक्षित रहेगा और एडमिन इसे फिर उपलब्ध कर सकते हैं।'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('रद्द करें')),
           TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('डिलीट करें')),
@@ -247,8 +247,8 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
     );
     if (confirmed != true) return;
     try {
-      await MenuItemStore.instance.deletePermanently(item.id);
-      _message('प्रोडक्ट डिलीट हो गया।');
+      await MenuItemStore.instance.delete(item.id);
+      _message('प्रोडक्ट ग्राहकों की सूची से हट गया। रिकॉर्ड सुरक्षित है।');
     } catch (error) {
       _message('प्रोडक्ट डिलीट नहीं हुआ: $error');
     }
@@ -403,7 +403,7 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                                       ),
                                     const PopupMenuItem(
                                       value: 'delete',
-                                      child: Text('प्रोडक्ट डिलीट करें'),
+                                      child: Text('ग्राहकों की सूची से हटाएँ'),
                                     ),
                                   ],
                                 ),
