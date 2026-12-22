@@ -36,6 +36,7 @@ void main() {
     expect(find.text('SWAD KA JADU'), findsOneWidget);
     expect(find.byKey(const ValueKey('permanent_owner_entry_banner')), findsOneWidget);
     expect(find.text('स्वाद का जादू'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
     expect(find.text('सभी व्यंजन'), findsOneWidget);
     expect(find.text('कैटरिंग और टिफिन सेवाएँ'), findsNothing);
     expect(find.text('इंडियन नाश्ता'), findsNothing);
@@ -52,7 +53,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('menu screen opens with category search and scroll container', (tester) async {
+  testWidgets('menu screen opens without search and with scroll container', (tester) async {
     await pumpHindiHome(tester);
     await tester.tap(find.text('मेन्यू'));
     await tester.pumpAndSettle();
@@ -60,7 +61,7 @@ void main() {
     expect(find.text('हर पसंद का शुद्ध स्वाद'), findsOneWidget);
     expect(find.text('इंडियन नाश्ता'), findsOneWidget);
     expect(find.byType(CustomScrollView), findsOneWidget);
-    expect(find.byType(TextField), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
