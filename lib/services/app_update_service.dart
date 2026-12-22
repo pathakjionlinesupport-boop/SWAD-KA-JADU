@@ -86,7 +86,7 @@ class AppUpdateService with WidgetsBindingObserver {
           continue;
         }
         final tag = (item['tag_name'] ?? '').toString();
-        final match = RegExp(r'^app-build-(\\d+)$').firstMatch(tag);
+        final match = RegExp(r'^app-build-(\d+)$').firstMatch(tag);
         final build = int.tryParse(match?.group(1) ?? '') ?? 0;
         final assets = item['assets'] as List<dynamic>? ?? const [];
         final hasApk = assets.any((asset) =>
