@@ -7,7 +7,8 @@ import 'customer_flow.dart';
 import 'catering_booking_screen.dart';
 
 class CateringServicesScreen extends StatelessWidget {
-  CateringServicesScreen({super.key});
+  CateringServicesScreen({super.key, this.embedded = false});
+  final bool embedded;
 
   static const _services = <({String title, String detail, String image, String tag, IconData icon})>[
     (title: 'टिफिन सर्विस', detail: 'घर, ऑफिस और यात्रियों के लिए रोज़ाना ताज़ा भोजन।', image: 'assets/images/dishes/dish_01.jpg', tag: 'रोज़ाना भोजन', icon: Icons.lunch_dining_rounded),
@@ -100,15 +101,21 @@ class CateringServicesScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-    appBar: AppBar(
-      title: Text('कैटरिंग और टिफिन सेवाएँ'),
-      centerTitle: false,
-    ),
-    body: ListView(
+  Widget build(BuildContext context) {
+    if (!embedded) return Scaffold(
+      appBar: AppBar(title: Text('कैटरिंग और टिफिन सेवाएँ')),
+      body: SizedBox.shrink(),
+      bottomNavigationBar: _navigation(context),
+    );
+    return ListView(
+      shrinkWrap: true,
+      physics: NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 26),
-      children: [
+      children: _content(context),
+    );
+  }
+
+  List<Widget> _content(BuildContext context) => [
         Container(
           height: 214,
           decoration: BoxDecoration(
@@ -182,9 +189,9 @@ class CateringServicesScreen extends StatelessWidget {
             ])),
           ]),
         ),
-      ],
-    ),
-    bottomNavigationBar: CustomerBottomNavigationBar(
+      ];
+
+  Widget _navigation(BuildContext context) => CustomerBottomNavigationBar(
       selectedIndex: 3,
       onDestinationSelected: (index) {
         if (index == 3) return;
@@ -197,6 +204,5 @@ class CateringServicesScreen extends StatelessWidget {
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(builder: (_) => page), (route) => route.isFirst);
       },
-    ),
-  );
+    );
 }
