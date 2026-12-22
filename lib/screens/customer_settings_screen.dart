@@ -75,15 +75,18 @@ class CustomerSettingsScreen extends StatelessWidget {
           ]),
         ),
         SizedBox(height: 14),
+        Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 4), child: Text(hi ? 'खाता और लाभ' : 'Account and rewards', style: TextStyle(fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.muted)))),
         Card(child: Column(children: [
           ListTile(leading: Icon(Icons.card_membership_rounded, color: AppTheme.emerald), title: Text(hi ? 'मेरे लाभ एवं सम्मान' : 'My Rewards & Recognition'), subtitle: Text(hi ? 'मासिक ऑर्डर और पात्रता' : 'Monthly orders and eligibility'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerRewardsScreen()))),
         ])),
         Card(child: Column(children: [
           ListTile(leading: Icon(Icons.person_rounded, color: AppTheme.emerald), title: Text(hi ? 'मेरा प्रोफाइल' : 'My profile'), subtitle: Text(hi ? 'प्रोफाइल और कैमरा फोटो' : 'Profile and camera photo'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerProfileScreen()))),
         ])),
+        Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 4), child: Text(hi ? 'दिखावट' : 'Appearance', style: TextStyle(fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.muted)))),
         Card(child: Column(children: [
           ListTile(leading: Icon(Icons.brightness_6_rounded, color: AppTheme.emerald), title: Text(hi ? 'दिखावट और थीम' : 'Appearance and theme'), subtitle: Text(theme == 'light' ? (hi ? 'डे मोड' : 'Day mode') : theme == 'dark' ? (hi ? 'नाइट मोड' : 'Night mode') : (hi ? 'ऑटो मोड' : 'Auto mode')), trailing: Icon(Icons.chevron_right_rounded), onTap: () => _chooseTheme(context, hi)),
         ])),
+        Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 4), child: Text(hi ? 'सुरक्षा और गोपनीयता' : 'Security and privacy', style: TextStyle(fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.muted)))),
         Card(child: Column(children: [
           ListTile(
             leading: Icon(Icons.shield_rounded, color: AppTheme.emerald),
@@ -96,6 +99,7 @@ class CustomerSettingsScreen extends StatelessWidget {
             },
           ),
         ])),
+        Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 4), child: Text(hi ? 'सहायता' : 'Support', style: TextStyle(fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.muted)))),
         Card(child: Column(children: [
           ListTile(leading: Icon(Icons.support_agent_rounded, color: AppTheme.emerald), title: Text(hi ? 'ग्राहक सहायता' : 'Customer support'), subtitle: Text('swadkajaaduindia@gmail.com'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerSupportScreen()))),
         ])),
@@ -127,6 +131,7 @@ class CustomerSettingsScreen extends StatelessWidget {
             ),
           ),
         ])),
+        Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 4), child: Text(hi ? 'ऐप की जानकारी' : 'App information', style: TextStyle(fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.muted)))),
         Card(child: Column(children: [
           ListTile(
             leading: Icon(Icons.system_update_rounded, color: AppTheme.emerald),
@@ -139,6 +144,7 @@ class CustomerSettingsScreen extends StatelessWidget {
         Card(child: Column(children: [
           ListTile(leading: Icon(Icons.info_outline_rounded, color: AppTheme.emerald), title: Text(hi ? 'ऐप के बारे में' : 'About the app'), subtitle: Text(hi ? 'स्वाद का जादू · शुद्ध शाकाहारी स्वाद' : 'Swad Ka Jadu · Pure vegetarian food'), onTap: () => showAboutDialog(context: context, applicationName: 'SWAD KA JADU', applicationVersion: '1.0.1', applicationLegalese: hi ? 'हरिद्वार की पावन नगरी से' : 'A warm welcome from Haridwar')),
         ])),
+        Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 4), child: Text(hi ? 'खाते से बाहर निकलें' : 'Sign out', style: TextStyle(fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.muted)))),
         Card(child: Column(children: [
           ListTile(leading: Icon(Icons.logout_rounded, color: AppTheme.adaptiveTextColor(AppTheme.ink)), title: Text(hi ? 'लॉगआउट करें' : 'Log out'), subtitle: Text(hi ? 'इस डिवाइस से अपने खाते से बाहर निकलें' : 'Sign out of your account on this device'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => _logout(context, hi)),
         ])),
