@@ -11,12 +11,12 @@ class CateringServicesScreen extends StatelessWidget {
   final bool embedded;
 
   static const _services = <({String title, String detail, String image, String tag, IconData icon})>[
-    (title: 'टिफिन सर्विस', detail: 'घर, ऑफिस और यात्रियों के लिए रोज़ाना ताज़ा भोजन।', image: 'assets/images/dishes/dish_01.jpg', tag: 'रोज़ाना भोजन', icon: Icons.lunch_dining_rounded),
-    (title: 'बल्क ऑर्डर', detail: 'समूह, संस्थान और बड़े ऑर्डर के लिए व्यवस्थित भोजन।', image: 'assets/images/dishes/dish_08.jpg', tag: 'समूह सेवा', icon: Icons.groups_rounded),
-    (title: 'कस्टमाइज्ड थाली', detail: 'अपनी पसंद की सब्ज़ी, दाल, रोटी, चावल और साथ चुनें।', image: 'assets/images/dishes/dish_14.jpg', tag: 'अपनी पसंद', icon: Icons.dinner_dining_rounded),
-    (title: 'कस्टमाइज्ड नाश्ता', detail: 'मीटिंग, कार्यक्रम या समूह के लिए स्वादिष्ट नाश्ता।', image: 'assets/images/dishes/dish_20.jpg', tag: 'सुबह की दावत', icon: Icons.free_breakfast_rounded),
-    (title: 'भंडारा और लंगर सेवा', detail: 'धार्मिक आयोजन, प्रसाद और सामूहिक भोजन की व्यवस्था।', image: 'assets/images/dishes/dish_27.jpg', tag: 'सेवा और श्रद्धा', icon: Icons.volunteer_activism_rounded),
-    (title: 'कार्यक्रम कैटरिंग', detail: 'शादी, पार्टी, कथा और खास अवसरों के लिए कैटरिंग।', image: 'assets/images/dishes/dish_35.jpg', tag: 'खास आयोजन', icon: Icons.celebration_rounded),
+    (title: 'टिफिन सर्विस', detail: 'घर जैसा स्वाद, हर दिन की थाली में।', image: 'assets/images/dishes/dish_01.jpg', tag: 'रोज़ाना भोजन', icon: Icons.lunch_dining_rounded),
+    (title: 'बल्क ऑर्डर', detail: 'बड़े समूह की भूख के लिए स्वाद का इंतज़ाम।', image: 'assets/images/dishes/dish_08.jpg', tag: 'समूह सेवा', icon: Icons.groups_rounded),
+    (title: 'कस्टमाइज्ड थाली', detail: 'अपनी पसंद की थाली, अपने स्वाद का आनंद।', image: 'assets/images/dishes/dish_14.jpg', tag: 'अपनी पसंद', icon: Icons.dinner_dining_rounded),
+    (title: 'कस्टमाइज्ड नाश्ता', detail: 'हर मुलाकात की शुरुआत स्वादिष्ट नाश्ते से।', image: 'assets/images/dishes/dish_20.jpg', tag: 'सुबह की दावत', icon: Icons.free_breakfast_rounded),
+    (title: 'भंडारा और लंगर सेवा', detail: 'श्रद्धा से परोसा भोजन, सेवा का सच्चा आनंद।', image: 'assets/images/dishes/dish_27.jpg', tag: 'सेवा और श्रद्धा', icon: Icons.volunteer_activism_rounded),
+    (title: 'कार्यक्रम कैटरिंग', detail: 'आपके खास आयोजन में स्वाद की यादगार खुशबू।', image: 'assets/images/dishes/dish_35.jpg', tag: 'खास आयोजन', icon: Icons.celebration_rounded),
   ];
 
   void _openRequest(BuildContext context, String service) {
@@ -169,7 +169,7 @@ class CateringServicesScreen extends StatelessWidget {
           physics: NeverScrollableScrollPhysics(),
           itemCount: _services.length,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2, crossAxisSpacing: 11, mainAxisSpacing: 12, mainAxisExtent: 220,
+            crossAxisCount: 2, crossAxisSpacing: 11, mainAxisSpacing: 12, mainAxisExtent: 250,
           ),
           itemBuilder: (context, index) => _serviceCard(context, index),
         ),
