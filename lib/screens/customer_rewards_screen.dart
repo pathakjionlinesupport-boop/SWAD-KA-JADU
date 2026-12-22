@@ -158,7 +158,7 @@ class _CustomerRewardsScreenState extends State<CustomerRewardsScreen> {
                     StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                       stream: firestore.collection('honorApplications').where('uid', isEqualTo: uid).snapshots(),
                       builder: (context, apps) {
-                        final docs = apps.data?.docs ?? [];
+                        final docs = (apps.data?.docs ?? []).toList();
                         docs.sort((a, b) => (b.data()['month'] ?? '').toString().compareTo((a.data()['month'] ?? '').toString()));
                         final latest = docs.isEmpty ? null : docs.first.data();
                         if (latest != null && latest['status'] == 'approved') {
