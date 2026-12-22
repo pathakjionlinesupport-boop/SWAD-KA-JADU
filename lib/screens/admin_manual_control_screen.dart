@@ -11,6 +11,7 @@ import 'admin_payment_settings_screen.dart';
 import 'admin_customer_directory_screen.dart';
 import 'admin_banner_studio_screen.dart';
 import 'admin_orders_screen.dart';
+import 'admin_rewards_screen.dart';
 import 'admin_draft_manager_screen.dart';
 import 'admin_gemini_chat_screen.dart';
 
@@ -84,6 +85,7 @@ class _AdminManualControlScreenState extends State<AdminManualControlScreen> {
       body: _loading ? Center(child: CircularProgressIndicator()) : ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         children: [
+          _module(Icons.card_membership_rounded, 'ग्राहक लाभ एवं सम्मान', 'मासिक पात्रता और ऑर्डर नियंत्रण', const AdminRewardsScreen()),
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
