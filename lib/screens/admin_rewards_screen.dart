@@ -248,6 +248,20 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
 
   Future<void> _updateCashbackRecord(DocumentSnapshot<Map<String, dynamic>> record, String status) async {
     String? paymentReference;
+    if (status == 'rejected') {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('कैशबैक अस्वीकार करें?'),
+          content: const Text('इस रिकॉर्ड को अस्वीकार करने से पहले ग्राहक और ऑर्डर का विवरण जाँच लें।'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('वापस')),
+            ElevatedButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('अस्वीकार करें')),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
     if (status == 'paid') {
       final referenceController = TextEditingController();
       final confirmed = await showDialog<bool>(
@@ -444,7 +458,7 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
                         PopupMenuItem(value: 'rejected', child: Text('अस्वीकार')),
                       ],
                     )
-                  : Text((d['status'] ?? '').toString()),
+                  : Text(_cashbackStatusLabel((d['status'] ?? '').toString())),
               ));
             }),
             ]);
