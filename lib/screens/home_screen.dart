@@ -22,6 +22,15 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -95,7 +104,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _allDishesSection() => ValueListenableBuilder<List<MenuItem>>(
     valueListenable: MenuItemStore.instance.items,
     builder: (context, allItems, _) {
-      final dishes = allItems.where((item) => item.available).toList()
+      final query = _searchQuery.trim().toLowerCase();
+      final dishes = allItems.where((item) => item.available &&
+        (query.isEmpty || '${item.name} ${item.description} ${item.categoryId}'.toLowerCase().contains(query))).toList()
         ..sort((a, b) {
           final ai = catalogueDefaults.indexWhere((dish) => dish.name == a.name);
           final bi = catalogueDefaults.indexWhere((dish) => dish.name == b.name);
@@ -131,6 +142,26 @@ class _HomeScreenState extends State<HomeScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
       children: [
+        TextField(
+          controller: _searchController,
+          onChanged: (value) => setState(() => _searchQuery = value),
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: Theme.of(context).colorScheme.surface,
+            hintText: 'डिश या सामग्री खोजें...',
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: _searchQuery.isEmpty ? null : IconButton(
+              tooltip: 'खोज साफ करें',
+              onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); },
+              icon: const Icon(Icons.close_rounded),
+            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(28)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: BorderSide(color: AppTheme.gold)),
+          ),
+        ),
+        if (_searchQuery.trim().isEmpty) ...[
+        SizedBox(height: 12),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('स्वाद का जादू', style: TextStyle(
@@ -153,6 +184,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         SizedBox(height: 12),
+        ],
         _allDishesSection(),
       ],
     );
