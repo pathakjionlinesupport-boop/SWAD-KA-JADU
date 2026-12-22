@@ -83,6 +83,18 @@ class _AdminRewardsScreenState extends State<AdminRewardsScreen> {
   }
 
   Future<void> _review(DocumentSnapshot<Map<String, dynamic>> doc, String status) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(status == 'approved' ? 'सम्मान कार्ड मंज़ूर करें?' : 'आवेदन अस्वीकार करें?'),
+        content: const Text('ग्राहक का आवेदन और फोटो जाँचकर ही निर्णय लें।'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('वापस')),
+          ElevatedButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('पुष्टि करें')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     final data = doc.data() ?? {};
     final customerNumber = data['customerNumber'];
     if (status == 'approved' && customerNumber is! int) {
