@@ -88,6 +88,40 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('स्थिति सेव नहीं हुई।')));
     } finally {if(mounted)setState(()=>_busy=false);}
   }
+  // Mark a verified food order complete only after delivery is confirmed.
+  Future<void> _complete() async {
+    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+      title: const Text('डिलीवरी पूरी हुई?'),
+      content: const Text('पुष्टि के बाद यह ऑर्डर मासिक पात्रता में गिना जाएगा।'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('वापस')),
+        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('पुष्टि करें')),
+      ],
+    ));
+    if (ok != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final ref = FirebaseFirestore.instance.collection('orders').doc(widget.id);
+      await FirebaseFirestore.instance.runTransaction((tx) async {
+        final doc = await tx.get(ref);
+        final data = doc.data();
+        if (data == null || data['paymentStatus'] != 'verified' ||
+            data['orderStatus'] != 'accepted') {
+          throw StateError('Order must be accepted and payment verified');
+        }
+        tx.update(ref, {'orderStatus': 'completed',
+          'completedAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp()});
+      });
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ऑर्डर पूरा दर्ज हुआ।')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('स्थिति सेव नहीं हुई। भुगतान और ऑर्डर की स्थिति जाँचें।')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
   Future<void> _print() async {
     setState(()=>_busy=true);
     try {
@@ -154,7 +188,9 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
             Wrap(alignment:WrapAlignment.center,spacing:8,runSpacing:8,children:[
               ElevatedButton.icon(onPressed:_busy?null:()=>_status('accepted'),icon:const Icon(Icons.check),label:const Text('एक्सेप्ट')),
               OutlinedButton.icon(onPressed:_busy?null:()=>_status('rejected'),icon:const Icon(Icons.close),label:const Text('रिजेक्ट')),
-              if(status=='accepted'||status=='confirmed'||status=='rejected')
+              if(widget.collection=='orders' && status=='accepted' && d['paymentStatus']=='verified')
+                ElevatedButton.icon(onPressed:_busy?null:_complete,icon:const Icon(Icons.done_all),label:const Text('डिलीवरी पूर्ण')),
+              if(status=='accepted'||status=='confirmed'||status=='rejected'||status=='completed')
                 ElevatedButton.icon(onPressed:_busy?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ServiceReceiptScreen(collection:widget.collection,id:widget.id,prefix:widget.prefix,printMode:true))),icon:const Icon(Icons.print),label:const Text('प्रिंट पर्ची')),
             ]),
         ]);
