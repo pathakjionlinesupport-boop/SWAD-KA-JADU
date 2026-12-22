@@ -16,8 +16,10 @@ class AppUpdateService with WidgetsBindingObserver {
   static final GlobalKey<NavigatorState> navigatorKey =
       GlobalKey<NavigatorState>();
 
-  static const String _latestReleaseUrl =
-      'https://api.github.com/repos/pathakjionlinesupport-boop/SWAD-KA-JADU/releases/latest';
+  // Pick the highest numbered build, not GitHub's /releases/latest pointer.
+  // Concurrent workflow runs can otherwise leave an older build marked latest.
+  static const String _releasesUrl =
+      'https://api.github.com/repos/pathakjionlinesupport-boop/SWAD-KA-JADU/releases?per_page=100';
   static const String _apkAssetName = 'app-release.apk';
 
   Timer? _pollTimer;
@@ -62,7 +64,7 @@ class AppUpdateService with WidgetsBindingObserver {
       final info = await PackageInfo.fromPlatform();
       final currentBuild = int.tryParse(info.buildNumber) ?? 0;
       final response = await http.get(
-        Uri.parse(_latestReleaseUrl),
+        Uri.parse(_releasesUrl),
         headers: const {
           'Accept': 'application/vnd.github+json',
           'X-GitHub-Api-Version': '2022-11-28',
@@ -74,10 +76,26 @@ class AppUpdateService with WidgetsBindingObserver {
         if (manual) _showMessage('अपडेट की जाँच अभी उपलब्ध नहीं है। बाद में प्रयास करें।');
         return;
       }
-      final release = jsonDecode(response.body) as Map<String, dynamic>;
-      final tag = (release['tag_name'] ?? '').toString();
-      final match = RegExp(r'(\d+)$').firstMatch(tag);
-      final latestBuild = int.tryParse(match?.group(1) ?? '') ?? 0;
+      final releases = jsonDecode(response.body) as List<dynamic>;
+      Map<String, dynamic>? release;
+      var latestBuild = 0;
+      for (final item in releases) {
+        if (item is! Map<String, dynamic> ||
+            item['draft'] == true ||
+            item['prerelease'] == true) {
+          continue;
+        }
+        final tag = (item['tag_name'] ?? '').toString();
+        final match = RegExp(r'^app-build-(\\d+)$').firstMatch(tag);
+        final build = int.tryParse(match?.group(1) ?? '') ?? 0;
+        final assets = item['assets'] as List<dynamic>? ?? const [];
+        final hasApk = assets.any((asset) =>
+            asset is Map<String, dynamic> && asset['name'] == _apkAssetName);
+        if (hasApk && build > latestBuild) {
+          latestBuild = build;
+          release = item;
+        }
+      }
       if (latestBuild <= 0) {
         if (manual) _showMessage('नए संस्करण की जानकारी नहीं मिली।');
         return;
