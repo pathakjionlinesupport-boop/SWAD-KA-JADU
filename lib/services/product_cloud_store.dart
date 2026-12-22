@@ -32,13 +32,9 @@ class ProductCloudStore {
     if (user == null || !user.emailVerified) {
       throw StateError('उत्पाद जोड़ने के लिए सत्यापित एडमिन लॉगिन जरूरी है।');
     }
-    if (discountPercent < 0 || discountPercent > 99) throw ArgumentError('डिस्काउंट 0 से 99 प्रतिशत तक रखें।');
+    if (discountPercent < 0 || discountPercent > 100) throw ArgumentError('डिस्काउंट 0 से 100 प्रतिशत तक रखें।');
     if (name.trim().isEmpty || categoryId.trim().isEmpty || !price.isFinite || price <= 0) {
       throw ArgumentError('उत्पाद का नाम, कैटेगरी और सही कीमत जरूरी है।');
-    }
-
-    if (discountPercent != 0) {
-      throw StateError('इस समय बिना डिस्काउंट के प्रोडक्ट जोड़ें। डिस्काउंट सेव करना उपलब्ध नहीं है।');
     }
 
     // A legacy lookup makes retries safe if the previous upload reached
@@ -61,6 +57,7 @@ class ProductCloudStore {
       'description': description.trim(),
       'categoryId': categoryId.trim(),
       'price': price,
+      if (discountPercent > 0) 'discountPercent': discountPercent,
       'available': available,
       if (imageUrl.trim().isNotEmpty) 'imageUrl': imageUrl.trim(),
       'createdAt': now,
@@ -110,23 +107,19 @@ class ProductCloudStore {
     if (user == null || !user.emailVerified) {
       throw StateError('उत्पाद बदलने के लिए सत्यापित एडमिन लॉगिन जरूरी है।');
     }
-    if (discountPercent < 0 || discountPercent > 99) throw ArgumentError('डिस्काउंट 0 से 99 प्रतिशत तक रखें।');
+    if (discountPercent < 0 || discountPercent > 100) throw ArgumentError('डिस्काउंट 0 से 100 प्रतिशत तक रखें।');
     if (!id.startsWith('SKJ-PRD-') ||
         name.trim().isEmpty ||
         categoryId.trim().isEmpty ||
         !price.isFinite || price <= 0) {
       throw ArgumentError('उत्पाद का विवरण या यूनिक आईडी अमान्य है।');
     }
-    final existing = await _products.doc(id).get();
-    final previousDiscount = (existing.data()?['discountPercent'] as num?)?.toInt() ?? 0;
-    if (discountPercent != previousDiscount) {
-      throw StateError('इस समय डिस्काउंट बदलना उपलब्ध नहीं है।');
-    }
     await _products.doc(id).update({
       'name': name.trim(),
       'description': description.trim(),
       'categoryId': categoryId.trim(),
       'price': price,
+      'discountPercent': discountPercent,
       'available': available,
       'imageUrl': imageUrl.trim(),
       'updatedAt': FieldValue.serverTimestamp(),
