@@ -194,7 +194,7 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                   Builder(builder: (_) {
                     final original = double.tryParse(price.text);
                     final valid = original != null && original.isFinite && original > 0;
-                    final sale = valid ? original! * (100 - previewDiscount) / 100 : null;
+                    final sale = valid ? original * (100 - previewDiscount) / 100 : null;
                     return Card(
                       child: Padding(
                         padding: const EdgeInsets.all(12),
@@ -205,7 +205,7 @@ class _AdminMenuManagerScreenState extends State<AdminMenuManagerScreen> {
                             Text('छूट: $previewDiscount%'),
                             Text(sale == null ? 'पहले सही कीमत डालें' : 'नई कीमत: ₹${sale.toStringAsFixed(2)}',
                               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
-                            if (sale != null) Text('बचत: ₹${(original! - sale).toStringAsFixed(2)}'),
+                            if (sale != null) Text('बचत: ₹${(original - sale).toStringAsFixed(2)}'),
                             const Text('यह केवल पूर्वावलोकन है; छूट अभी सेव नहीं होगी।'),
                           ],
                         ),
