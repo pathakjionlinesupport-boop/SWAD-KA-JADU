@@ -38,16 +38,6 @@ class CustomerSettingsScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _chooseLanguage(BuildContext context) async {
-    final selected = await showModalBottomSheet<String>(
-      context: context,
-      builder: (sheetContext) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        ListTile(leading: Icon(Icons.language_rounded), title: Text('हिन्दी'), onTap: () => Navigator.pop(sheetContext, 'hi')),
-        ListTile(leading: Icon(Icons.language_rounded), title: Text('English'), onTap: () => Navigator.pop(sheetContext, 'en')),
-      ])),
-    );
-    if (selected != null) await AppSettings.instance.changeLanguage(selected);
-  }
   Future<void> _chooseTheme(BuildContext context, bool hi) async {
     final current = AppSettings.instance.themeMode.value;
     final selected = await showModalBottomSheet<String>(
@@ -89,10 +79,6 @@ class CustomerSettingsScreen extends StatelessWidget {
           ListTile(leading: Icon(Icons.card_membership_rounded, color: AppTheme.emerald), title: Text(hi ? 'मेरे लाभ एवं सम्मान' : 'My Rewards & Recognition'), subtitle: Text(hi ? 'मासिक ऑर्डर और पात्रता' : 'Monthly orders and eligibility'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerRewardsScreen()))),
           Divider(height: 1),
           ListTile(leading: Icon(Icons.person_rounded, color: AppTheme.emerald), title: Text(hi ? 'मेरा प्रोफाइल' : 'My profile'), subtitle: Text(hi ? 'प्रोफाइल और कैमरा फोटो' : 'Profile and camera photo'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerProfileScreen()))),
-          Divider(height: 1),
-          ListTile(leading: Icon(Icons.receipt_long_rounded, color: AppTheme.emerald), title: Text(hi ? 'मेरे ऑर्डर' : 'My orders'), subtitle: Text(hi ? 'अपने ऑर्डर और उनकी जानकारी देखें' : 'View your orders and details'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerOrdersScreen()))),
-          Divider(height: 1),
-          ListTile(leading: Icon(Icons.language_rounded, color: AppTheme.emerald), title: Text(hi ? 'ऐप की भाषा' : 'App language'), subtitle: Text(AppSettings.instance.language.value == 'hi' ? 'हिन्दी' : 'English'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => _chooseLanguage(context)),
           Divider(height: 1),
           ListTile(leading: Icon(Icons.brightness_6_rounded, color: AppTheme.emerald), title: Text(hi ? 'दिखावट और थीम' : 'Appearance and theme'), subtitle: Text(theme == 'light' ? (hi ? 'डे मोड' : 'Day mode') : theme == 'dark' ? (hi ? 'नाइट मोड' : 'Night mode') : (hi ? 'ऑटो मोड' : 'Auto mode')), trailing: Icon(Icons.chevron_right_rounded), onTap: () => _chooseTheme(context, hi)),
           Divider(height: 1),
@@ -148,7 +134,7 @@ class CustomerSettingsScreen extends StatelessWidget {
           ListTile(leading: Icon(Icons.logout_rounded, color: AppTheme.adaptiveTextColor(AppTheme.ink)), title: Text(hi ? 'लॉगआउट करें' : 'Log out'), subtitle: Text(hi ? 'इस डिवाइस से अपने खाते से बाहर निकलें' : 'Sign out of your account on this device'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => _logout(context, hi)),
         ])),
         SizedBox(height: 12),
-        Text(hi ? 'आपकी थीम और भाषा की पसंद इसी डिवाइस में सुरक्षित रहती है।' : 'Your theme and language preferences are saved on this device.', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
+        Text(hi ? 'आपकी थीम की पसंद इसी डिवाइस में सुरक्षित रहती है।' : 'Your theme preference is saved on this device.', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
       ]),
     );
   }
