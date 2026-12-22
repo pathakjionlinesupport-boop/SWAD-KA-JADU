@@ -68,10 +68,23 @@ class AdminOrderDetailScreen extends StatelessWidget {
 
   Future<void> _update(BuildContext context, Map<String, dynamic> changes) async {
     try {
-      await FirebaseFirestore.instance.collection('orders').doc(orderId).update({
-        ...changes,
-        if (changes['orderStatus'] == 'completed') 'completedAt': FieldValue.serverTimestamp(),
-        'updatedAt': FieldValue.serverTimestamp(),
+      final ref = FirebaseFirestore.instance.collection('orders').doc(orderId);
+      await FirebaseFirestore.instance.runTransaction((transaction) async {
+        final snapshot = await transaction.get(ref);
+        final current = snapshot.data();
+        if (current == null) throw StateError('ऑर्डर नहीं मिला।');
+        if (changes['orderStatus'] == 'completed') {
+          if (current['paymentStatus'] != 'verified' ||
+              current['orderStatus'] == 'rejected') {
+            throw StateError('केवल सत्यापित और अस्वीकृत न किए गए ऑर्डर को पूर्ण करें।');
+          }
+          if (current['orderStatus'] == 'completed') return;
+        }
+        transaction.update(ref, {
+          ...changes,
+          if (changes['orderStatus'] == 'completed') 'completedAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
       });
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('ऑर्डर स्थिति अपडेट हुई।')));
     } catch (_) {
@@ -150,7 +163,7 @@ class AdminOrderDetailScreen extends StatelessWidget {
               OutlinedButton(onPressed: () => _update(context, {'orderStatus': 'accepted'}), child: Text('ऑर्डर स्वीकार')),
               OutlinedButton(onPressed: () => _update(context, {'orderStatus': 'rejected'}), child: Text('ऑर्डर अस्वीकार')),
               OutlinedButton(
-                onPressed: data['paymentStatus'] == 'verified' && data['orderStatus'] != 'completed'
+                onPressed: data['paymentStatus'] == 'verified' && data['orderStatus'] != 'completed' && data['orderStatus'] != 'rejected'
                     ? () => _update(context, {'orderStatus': 'completed'})
                     : null,
                 child: Text('ऑर्डर पूर्ण करें'),
