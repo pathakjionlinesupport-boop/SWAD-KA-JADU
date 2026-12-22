@@ -8,6 +8,7 @@ import '../services/app_update_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_identity.dart';
 import 'customer_local_security_screen.dart';
+import 'customer_extra_screens.dart';
 
 class CustomerSettingsScreen extends StatelessWidget {
   CustomerSettingsScreen({super.key});
