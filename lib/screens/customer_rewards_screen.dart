@@ -1,13 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../services/reward_month_rules.dart';
+import '../theme/app_theme.dart';
 
-/// Read-only progress from the customer's own completed food orders.
-/// No payment is initiated by this screen.
 class CustomerRewardsScreen extends StatefulWidget {
   const CustomerRewardsScreen({super.key});
   @override
@@ -17,6 +18,8 @@ class CustomerRewardsScreen extends StatefulWidget {
 class _CustomerRewardsScreenState extends State<CustomerRewardsScreen> {
   Timer? _timer;
   late DateTime _now;
+  bool _applying = false;
+
   @override
   void initState() {
     super.initState();
@@ -25,27 +28,97 @@ class _CustomerRewardsScreenState extends State<CustomerRewardsScreen> {
       if (mounted) setState(() => _now = DateTime.now());
     });
   }
+
   @override
   void dispose() {
     _timer?.cancel();
     super.dispose();
   }
 
+  String _t(bool hi, String h, String e) => hi ? h : e;
+
+  Future<void> _applyForHonorPass(String uid, bool hi) async {
+    if (_applying) return;
+    setState(() => _applying = true);
+    try {
+      final firestore = FirebaseFirestore.instance;
+      final profileSnap = await firestore.collection('customers').doc(uid).get();
+      final profile = profileSnap.data();
+      if (profile == null) throw StateError('ग्राहक प्रोफ़ाइल नहीं मिली।');
+      final orderSnap = await firestore.collection('orders').where('uid', isEqualTo: uid).get();
+      final completedTimes = <DateTime>[];
+      for (final doc in orderSnap.docs) {
+        final data = doc.data();
+        final completedAt = data['completedAt'];
+        if (data['orderStatus'] == 'completed' &&
+            data['paymentStatus'] == 'verified' &&
+            completedAt is Timestamp) {
+          completedTimes.add(completedAt.toDate());
+        }
+      }
+      final count = RewardMonthRules.countForMonth(completedTimes, DateTime.now());
+      if (count < RewardMonthRules.honorPassOrders) {
+        throw StateError(_t(hi, 'इस महीने 30 सफल ऑर्डर पूरे होने पर आवेदन कर सकेंगे।', 'You can apply after 30 successful orders this month.'));
+      }
+      final photo = await ImagePicker().pickImage(
+        source: ImageSource.camera,
+        maxWidth: 900,
+        maxHeight: 900,
+        imageQuality: 75,
+      );
+      if (photo == null) return;
+      final bytes = await photo.readAsBytes();
+      if (bytes.isEmpty || bytes.length > 300000) {
+        throw StateError(_t(hi, 'फोटो 300 KB से छोटी रखें।', 'Please use a photo smaller than 300 KB.'));
+      }
+      final month = RewardMonthRules.monthKey(DateTime.now());
+      final applicationId = '${uid}_${month}';
+      final applicationRef = firestore.collection('honorApplications').doc(applicationId);
+      final existing = await applicationRef.get();
+      if (existing.exists && existing.data()?['status'] != 'rejected') {
+        throw StateError(_t(hi, 'इस महीने का आवेदन पहले से जमा है।', 'An application for this month already exists.'));
+      }
+      await applicationRef.set({
+        'uid': uid,
+        'month': month,
+        'customerNumber': profile['customerNumber'],
+        'customerId': 'SKJ-CUS-${(profile['customerNumber'] as int).toString().padLeft(6, '0')}',
+        'name': profile['name'] ?? '',
+        'gender': profile['gender'] ?? '',
+        'phone': profile['phone'] ?? '',
+        'photoBase64': base64Encode(bytes),
+        'status': 'pending',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(_t(hi, 'आवेदन एडमिन की मंज़ूरी के लिए भेज दिया गया है।', 'Application submitted for admin approval.')),
+        ));
+      }
+    } catch (error) {
+      if (mounted) {
+        final message = error.toString().replaceFirst('Bad state: ', '');
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      }
+    } finally {
+      if (mounted) setState(() => _applying = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
-    String t(String h, String e) => hi ? h : e;
     final uid = FirebaseAuth.instance.currentUser?.uid;
+    final firestore = FirebaseFirestore.instance;
     return Scaffold(
-      appBar: AppBar(title: Text(t('मेरे लाभ एवं सम्मान', 'My Rewards & Recognition'))),
+      appBar: AppBar(title: Text(_t(hi, 'मेरे लाभ एवं सम्मान', 'My Rewards & Recognition'))),
       body: uid == null
-          ? Center(child: Text(t('कृपया लॉगिन करें।', 'Please sign in.')))
+          ? Center(child: Text(_t(hi, 'कृपया लॉगिन करें।', 'Please sign in.')))
           : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              stream: FirebaseFirestore.instance.collection('orders')
-                  .where('uid', isEqualTo: uid).snapshots(),
+              stream: firestore.collection('orders').where('uid', isEqualTo: uid).snapshots(),
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
-                  return Center(child: Text(t('ऑर्डर की जानकारी अभी उपलब्ध नहीं है।', 'Order information is currently unavailable.')));
+                  return Center(child: Text(_t(hi, 'ऑर्डर की जानकारी अभी उपलब्ध नहीं है।', 'Order information is currently unavailable.')));
                 }
                 if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
                 final times = <DateTime>[];
@@ -61,31 +134,117 @@ class _CustomerRewardsScreenState extends State<CustomerRewardsScreen> {
                 final count = RewardMonthRules.countForMonth(times, _now);
                 final special = RewardMonthRules.remaining(count, RewardMonthRules.specialOfferOrders);
                 final honor = RewardMonthRules.remaining(count, RewardMonthRules.honorPassOrders);
-                return ListView(padding: const EdgeInsets.all(16), children: [
-                  Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(t('इस महीने के सफल ऑर्डर', 'Successful orders this month'), style: Theme.of(context).textTheme.titleMedium),
-                      Text(RewardMonthRules.monthKey(_now), style: Theme.of(context).textTheme.bodySmall),
-                      Text('$count', style: Theme.of(context).textTheme.headlineLarge),
-                      const SizedBox(height: 12),
-                      Text(t('विशेष ऑफर की पात्रता', 'Special offer eligibility')),
-                      LinearProgressIndicator(value: (count / RewardMonthRules.specialOfferOrders).clamp(0.0, 1.0).toDouble()),
-                      Text(special == 0 ? t('पात्रता पूरी', 'Eligible') : t('$special और सफल ऑर्डर बाकी', '$special more successful orders')),
-                      const SizedBox(height: 16),
-                      Text(t('विशेष सम्मान पत्र', 'Customer Honor Pass')),
-                      LinearProgressIndicator(value: (count / RewardMonthRules.honorPassOrders).clamp(0.0, 1.0).toDouble()),
-                      Text(honor == 0 ? t('आवेदन की पात्रता पूरी', 'Eligible to apply') : t('$honor और सफल ऑर्डर बाकी', '$honor more successful orders')),
-                    ],
-                  ))),
-                  Text(t('गिनती भारतीय समय के अनुसार हर महीने पहली तारीख से शुरू होती है। केवल भुगतान सत्यापित और पूर्ण ऑर्डर गिने जाते हैं।', 'Counts restart on the first of each month in India. Only completed orders with verified payment count.')),
-                  const SizedBox(height: 12),
-                  Text(t('ऑफर की पात्रता किसी निश्चित राशि की गारंटी नहीं है।', 'Eligibility does not guarantee a specific reward amount.')),
-                  const SizedBox(height: 12),
-                  Text(t('सम्मान आवेदन और कैशबैक भुगतान अभी उपलब्ध नहीं हैं।', 'Honor applications and cashback payments are not available yet.')),
-                ]);
+                return ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Card(child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(_t(hi, 'इस महीने के सफल ऑर्डर', 'Successful orders this month'), style: Theme.of(context).textTheme.titleMedium),
+                        Text(RewardMonthRules.monthKey(_now), style: Theme.of(context).textTheme.bodySmall),
+                        Text('$count', style: Theme.of(context).textTheme.headlineLarge),
+                        const SizedBox(height: 12),
+                        Text(_t(hi, 'विशेष ऑफर की पात्रता', 'Special offer eligibility')),
+                        LinearProgressIndicator(value: (count / RewardMonthRules.specialOfferOrders).clamp(0.0, 1.0).toDouble()),
+                        Text(special == 0 ? _t(hi, 'पात्रता पूरी', 'Eligible') : _t(hi, '$special और सफल ऑर्डर बाकी', '$special more successful orders')),
+                        const SizedBox(height: 16),
+                        Text(_t(hi, 'विशेष सम्मान पत्र', 'Customer Honor Pass')),
+                        LinearProgressIndicator(value: (count / RewardMonthRules.honorPassOrders).clamp(0.0, 1.0).toDouble()),
+                        Text(honor == 0 ? _t(hi, 'आवेदन की पात्रता पूरी', 'Eligible to apply') : _t(hi, '$honor और सफल ऑर्डर बाकी', '$honor more successful orders')),
+                      ]),
+                    )),
+                    Text(_t(hi, 'गिनती भारतीय समय के अनुसार हर महीने पहली तारीख से शुरू होती है। केवल भुगतान सत्यापित और पूर्ण ऑर्डर गिने जाते हैं।', 'Counts restart on the first of each month in India. Only completed orders with verified payment count.')),
+                    const SizedBox(height: 12),
+                    StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                      stream: firestore.collection('honorApplications').where('uid', isEqualTo: uid).snapshots(),
+                      builder: (context, apps) {
+                        final docs = apps.data?.docs ?? [];
+                        docs.sort((a, b) => (b.data()['month'] ?? '').toString().compareTo((a.data()['month'] ?? '').toString()));
+                        final latest = docs.isEmpty ? null : docs.first.data();
+                        if (latest != null && latest['status'] == 'approved') {
+                          return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                            stream: firestore.doc('rewardSettings/current').snapshots(),
+                            builder: (context, settings) {
+                              final design = settings.data?.data() ?? {};
+                              final showPhoto = design['showPhoto'] != false;
+                              return Card(
+                                color: const Color(0xFFFFF4D6),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(children: [
+                                    if (showPhoto && latest['photoBase64'] is String)
+                                      CircleAvatar(radius: 42, backgroundImage: MemoryImage(base64Decode(latest['photoBase64'] as String))),
+                                    const SizedBox(height: 8),
+                                    Text((design['brandName'] ?? 'SWAD KA JADU').toString(), style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF245B3D))),
+                                    Text((design['cardTitle'] ?? 'विशेष ग्राहक सम्मान').toString(), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Color(0xFF805A16)), textAlign: TextAlign.center),
+                                    Text((design['tagline'] ?? 'स्वाद, विश्वास और सम्मान').toString(), textAlign: TextAlign.center),
+                                    const Divider(),
+                                    if (design['showCustomerId'] != false) Text('ग्राहक आईडी: ${latest['customerId'] ?? ''}'),
+                                    if (design['showGender'] == true) Text((latest['gender'] ?? '').toString()),
+                                    Text('कार्ड क्रमांक: ${latest['cardNumber'] ?? '—'}'),
+                                    const SizedBox(height: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                                      decoration: BoxDecoration(border: Border.all(color: const Color(0xFFB58A32), width: 2), shape: BoxShape.circle),
+                                      child: Text((design['sealText'] ?? 'सम्मानित ग्राहक').toString(), style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF805A16))),
+                                    ),
+                                  ]),
+                                ),
+                              );
+                            },
+                          );
+                        }
+                        if (latest != null && latest['status'] == 'pending') {
+                          return Card(child: ListTile(leading: const Icon(Icons.hourglass_top_rounded), title: Text(_t(hi, 'आवेदन समीक्षा में है', 'Application under review')), subtitle: Text((latest['month'] ?? '').toString())));
+                        }
+                        if (count >= RewardMonthRules.honorPassOrders) {
+                          return Card(child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(_t(hi, 'विशेष सम्मान के लिए आवेदन', 'Apply for Customer Honor Pass'), style: const TextStyle(fontWeight: FontWeight.w900)),
+                              const SizedBox(height: 6),
+                              Text(_t(hi, 'आवेदन के लिए कैमरे से अपनी फोटो लें। नाम, ग्राहक आईडी और अन्य विवरण आपके खाते से लिए जाएँगे।', 'Take your photo with the camera. Your name, customer ID and details are taken from your account.')),
+                              const SizedBox(height: 10),
+                              ElevatedButton.icon(
+                                onPressed: _applying ? null : () => _applyForHonorPass(uid, hi),
+                                icon: const Icon(Icons.camera_alt_rounded),
+                                label: Text(_applying ? _t(hi, 'आवेदन भेज रहे हैं…', 'Submitting…') : _t(hi, 'फोटो लेकर आवेदन करें', 'Take photo and apply')),
+                              ),
+                            ]),
+                          ));
+                        }
+                        return const SizedBox.shrink();
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    Text(_t(hi, 'कैशबैक इतिहास', 'Cashback history'), style: Theme.of(context).textTheme.titleMedium),
+                    StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                      stream: firestore.collection('cashbackRecords').where('uid', isEqualTo: uid).snapshots(),
+                      builder: (context, records) {
+                        if (records.hasError) return Text(_t(hi, 'इतिहास अभी उपलब्ध नहीं है।', 'History is currently unavailable.'));
+                        if (!records.hasData) return const LinearProgressIndicator();
+                        final entries = records.data!.docs.toList()
+                          ..sort((a, b) => _timestamp(b.data()['createdAt']).compareTo(_timestamp(a.data()['createdAt'])));
+                        if (entries.isEmpty) return Text(_t(hi, 'अभी कोई कैशबैक रिकॉर्ड नहीं है।', 'No cashback records yet.'));
+                        return Column(children: entries.map((doc) {
+                          final data = doc.data();
+                          final amount = (data['amount'] as num?)?.toDouble() ?? 0;
+                          return Card(child: ListTile(
+                            leading: const Icon(Icons.account_balance_wallet_rounded),
+                            title: Text('₹${amount.toStringAsFixed(2)}'),
+                            subtitle: Text((data['status'] ?? 'pending').toString() + ' · ' + (data['note'] ?? '').toString()),
+                          ));
+                        }).toList());
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    Text(_t(hi, 'पात्रता किसी निश्चित छूट या भुगतान की गारंटी नहीं है। कैशबैक रिकॉर्ड तभी दिखेगा जब एडमिन उसे दर्ज करेगा।', 'Eligibility does not guarantee a specific discount or payment. Cashback appears only after an admin records it.')),
+                  ],
+                );
               },
             ),
     );
   }
+
+  static DateTime _timestamp(dynamic value) => value is Timestamp ? value.toDate() : DateTime.fromMillisecondsSinceEpoch(0);
 }
