@@ -203,12 +203,19 @@ class _WorkerRegistrationForm extends StatefulWidget {
   @override State<_WorkerRegistrationForm> createState() => _WorkerRegistrationFormState();
 }
 class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
+  double _workerFeePercent = 3.0;
   final _name = TextEditingController(), _phone = TextEditingController(), _area = TextEditingController(),
     _experience = TextEditingController(), _skills = TextEditingController(), _rate = TextEditingController();
   String _category = _workTypes.first;
   bool _saving = false;
   bool _termsAccepted = false;
-  @override void initState() { super.initState(); _loadProfile(); }
+  @override void initState() { super.initState(); _loadProfile(); _loadWorkerFee(); }
+  Future<void> _loadWorkerFee() async {
+    try {
+      final d = (await FirebaseFirestore.instance.collection('specialServiceSettings').doc('current').get()).data() ?? {};
+      if (mounted) setState(() => _workerFeePercent = (d['workerFeePercent'] as num?)?.toDouble() ?? 3.0);
+    } catch (_) {}
+  }
   Future<void> _loadProfile() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
@@ -259,7 +266,7 @@ class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
       const SizedBox(height: 10),
       TextField(controller: _rate, decoration: const InputDecoration(labelText: 'मजदूरी / फीस (वैकल्पिक)')),
       const SizedBox(height: 14),
-      const Text('काम और व्यवहार रिकॉर्ड: स्वीकृत प्रोफाइल पर काम के अवसर, समयपालन, ग्राहक प्रतिक्रिया और शिकायतों का रिकॉर्ड रखा जा सकता है। अच्छा रिकॉर्ड भविष्य में बेहतर काम के अवसरों के लिए उपयोगी होगा; काम या कमाई की गारंटी नहीं है। SWAD KA JADU केवल संपर्क माध्यम है, नियोक्ता नहीं। मजदूरी और काम की शर्तें ग्राहक से सीधे तय करें।', style: TextStyle(fontSize: 12, height: 1.45)),
+      const Text('काम और व्यवहार रिकॉर्ड: स्वीकृत प्रोफाइल पर काम के अवसर, समयपालन, ग्राहक प्रतिक्रिया और शिकायतों का रिकॉर्ड रखा जा सकता है। अच्छा रिकॉर्ड भविष्य में बेहतर काम के अवसरों के लिए उपयोगी होगा; काम या कमाई की गारंटी नहीं है। SWAD KA JADU केवल संपर्क माध्यम है, नियोक्ता नहीं। सफल बुकिंग पर सेवा प्रदाता शुल्क ${_workerFeePercent.toStringAsFixed(1)}% हो सकता है। मजदूरी और काम की शर्तें ग्राहक से सीधे तय करें।', style: TextStyle(fontSize: 12, height: 1.45)),
       CheckboxListTile(value: _termsAccepted, onChanged: (v) => setState(() => _termsAccepted = v ?? false), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, title: const Text('मैं स्वतंत्र सेवा प्रदाता के रूप में पंजीकरण और शर्तें स्वीकार करता/करती हूँ।')),
       FilledButton(onPressed: _saving ? null : _submit, child: Text(_saving ? 'सेव हो रहा है…' : 'रजिस्ट्रेशन भेजें')),
     ]),
