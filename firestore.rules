@@ -529,6 +529,8 @@ service cloud.firestore {
         && request.resource.data.adminNote.size() <= 1000
         && (!request.resource.data.keys().hasAny(['paymentAmount']) ||
           (request.resource.data.paymentAmount is number && request.resource.data.paymentAmount > 0 && request.resource.data.paymentAmount <= 1000000))
+        && (!request.resource.data.keys().hasAny(['paymentStatus']) ||
+          request.resource.data.paymentStatus in ['unpaid', 'pending_verification', 'verified', 'rejected'])
         && request.resource.data.updatedAt == request.time;
       allow update: if signedIn()
         && resource.data.uid == request.auth.uid
