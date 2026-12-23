@@ -48,9 +48,9 @@ class CustomerBottomNavigationBar extends StatelessWidget {
           label: hi ? 'कार्ट' : 'Cart',
         ),
         NavigationDestination(
-          icon: const Icon(Icons.room_service_outlined),
-          selectedIcon: const Icon(Icons.room_service_rounded),
-          label: hi ? 'कैटरर्स' : 'Caterers',
+          icon: const Icon(Icons.storefront_outlined),
+          selectedIcon: const Icon(Icons.storefront_rounded),
+          label: hi ? 'माय शॉप' : 'My Shop',
         ),
         NavigationDestination(
           icon: const Icon(Icons.settings_outlined),
