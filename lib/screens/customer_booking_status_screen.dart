@@ -23,14 +23,14 @@ class CustomerBookingStatusScreen extends StatelessWidget {
     return StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
       stream:FirebaseFirestore.instance.collection(collection).where('uid',isEqualTo:uid).snapshots(),
       builder:(context,s){
-        if(s.hasError)return ListTile(title:Text(title),subtitle:Text(serviceText(context, 'रिकॉर्ड लोड नहीं हुए।')));
+        if(s.hasError)return ListTile(title:Text(serviceText(context, title)),subtitle:Text(serviceText(context, 'रिकॉर्ड लोड नहीं हुए।')));
         if(!s.hasData)return const LinearProgressIndicator();
         final docs=s.data!.docs.toList()..sort((a,b){
           final x=a.data()['createdAt'],y=b.data()['createdAt'];
           return (y is Timestamp?y.millisecondsSinceEpoch:0).compareTo(x is Timestamp?x.millisecondsSinceEpoch:0);
         });
         return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Padding(padding:const EdgeInsets.all(12),child:Text(title,style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold))),
+          Padding(padding:const EdgeInsets.all(12),child:Text(serviceText(context, title),style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold))),
           if(docs.isEmpty)Padding(padding:EdgeInsets.all(12),child:Text(serviceText(context, 'अभी कोई रिकॉर्ड नहीं।'))),
           for(final doc in docs) _tile(context,doc,field,prefix,icon,collection),
         ]);
@@ -65,8 +65,8 @@ class CustomerBookingStatusScreen extends StatelessWidget {
     final raw=d[field]?.toString()??'pending';
     final status=raw=='accepted'||raw=='confirmed'?'कन्फर्म':raw=='approved'?'स्वीकृत':raw=='rejected'?'रिजेक्ट / रद्द':raw=='completed'?'पूरा हो गया':raw=='contacted'?'संपर्क किया गया':raw=='paused'?'रोक दिया गया':'प्रतीक्षा में';
     return Card(child:ListTile(leading:Icon(p=='ROOM'?Icons.home:p=='VEH'?Icons.local_taxi:icon),
-      title:Text(status,style:const TextStyle(fontWeight:FontWeight.bold)),
-      subtitle:Text(serviceText(context, 'पर्ची ID: ')+p+'-'+doc.id+'\nभुगतान: '+_paymentLabel(d['paymentStatus'])+_dateLabel(d['createdAt'])),
+      title:Text(serviceText(context, status),style:const TextStyle(fontWeight:FontWeight.bold)),
+      subtitle:Text(serviceText(context, 'पर्ची ID: ')+p+'-'+doc.id+'\nभुगतान: '+serviceText(context, _paymentLabel(d['paymentStatus']))+serviceText(context, _dateLabel(d['createdAt']))),
       trailing: Wrap(spacing: 2, children: [
         if (prefix == 'WORK' && raw == 'confirmed' && d['customerConfirmed'] != true)
           TextButton(onPressed: () async {
