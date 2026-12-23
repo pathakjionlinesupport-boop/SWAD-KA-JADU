@@ -122,16 +122,16 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
   Future<void> _submit() async {
     if (_saving || !_formKey.currentState!.validate()) return;
     if (_kind == 'vehicle' && (_pickup == null || _drop == null)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(serviceText(context, 'मैप पर पिकअप और ड्रॉप दोनों स्थान चुनना जरूरी है।'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'मैप पर पिकअप और ड्रॉप दोनों स्थान चुनना जरूरी है।'))));
       return;
     }
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || user.emailVerified != true) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(serviceText(context, 'बुकिंग के लिए सत्यापित ग्राहक खाते से लॉगिन करें।'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'बुकिंग के लिए सत्यापित ग्राहक खाते से लॉगिन करें।'))));
       return;
     }
     if (_kind == 'room' && !_end.isAfter(_start)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(serviceText(context, 'चेक-आउट तारीख चेक-इन के बाद रखें।')))); return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'चेक-आउट तारीख चेक-इन के बाद रखें।')))); return;
     }
     setState(() => _saving = true);
     try {
@@ -162,7 +162,7 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
       Navigator.of(context).pop();
     } catch (e) {
       debugPrint('Haridwar booking save failed: $e');
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(serviceText(context, 'अनुरोध सेव नहीं हुआ। इंटरनेट जाँचकर दोबारा प्रयास करें।'))));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'अनुरोध सेव नहीं हुआ। इंटरनेट जाँचकर दोबारा प्रयास करें।'))));
     } finally { if (mounted) setState(() => _saving = false); }
   }
 
@@ -186,7 +186,7 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
           ])),
         const SizedBox(height: 14),
         SegmentedButton<String>(
-          segments: const [ButtonSegment(value: 'vehicle', icon: Icon(Icons.local_taxi_rounded), label: Text(serviceText(context, 'लोकल गाड़ी'))), ButtonSegment(value: 'room', icon: Icon(Icons.hotel_rounded), label: Text(serviceText(context, 'कमरा')))],
+          segments: [ButtonSegment(value: 'vehicle', icon: Icon(Icons.local_taxi_rounded), label: Text(serviceText(context, 'लोकल गाड़ी'))), ButtonSegment(value: 'room', icon: Icon(Icons.hotel_rounded), label: Text(serviceText(context, 'कमरा')))],
           selected: {_kind}, onSelectionChanged: (v) => setState(() => _kind = v.first)),
         const SizedBox(height: 14),
         Form(key: _formKey, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -201,15 +201,15 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
             _locationCard(title: 'पिकअप कहाँ से?', subtitle: 'वर्तमान GPS लोकेशन चुनें', icon: Icons.my_location_rounded, location: _pickup, isPickup: true, onTap: () => _pickLocation(pickup: true)),
             _locationCard(title: 'ड्रॉप कहाँ तक?', subtitle: 'मैप पर गंतव्य का पिन चुनें', icon: Icons.location_on_rounded, location: _drop, isPickup: false, onTap: () => _pickLocation(pickup: false)),
             if (_locating) const Padding(padding: EdgeInsets.only(bottom: 10), child: LinearProgressIndicator()),
-            DropdownButtonFormField<String>(value: _vehicle, decoration: const InputDecoration(labelText: serviceText(context, 'गाड़ी का प्रकार')),
-              items: const ['ई-रिक्शा', 'ऑटो', 'कार / टैक्सी', 'बड़ी गाड़ी'].map((v) => DropdownMenuItem(value: v, child: Text(serviceText(context, v)))).toList(),
+            DropdownButtonFormField<String>(value: _vehicle, decoration: InputDecoration(labelText: serviceText(context, 'गाड़ी का प्रकार')),
+              items: ['ई-रिक्शा', 'ऑटो', 'कार / टैक्सी', 'बड़ी गाड़ी'].map((v) => DropdownMenuItem(value: v, child: Text(serviceText(context, v)))).toList(),
               onChanged: (v) => setState(() => _vehicle = v ?? _vehicle)),
             const SizedBox(height: 12),
             OutlinedButton.icon(onPressed: () async { final t = await showTimePicker(context: context, initialTime: _time); if (t != null && mounted) setState(() => _time = t); }, icon: const Icon(Icons.schedule), label: Text(serviceText(context, 'समय: ${_time.format(context)}'))),
             _counter('यात्रियों की संख्या', _people, (v) => setState(() => _people = v), 1, 20),
           ] else ...[
-            DropdownButtonFormField<String>(value: _room, decoration: const InputDecoration(labelText: serviceText(context, 'कमरे का प्रकार')),
-              items: const ['सामान्य कमरा', 'AC कमरा', 'परिवार के लिए कमरा', 'डॉर्मिटरी'].map((v) => DropdownMenuItem(value: v, child: Text(serviceText(context, v)))).toList(),
+            DropdownButtonFormField<String>(value: _room, decoration: InputDecoration(labelText: serviceText(context, 'कमरे का प्रकार')),
+              items: ['सामान्य कमरा', 'AC कमरा', 'परिवार के लिए कमरा', 'डॉर्मिटरी'].map((v) => DropdownMenuItem(value: v, child: Text(serviceText(context, v)))).toList(),
               onChanged: (v) => setState(() => _room = v ?? _room)),
             _counter('कमरों की संख्या', _rooms, (v) => setState(() => _rooms = v), 1, 10),
           ],
