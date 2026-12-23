@@ -306,17 +306,17 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
         final d = await showDatePicker(context: context, firstDate: DateTime(now.year, now.month, now.day),
           lastDate: DateTime(now.year + 2), initialDate: _date ?? now.add(const Duration(days: 2)));
         if (d != null) setState(() => _date = d);
-      }, icon: const Icon(Icons.calendar_month), label: Text(_date == null ? 'काम की तारीख चुनें' : 'तारीख: ${_date!.day}/${_date!.month}/${_date!.year}')),
+      }, icon: const Icon(Icons.calendar_month), label: Text(_date == null ? serviceText(context, 'काम की तारीख चुनें') : '${serviceText(context, 'तारीख')}: ${_date!.day}/${_date!.month}/${_date!.year}')),
       const SizedBox(height: 8),
-      Text(_location?.address ?? 'काम की जगह अभी नहीं चुनी गई।', style: const TextStyle(fontSize: 12)),
+      Text(_location?.address ?? serviceText(context, 'काम की जगह अभी नहीं चुनी गई।'), style: const TextStyle(fontSize: 12)),
       OutlinedButton.icon(onPressed: _gps, icon: const Icon(Icons.my_location), label: Text(serviceText(context, 'GPS से जगह लें'))),
       OutlinedButton.icon(onPressed: _chooseMap, icon: const Icon(Icons.map_outlined), label: Text(serviceText(context, 'नक्शे पर जगह चुनें'))),
       const SizedBox(height: 12),
-      Text(serviceText(context, 'महत्वपूर्ण शर्त: SWAD KA JADU केवल ग्राहक और स्वतंत्र सेवा प्रदाता के बीच संपर्क/बुकिंग का माध्यम है। सेवा प्रदाता हमारा कर्मचारी या एजेंट नहीं है। काम की गुणवत्ता, समय, मजदूरी, व्यवहार और सुरक्षा की शर्तें दोनों पक्ष आपस में तय करेंगे। हम काम या परिणाम की गारंटी नहीं देते। यह शर्त कानून के तहत लागू अनिवार्य अधिकारों/जिम्मेदारियों को समाप्त नहीं करती।'), style: TextStyle(fontSize: 12, height: 1.45)),
-      Text(serviceText(context, 'सफल काम पर प्लेटफॉर्म कमीशन कुल 20% से कम नहीं होगा • ग्राहक ${_customerFeePercent.toStringAsFixed(1)}% • सेवा प्रदाता ${_workerFeePercent.toStringAsFixed(1)}%। शुरुआती व्यवस्था में कमीशन सेवा प्रदाता से लिया जाएगा; दोनों पक्षों की पुष्टि के बाद ही देय होगा।'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+      Text(Localizations.localeOf(context).languageCode == 'en' ? 'Important: SWAD KA JADU only facilitates contact and booking between customers and independent service providers. Service providers are not our employees or agents. Both parties must agree on work quality, timing, wages, conduct and safety. We do not guarantee the work or its outcome. These terms do not remove any mandatory rights or responsibilities under applicable law.' : 'महत्वपूर्ण शर्त: SWAD KA JADU केवल ग्राहक और स्वतंत्र सेवा प्रदाता के बीच संपर्क/बुकिंग का माध्यम है। सेवा प्रदाता हमारा कर्मचारी या एजेंट नहीं है। काम की गुणवत्ता, समय, मजदूरी, व्यवहार और सुरक्षा की शर्तें दोनों पक्ष आपस में तय करेंगे। हम काम या परिणाम की गारंटी नहीं देते। यह शर्त कानून के तहत लागू अनिवार्य अधिकारों/जिम्मेदारियों को समाप्त नहीं करती।'), style: TextStyle(fontSize: 12, height: 1.45)),
+      Text(Localizations.localeOf(context).languageCode == 'en' ? 'Platform commission on successfully completed work will be at least 20% in total • Customer: ${_customerFeePercent.toStringAsFixed(1)}% • Service Provider: ${_workerFeePercent.toStringAsFixed(1)}%. Initially, the commission is collected from the service provider and becomes due only after both parties confirm completion.' : 'सफल काम पर प्लेटफॉर्म कमीशन कुल 20% से कम नहीं होगा • ग्राहक ${_customerFeePercent.toStringAsFixed(1)}% • सेवा प्रदाता ${_workerFeePercent.toStringAsFixed(1)}%। शुरुआती व्यवस्था में कमीशन सेवा प्रदाता से लिया जाएगा; दोनों पक्षों की पुष्टि के बाद ही देय होगा।'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
       CheckboxListTile(value: _termsAccepted, onChanged: (v) => setState(() => _termsAccepted = v ?? false), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, title: Text(serviceText(context, 'मैंने शर्तें पढ़ ली हैं और स्वीकार करता/करती हूँ।'))),
       FilledButton.icon(onPressed: _saving ? null : _submit, icon: const Icon(Icons.send_rounded),
-        label: Text(_saving ? 'भेज रहे हैं…' : 'बुकिंग रिक्वेस्ट भेजें')),
+        label: Text(_saving ? serviceText(context, 'भेज रहे हैं…') : serviceText(context, 'बुकिंग रिक्वेस्ट भेजें'))),
     ]),
   );
 }
@@ -389,9 +389,9 @@ class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
       const SizedBox(height: 10),
       TextField(controller: _rate, decoration: InputDecoration(labelText: serviceText(context, 'मजदूरी / फीस (वैकल्पिक)'))),
       const SizedBox(height: 14),
-      Text(serviceText(context, 'काम और व्यवहार रिकॉर्ड: स्वीकृत प्रोफाइल पर काम के अवसर, समयपालन, ग्राहक प्रतिक्रिया और शिकायतों का रिकॉर्ड रखा जा सकता है। अच्छा रिकॉर्ड भविष्य में बेहतर काम के अवसरों के लिए उपयोगी होगा; काम या कमाई की गारंटी नहीं है। SWAD KA JADU केवल संपर्क माध्यम है, नियोक्ता नहीं। सफल काम पर प्लेटफॉर्म कमीशन 20% से कम नहीं होगा (वर्तमान दर ${_workerFeePercent.toStringAsFixed(1)}%)। मजदूरी और काम की शर्तें ग्राहक से सीधे तय करें। यह शर्त कानून के तहत लागू अनिवार्य अधिकारों/जिम्मेदारियों को समाप्त नहीं करती।'), style: TextStyle(fontSize: 12, height: 1.45)),
+      Text(Localizations.localeOf(context).languageCode == 'en' ? 'Work and conduct record: Approved profiles may have records of work opportunities, punctuality, customer feedback and complaints. A good record may help with future opportunities, but work or earnings are not guaranteed. SWAD KA JADU only facilitates contact; it is not the employer. The platform commission on successfully completed work is at least 20% (current provider rate: ${_workerFeePercent.toStringAsFixed(1)}%). Agree wages and work conditions directly with the customer. These terms do not remove mandatory rights or responsibilities under applicable law.' : 'काम और व्यवहार रिकॉर्ड: स्वीकृत प्रोफाइल पर काम के अवसर, समयपालन, ग्राहक प्रतिक्रिया और शिकायतों का रिकॉर्ड रखा जा सकता है। अच्छा रिकॉर्ड भविष्य में बेहतर काम के अवसरों के लिए उपयोगी होगा; काम या कमाई की गारंटी नहीं है। SWAD KA JADU केवल संपर्क माध्यम है, नियोक्ता नहीं। सफल काम पर प्लेटफॉर्म कमीशन 20% से कम नहीं होगा (वर्तमान दर ${_workerFeePercent.toStringAsFixed(1)}%)। मजदूरी और काम की शर्तें ग्राहक से सीधे तय करें। यह शर्त कानून के तहत लागू अनिवार्य अधिकारों/जिम्मेदारियों को समाप्त नहीं करती।'), style: TextStyle(fontSize: 12, height: 1.45)),
       CheckboxListTile(value: _termsAccepted, onChanged: (v) => setState(() => _termsAccepted = v ?? false), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, title: Text(serviceText(context, 'मैं स्वतंत्र सेवा प्रदाता के रूप में पंजीकरण और शर्तें स्वीकार करता/करती हूँ।'))),
-      FilledButton(onPressed: _saving ? null : _submit, child: Text(_saving ? 'सेव हो रहा है…' : 'रजिस्ट्रेशन भेजें')),
+      FilledButton(onPressed: _saving ? null : _submit, child: Text(_saving ? serviceText(context, 'सेव हो रहा है…') : serviceText(context, 'रजिस्ट्रेशन भेजें'))),
     ]),
   );
 }
@@ -435,7 +435,7 @@ class _MarriageProfileFormState extends State<_MarriageProfileForm> {
     } catch (_) { if (mounted) _msg('विवाह परिचय सेव नहीं हुआ। कृपया दोबारा प्रयास करें।'); }
     finally { if (mounted) setState(() => _saving = false); }
   }
-  void _msg(String s) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s)));
+  void _msg(String s) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, s))));
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(serviceText(context, 'विवाह परिचय पंजीकरण'))),
     body: ListView(padding: const EdgeInsets.all(16), children: [
@@ -459,7 +459,7 @@ class _MarriageProfileFormState extends State<_MarriageProfileForm> {
       const SizedBox(height: 10),
       TextField(controller: _about, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: serviceText(context, 'परिवार / परिचय (वैकल्पिक)'))),
       const SizedBox(height: 14),
-      FilledButton(onPressed: _saving ? null : _submit, child: Text(_saving ? 'जमा हो रहा है…' : 'निजी परिचय जमा करें')),
+      FilledButton(onPressed: _saving ? null : _submit, child: Text(_saving ? serviceText(context, 'जमा हो रहा है…') : serviceText(context, 'निजी परिचय जमा करें'))),
     ]),
   );
 }
