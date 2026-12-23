@@ -65,12 +65,46 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
       case 'rejected': return 'रिजेक्ट';
       case 'pending': return 'प्रतीक्षारत';
       case 'pending_verification': return 'सत्यापन बाकी';
+      case 'unpaid': return 'भुगतान बाकी';
+      case 'approved': return 'स्वीकृत';
+      case 'contacted': return 'संपर्क किया गया';
+      case 'paused': return 'रोक दिया गया';
       case 'paid':
       case 'verified': return 'भुगतान सत्यापित';
       default: return value?.toString() ?? '';
     }
   }
   String get displayId=>widget.prefix+'-'+widget.id;
+  Future<void> _setPaymentStatus(String value) async {
+    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+      title: Text(value == 'verified' ? 'भुगतान सत्यापित करें?' : 'भुगतान अस्वीकार करें?'),
+      content: Text(displayId),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('वापस')),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('हाँ')),
+      ],
+    ));
+    if (ok != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await FirebaseFirestore.instance.collection(widget.collection).doc(widget.id).update({
+        'paymentStatus': value,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(value == 'verified' ? 'भुगतान सत्यापित दर्ज हो गया।' : 'भुगतान अस्वीकार दर्ज हो गया।'),
+        ));
+      }
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('भुगतान स्थिति अपडेट नहीं हुई।')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _status(String value) async {
     final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
       title:Text(value=='accepted'?'ऑर्डर कन्फर्म करें?':'ऑर्डर कैंसिल करें?'),
@@ -154,17 +188,28 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
           return const Center(child:Text('यह पर्ची आपके खाते से संबंधित नहीं है।'));
         }
         final items=d['items'];
-        final title=widget.prefix=='FOOD'?'खाना':widget.prefix=='CAT'?'कैटरिंग':widget.prefix=='VEH'?'गाड़ी':widget.prefix=='WORK'?'काम / सेवा':widget.prefix=='ROOM'?'कमरा':'सेवा';
-        final icon=widget.prefix=='FOOD'?Icons.restaurant:widget.prefix=='CAT'?Icons.restaurant_menu:widget.prefix=='VEH'?Icons.local_taxi:widget.prefix=='WORK'?Icons.handyman:Icons.home;
-        final status=d[widget.collection=='orders'?'orderStatus':'bookingStatus']??'pending';
+        final title=widget.prefix=='FOOD'?'खाना':widget.prefix=='CAT'?'कैटरिंग':widget.prefix=='VEH'?'गाड़ी':widget.prefix=='WORK'?'काम / सेवा':widget.prefix=='ROOM'?'कमरा':widget.prefix=='MARRIAGE'?'विवाह परिचय':widget.prefix=='WORKER'?'कारीगर पंजीकरण':'सेवा';
+        final icon=widget.prefix=='FOOD'?Icons.restaurant:widget.prefix=='CAT'?Icons.restaurant_menu:widget.prefix=='VEH'?Icons.local_taxi:widget.prefix=='WORK'?Icons.handyman:widget.prefix=='MARRIAGE'?Icons.favorite:widget.prefix=='WORKER'?Icons.engineering:Icons.home;
+        final status=d[widget.collection=='orders'?'orderStatus':(widget.collection=='marriageProfiles'||widget.collection=='serviceWorkers'?'status':'bookingStatus')]??'pending';
         final rows=<Widget>[];
-        void line(String label,dynamic value){if(value!=null&&value.toString().isNotEmpty)rows.add(Padding(padding:const EdgeInsets.symmetric(vertical:3),child:Text(label+': '+value.toString())));}
+        String displayValue(dynamic value) {
+          if (value is Timestamp) {
+            final date = value.toDate().toLocal();
+            return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+          }
+          return value?.toString() ?? '';
+        }
+        void line(String label,dynamic value){final shown=displayValue(value);if(shown.isNotEmpty)rows.add(Padding(padding:const EdgeInsets.symmetric(vertical:3),child:Text(label+': '+shown)));}
         line('पर्ची ID',displayId);line('सेवा',title);line('ग्राहक',d['customerName']??d['name']);line('मोबाइल',d['customerPhone']??d['phone']);
         line('पता',d['deliveryAddress']??d['eventAddress']);
+        line('सेवा श्रेणी',d['serviceCategory']??d['category']);line('काम / हुनर',d['workType']??d['skills']);
+        line('विवरण',d['description']??d['about']);line('काम की जगह',d['serviceAddress']??d['serviceArea']);
+        line('काम की तारीख',d['preferredDate']);line('अनुभव वर्ष',d['experienceYears']);line('अपेक्षित दर',d['expectedRate']);
+        line('प्रोफाइल प्रकार',d['profileType']);line('आयु',d['age']);line('शिक्षा',d['education']);line('पेशा',d['profession']);line('शहर',d['city']);
         line('पिकअप',d['pickupLocation']);line('ड्रॉप',d['dropLocation']);
         line('गाड़ी',d['vehicleType']);line('कमरा',d['roomType']);line('कमरों की संख्या',d['roomCount']);
         line('चेक-इन',d['checkInDate']??d['startDate']);line('चेक-आउट',d['checkOutDate']??d['endDate']);
-        line('यात्रा',d['travelDate']);line('यात्री',d['peopleCount']);line('कार्यक्रम',d['eventType']);line('मेहमान',d['guestCount']);
+        line('यात्रा',d['travelDate']);line('यात्री',d['peopleCount']);line('कार्यक्रम',d['eventType']);line('कार्यक्रम तारीख',d['eventDate']);line('मेहमान',d['guestCount']);
         if(items is List){for(final item in items){if(item is Map){line('आइटम', (item['name']??'आइटम').toString()+' × '+(item['quantity']??1).toString()+(item['lineTotal']!=null?'  ₹'+item['lineTotal'].toString():''));}}}
         line('कुल राशि',d['total']??d['paymentAmount']??d['quotedAmount']);line('UTR',d['paymentUtr']??d['utr']);line('भुगतान',_statusLabel(d['paymentStatus']));line('स्थिति',_statusLabel(status));line('अन्य जानकारी',d['notes']);
         return ListView(padding:const EdgeInsets.all(12),children:[
@@ -192,6 +237,10 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
             Wrap(alignment:WrapAlignment.center,spacing:8,runSpacing:8,children:[
               ElevatedButton.icon(onPressed:_busy?null:()=>_status('accepted'),icon:const Icon(Icons.check),label:const Text('एक्सेप्ट')),
               OutlinedButton.icon(onPressed:_busy?null:()=>_status('rejected'),icon:const Icon(Icons.close),label:const Text('रिजेक्ट')),
+              if(!widget.customerMode && widget.collection!='orders' && d['paymentStatus']=='pending_verification' && (d['paymentUtr'] is String) && (d['paymentUtr'] as String).isNotEmpty)
+                ElevatedButton.icon(onPressed:_busy?null:()=>_setPaymentStatus('verified'),icon:const Icon(Icons.verified_rounded),label:const Text('भुगतान सत्यापित')),
+              if(!widget.customerMode && widget.collection!='orders' && d['paymentStatus']=='pending_verification' && (d['paymentUtr'] is String) && (d['paymentUtr'] as String).isNotEmpty)
+                OutlinedButton.icon(onPressed:_busy?null:()=>_setPaymentStatus('rejected'),icon:const Icon(Icons.report_gmailerrorred_rounded),label:const Text('भुगतान अस्वीकार')),
               if(widget.collection=='orders' && status=='accepted' && d['paymentStatus']=='verified')
                 ElevatedButton.icon(onPressed:_busy?null:_complete,icon:const Icon(Icons.done_all),label:const Text('डिलीवरी पूर्ण')),
               if(status=='accepted'||status=='confirmed'||status=='rejected'||status=='completed')
