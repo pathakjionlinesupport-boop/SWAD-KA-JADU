@@ -223,7 +223,7 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
           const SizedBox(height: 8),
           FilledButton.icon(onPressed: _saving ? null : _submit,
             icon: _saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send_rounded),
-            label: Text(_saving ? 'भेज रहे हैं…' : 'बुकिंग अनुरोध भेजें')),
+            label: Text(_saving ? serviceText(context, 'भेज रहे हैं…') : serviceText(context, 'बुकिंग अनुरोध भेजें'))),
           const SizedBox(height: 8),
           Text(serviceText(context, 'नोट: यह उपलब्धता की पुष्टि नहीं है। टीम द्वारा पुष्टि और किराया बताने के बाद ही बुकिंग पक्की होगी।'), textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
         ])),
