@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../screens/customer_flow.dart' show CartScreen;
 import '../screens/customer_settings_screen.dart';
+import '../screens/customer_services_screen.dart';
 import '../services/app_screen_visibility_store.dart';
 
 class _CustomerNavItem {
@@ -49,6 +50,11 @@ class CustomerBottomNavigationBar extends StatelessWidget {
         selectedIcon: Icon(Icons.settings_rounded),
         label: 'सेटिंग्स',
       )),
+      _CustomerNavItem('services', 5, NavigationDestination(
+        icon: Icon(Icons.grid_view_outlined),
+        selectedIcon: Icon(Icons.grid_view_rounded),
+        label: 'सर्विसेज',
+      )),
     ];
 
     final localizedItems = allItems.map((item) {
@@ -57,7 +63,8 @@ class CustomerBottomNavigationBar extends StatelessWidget {
         'menu' => hi ? 'मेन्यू' : 'Menu',
         'cart' => hi ? 'कार्ट' : 'Cart',
         'my_shop' => hi ? 'माय शॉप' : 'My Shop',
-        _ => hi ? 'सेटिंग्स' : 'Settings',
+        'settings' => hi ? 'सेटिंग्स' : 'Settings',
+        _ => hi ? 'सर्विसेज' : 'Services',
       };
       return _CustomerNavItem(item.id, item.originalIndex, NavigationDestination(
         icon: item.destination.icon,
@@ -83,8 +90,9 @@ class CustomerBottomNavigationBar extends StatelessWidget {
           onDestinationSelected: (visibleIndex) {
             final originalIndex = safeItems[visibleIndex].originalIndex;
             if (originalIndex == selectedIndex) return;
-            if (originalIndex == 2 || originalIndex == 4) {
-              final Widget page = originalIndex == 2 ? CartScreen() : CustomerSettingsScreen();
+            if (originalIndex == 2 || originalIndex == 4 || originalIndex == 5) {
+              final Widget page = originalIndex == 2 ? CartScreen()
+                : originalIndex == 4 ? CustomerSettingsScreen() : const CustomerServicesScreen();
               Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
               return;
             }
