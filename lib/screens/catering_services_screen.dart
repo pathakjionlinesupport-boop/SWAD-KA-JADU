@@ -47,7 +47,7 @@ class CateringServicesScreen extends StatelessWidget {
               SizedBox(
                 height: 130,
                 width: double.infinity,
-                child: Image.asset(service.image, fit: BoxFit.cover, gaplessPlayback: true,
+                child: Image.asset(service.image, fit: BoxFit.contain, gaplessPlayback: true,
                   errorBuilder: (_, __, ___) => Container(color: AppTheme.adaptiveSurfaceColor,
                     child: Icon(service.icon, size: 48, color: AppTheme.adaptiveTextColor(AppTheme.emerald))),
                 ),
@@ -113,7 +113,7 @@ class CateringServicesScreen extends StatelessWidget {
             'assets/images/22_main_services.jpg',
             width: double.infinity,
             height: 248,
-            fit: BoxFit.cover,
+            fit: BoxFit.contain,
             gaplessPlayback: true,
             errorBuilder: (_, __, ___) => Container(
               color: AppTheme.forest,
