@@ -447,12 +447,7 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['paymentUtr', 'paymentStatus', 'updatedAt'])
         && request.resource.data.paymentUtr is string
-        && request.resource.data.paymentUtr.matches('^[0-9]{8,20}
-    }
-
-    // Haridwar vehicle and room booking requests. Customers may create and
-    // read only their own requests; approved admins review and update status.
-)
+        && request.resource.data.paymentUtr.matches('^[0-9]{8,20}$')
         && request.resource.data.paymentStatus == 'pending_verification'
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
@@ -460,7 +455,7 @@ service cloud.firestore {
 
     // Haridwar vehicle and room booking requests. Customers may create and
     // read only their own requests; approved admins review and update status.
-    match /haridwarTravelBookings/{bookingId} {
+        match /haridwarTravelBookings/{bookingId} {
       allow get, list: if isApprovedAdmin()
         || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if signedIn()
