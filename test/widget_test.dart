@@ -33,8 +33,8 @@ void main() {
 
   testWidgets('home screen shows the Swad Ka Jadu brand and welcome', (tester) async {
     await pumpHindiHome(tester);
-    expect(find.text('SWAD KA JADU'), findsOneWidget);
-    expect(find.byKey(const ValueKey('permanent_owner_entry_banner')), findsOneWidget);
+    expect(find.text('स्वाद का जादू'), findsOneWidget);
+    expect(find.byKey(const ValueKey('permanent_owner_entry_banner')), findsNothing);
     expect(find.text('स्वाद का जादू'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
     expect(find.text('सभी व्यंजन'), findsOneWidget);
@@ -60,33 +60,11 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('owner banner opens verification only after seven taps', (tester) async {
+  testWidgets('home screen no longer exposes the owner admin entry banner', (tester) async {
     await pumpHindiHome(tester);
-    final banner = find.byKey(const ValueKey('permanent_owner_entry_banner'));
-    expect(banner, findsOneWidget);
-    for (var tap = 0; tap < 6; tap++) {
-      await tester.tap(banner);
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    expect(find.text('एडमिन Google सुरक्षा'), findsNothing);
-    await tester.tap(banner);
-    await tester.pumpAndSettle();
-    expect(find.text('एडमिन Google सुरक्षा'), findsOneWidget);
-    expect(find.text('Google से सुरक्षित प्रवेश करें'), findsOneWidget);
+    expect(find.byKey(const ValueKey('permanent_owner_entry_banner')), findsNothing);
+    expect(find.text('स्वाद का जादू'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
-  testWidgets('owner banner tap count resets after the three-second window', (tester) async {
-    await pumpHindiHome(tester);
-    final banner = find.byKey(const ValueKey('permanent_owner_entry_banner'));
-    for (var tap = 0; tap < 6; tap++) {
-      await tester.tap(banner);
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 3100)),
-    );
-    await tester.tap(banner);
-    await tester.pumpAndSettle();
-    expect(find.text('एडमिन Google सुरक्षा'), findsNothing);
-  });
 }
