@@ -91,14 +91,14 @@ class CateringServicesScreen extends StatelessWidget {
     return ListView(
       shrinkWrap: true,
       physics: NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 26),
+      padding: const EdgeInsets.fromLTRB(8, 12, 8, 26),
       children: _content(context),
     );
   }
 
   List<Widget> _content(BuildContext context) => [
         Container(
-          height: 214,
+          height: 248,
           decoration: BoxDecoration(
             gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
               colors: Theme.of(context).brightness == Brightness.dark
@@ -112,7 +112,7 @@ class CateringServicesScreen extends StatelessWidget {
           child: Image.asset(
             'assets/images/22_main_services.jpg',
             width: double.infinity,
-            height: 214,
+            height: 248,
             fit: BoxFit.cover,
             gaplessPlayback: true,
             errorBuilder: (_, __, ___) => Container(
@@ -123,15 +123,39 @@ class CateringServicesScreen extends StatelessWidget {
           ),
         ),
         SizedBox(height: 19),
-        Row(children: [
-          Container(width: 4, height: 27, decoration: BoxDecoration(color: AppTheme.gold, borderRadius: BorderRadius.circular(4))),
-          SizedBox(width: 9),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('हमारी विशेष सेवाएँ', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 18, fontWeight: FontWeight.w900)),
-            Text('अपनी जरूरत के अनुसार विकल्प चुनें', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11.5)),
-          ])),
-          Icon(Icons.stars_rounded, color: AppTheme.gold, size: 22),
-        ]),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: Theme.of(context).brightness == Brightness.dark
+                  ? [const Color(0xFF202820), const Color(0xFF303B2E)]
+                  : [const Color(0xFFFFF6DD), const Color(0xFFFFE9B8)],
+            ),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.gold.withOpacity(.85), width: 1.2),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.workspace_premium_rounded, color: AppTheme.gold, size: 30),
+              SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Text('हमारी विशेष सेवाएँ', textAlign: TextAlign.center,
+                      style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 21, fontWeight: FontWeight.w900)),
+                    SizedBox(height: 3),
+                    Text('अपनी जरूरत के अनुसार विकल्प चुनें', textAlign: TextAlign.center,
+                      style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12, fontWeight: FontWeight.w600)),
+                  ],
+                ),
+              ),
+              SizedBox(width: 11),
+              Icon(Icons.stars_rounded, color: AppTheme.gold, size: 30),
+            ],
+          ),
+        ),
         SizedBox(height: 12),
         GridView.builder(
           shrinkWrap: true,
