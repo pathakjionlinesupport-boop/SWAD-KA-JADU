@@ -9,6 +9,50 @@ import 'admin_special_services_screen.dart';
 
 class AdminOrdersScreen extends StatelessWidget {
   AdminOrdersScreen({super.key});
+
+  Future<void> _setQuote(BuildContext context, _ReceiptEntry entry) async {
+    final controller = TextEditingController(text: entry.data['paymentAmount']?.toString() ?? '');
+    final amount = await showDialog<double>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('सेवा का कोटेशन तय करें'),
+        content: TextField(
+          controller: controller,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(labelText: 'ग्राहक से कुल राशि (₹)'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('रद्द')),
+          FilledButton(
+            onPressed: () {
+              final value = double.tryParse(controller.text.trim());
+              if (value != null && value.isFinite && value > 0 && value <= 1000000) {
+                Navigator.pop(dialogContext, value);
+              }
+            },
+            child: const Text('कोटेशन सेव करें'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (amount == null || !context.mounted) return;
+    try {
+      await FirebaseFirestore.instance.collection(entry.collection).doc(entry.id).update({
+        'paymentAmount': amount,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कोटेशन राशि सेव हो गई। ग्राहक को बुकिंग कन्फर्म होने पर भुगतान विकल्प दिखेगा।')));
+      }
+    } catch (error) {
+      debugPrint('Service quote update failed: $error');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कोटेशन सेव नहीं हुआ। Firestore अनुमति जाँचें।')));
+      }
+    }
+  }
+
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(
       title:const Text('सभी ऑर्डर और बुकिंग'),
@@ -46,13 +90,25 @@ class AdminOrdersScreen extends StatelessWidget {
                     final e=rows[i],d=e.data;
                     final title=e.prefix=='FOOD'?'खाना':e.prefix=='CAT'?'कैटरिंग':e.prefix=='VEH'?'गाड़ी':'कमरा';
                     final status=d[e.prefix=='FOOD'?'orderStatus':'bookingStatus']??'pending';
-                    return Card(child:ListTile(
-                      leading:CircleAvatar(child:Icon(e.icon)),
-                      title:Text(title+' • '+(d['customerName']??d['name']??'ग्राहक').toString()),
-                      subtitle:Text('पर्ची ID: '+e.prefix+'-'+e.id+'\nस्थिति: '+status.toString()),
-                      trailing:const Icon(Icons.receipt_long),
-                      onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ServiceReceiptScreen(collection:e.collection,id:e.id,prefix:e.prefix))),
-                    ));
+                    return Card(child:Column(mainAxisSize:MainAxisSize.min,children:[
+                      ListTile(
+                        leading:CircleAvatar(child:Icon(e.icon)),
+                        title:Text(title+' • '+(d['customerName']??d['name']??'ग्राहक').toString()),
+                        subtitle:Text('पर्ची ID: '+e.prefix+'-'+e.id+'\\nस्थिति: '+status.toString()+
+                          (d['paymentAmount'] is num ? '\\nकोटेशन: ₹'+(d['paymentAmount'] as num).toStringAsFixed(2) : '')),
+                        trailing:const Icon(Icons.receipt_long),
+                        onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ServiceReceiptScreen(collection:e.collection,id:e.id,prefix:e.prefix))),
+                      ),
+                      if(e.prefix=='CAT'||e.prefix=='VEH'||e.prefix=='ROOM')
+                        Align(alignment:Alignment.centerRight,child:Padding(
+                          padding:const EdgeInsets.only(right:10,bottom:8),
+                          child:TextButton.icon(
+                            onPressed:()=>_setQuote(context,e),
+                            icon:const Icon(Icons.currency_rupee_rounded,size:18),
+                            label:Text(d['paymentAmount'] is num ? 'कोटेशन बदलें' : 'कोटेशन तय करें'),
+                          ),
+                        )),
+                    ]));
                   },
                 );
               },
