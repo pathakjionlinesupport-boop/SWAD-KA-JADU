@@ -208,13 +208,13 @@ class CateringServicesScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         _specialServiceTile(context, Icons.temple_hindu_rounded, 'पंडित / पुरोहित बुकिंग',
-          'शादी-विवाह, मुंडन, पूजा, हवन, कथा और सभी संस्कार'),
-        _specialServiceTile(context, Icons.construction_rounded, 'मिस्त्री और मजदूर बुकिंग',
-          'फर्नीचर, बढ़ई, राजमिस्त्री, मजदूर, पेंटर, बिजली, प्लंबर सहित सभी कारीगर'),
-        _specialServiceTile(context, Icons.engineering_rounded, 'कारीगर रजिस्ट्रेशन',
-          'पंडित, मिस्त्री, मजदूर और हुनरमंद व्यक्ति काम पाने के लिए पंजीकरण करें'),
+          'शादी-विवाह, मुंडन, पूजा, हवन, कथा और सभी संस्कार', const PanditBookingScreen()),
+        _specialServiceTile(context, Icons.construction_rounded, 'काम करवाने के लिए बुकिंग',
+          'फर्नीचर, बढ़ई, राजमिस्त्री, मजदूर, पेंटर, बिजली, प्लंबर सहित सभी कारीगर', const SpecialServicesScreen()),
+        _specialServiceTile(context, Icons.engineering_rounded, 'काम पाने के लिए पंजीकरण',
+          'हुनरमंद व्यक्ति अपना प्रोफाइल दर्ज करके काम के अवसर प्राप्त करें', const SpecialServicesScreen()),
         _specialServiceTile(context, Icons.favorite_rounded, 'विवाह परिचय सेवा',
-          'वर-वधू का निजी पंजीकरण; संपर्क और जानकारी एडमिन के नियंत्रण में'),
+          'केवल वर-वधू का निजी परिचय पंजीकरण; काम या बुकिंग सेवाएँ इसमें नहीं हैं', const MarriageIntroductionScreen()),
         SizedBox(height: 17),
         Container(
           padding: const EdgeInsets.all(14),
@@ -233,7 +233,7 @@ class CateringServicesScreen extends StatelessWidget {
         ),
       ];
 
-  Widget _specialServiceTile(BuildContext context, IconData icon, String title, String detail) =>
+  Widget _specialServiceTile(BuildContext context, IconData icon, String title, String detail, Widget destination) =>
       Card(
         elevation: 1,
         shape: RoundedRectangleBorder(
@@ -250,7 +250,7 @@ class CateringServicesScreen extends StatelessWidget {
           subtitle: Padding(padding: const EdgeInsets.only(top: 3), child: Text(detail)),
           trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const SpecialServicesScreen()),
+            MaterialPageRoute(builder: (_) => destination),
           ),
         ),
       );
