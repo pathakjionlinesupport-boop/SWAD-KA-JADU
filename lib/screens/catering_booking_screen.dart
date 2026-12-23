@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../utils/service_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -197,9 +198,9 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
       showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text('कैटरिंग अनुरोध सेव हो गया'),
-          content: Text('आपका अनुरोध सुरक्षित रूप से ऐप में सेव हो गया है। अनुरोध ID: ${bookingRef.id}। एडमिन उपलब्धता और कोटेशन की पुष्टि करेगा। उसके बाद “मेरे ऑर्डर और स्थिति” में जाकर उसी एकीकृत भुगतान स्क्रीन से भुगतान करें। UTR जमा करने के बाद भुगतान सत्यापन बाकी रहेगा।'),
-          actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text('ठीक है'))],
+          title: Text(serviceText(context, 'कैटरिंग अनुरोध सेव हो गया')),
+          content: Text(serviceText(context, 'आपका अनुरोध सुरक्षित रूप से ऐप में सेव हो गया है। अनुरोध ID: ${bookingRef.id}। एडमिन उपलब्धता और कोटेशन की पुष्टि करेगा। उसके बाद “मेरे ऑर्डर और स्थिति” में जाकर उसी एकीकृत भुगतान स्क्रीन से भुगतान करें। UTR जमा करने के बाद भुगतान सत्यापन बाकी रहेगा।')),
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(serviceText(context, 'ठीक है')))],
         ),
       );
     } on FirebaseException catch (error) {
@@ -244,7 +245,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
         DropdownButtonFormField<String>(
           value: _eventType,
           isExpanded: true,
-          decoration: InputDecoration(labelText: 'कार्यक्रम का प्रकार', prefixIcon: Icon(Icons.celebration_outlined)),
+          decoration: InputDecoration(labelText: serviceText(context, 'कार्यक्रम का प्रकार'), prefixIcon: Icon(Icons.celebration_outlined)),
           items: _eventTypes.map((v) => DropdownMenuItem(value: v, child: Text(v, overflow: TextOverflow.ellipsis))).toList(),
           onChanged: (v) { if (v != null) setState(() => _eventType = v); },
         ),
@@ -253,7 +254,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
           controller: _guests,
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: InputDecoration(labelText: 'कुल मेहमानों की संख्या', prefixIcon: Icon(Icons.groups_outlined)),
+          decoration: InputDecoration(labelText: serviceText(context, 'कुल मेहमानों की संख्या'), prefixIcon: Icon(Icons.groups_outlined)),
         ),
         SizedBox(height: 12),
         OutlinedButton.icon(
@@ -286,7 +287,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
                 onPressed: qty == 0 ? null : () => setState(() => _quantities[item] = qty - 1),
                 icon: Icon(Icons.remove_circle_outline, size: 20),
               ),
-              SizedBox(width: 22, child: Text('$qty', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900))),
+              SizedBox(width: 22, child: Text(serviceText(context, '$qty'), textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900))),
               IconButton(
                 visualDensity: VisualDensity.compact,
                 onPressed: () => setState(() => _quantities[item] = qty + 1),
@@ -356,8 +357,8 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
           contentPadding: EdgeInsets.zero,
           value: _needHalwai,
           onChanged: (v) => setState(() => _needHalwai = v),
-          title: Text('हलवाई / कुकिंग टीम चाहिए', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-          subtitle: Text('रसोई टीम और आयोजन के अनुसार सेवा', style: TextStyle(fontSize: 11)),
+          title: Text(serviceText(context, 'हलवाई / कुकिंग टीम चाहिए'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+          subtitle: Text(serviceText(context, 'रसोई टीम और आयोजन के अनुसार सेवा'), style: TextStyle(fontSize: 11)),
         ),
         Container(
           width: double.infinity,
@@ -368,7 +369,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
             border: Border.all(color: AppTheme.gold.withOpacity(.4)),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('कार्यक्रम का स्थान', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w900)),
+            Text(serviceText(context, 'कार्यक्रम का स्थान'), style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w900)),
             SizedBox(height: 6),
             Text(_eventLocation?.address ?? 'GPS से वर्तमान स्थान लें या नक्शे पर कार्यक्रम की दूसरी जगह चुनें।',
               style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
@@ -376,17 +377,17 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
             OutlinedButton.icon(
               onPressed: _useCurrentEventLocation,
               icon: Icon(Icons.my_location_rounded),
-              label: Text('कार्यक्रम यहीं है — GPS लें'),
+              label: Text(serviceText(context, 'कार्यक्रम यहीं है — GPS लें')),
             ),
             OutlinedButton.icon(
               onPressed: _chooseEventLocationOnMap,
               icon: Icon(Icons.map_outlined),
-              label: Text('कार्यक्रम की दूसरी जगह नक्शे पर चुनें'),
+              label: Text(serviceText(context, 'कार्यक्रम की दूसरी जगह नक्शे पर चुनें')),
             ),
             OutlinedButton.icon(
               onPressed: _useProfileHomeLocation,
               icon: Icon(Icons.home_work_outlined),
-              label: Text('प्रोफाइल वाला घर का स्थान चुनें'),
+              label: Text(serviceText(context, 'प्रोफाइल वाला घर का स्थान चुनें')),
             ),
           ]),
         ),
@@ -395,7 +396,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
           controller: _notes,
           minLines: 2,
           maxLines: 2,
-          decoration: InputDecoration(labelText: 'विशेष निर्देश (वैकल्पिक)', alignLabelWithHint: true, prefixIcon: Icon(Icons.notes_rounded)),
+          decoration: InputDecoration(labelText: serviceText(context, 'विशेष निर्देश (वैकल्पिक)'), alignLabelWithHint: true, prefixIcon: Icon(Icons.notes_rounded)),
         ),
       ],
     ),
@@ -413,13 +414,13 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
         border: Border.all(color: AppTheme.gold.withOpacity(.65)),
       ),
       child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('1. पहले अपना कैटरिंग अनुरोध भेजें।', style: TextStyle(fontWeight: FontWeight.w800)),
+        Text(serviceText(context, '1. पहले अपना कैटरिंग अनुरोध भेजें।'), style: TextStyle(fontWeight: FontWeight.w800)),
         SizedBox(height: 7),
-        Text('2. एडमिन उपलब्धता, मेन्यू और कुल कीमत की पुष्टि करेगा।'),
+        Text(serviceText(context, '2. एडमिन उपलब्धता, मेन्यू और कुल कीमत की पुष्टि करेगा।')),
         SizedBox(height: 7),
-        Text('3. बुकिंग कन्फर्म होने पर “मेरे ऑर्डर और स्थिति” में भुगतान बटन मिलेगा।'),
+        Text(serviceText(context, '3. बुकिंग कन्फर्म होने पर “मेरे ऑर्डर और स्थिति” में भुगतान बटन मिलेगा।')),
         SizedBox(height: 7),
-        Text('4. उसी साझा भुगतान स्क्रीन पर UPI और UTR जमा करें। सत्यापन के बाद ही भुगतान सत्यापित दिखेगा।'),
+        Text(serviceText(context, '4. उसी साझा भुगतान स्क्रीन पर UPI और UTR जमा करें। सत्यापन के बाद ही भुगतान सत्यापित दिखेगा।')),
       ]),
     ),
   );
@@ -442,7 +443,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
           _reviewLine('चुने गए मेन्यू', selected.isEmpty ? 'अभी कोई आइटम नहीं' : selected.map((e) => '${e.key} × ${e.value}').join(', ')),
           _reviewLine('कार्यक्रम स्थान', _eventLocation == null ? 'अभी नहीं चुना' : '${_eventLocation!.address} ( ${_eventLocation!.latitude.toStringAsFixed(5)}, ${_eventLocation!.longitude.toStringAsFixed(5)} )'),
           SizedBox(height: 8),
-          Text('यह केवल अनुरोध तैयार करेगा। कीमत, उपलब्धता और बुकिंग की पुष्टि बातचीत के बाद होगी।', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11, height: 1.4)),
+          Text(serviceText(context, 'यह केवल अनुरोध तैयार करेगा। कीमत, उपलब्धता और बुकिंग की पुष्टि बातचीत के बाद होगी।'), style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11, height: 1.4)),
         ],
       ),
     );
@@ -485,7 +486,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('चरण ${_step + 1} / 8', style: TextStyle(color: AppTheme.gold, fontSize: 11, fontWeight: FontWeight.w800)),
+                    Text(serviceText(context, 'चरण ${_step + 1} / 8'), style: TextStyle(color: AppTheme.gold, fontSize: 11, fontWeight: FontWeight.w800)),
                     Text(titles[_step], style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
                   ],
                 ),
