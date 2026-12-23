@@ -56,20 +56,31 @@ class DeviceLocationService {
   }
 
   static Future<DeliveryLocation> fromCoordinates(double latitude, double longitude) async {
+    if (!latitude.isFinite || !longitude.isFinite ||
+        latitude < 6.0 || latitude > 38.0 ||
+        longitude < 68.0 || longitude > 98.0) {
+      throw StateError('SWAD KA JADU की सेवाएँ केवल भारत के भीतर उपलब्ध हैं। कृपया भारत का स्थान चुनें।');
+    }
     var address = 'GPS लोकेशन: ${latitude.toStringAsFixed(6)}, ${longitude.toStringAsFixed(6)}';
     try {
       final marks = await placemarkFromCoordinates(latitude, longitude)
           .timeout(const Duration(seconds: 8));
       if (marks.isNotEmpty) {
         final p = marks.first;
+        final countryCode = p.isoCountryCode?.trim().toUpperCase();
+        if (countryCode != null && countryCode.isNotEmpty && countryCode != 'IN') {
+          throw StateError('SWAD KA JADU केवल भारत में काम करता है। विदेश का स्थान स्वीकार नहीं किया जाएगा।');
+        }
         final parts = [
           p.name, p.street, p.subLocality, p.locality,
           p.subAdministrativeArea, p.administrativeArea, p.postalCode,
         ].whereType<String>().map((s) => s.trim()).where((s) => s.isNotEmpty).toSet().toList();
         if (parts.isNotEmpty) address = parts.join(', ');
       }
+    } on StateError {
+      rethrow;
     } catch (_) {
-      // Coordinates remain usable even when Android's reverse geocoder is offline.
+      // Coordinates remain usable within the India-only geographic bounds when reverse geocoding is offline.
     }
     return DeliveryLocation(latitude: latitude, longitude: longitude, address: address);
   }
