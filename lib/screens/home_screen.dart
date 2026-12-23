@@ -188,7 +188,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (index == 0) return;
         final Widget page = index == 1 ? CustomerMenuScreen()
           : index == 2 ? CustomerOrdersScreen()
-          : index == 3 ? CateringServicesScreen()
+          : index == 3 ? MyShopScreen()
           : CartScreen();
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(builder: (_) => page), (route) => route.isFirst);
