@@ -1,4 +1,5 @@
 import 'dart:ui' show ImageByteFormat;
+import '../utils/service_localization.dart';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -29,30 +30,30 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
       future: _proof,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return ListTile(title: const Text('भुगतान स्क्रीनशॉट लोड नहीं हुआ'),
+          return ListTile(title: Text(serviceText(context, 'भुगतान स्क्रीनशॉट लोड नहीं हुआ')),
             trailing: TextButton(onPressed: () => setState(() {
               _proof = FirebaseFirestore.instance.collection(widget.collection).doc(widget.id)
                 .collection('paymentProof').doc('submission').get();
-            }), child: const Text('फिर प्रयास करें')));
+            }), child: Text(serviceText(context, 'फिर प्रयास करें'))));
         }
         if (!snapshot.hasData) {
-          return const ListTile(title: Text('भुगतान स्क्रीनशॉट लोड हो रहा है…'));
+          return const ListTile(title: Text(serviceText(context, 'भुगतान स्क्रीनशॉट लोड हो रहा है…')));
         }
         final encoded = snapshot.data!.data()?['imageBase64'];
         if (encoded is! String || encoded.isEmpty) {
-          return const ListTile(title: Text('भुगतान स्क्रीनशॉट उपलब्ध नहीं है'));
+          return const ListTile(title: Text(serviceText(context, 'भुगतान स्क्रीनशॉट उपलब्ध नहीं है')));
         }
         try {
           final bytes = base64Decode(encoded);
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('ग्राहक का भुगतान स्क्रीनशॉट', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text(serviceText(context, 'ग्राहक का भुगतान स्क्रीनशॉट'), style: TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Image.memory(bytes, fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => const Text('स्क्रीनशॉट पढ़ा नहीं जा सका।')),
-            const Text('भुगतान की पुष्टि बैंक रिकॉर्ड से करें।'),
+              errorBuilder: (_, __, ___) => Text(serviceText(context, 'स्क्रीनशॉट पढ़ा नहीं जा सका।'))),
+            Text(serviceText(context, 'भुगतान की पुष्टि बैंक रिकॉर्ड से करें।')),
           ]);
         } catch (_) {
-          return const ListTile(title: Text('स्क्रीनशॉट पढ़ा नहीं जा सका'));
+          return const ListTile(title: Text(serviceText(context, 'स्क्रीनशॉट पढ़ा नहीं जा सका')));
         }
       },
     );
@@ -80,8 +81,8 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
       title: Text(value == 'verified' ? 'भुगतान सत्यापित करें?' : 'भुगतान अस्वीकार करें?'),
       content: Text(displayId),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('वापस')),
-        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('हाँ')),
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(serviceText(context, 'वापस'))),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(serviceText(context, 'हाँ'))),
       ],
     ));
     if (ok != true || !mounted) return;
@@ -98,7 +99,7 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
       }
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('भुगतान स्थिति अपडेट नहीं हुई।')),
+        const SnackBar(content: Text(serviceText(context, 'भुगतान स्थिति अपडेट नहीं हुई।'))),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -109,8 +110,8 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
     final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
       title:Text(value=='accepted'?'ऑर्डर कन्फर्म करें?':'ऑर्डर कैंसिल करें?'),
       content:Text(displayId),
-      actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('वापस')),
-      TextButton(onPressed:()=>Navigator.pop(c,true),child:const Text('हाँ'))],
+      actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(serviceText(context, 'वापस'))),
+      TextButton(onPressed:()=>Navigator.pop(c,true),child:Text(serviceText(context, 'हाँ')))],
     ));
     if(ok!=true||!mounted)return;
     setState(()=>_busy=true);
@@ -120,17 +121,17 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
       await FirebaseFirestore.instance.collection(widget.collection).doc(widget.id).update({field:status,'updatedAt':FieldValue.serverTimestamp()});
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(value=='accepted'?'ऑर्डर कन्फर्म हो गया।':'ऑर्डर कैंसिल हो गया।')));
     } catch(e) {
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('स्थिति सेव नहीं हुई।')));
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text(serviceText(context, 'स्थिति सेव नहीं हुई।'))));
     } finally {if(mounted)setState(()=>_busy=false);}
   }
   // Mark a verified food order complete only after delivery is confirmed.
   Future<void> _complete() async {
     final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
-      title: const Text('डिलीवरी पूरी हुई?'),
-      content: const Text('पुष्टि के बाद यह ऑर्डर मासिक पात्रता में गिना जाएगा।'),
+      title: Text(serviceText(context, 'डिलीवरी पूरी हुई?')),
+      content: Text(serviceText(context, 'पुष्टि के बाद यह ऑर्डर मासिक पात्रता में गिना जाएगा।')),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('वापस')),
-        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('पुष्टि करें')),
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(serviceText(context, 'वापस'))),
+        TextButton(onPressed: () => Navigator.pop(c, true), child: Text(serviceText(context, 'पुष्टि करें'))),
       ],
     ));
     if (ok != true || !mounted) return;
@@ -149,10 +150,10 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
           'updatedAt': FieldValue.serverTimestamp()});
       });
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('ऑर्डर पूरा दर्ज हुआ।')));
+        const SnackBar(content: Text(serviceText(context, 'ऑर्डर पूरा दर्ज हुआ।'))));
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('स्थिति सेव नहीं हुई। भुगतान और ऑर्डर की स्थिति जाँचें।')));
+        const SnackBar(content: Text(serviceText(context, 'स्थिति सेव नहीं हुई। भुगतान और ऑर्डर की स्थिति जाँचें।'))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -172,7 +173,7 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
       image.dispose();
       await Printing.layoutPdf(onLayout:(_)=>doc.save(),name:displayId,format:PdfPageFormat(width,height,marginAll:0),dynamicLayout:false);
     } catch(e) {
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('प्रिंट नहीं खुला। प्रिंटर सेटिंग जाँचें।')));
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text(serviceText(context, 'प्रिंट नहीं खुला। प्रिंटर सेटिंग जाँचें।'))));
     } finally {if(mounted)setState(()=>_busy=false);}
   }
   @override Widget build(BuildContext context)=>Scaffold(
@@ -180,12 +181,12 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
     body:StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(
       stream:FirebaseFirestore.instance.collection(widget.collection).doc(widget.id).snapshots(),
       builder:(c,s){
-        if(s.hasError)return const Center(child:Text('पर्ची लोड नहीं हुई।'));
+        if(s.hasError)return const Center(child:Text(serviceText(context, 'पर्ची लोड नहीं हुई।')));
         if(!s.hasData)return const Center(child:CircularProgressIndicator());
         final d=s.data!.data();
-        if(d==null)return const Center(child:Text('रिकॉर्ड नहीं मिला।'));
+        if(d==null)return const Center(child:Text(serviceText(context, 'रिकॉर्ड नहीं मिला।')));
         if(widget.customerMode && d['uid'] != FirebaseAuth.instance.currentUser?.uid) {
-          return const Center(child:Text('यह पर्ची आपके खाते से संबंधित नहीं है।'));
+          return const Center(child:Text(serviceText(context, 'यह पर्ची आपके खाते से संबंधित नहीं है।')));
         }
         final items=d['items'];
         final title=widget.prefix=='FOOD'?'खाना':widget.prefix=='CAT'?'कैटरिंग':widget.prefix=='VEH'?'गाड़ी':widget.prefix=='WORK'?'काम / सेवा':widget.prefix=='ROOM'?'कमरा':widget.prefix=='MARRIAGE'?'विवाह परिचय':widget.prefix=='WORKER'?'कारीगर पंजीकरण':'सेवा';
@@ -216,35 +217,35 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
           Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:300),child:RepaintBoundary(key:_receipt,child:Container(
             color:Colors.white,padding:const EdgeInsets.all(12),child:DefaultTextStyle(style:const TextStyle(color:Colors.black,fontSize:13),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
               Center(child:BrandEmblem(size:48)),
-              const Text('SWAD KA JADU',textAlign:TextAlign.center,style:TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:Colors.black)),
-              const Text('THE ART OF PURE VEGETARIAN TASTE',textAlign:TextAlign.center,style:TextStyle(fontSize:9,fontWeight:FontWeight.bold,color:Colors.black)),
-              const Text('स्वाद का जादू',textAlign:TextAlign.center,style:TextStyle(fontSize:16,fontWeight:FontWeight.bold,color:Colors.black)),
+              Text(serviceText(context, 'SWAD KA JADU'),textAlign:TextAlign.center,style:TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:Colors.black)),
+              Text(serviceText(context, 'THE ART OF PURE VEGETARIAN TASTE'),textAlign:TextAlign.center,style:TextStyle(fontSize:9,fontWeight:FontWeight.bold,color:Colors.black)),
+              Text(serviceText(context, 'स्वाद का जादू'),textAlign:TextAlign.center,style:TextStyle(fontSize:16,fontWeight:FontWeight.bold,color:Colors.black)),
               const Divider(color:Colors.black),
               Icon(icon,color:Colors.black,size:30),
               Text(title+' • ऑर्डर पर्ची',textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.bold,color:Colors.black)),
               const Divider(color:Colors.black),
               ...rows,
               const Divider(color:Colors.black),
-              const Text('SWAD KA JADU • मुहर',textAlign:TextAlign.center,style:TextStyle(fontWeight:FontWeight.bold,color:Colors.black)),
-              const Text('हमारी सेवा चुनने के लिए धन्यवाद। फिर पधारें!',textAlign:TextAlign.center,style:TextStyle(color:Colors.black)),
+              Text(serviceText(context, 'SWAD KA JADU • मुहर'),textAlign:TextAlign.center,style:TextStyle(fontWeight:FontWeight.bold,color:Colors.black)),
+              Text(serviceText(context, 'हमारी सेवा चुनने के लिए धन्यवाद। फिर पधारें!'),textAlign:TextAlign.center,style:TextStyle(color:Colors.black)),
             ])),
           )))),
           const SizedBox(height:12),
           if (_proof != null) _paymentProof(),
           if(widget.printMode || widget.customerMode)
-            ElevatedButton.icon(onPressed:_busy?null:_print,icon:const Icon(Icons.print),label:const Text('पर्ची प्रिंट करें'))
+            ElevatedButton.icon(onPressed:_busy?null:_print,icon:const Icon(Icons.print),label:Text(serviceText(context, 'पर्ची प्रिंट करें')))
           else
             Wrap(alignment:WrapAlignment.center,spacing:8,runSpacing:8,children:[
-              ElevatedButton.icon(onPressed:_busy?null:()=>_status('accepted'),icon:const Icon(Icons.check),label:const Text('एक्सेप्ट')),
-              OutlinedButton.icon(onPressed:_busy?null:()=>_status('rejected'),icon:const Icon(Icons.close),label:const Text('रिजेक्ट')),
+              ElevatedButton.icon(onPressed:_busy?null:()=>_status('accepted'),icon:const Icon(Icons.check),label:Text(serviceText(context, 'एक्सेप्ट'))),
+              OutlinedButton.icon(onPressed:_busy?null:()=>_status('rejected'),icon:const Icon(Icons.close),label:Text(serviceText(context, 'रिजेक्ट'))),
               if(!widget.customerMode && widget.collection!='orders' && d['paymentStatus']=='pending_verification' && (d['paymentUtr'] is String) && (d['paymentUtr'] as String).isNotEmpty)
-                ElevatedButton.icon(onPressed:_busy?null:()=>_setPaymentStatus('verified'),icon:const Icon(Icons.verified_rounded),label:const Text('भुगतान सत्यापित')),
+                ElevatedButton.icon(onPressed:_busy?null:()=>_setPaymentStatus('verified'),icon:const Icon(Icons.verified_rounded),label:Text(serviceText(context, 'भुगतान सत्यापित'))),
               if(!widget.customerMode && widget.collection!='orders' && d['paymentStatus']=='pending_verification' && (d['paymentUtr'] is String) && (d['paymentUtr'] as String).isNotEmpty)
-                OutlinedButton.icon(onPressed:_busy?null:()=>_setPaymentStatus('rejected'),icon:const Icon(Icons.report_gmailerrorred_rounded),label:const Text('भुगतान अस्वीकार')),
+                OutlinedButton.icon(onPressed:_busy?null:()=>_setPaymentStatus('rejected'),icon:const Icon(Icons.report_gmailerrorred_rounded),label:Text(serviceText(context, 'भुगतान अस्वीकार'))),
               if(widget.collection=='orders' && status=='accepted' && d['paymentStatus']=='verified')
-                ElevatedButton.icon(onPressed:_busy?null:_complete,icon:const Icon(Icons.done_all),label:const Text('डिलीवरी पूर्ण')),
+                ElevatedButton.icon(onPressed:_busy?null:_complete,icon:const Icon(Icons.done_all),label:Text(serviceText(context, 'डिलीवरी पूर्ण'))),
               if(status=='accepted'||status=='confirmed'||status=='rejected'||status=='completed')
-                ElevatedButton.icon(onPressed:_busy?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ServiceReceiptScreen(collection:widget.collection,id:widget.id,prefix:widget.prefix,printMode:true))),icon:const Icon(Icons.print),label:const Text('प्रिंट पर्ची')),
+                ElevatedButton.icon(onPressed:_busy?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ServiceReceiptScreen(collection:widget.collection,id:widget.id,prefix:widget.prefix,printMode:true))),icon:const Icon(Icons.print),label:Text(serviceText(context, 'प्रिंट पर्ची'))),
             ]),
         ]);
       },
