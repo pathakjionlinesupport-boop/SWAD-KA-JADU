@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../widgets/payment_details_panel.dart';
+import 'service_receipt_screen.dart';
 
 /// Payment entry for a confirmed service booking.
 class ServicePaymentScreen extends StatefulWidget {
-  const ServicePaymentScreen({super.key, required this.bookingId, required this.amount, this.collection = 'haridwarTravelBookings'});
+  const ServicePaymentScreen({super.key, required this.bookingId, required this.amount, this.collection = 'haridwarTravelBookings', this.prefix = ''});
   final String bookingId;
   final String collection;
+  final String prefix;
   final double amount;
   @override
   State<ServicePaymentScreen> createState() => _ServicePaymentScreenState();
@@ -50,7 +52,9 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('UTR भेज दिया गया। भुगतान सत्यापन बाकी है।')));
-        Navigator.of(context).pop();
+        Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) =>
+          ServiceReceiptScreen(collection: widget.collection, id: widget.bookingId,
+            prefix: widget.prefix, customerMode: true)));
       }
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('UTR सेव नहीं हुआ। दोबारा प्रयास करें।')));
