@@ -447,7 +447,7 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
             return;
           }
           final page = index == 2 ? CustomerOrdersScreen()
-            : index == 3 ? CateringServicesScreen() : CartScreen();
+            : index == 3 ? MyShopScreen() : CartScreen();
           Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute(builder: (_) => page), (route) => route.isFirst);
         },
@@ -1790,5 +1790,204 @@ class _CustomerProfilePreferencesState extends State<_CustomerProfilePreferences
       Card(child: ListTile(leading: Icon(Icons.account_balance_wallet_outlined), title: Text(hi ? 'लाभ के लिए UPI ID' : 'UPI ID for rewards'), subtitle: Text(upi.isEmpty ? (hi ? 'वैकल्पिक' : 'Optional') : upi), onTap: () => _edit('rewardUpiId', hi))),
       if (!loaded) TextButton(onPressed: _load, child: Text(hi ? 'प्रोफाइल जानकारी फिर लोड करें' : 'Reload profile information')),
     ]);
+  }
+}
+
+
+// SWAD KA JADU My Shop: a curated discovery hub for third-party marketplaces.
+// Checkout, payment and delivery remain with the selected marketplace until
+// official merchant/catalogue integrations are configured.
+class MyShopScreen extends StatefulWidget {
+  const MyShopScreen({super.key});
+
+  @override
+  State<MyShopScreen> createState() => _MyShopScreenState();
+}
+
+class _MyShopScreenState extends State<MyShopScreen> {
+  String _query = '';
+
+  static const _categories = <({String title, String subtitle, IconData icon, String search})>[
+    (title: 'किराना और राशन', subtitle: 'दैनिक जरूरतों का सामान', icon: Icons.shopping_basket_rounded, search: 'grocery daily essentials'),
+    (title: 'फल और सब्जियां', subtitle: 'ताजे फल, सब्जियां और सलाद', icon: Icons.eco_rounded, search: 'fresh fruits vegetables'),
+    (title: 'डेयरी और पेय', subtitle: 'दूध, डेयरी और ड्रिंक्स', icon: Icons.local_drink_rounded, search: 'dairy milk beverages'),
+    (title: 'स्नैक्स और पैक्ड फूड', subtitle: 'नाश्ता और पैक्ड खाने-पीने का सामान', icon: Icons.fastfood_rounded, search: 'snacks packaged food'),
+    (title: 'घर की सफाई', subtitle: 'क्लीनिंग और होम केयर', icon: Icons.cleaning_services_rounded, search: 'home cleaning household supplies'),
+    (title: 'किचन और डाइनिंग', subtitle: 'किचन टूल्स और बर्तन', icon: Icons.kitchen_rounded, search: 'kitchen utensils cookware dining'),
+    (title: 'मोबाइल और एक्सेसरीज़', subtitle: 'फोन, कवर और चार्जर', icon: Icons.phone_android_rounded, search: 'mobile phones accessories'),
+    (title: 'इलेक्ट्रॉनिक्स', subtitle: 'गैजेट्स और इलेक्ट्रॉनिक सामान', icon: Icons.devices_other_rounded, search: 'electronics gadgets'),
+    (title: 'पुरुषों के कपड़े', subtitle: 'फैशन और रोजमर्रा के कपड़े', icon: Icons.man_rounded, search: 'mens clothing fashion'),
+    (title: 'महिलाओं के कपड़े', subtitle: 'एथनिक और वेस्टर्न वियर', icon: Icons.woman_rounded, search: 'womens clothing ethnic western'),
+    (title: 'बच्चों के कपड़े', subtitle: 'बच्चों का फैशन', icon: Icons.child_care_rounded, search: 'kids clothing'),
+    (title: 'जूते और चप्पल', subtitle: 'हर उम्र के लिए फुटवियर', icon: Icons.steps_rounded, search: 'footwear shoes slippers'),
+    (title: 'ब्यूटी और पर्सनल केयर', subtitle: 'ग्रूमिंग और रोजमर्रा की देखभाल', icon: Icons.spa_rounded, search: 'beauty personal care grooming'),
+    (title: 'होम डेकोर और फर्नीचर', subtitle: 'घर सजाने का सामान', icon: Icons.weekend_rounded, search: 'home decor furniture'),
+    (title: 'बुक्स और स्टेशनरी', subtitle: 'किताबें, कॉपी और ऑफिस सप्लाई', icon: Icons.menu_book_rounded, search: 'books stationery office supplies'),
+    (title: 'खिलौने और गेम्स', subtitle: 'बच्चों के खिलौने और गेम', icon: Icons.toys_rounded, search: 'toys games'),
+    (title: 'स्पोर्ट्स और फिटनेस', subtitle: 'खेल और फिटनेस का सामान', icon: Icons.sports_cricket_rounded, search: 'sports fitness equipment'),
+    (title: 'पूजा और धार्मिक सामग्री', subtitle: 'पूजा-पाठ और त्योहारों का सामान', icon: Icons.temple_hindu_rounded, search: 'puja pooja religious items'),
+  ];
+
+  Future<void> _openMarketplace(String site, String search) async {
+    final encoded = Uri.encodeComponent(search);
+    final url = site == 'Amazon'
+        ? 'https://www.amazon.in/s?k=$encoded'
+        : site == 'Flipkart'
+            ? 'https://www.flipkart.com/search?q=$encoded'
+            : site == 'Meesho'
+                ? 'https://www.meesho.com/search?q=$encoded'
+                : site == 'JioMart'
+                    ? 'https://www.jiomart.com/search/$encoded'
+                    : 'https://www.bigbasket.com/ps/?q=$encoded';
+    final uri = Uri.parse(url);
+    try {
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('यह शॉपिंग साइट अभी नहीं खुल सकी।')),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('इंटरनेट या ब्राउज़र उपलब्ध नहीं है।')),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final filtered = _categories.where((item) =>
+      '${item.title} ${item.subtitle} ${item.search}'.toLowerCase().contains(_query.trim().toLowerCase())).toList();
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(hi ? 'माय शॉप' : 'My Shop'),
+        centerTitle: true,
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 22),
+          children: [
+            Container(
+              padding: const EdgeInsets.fromLTRB(17, 20, 17, 18),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft, end: Alignment.bottomRight,
+                  colors: [Color(0xFF123D2B), Color(0xFF168052), Color(0xFF8B5B16)],
+                ),
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: AppTheme.gold, width: 1.3),
+              ),
+              child: Column(children: [
+                const Icon(Icons.storefront_rounded, color: Color(0xFFFFD66B), size: 42),
+                const SizedBox(height: 7),
+                Text(hi ? 'SWAD KA JADU • MY SHOP' : 'SWAD KA JADU • MY SHOP',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: .5)),
+                const SizedBox(height: 5),
+                Text(hi ? 'हर जरूरत की खरीदारी, एक ही जगह से खोजें' : 'Discover everyday shopping, all in one place',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+              ]),
+            ),
+            const SizedBox(height: 13),
+            TextField(
+              onChanged: (value) => setState(() => _query = value),
+              decoration: InputDecoration(
+                hintText: hi ? 'सामान या कैटेगरी खोजें' : 'Search products or categories',
+                prefixIcon: const Icon(Icons.search_rounded),
+                filled: true,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+              ),
+            ),
+            const SizedBox(height: 13),
+            Row(children: [
+              const Icon(Icons.grid_view_rounded, color: AppTheme.emerald),
+              const SizedBox(width: 8),
+              Text(hi ? 'सभी शॉपिंग कैटेगरी' : 'All shopping categories',
+                style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 17, fontWeight: FontWeight.w900)),
+            ]),
+            const SizedBox(height: 9),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: filtered.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10, mainAxisExtent: 142,
+              ),
+              itemBuilder: (context, index) {
+                final item = filtered[index];
+                final grocery = index == 0 || item.search.contains('fruits') || item.search.contains('dairy') || item.search.contains('snacks') || item.search.contains('grocery');
+                return Container(
+                  decoration: BoxDecoration(
+                    color: AppTheme.adaptiveSurfaceColor,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppTheme.gold.withOpacity(.48)),
+                    boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.05), blurRadius: 8, offset: const Offset(0, 3))],
+                  ),
+                  padding: const EdgeInsets.all(11),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(color: AppTheme.emerald.withOpacity(.10), borderRadius: BorderRadius.circular(11)),
+                        child: Icon(item.icon, color: AppTheme.emerald, size: 22),
+                      ),
+                      const Spacer(),
+                      const Icon(Icons.open_in_new_rounded, size: 15, color: AppTheme.muted),
+                    ]),
+                    const SizedBox(height: 7),
+                    Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w900, fontSize: 13)),
+                    const SizedBox(height: 2),
+                    Expanded(child: Text(item.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 10, height: 1.2))),
+                    SizedBox(
+                      width: double.infinity, height: 29,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(padding: EdgeInsets.zero, textStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
+                        onPressed: () => _openMarketplace(grocery ? 'JioMart' : 'Amazon', item.search),
+                        child: Text(hi ? 'सामान देखें' : 'Shop now'),
+                      ),
+                    ),
+                  ]),
+                );
+              },
+            ),
+            if (filtered.isEmpty)
+              const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('कोई कैटेगरी नहीं मिली'))),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: AppTheme.adaptiveSurfaceColor, borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppTheme.gold.withOpacity(.4))),
+              child: Text(
+                hi
+                  ? 'अभी यह माय शॉप बड़े शॉपिंग प्लेटफॉर्म पर सामान खोजने की सुविधा देता है। ऑर्डर, भुगतान और डिलीवरी चुनी गई साइट के नियमों के अनुसार होंगे। आगे चलकर आधिकारिक सप्लायर और कैटलॉग जुड़ने पर खरीदारी को स्वाद का जादू के भीतर लाया जा सकेगा।'
+                  : 'My Shop currently helps you discover products on major shopping platforms. Checkout, payment and delivery follow the selected platform. In-app ordering can be added after official supplier and catalogue integrations are available.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11, height: 1.4),
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: CustomerBottomNavigationBar(
+        selectedIndex: 3,
+        onDestinationSelected: (index) {
+          if (index == 3) return;
+          if (index == 0) {
+            Navigator.of(context).popUntil((route) => route.isFirst);
+            return;
+          }
+          final page = index == 1 ? CustomerMenuScreen()
+            : index == 2 ? CustomerOrdersScreen() : CartScreen();
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => page), (route) => route.isFirst);
+        },
+      ),
+    );
   }
 }
