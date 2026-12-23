@@ -114,8 +114,10 @@ class CateringServicesScreen extends StatelessWidget {
             child: AspectRatio(
               aspectRatio: 1.55,
               child: Container(
-                color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF242820) : const Color(0xFFFFF8E8),
-                decoration: BoxDecoration(border: Border.all(color: AppTheme.gold, width: 1.1)),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF242820) : const Color(0xFFFFF8E8),
+                  border: Border.all(color: AppTheme.gold, width: 1.1),
+                ),
                 child: Image.asset(
                   'assets/images/22_main_services.jpg',
                   width: double.infinity,
@@ -169,7 +171,7 @@ class CateringServicesScreen extends StatelessWidget {
           builder: (context, constraints) {
             final wide = constraints.maxWidth >= 620;
             final columns = wide ? 2 : 1;
-            final posterHeight = wide ? 190.0 : (constraints.maxWidth * .58).clamp(175.0, 245.0);
+            final posterHeight = wide ? 190.0 : (constraints.maxWidth * .58).clamp(175.0, 245.0).toDouble();
             return GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
