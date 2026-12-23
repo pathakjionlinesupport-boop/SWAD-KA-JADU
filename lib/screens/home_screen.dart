@@ -11,6 +11,7 @@ import 'customer_dish_detail_screen.dart';
 import '../services/catalogue_defaults.dart';
 import 'customer_flow.dart' show PreviewCart, CartScreen;
 import 'customer_extra_screens.dart';
+import 'customer_services_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   HomeScreen({super.key});
@@ -172,6 +173,7 @@ class _HomeScreenState extends State<HomeScreen> {
         final Widget page = index == 1 ? CustomerMenuScreen()
           : index == 2 ? CustomerOrdersScreen()
           : index == 3 ? MyShopScreen()
+          : index == 5 ? const CustomerServicesScreen()
           : CartScreen();
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(builder: (_) => page), (route) => route.isFirst);
