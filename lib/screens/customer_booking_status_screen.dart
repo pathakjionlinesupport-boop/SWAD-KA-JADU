@@ -1,4 +1,5 @@
 import 'service_payment_screen.dart';
+import 'service_receipt_screen.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -28,7 +29,7 @@ class CustomerBookingStatusScreen extends StatelessWidget {
         return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Padding(padding:const EdgeInsets.all(12),child:Text(title,style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold))),
           if(docs.isEmpty)const Padding(padding:EdgeInsets.all(12),child:Text('अभी कोई रिकॉर्ड नहीं।')),
-          for(final doc in docs) _tile(context,doc,field,prefix,icon),
+          for(final doc in docs) _tile(context,doc,field,prefix,icon,collection),
         ]);
       },
     );
@@ -54,7 +55,7 @@ class CustomerBookingStatusScreen extends StatelessWidget {
     String two(int n) => n.toString().padLeft(2, '0');
     return '\nदिनांक: ${two(date.day)}/${two(date.month)}/${date.year}';
   }
-  Widget _tile(BuildContext context, QueryDocumentSnapshot<Map<String,dynamic>> doc,String field,String prefix,IconData icon){
+  Widget _tile(BuildContext context, QueryDocumentSnapshot<Map<String,dynamic>> doc,String field,String prefix,IconData icon,String collection){
     final d=doc.data();
     final p=prefix.isEmpty?(d['bookingType']=='vehicle'?'VEH':'ROOM'):prefix;
     final raw=d[field]?.toString()??'pending';
@@ -62,8 +63,9 @@ class CustomerBookingStatusScreen extends StatelessWidget {
     return Card(child:ListTile(leading:Icon(p=='ROOM'?Icons.home:p=='VEH'?Icons.local_taxi:icon),
       title:Text(status,style:const TextStyle(fontWeight:FontWeight.bold)),
       subtitle:Text('पर्ची ID: '+p+'-'+doc.id+'\nभुगतान: '+_paymentLabel(d['paymentStatus'])+_dateLabel(d['createdAt'])),
-      trailing: prefix == 'WORK' && raw == 'confirmed' && d['customerConfirmed'] != true
-        ? TextButton(onPressed: () async {
+      trailing: Wrap(spacing: 2, children: [
+        if (prefix == 'WORK' && raw == 'confirmed' && d['customerConfirmed'] != true)
+          TextButton(onPressed: () async {
             try {
               await FirebaseFirestore.instance.collection('specialServiceBookings').doc(doc.id).update({
                 'customerConfirmed': true, 'updatedAt': FieldValue.serverTimestamp(),
@@ -72,11 +74,19 @@ class CustomerBookingStatusScreen extends StatelessWidget {
             } catch (_) {
               if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('पुष्टि दर्ज नहीं हुई। कृपया बाद में प्रयास करें।')));
             }
-          }, child: const Text('काम पूरा'))
-        : collectionPaymentAvailable(prefix, raw, d) ? TextButton(
+          }, child: const Text('काम पूरा')),
+        if (collectionPaymentAvailable(prefix, raw, d))
+          TextButton(
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) =>
               ServicePaymentScreen(bookingId: doc.id, amount: (d['paymentAmount'] as num).toDouble(),
-                collection: prefix == 'CAT' ? 'cateringBookings' : 'haridwarTravelBookings'))),
-            child: const Text('भुगतान')) : null));
+                collection: collection, prefix: p))),
+            child: const Text('भुगतान')),
+        TextButton.icon(
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) =>
+            ServiceReceiptScreen(collection: collection, id: doc.id, prefix: p, customerMode: true))),
+          icon: const Icon(Icons.receipt_long_rounded, size: 17),
+          label: const Text('पर्ची'),
+        ),
+      ])));
   }
 }
