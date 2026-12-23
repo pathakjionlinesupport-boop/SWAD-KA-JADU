@@ -200,7 +200,7 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
           }
           return value?.toString() ?? '';
         }
-        void line(String label,dynamic value){final shown=displayValue(value);if(shown.isNotEmpty)rows.add(Padding(padding:const EdgeInsets.symmetric(vertical:3),child:Text(label+': '+shown)));}
+        void line(String label,dynamic value){final shown=displayValue(value);if(shown.isNotEmpty)rows.add(Padding(padding:const EdgeInsets.symmetric(vertical:3),child:Text(serviceText(context, label)+': '+shown)));}
         line('पर्ची ID',displayId);line('सेवा',title);line('ग्राहक',d['customerName']??d['name']);line('मोबाइल',d['customerPhone']??d['phone']);
         line('पता',d['deliveryAddress']??d['eventAddress']);
         line('सेवा श्रेणी',d['serviceCategory']??d['category']);line('काम / हुनर',d['workType']??d['skills']);
