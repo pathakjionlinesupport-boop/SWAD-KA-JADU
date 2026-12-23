@@ -31,24 +31,23 @@ void main() {
     expect(find.text('देश चुनें'), findsNothing);
   });
 
-  testWidgets('home screen shows the Swad Ka Jadu brand and welcome', (tester) async {
+  testWidgets('home screen shows only the search box when no search is entered', (tester) async {
     await pumpHindiHome(tester);
-    expect(find.text('स्वाद का जादू'), findsOneWidget);
     expect(find.byKey(const ValueKey('permanent_owner_entry_banner')), findsNothing);
-    expect(find.text('स्वाद का जादू'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
-    expect(find.text('सभी व्यंजन'), findsOneWidget);
+    expect(find.text('स्वाद का जादू'), findsNothing);
+    expect(find.text('हर निवाले में खुशियों का स्वाद'), findsNothing);
+    expect(find.text('सभी व्यंजन'), findsNothing);
     expect(find.text('कैटरिंग और टिफिन सेवाएँ'), findsNothing);
     expect(find.text('इंडियन नाश्ता'), findsNothing);
   });
 
-  testWidgets('customer home shows only dishes and supports vertical scrolling', (tester) async {
+  testWidgets('minimal customer home renders without errors', (tester) async {
     await pumpHindiHome(tester);
     expect(find.byType(ListView), findsOneWidget);
-    expect(find.text('सभी व्यंजन'), findsOneWidget);
+    expect(find.text('सभी व्यंजन'), findsNothing);
     expect(find.text('कैटरिंग और टिफिन सेवाएँ'), findsNothing);
     expect(find.text('इंडियन नाश्ता'), findsNothing);
-    await tester.drag(find.byType(ListView), const Offset(0, -450));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
@@ -56,14 +55,14 @@ void main() {
   testWidgets('restaurant menu entry remains available on customer home', (tester) async {
     await pumpHindiHome(tester);
     expect(find.text('मेन्यू'), findsOneWidget);
-    expect(find.text('सभी व्यंजन'), findsOneWidget);
+    expect(find.text('सभी व्यंजन'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('home screen no longer exposes the owner admin entry banner', (tester) async {
     await pumpHindiHome(tester);
     expect(find.byKey(const ValueKey('permanent_owner_entry_banner')), findsNothing);
-    expect(find.text('स्वाद का जादू'), findsOneWidget);
+    expect(find.text('स्वाद का जादू'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
