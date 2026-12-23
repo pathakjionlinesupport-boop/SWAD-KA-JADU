@@ -340,7 +340,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
       context,
       MaterialPageRoute(builder: (_) => MapLocationPickerScreen(
         initialLocation: _eventLocation,
-        title: 'कैटरिंग कार्यक्रम का स्थान',
+        title: serviceText(context, 'कैटरिंग कार्यक्रम का स्थान'),
       )),
     );
     if (location != null && mounted) setState(() => _eventLocation = location);
