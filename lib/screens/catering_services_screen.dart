@@ -45,31 +45,13 @@ class CateringServicesScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Stack(
-                children: [
-                  SizedBox(
-                    height: 130,
-                    width: double.infinity,
-                    child: Image.asset(service.image, fit: BoxFit.cover, gaplessPlayback: true,
-                      errorBuilder: (_, __, ___) => Container(color: AppTheme.adaptiveSurfaceColor,
-                        child: Icon(service.icon, size: 48, color: AppTheme.adaptiveTextColor(AppTheme.emerald))),
-                    ),
-                  ),
-                  Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
-                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                      colors: [Colors.black.withOpacity(.02), Colors.black.withOpacity(.48)])))),
-                  Positioned(left: 10, top: 10, child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(color: isDark ? Colors.black : AppTheme.forest.withOpacity(.92), borderRadius: BorderRadius.circular(30),
-                      border: Border.all(color: AppTheme.gold.withOpacity(.8))),
-                    child: Text(service.tag, style: TextStyle(color: AppTheme.gold, fontSize: 11.5, fontWeight: FontWeight.w900)),
-                  )),
-                  Positioned(right: 10, bottom: 9, child: Container(
-                    padding: const EdgeInsets.all(7),
-                    decoration: BoxDecoration(color: Colors.white.withOpacity(.95), shape: BoxShape.circle),
-                    child: Icon(service.icon, color: AppTheme.forest, size: 19),
-                  )),
-                ],
+              SizedBox(
+                height: 130,
+                width: double.infinity,
+                child: Image.asset(service.image, fit: BoxFit.cover, gaplessPlayback: true,
+                  errorBuilder: (_, __, ___) => Container(color: AppTheme.adaptiveSurfaceColor,
+                    child: Icon(service.icon, size: 48, color: AppTheme.adaptiveTextColor(AppTheme.emerald))),
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 11, 10, 12),
@@ -127,32 +109,19 @@ class CateringServicesScreen extends StatelessWidget {
             border: Border.all(color: AppTheme.gold.withOpacity(.8), width: 1.2),
             boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.16), blurRadius: 18, offset: Offset(0, 8))],
           ),
-          child: Stack(children: [
-            Positioned.fill(child: Opacity(opacity: .20, child: Image.asset('assets/images/22_main_services.jpg', fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: (_, __, ___) => const SizedBox.shrink()))),
-            Positioned(right: -18, top: -26, child: Icon(Icons.restaurant_rounded, size: 170, color: Colors.white.withOpacity(.055))),
-            Positioned(right: 16, bottom: 13, child: Icon(Icons.soup_kitchen_rounded, size: 76, color: AppTheme.gold.withOpacity(.16))),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 17, 18, 15),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Container(padding: const EdgeInsets.all(7), decoration: BoxDecoration(color: AppTheme.gold.withOpacity(.16), shape: BoxShape.circle,
-                    border: Border.all(color: AppTheme.gold.withOpacity(.65))),
-                    child: BrandEmblem(size: 34)),
-                  SizedBox(width: 8),
-                  BrandWordmark(compact: true),
-                ]),
-                Spacer(),
-                Text('हर आयोजन में\nस्वाद का शाही अंदाज़', style: TextStyle(color: Colors.white, fontSize: 24, height: 1.16, fontWeight: FontWeight.w900)),
-                SizedBox(height: 7),
-                Text('ताज़ा भोजन • मनपसंद मेन्यू • आपकी जरूरत के अनुसार सेवा',
-                  style: TextStyle(color: Colors.white.withOpacity(.88), fontSize: 11.5, height: 1.4)),
-                SizedBox(height: 12),
-                Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                  decoration: BoxDecoration(color: AppTheme.gold, borderRadius: BorderRadius.circular(30)),
-                  child: Text('अपनी सेवा चुनें  →', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 11, fontWeight: FontWeight.w900))),
-              ]),
+          clipBehavior: Clip.antiAlias,
+          child: Image.asset(
+            'assets/images/22_main_services.jpg',
+            width: double.infinity,
+            height: 214,
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
+            errorBuilder: (_, __, ___) => Container(
+              color: AppTheme.forest,
+              alignment: Alignment.center,
+              child: Icon(Icons.room_service_rounded, color: AppTheme.gold, size: 52),
             ),
-          ]),
+          ),
         ),
         SizedBox(height: 19),
         Row(children: [
