@@ -431,4 +431,5 @@ const Map<String, String> _english = {
   'अनुरोध सेव नहीं हुआ। इंटरनेट जाँचकर दोबारा प्रयास करें।': 'Request could not be saved. Check your internet connection and try again.',
   'पुष्टि के बाद यह ऑर्डर मासिक पात्रता में गिना जाएगा।': 'After confirmation, this order will count toward monthly eligibility.',
   'स्थिति सेव नहीं हुई। भुगतान और ऑर्डर की स्थिति जाँचें।': 'Status could not be saved. Check the payment and order status.',
+  'दिनांक':'Date',
 };
