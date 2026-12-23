@@ -6,7 +6,6 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../services/device_location_service.dart';
 import '../services/menu_item_store.dart';
 import '../theme/app_theme.dart';
-import '../widgets/permanent_admin_banner.dart';
 import '../widgets/customer_bottom_navigation.dart';
 import 'customer_dish_detail_screen.dart';
 import '../services/catalogue_defaults.dart';
@@ -171,8 +170,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ]),
 
         ]),
-        SizedBox(height: 10),
-        PermanentAdminBanner(),
         SizedBox(height: 12),
         ],
         _allDishesSection(),
