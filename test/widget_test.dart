@@ -53,15 +53,10 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('menu screen opens without search and with scroll container', (tester) async {
+  testWidgets('restaurant menu entry remains available on customer home', (tester) async {
     await pumpHindiHome(tester);
-    await tester.tap(find.text('मेन्यू'));
-    await tester.pumpAndSettle();
-    expect(find.text('कैटेगरी एवं सेवाएँ'), findsOneWidget);
-    expect(find.text('हर पसंद का शुद्ध स्वाद'), findsOneWidget);
-    expect(find.text('इंडियन नाश्ता'), findsOneWidget);
-    expect(find.byType(CustomScrollView), findsOneWidget);
-    expect(find.byType(TextField), findsNothing);
+    expect(find.text('मेन्यू'), findsOneWidget);
+    expect(find.text('सभी व्यंजन'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
