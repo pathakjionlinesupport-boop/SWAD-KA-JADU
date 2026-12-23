@@ -251,7 +251,7 @@ class CateringServicesScreen extends StatelessWidget {
             child: Icon(icon, color: AppTheme.forest),
           ),
           title: Text(serviceText(context, title), style: const TextStyle(fontWeight: FontWeight.w900)),
-          subtitle: Padding(padding: const EdgeInsets.only(top: 3), child: Text(detail)),
+          subtitle: Padding(padding: const EdgeInsets.only(top: 3), child: Text(serviceText(context, detail))),
           trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => destination),
