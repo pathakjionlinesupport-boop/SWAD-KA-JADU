@@ -78,7 +78,7 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
   String get displayId=>widget.prefix+'-'+widget.id;
   Future<void> _setPaymentStatus(String value) async {
     final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
-      title: Text(value == 'verified' ? 'भुगतान सत्यापित करें?' : 'भुगतान अस्वीकार करें?'),
+      title: Text(serviceText(context, value == 'verified' ? 'भुगतान सत्यापित करें?' : 'भुगतान अस्वीकार करें?')),
       content: Text(displayId),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: Text(serviceText(context, 'वापस'))),
@@ -94,7 +94,7 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(value == 'verified' ? 'भुगतान सत्यापित दर्ज हो गया।' : 'भुगतान अस्वीकार दर्ज हो गया।'),
+          content: Text(serviceText(context, value == 'verified' ? 'भुगतान सत्यापित दर्ज हो गया।' : 'भुगतान अस्वीकार दर्ज हो गया।')),
         ));
       }
     } catch (_) {
@@ -108,7 +108,7 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
 
   Future<void> _status(String value) async {
     final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
-      title:Text(value=='accepted'?'ऑर्डर कन्फर्म करें?':'ऑर्डर कैंसिल करें?'),
+      title:Text(serviceText(context, value=='accepted'?'ऑर्डर कन्फर्म करें?':'ऑर्डर कैंसिल करें?')),
       content:Text(displayId),
       actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(serviceText(context, 'वापस'))),
       TextButton(onPressed:()=>Navigator.pop(c,true),child:Text(serviceText(context, 'हाँ')))],
@@ -119,7 +119,7 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
       final field=widget.collection=='orders'?'orderStatus':'bookingStatus';
       final status=widget.collection=='orders'?value:(value=='accepted'?'confirmed':'rejected');
       await FirebaseFirestore.instance.collection(widget.collection).doc(widget.id).update({field:status,'updatedAt':FieldValue.serverTimestamp()});
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(value=='accepted'?'ऑर्डर कन्फर्म हो गया।':'ऑर्डर कैंसिल हो गया।')));
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(serviceText(context, value=='accepted'?'ऑर्डर कन्फर्म हो गया।':'ऑर्डर कैंसिल हो गया।'))));
     } catch(e) {
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(serviceText(context, 'स्थिति सेव नहीं हुई।'))));
     } finally {if(mounted)setState(()=>_busy=false);}
@@ -177,7 +177,7 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
     } finally {if(mounted)setState(()=>_busy=false);}
   }
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(widget.printMode?'प्रिंट पर्ची':widget.customerMode?'मेरी बुकिंग की पर्ची':'ऑर्डर पर्ची')),
+    appBar:AppBar(title:Text(serviceText(context, widget.printMode?'प्रिंट पर्ची':widget.customerMode?'मेरी बुकिंग की पर्ची':'ऑर्डर पर्ची'))),
     body:StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(
       stream:FirebaseFirestore.instance.collection(widget.collection).doc(widget.id).snapshots(),
       builder:(c,s){
@@ -222,7 +222,7 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
               Text(serviceText(context, 'स्वाद का जादू'),textAlign:TextAlign.center,style:TextStyle(fontSize:16,fontWeight:FontWeight.bold,color:Colors.black)),
               const Divider(color:Colors.black),
               Icon(icon,color:Colors.black,size:30),
-              Text(title+' • ऑर्डर पर्ची',textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.bold,color:Colors.black)),
+              Text(serviceText(context, title)+' • '+serviceText(context, 'ऑर्डर पर्ची'),textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.bold,color:Colors.black)),
               const Divider(color:Colors.black),
               ...rows,
               const Divider(color:Colors.black),
