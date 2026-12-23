@@ -831,5 +831,18 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Public read lets every customer device apply the owner's screen visibility choices.
+    // Only the two approved owner accounts can change these settings.
+    match /systemSettings/customerScreenVisibility {
+      allow read: if true;
+      allow create, update: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['hiddenScreenIds', 'updatedAt'])
+        && request.resource.data.hiddenScreenIds is list
+        && request.resource.data.hiddenScreenIds.size() <= 3
+        && request.resource.data.hiddenScreenIds.hasOnly(['menu', 'cart', 'my_shop'])
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
   }
 }
