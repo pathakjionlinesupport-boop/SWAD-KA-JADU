@@ -1,4 +1,5 @@
 import 'customer_booking_status_screen.dart';
+import 'admin_gate_screen.dart' as admin_gate;
 import 'package:flutter/material.dart';
 import 'restaurant_marketplace_screen.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -395,6 +396,8 @@ class CustomerProfileScreen extends StatelessWidget {
             },
           )),
           _CustomerProfilePreferences(),
+          if (_isApprovedOwnerGoogleAccount(FirebaseAuth.instance.currentUser))
+            const _OwnerAdminAccessButton(),
           SizedBox(height: 14),
         ],
       ),
@@ -402,6 +405,51 @@ class CustomerProfileScreen extends StatelessWidget {
   }
 }
 
+bool _isApprovedOwnerGoogleAccount(User? user) {
+  const approvedEmails = {
+    'swadkajaaduindia@gmail.com',
+    'pathakjionlinesupport@gmail.com',
+  };
+  if (user == null || !user.emailVerified) return false;
+  final email = user.email?.trim().toLowerCase();
+  return email != null && approvedEmails.contains(email) &&
+      user.providerData.any((provider) => provider.providerId == 'google.com');
+}
+
+/// Owner entry is an ordinary profile button, not a home banner.
+/// The existing seven-tap gesture and AdminGateScreen security flow are retained.
+class _OwnerAdminAccessButton extends StatefulWidget {
+  const _OwnerAdminAccessButton({super.key});
+  @override
+  State<_OwnerAdminAccessButton> createState() => _OwnerAdminAccessButtonState();
+}
+
+class _OwnerAdminAccessButtonState extends State<_OwnerAdminAccessButton> {
+  int _taps = 0;
+  DateTime? _lastTap;
+  void _handleTap() {
+    final now = DateTime.now();
+    if (_lastTap == null || now.difference(_lastTap!) > const Duration(seconds: 3)) _taps = 0;
+    _lastTap = now;
+    _taps++;
+    if (_taps >= 7) {
+      _taps = 0;
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => admin_gate.AdminGateScreen()));
+    }
+  }
+  @override
+  Widget build(BuildContext context) {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    return Card(child: ListTile(
+      key: const ValueKey('owner_admin_profile_entry'),
+      leading: Icon(Icons.admin_panel_settings_rounded, color: AppTheme.emerald),
+      title: Text(hi ? 'एडमिन पैनल खोलें' : 'Open admin panel'),
+      subtitle: Text(hi ? 'मालिक के लिए सुरक्षित प्रवेश' : 'Secure owner access'),
+      trailing: Icon(Icons.chevron_right_rounded),
+      onTap: _handleTap,
+    ));
+  }
+}
 class CustomerSupportScreen extends StatefulWidget {
   CustomerSupportScreen({super.key});
 
