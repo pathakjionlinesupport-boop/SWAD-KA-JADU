@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 class AppScreenVisibilityDefinition {
   const AppScreenVisibilityDefinition({
@@ -66,6 +67,7 @@ class AppScreenVisibilityStore {
       FirebaseFirestore.instance.collection('systemSettings').doc('customerScreenVisibility');
 
   Stream<Set<String>> watchHiddenScreens() {
+    if (Firebase.apps.isEmpty) return Stream.value(<String>{});
     return _document.snapshots().map((snapshot) {
       final raw = snapshot.data()?['hiddenScreenIds'];
       if (raw is! List) return <String>{};
