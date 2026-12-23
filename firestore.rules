@@ -588,7 +588,7 @@ service cloud.firestore {
         && request.resource.data.termsAcceptedAt == request.time
         && request.resource.data.createdAt == request.time;
       allow update: if isApprovedAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bookingStatus', 'adminNotes', 'updatedAt', 'jobAmount', 'customerConfirmed', 'workerConfirmed', 'feeStatus', 'customerFeePercent', 'workerFeePercent', 'customerFeeAmount', 'workerFeeAmount'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bookingStatus', 'adminNotes', 'updatedAt', 'jobAmount', 'customerConfirmed', 'workerConfirmed', 'feeStatus', 'customerFeePercent', 'workerFeePercent', 'customerFeeAmount', 'workerFeeAmount', 'assignedWorkerId', 'assignedWorkerName', 'assignedWorkerPhone', 'workerUid'])
         && request.resource.data.bookingStatus in ['pending', 'contacted', 'confirmed', 'rejected', 'completed']
         && request.resource.data.adminNotes is string
         && request.resource.data.adminNotes.size() <= 1000
@@ -600,6 +600,10 @@ service cloud.firestore {
         && request.resource.data.feeStatus in ['not_due', 'due', 'paid', 'waived']
         && (!request.resource.data.keys().hasAny(['customerFeeAmount']) || (request.resource.data.customerFeeAmount is number && request.resource.data.customerFeeAmount >= 0))
         && (!request.resource.data.keys().hasAny(['workerFeeAmount']) || (request.resource.data.workerFeeAmount is number && request.resource.data.workerFeeAmount >= 0))
+        && (!request.resource.data.keys().hasAny(['assignedWorkerId']) || request.resource.data.assignedWorkerId is string)
+        && (!request.resource.data.keys().hasAny(['assignedWorkerName']) || request.resource.data.assignedWorkerName is string)
+        && (!request.resource.data.keys().hasAny(['assignedWorkerPhone']) || request.resource.data.assignedWorkerPhone is string)
+        && (!request.resource.data.keys().hasAny(['workerUid']) || request.resource.data.workerUid is string)
         && (request.resource.data.feeStatus != 'due' || (request.resource.data.bookingStatus == 'completed' && request.resource.data.jobAmount > 0 && request.resource.data.customerConfirmed && request.resource.data.workerConfirmed))
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
