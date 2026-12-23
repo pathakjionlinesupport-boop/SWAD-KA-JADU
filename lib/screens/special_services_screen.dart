@@ -254,7 +254,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
 
   Future<void> _chooseMap() async {
     final picked = await Navigator.push<DeliveryLocation>(context, MaterialPageRoute(
-      builder: (_) => MapLocationPickerScreen(initialLocation: _location, title: 'काम की जगह चुनें')));
+      builder: (_) => MapLocationPickerScreen(initialLocation: _location, title: serviceText(context, 'काम की जगह चुनें')));
     if (picked != null && mounted) setState(() => _location = picked);
   }
   Future<void> _gps() async {
