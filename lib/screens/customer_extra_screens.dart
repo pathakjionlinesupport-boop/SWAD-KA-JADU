@@ -1,4 +1,3 @@
-import 'haridwar_travel_booking_screen.dart';
 import '../widgets/offer_price.dart';
 import '../widgets/product_image.dart';
 import 'customer_booking_status_screen.dart';
@@ -253,9 +252,21 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     return Scaffold(
-      appBar: AppBar(title: Text(widget.initialCategory == null
-          ? (hi ? 'कैटेगरी एवं सेवाएँ' : 'Categories & Services')
-          : (hi ? _categoryTitle(widget.initialCategory!) : _categoryTitle(widget.initialCategory!, english: true)))),
+      appBar: AppBar(
+        centerTitle: true,
+        toolbarHeight: 70,
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            widget.initialCategory == null
+                ? (hi ? 'कैटेगरी एवं सेवाएँ' : 'Categories & Services')
+                : (hi ? _categoryTitle(widget.initialCategory!) : _categoryTitle(widget.initialCategory!, english: true)),
+            maxLines: 1,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w900),
+          ),
+        ),
+      ),
       body: ValueListenableBuilder<List<MenuItem>>(
         valueListenable: MenuItemStore.instance.items,
         builder: (context, all, _) {
@@ -311,46 +322,37 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
                       SizedBox(height: 16),
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
                         decoration: BoxDecoration(
-                          color: AppTheme.adaptiveSurfaceColor,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppTheme.gold.withOpacity(.55)),
+                          gradient: LinearGradient(
+                            colors: [AppTheme.forest, AppTheme.emerald, AppTheme.forest],
+                          ),
+                          borderRadius: BorderRadius.circular(17),
+                          border: Border.all(color: AppTheme.gold, width: 1.2),
+                          boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.14), blurRadius: 12, offset: Offset(0, 4))],
                         ),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(Icons.room_service_rounded, color: AppTheme.gold, size: 22),
-                            SizedBox(width: 8),
-                            Text(hi ? 'सेवाएं  •  कैटरिंग सर्विसेज' : 'SERVICES  •  CATERING SERVICES',
-                              maxLines: 1,
-                              style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest),
-                                fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: .25)),
-                          ]),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.auto_awesome_rounded, color: AppTheme.gold, size: 27),
+                            SizedBox(width: 10),
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  hi ? 'सेवाएं  •  कैटरिंग सर्विसेज' : 'SERVICES  •  CATERING SERVICES',
+                                  maxLines: 1,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: .3),
+                                ),
+                              ),
+                            ),
+                            SizedBox(width: 10),
+                            Icon(Icons.restaurant_menu_rounded, color: AppTheme.gold, size: 27),
+                          ],
                         ),
                       ),
                       CateringServicesScreen(embedded: true),
-                      Card(clipBehavior: Clip.antiAlias, child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                        leading: ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.asset(
-                          'assets/images/09_vehicle_booking.jpg', width: 76, height: 66, fit: BoxFit.cover)),
-                        title: Text(hi ? 'गाड़ी सर्विस' : 'Vehicle Service'),
-                        subtitle: Text(hi ? 'हर सफर बने सुहाना, सुरक्षित यात्रा का भरोसा।' : 'A comfortable and dependable journey.'),
-                        trailing: Icon(Icons.chevron_right),
-                        onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                          builder: (_) => const HaridwarTravelBookingScreen())),
-                      )),
-                      Card(clipBehavior: Clip.antiAlias, child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                        leading: ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.asset(
-                          'assets/images/10_hotel_room_booking.jpg', width: 76, height: 66, fit: BoxFit.cover)),
-                        title: Text(hi ? 'रूम बुकिंग सर्विस' : 'Room Booking Service'),
-                        subtitle: Text(hi ? 'सुकून भरा ठहराव, यात्रा में आराम का एहसास।' : 'A restful and relaxing stay.'),
-                        trailing: Icon(Icons.chevron_right),
-                        onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                          builder: (_) => const HaridwarTravelBookingScreen())),
-                      )),
                     ],
                     if (widget.initialCategory != null || _query.trim().isNotEmpty)
                     Padding(
