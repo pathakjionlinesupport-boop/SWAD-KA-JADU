@@ -1,6 +1,7 @@
 import 'dart:ui' show ImageByteFormat;
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:pdf/pdf.dart';
@@ -9,9 +10,9 @@ import 'package:printing/printing.dart';
 import '../widgets/brand_identity.dart';
 
 class ServiceReceiptScreen extends StatefulWidget {
-  const ServiceReceiptScreen({super.key, required this.collection, required this.id, required this.prefix, this.printMode=false});
+  const ServiceReceiptScreen({super.key, required this.collection, required this.id, required this.prefix, this.printMode=false, this.customerMode=false});
   final String collection, id, prefix;
-  final bool printMode;
+  final bool printMode, customerMode;
   @override State<ServiceReceiptScreen> createState()=>_ServiceReceiptScreenState();
 }
 class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
@@ -141,17 +142,20 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
     } finally {if(mounted)setState(()=>_busy=false);}
   }
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(widget.printMode?'प्रिंट पर्ची':'ऑर्डर पर्ची')),
+    appBar:AppBar(title:Text(widget.printMode?'प्रिंट पर्ची':widget.customerMode?'मेरी बुकिंग की पर्ची':'ऑर्डर पर्ची')),
     body:StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(
       stream:FirebaseFirestore.instance.collection(widget.collection).doc(widget.id).snapshots(),
       builder:(c,s){
         if(s.hasError)return const Center(child:Text('पर्ची लोड नहीं हुई।'));
         if(!s.hasData)return const Center(child:CircularProgressIndicator());
         final d=s.data!.data();
-        if(d==null)return const Center(child:Text('ऑर्डर नहीं मिला।'));
+        if(d==null)return const Center(child:Text('रिकॉर्ड नहीं मिला।'));
+        if(widget.customerMode && d['uid'] != FirebaseAuth.instance.currentUser?.uid) {
+          return const Center(child:Text('यह पर्ची आपके खाते से संबंधित नहीं है।'));
+        }
         final items=d['items'];
-        final title=widget.prefix=='FOOD'?'खाना':widget.prefix=='CAT'?'कैटरिंग':widget.prefix=='VEH'?'गाड़ी':'कमरा';
-        final icon=widget.prefix=='FOOD'?Icons.restaurant:widget.prefix=='CAT'?Icons.restaurant_menu:widget.prefix=='VEH'?Icons.local_taxi:Icons.home;
+        final title=widget.prefix=='FOOD'?'खाना':widget.prefix=='CAT'?'कैटरिंग':widget.prefix=='VEH'?'गाड़ी':widget.prefix=='WORK'?'काम / सेवा':widget.prefix=='ROOM'?'कमरा':'सेवा';
+        final icon=widget.prefix=='FOOD'?Icons.restaurant:widget.prefix=='CAT'?Icons.restaurant_menu:widget.prefix=='VEH'?Icons.local_taxi:widget.prefix=='WORK'?Icons.handyman:Icons.home;
         final status=d[widget.collection=='orders'?'orderStatus':'bookingStatus']??'pending';
         final rows=<Widget>[];
         void line(String label,dynamic value){if(value!=null&&value.toString().isNotEmpty)rows.add(Padding(padding:const EdgeInsets.symmetric(vertical:3),child:Text(label+': '+value.toString())));}
@@ -162,7 +166,7 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
         line('चेक-इन',d['checkInDate']??d['startDate']);line('चेक-आउट',d['checkOutDate']??d['endDate']);
         line('यात्रा',d['travelDate']);line('यात्री',d['peopleCount']);line('कार्यक्रम',d['eventType']);line('मेहमान',d['guestCount']);
         if(items is List){for(final item in items){if(item is Map){line('आइटम', (item['name']??'आइटम').toString()+' × '+(item['quantity']??1).toString()+(item['lineTotal']!=null?'  ₹'+item['lineTotal'].toString():''));}}}
-        line('कुल राशि',d['total']);line('UTR',d['utr']);line('भुगतान',_statusLabel(d['paymentStatus']));line('स्थिति',_statusLabel(status));line('अन्य जानकारी',d['notes']);
+        line('कुल राशि',d['total']??d['paymentAmount']??d['quotedAmount']);line('UTR',d['paymentUtr']??d['utr']);line('भुगतान',_statusLabel(d['paymentStatus']));line('स्थिति',_statusLabel(status));line('अन्य जानकारी',d['notes']);
         return ListView(padding:const EdgeInsets.all(12),children:[
           Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:300),child:RepaintBoundary(key:_receipt,child:Container(
             color:Colors.white,padding:const EdgeInsets.all(12),child:DefaultTextStyle(style:const TextStyle(color:Colors.black,fontSize:13),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -182,8 +186,8 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
           )))),
           const SizedBox(height:12),
           if (_proof != null) _paymentProof(),
-          if(widget.printMode)
-            ElevatedButton.icon(onPressed:_busy?null:_print,icon:const Icon(Icons.print),label:const Text('प्रिंट नाउ'))
+          if(widget.printMode || widget.customerMode)
+            ElevatedButton.icon(onPressed:_busy?null:_print,icon:const Icon(Icons.print),label:const Text('पर्ची प्रिंट करें'))
           else
             Wrap(alignment:WrapAlignment.center,spacing:8,runSpacing:8,children:[
               ElevatedButton.icon(onPressed:_busy?null:()=>_status('accepted'),icon:const Icon(Icons.check),label:const Text('एक्सेप्ट')),
