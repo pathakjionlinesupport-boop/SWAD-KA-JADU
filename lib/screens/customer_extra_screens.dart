@@ -1819,7 +1819,7 @@ class _MyShopScreenState extends State<MyShopScreen> {
     (title: 'पुरुषों के कपड़े', subtitle: 'फैशन और रोजमर्रा के कपड़े', icon: Icons.man_rounded, search: 'mens clothing fashion'),
     (title: 'महिलाओं के कपड़े', subtitle: 'एथनिक और वेस्टर्न वियर', icon: Icons.woman_rounded, search: 'womens clothing ethnic western'),
     (title: 'बच्चों के कपड़े', subtitle: 'बच्चों का फैशन', icon: Icons.child_care_rounded, search: 'kids clothing'),
-    (title: 'जूते और चप्पल', subtitle: 'हर उम्र के लिए फुटवियर', icon: Icons.steps_rounded, search: 'footwear shoes slippers'),
+    (title: 'जूते और चप्पल', subtitle: 'हर उम्र के लिए फुटवियर', icon: Icons.hiking_rounded, search: 'footwear shoes slippers'),
     (title: 'ब्यूटी और पर्सनल केयर', subtitle: 'ग्रूमिंग और रोजमर्रा की देखभाल', icon: Icons.spa_rounded, search: 'beauty personal care grooming'),
     (title: 'होम डेकोर और फर्नीचर', subtitle: 'घर सजाने का सामान', icon: Icons.weekend_rounded, search: 'home decor furniture'),
     (title: 'बुक्स और स्टेशनरी', subtitle: 'किताबें, कॉपी और ऑफिस सप्लाई', icon: Icons.menu_book_rounded, search: 'books stationery office supplies'),
