@@ -45,15 +45,15 @@ class CustomerBottomNavigationBar extends StatelessWidget {
         selectedIcon: Icon(Icons.storefront_rounded),
         label: 'माय शॉप',
       )),
-      _CustomerNavItem('settings', 4, NavigationDestination(
+      _CustomerNavItem('services', 4, NavigationDestination(
         icon: Icon(Icons.settings_outlined),
         selectedIcon: Icon(Icons.settings_rounded),
-        label: 'सेटिंग्स',
+        label: 'सर्विसेज',
       )),
-      _CustomerNavItem('services', 5, NavigationDestination(
+      _CustomerNavItem('settings', 5, NavigationDestination(
         icon: Icon(Icons.grid_view_outlined),
         selectedIcon: Icon(Icons.grid_view_rounded),
-        label: 'सर्विसेज',
+        label: 'सेटिंग्स',
       )),
     ];
 
@@ -92,7 +92,7 @@ class CustomerBottomNavigationBar extends StatelessWidget {
             if (originalIndex == selectedIndex) return;
             if (originalIndex == 2 || originalIndex == 4 || originalIndex == 5) {
               final Widget page = originalIndex == 2 ? CartScreen()
-                : originalIndex == 4 ? CustomerSettingsScreen() : const CustomerServicesScreen();
+                : originalIndex == 4 ? const CustomerServicesScreen() : CustomerSettingsScreen();
               Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
               return;
             }
