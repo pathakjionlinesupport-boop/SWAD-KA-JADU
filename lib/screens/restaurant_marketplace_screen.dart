@@ -173,7 +173,7 @@ class _RestaurantPartnerScreenState extends State<RestaurantPartnerScreen> {
     } finally { if (mounted) setState(() => _saving = false); }
   }
 
-  Future<void> _addProduct(String businessName) async {
+  Future<void> _addProduct(String businessName, {String city = '', String state = ''}) async {
     final name = TextEditingController();
     final description = TextEditingController();
     final price = TextEditingController();
@@ -223,6 +223,7 @@ class _RestaurantPartnerScreenState extends State<RestaurantPartnerScreen> {
         final ref = FirebaseFirestore.instance.collection('restaurantProducts').doc();
         await ref.set({
           'id': ref.id, 'ownerUid': user.uid, 'businessName': businessName,
+          'city': city, 'state': state,
           'name': name.text.trim(), 'description': description.text.trim(),
           'categoryId': category, 'price': double.parse(price.text),
           'imageUrl': image.text.trim(), 'vegetarian': true,
@@ -289,7 +290,7 @@ class _RestaurantPartnerScreenState extends State<RestaurantPartnerScreen> {
               trailing: const Icon(Icons.verified_rounded, color: AppTheme.emerald),
             )),
             Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: SizedBox(width: double.infinity,
-              child: ElevatedButton.icon(onPressed: () => _addProduct(data['businessName'] as String? ?? ''),
+              child: ElevatedButton.icon(onPressed: () => _addProduct(data['businessName'] as String? ?? '', city: data['city'] as String? ?? '', state: data['state'] as String? ?? ''),
                 icon: const Icon(Icons.add), label: const Text('अपना प्रोडक्ट जोड़ें')))),
             const Padding(padding: EdgeInsets.all(12), child: Align(alignment: Alignment.centerLeft,
               child: Text('आपके प्रोडक्ट और उनकी जाँच की स्थिति', style: TextStyle(fontWeight: FontWeight.w900)))),

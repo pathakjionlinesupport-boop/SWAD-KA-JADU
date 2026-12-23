@@ -10,6 +10,7 @@ import '../widgets/permanent_admin_banner.dart';
 import '../widgets/customer_bottom_navigation.dart';
 import 'customer_dish_detail_screen.dart';
 import '../services/catalogue_defaults.dart';
+import '../widgets/restaurant_product_feed.dart';
 import 'customer_flow.dart' show PreviewCart, CartScreen;
 import 'customer_extra_screens.dart';
 
@@ -132,6 +133,7 @@ class _HomeScreenState extends State<HomeScreen> {
             _homeDishRow(item),
             Divider(height: 1),
           ])),
+        RestaurantProductFeed(),
       ]);
     },
   );

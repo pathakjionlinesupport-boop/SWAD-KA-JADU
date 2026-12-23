@@ -4,6 +4,7 @@ import '../services/catalogue_defaults.dart';
 import '../theme/app_theme.dart';
 import 'customer_flow.dart';
 import 'customer_dish_detail_screen.dart';
+import '../widgets/restaurant_product_feed.dart';
 
 class CategoryScreen extends StatefulWidget {
   final String categoryId;
@@ -132,6 +133,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                   Divider(height: 1),
                 ])),
               ],
+              RestaurantProductFeed(categoryId: widget.categoryId),
             ],
           );
         },
