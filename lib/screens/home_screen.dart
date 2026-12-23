@@ -9,7 +9,6 @@ import '../theme/app_theme.dart';
 import '../widgets/customer_bottom_navigation.dart';
 import 'customer_dish_detail_screen.dart';
 import '../services/catalogue_defaults.dart';
-import '../widgets/restaurant_product_feed.dart';
 import 'customer_flow.dart' show PreviewCart, CartScreen;
 import 'customer_extra_screens.dart';
 
@@ -132,7 +131,6 @@ class _HomeScreenState extends State<HomeScreen> {
             _homeDishRow(item),
             Divider(height: 1),
           ])),
-        RestaurantProductFeed(),
       ]);
     },
   );
@@ -159,20 +157,7 @@ class _HomeScreenState extends State<HomeScreen> {
             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: BorderSide(color: AppTheme.gold)),
           ),
         ),
-        if (_searchQuery.trim().isEmpty) ...[
-        SizedBox(height: 12),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('स्वाद का जादू', style: TextStyle(
-              color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 20, fontWeight: FontWeight.w900)),
-            Text('हर निवाले में खुशियों का स्वाद',
-              style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11)),
-          ]),
-
-        ]),
-        SizedBox(height: 12),
-        ],
-        _allDishesSection(),
+        if (_searchQuery.trim().isNotEmpty) _allDishesSection(),
       ],
     );
   }
