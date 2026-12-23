@@ -545,7 +545,10 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'uid', 'customerEmail', 'customerName', 'customerPhone', 'serviceCategory',
           'workType', 'description', 'serviceAddress', 'serviceLatitude',
-          'serviceLongitude', 'preferredDate', 'bookingStatus', 'adminNotes', 'createdAt'
+          'serviceLongitude', 'preferredDate', 'bookingStatus', 'adminNotes',
+          'platformRole', 'customerFeePercent', 'workerFeePercent', 'jobAmount',
+          'customerConfirmed', 'workerConfirmed', 'feeStatus', 'termsAccepted',
+          'termsVersion', 'termsAcceptedAt', 'createdAt'
         ])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.customerEmail == request.auth.token.email
@@ -571,12 +574,33 @@ service cloud.firestore {
         && request.resource.data.preferredDate is timestamp
         && request.resource.data.bookingStatus == 'pending'
         && request.resource.data.adminNotes == ''
+        && request.resource.data.platformRole == 'facilitator_only'
+        && request.resource.data.customerFeePercent is number
+        && request.resource.data.customerFeePercent >= 0 && request.resource.data.customerFeePercent <= 5
+        && request.resource.data.workerFeePercent is number
+        && request.resource.data.workerFeePercent >= 0 && request.resource.data.workerFeePercent <= 5
+        && request.resource.data.jobAmount == 0
+        && request.resource.data.customerConfirmed == false
+        && request.resource.data.workerConfirmed == false
+        && request.resource.data.feeStatus == 'not_due'
+        && request.resource.data.termsAccepted == true
+        && request.resource.data.termsVersion == 'service-facilitation-v1'
+        && request.resource.data.termsAcceptedAt == request.time
         && request.resource.data.createdAt == request.time;
       allow update: if isApprovedAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bookingStatus', 'adminNotes', 'updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bookingStatus', 'adminNotes', 'updatedAt', 'jobAmount', 'customerConfirmed', 'workerConfirmed', 'feeStatus', 'customerFeePercent', 'workerFeePercent', 'customerFeeAmount', 'workerFeeAmount'])
         && request.resource.data.bookingStatus in ['pending', 'contacted', 'confirmed', 'rejected', 'completed']
         && request.resource.data.adminNotes is string
         && request.resource.data.adminNotes.size() <= 1000
+        && request.resource.data.jobAmount is number && request.resource.data.jobAmount >= 0 && request.resource.data.jobAmount <= 10000000
+        && request.resource.data.customerConfirmed is bool
+        && request.resource.data.workerConfirmed is bool
+        && request.resource.data.customerFeePercent is number && request.resource.data.customerFeePercent >= 0 && request.resource.data.customerFeePercent <= 5
+        && request.resource.data.workerFeePercent is number && request.resource.data.workerFeePercent >= 0 && request.resource.data.workerFeePercent <= 5
+        && request.resource.data.feeStatus in ['not_due', 'due', 'paid', 'waived']
+        && (!request.resource.data.keys().hasAny(['customerFeeAmount']) || (request.resource.data.customerFeeAmount is number && request.resource.data.customerFeeAmount >= 0))
+        && (!request.resource.data.keys().hasAny(['workerFeeAmount']) || (request.resource.data.workerFeeAmount is number && request.resource.data.workerFeeAmount >= 0))
+        && (request.resource.data.feeStatus != 'due' || (request.resource.data.bookingStatus == 'completed' && request.resource.data.jobAmount > 0 && request.resource.data.customerConfirmed && request.resource.data.workerConfirmed))
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }
@@ -588,7 +612,8 @@ service cloud.firestore {
         && request.auth.token.email_verified == true
         && request.resource.data.keys().hasOnly([
           'uid', 'customerName', 'phone', 'email', 'category', 'skills',
-          'experienceYears', 'serviceArea', 'expectedRate', 'status', 'adminNotes', 'createdAt'
+          'experienceYears', 'serviceArea', 'expectedRate', 'status', 'adminNotes',
+          'termsAccepted', 'termsVersion', 'termsAcceptedAt', 'platformRole', 'performanceRecord', 'createdAt'
         ])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.customerName is string
@@ -611,10 +636,16 @@ service cloud.firestore {
         && request.resource.data.expectedRate.size() <= 100
         && request.resource.data.status == 'pending'
         && request.resource.data.adminNotes == ''
+        && request.resource.data.termsAccepted == true
+        && request.resource.data.termsVersion == 'service-facilitation-v1'
+        && request.resource.data.termsAcceptedAt == request.time
+        && request.resource.data.platformRole == 'independent_provider'
+        && request.resource.data.performanceRecord == 'new'
         && request.resource.data.createdAt == request.time;
       allow update: if isApprovedAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt', 'performanceRecord'])
         && request.resource.data.status in ['pending', 'approved', 'rejected', 'paused']
+        && request.resource.data.performanceRecord in ['new', 'reliable', 'top_rated', 'warning', 'suspended']
         && request.resource.data.adminNotes is string
         && request.resource.data.adminNotes.size() <= 1000
         && request.resource.data.updatedAt == request.time;
@@ -660,6 +691,22 @@ service cloud.firestore {
         && request.resource.data.status in ['pending', 'approved', 'rejected', 'contacted']
         && request.resource.data.adminNotes is string
         && request.resource.data.adminNotes.size() <= 1000
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Admin-controlled marketplace commission percentages. Customers and providers
+    // see the published rates before confirming a successful booking.
+    match /specialServiceSettings/current {
+      allow read: if signedIn();
+      allow create, update: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['customerFeePercent', 'workerFeePercent', 'updatedAt'])
+        && request.resource.data.customerFeePercent is number
+        && request.resource.data.customerFeePercent >= 0
+        && request.resource.data.customerFeePercent <= 5
+        && request.resource.data.workerFeePercent is number
+        && request.resource.data.workerFeePercent >= 0
+        && request.resource.data.workerFeePercent <= 5
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }
