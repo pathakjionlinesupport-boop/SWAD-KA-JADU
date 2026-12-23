@@ -11,6 +11,7 @@ class CustomerBookingStatusScreen extends StatelessWidget {
       body:uid==null?const Center(child:Text('पहले लॉगिन करें।')):ListView(children:[
         _section('खाना','orders','orderStatus','FOOD',Icons.restaurant,uid),
         _section('कैटरिंग','cateringBookings','bookingStatus','CAT',Icons.restaurant_menu,uid),
+        _section('काम और सेवाएँ','specialServiceBookings','bookingStatus','WORK',Icons.handyman,uid),
         _section('गाड़ी और कमरा','haridwarTravelBookings','bookingStatus','',Icons.directions_car,uid),
       ]));
   }
