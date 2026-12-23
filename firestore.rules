@@ -425,14 +425,35 @@ service cloud.firestore {
         && request.resource.data.paymentUtr.size() <= 30
         && request.resource.data.paymentProofAttached == false
         && request.resource.data.bookingStatus == 'pending'
-        && request.resource.data.paymentStatus == 'pending_verification'
+        && request.resource.data.paymentStatus == 'unpaid'
         && request.resource.data.createdAt == request.time;
       allow update: if isApprovedAdmin()
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['bookingStatus', 'paymentStatus', 'adminNotes', 'updatedAt'])
+          .hasOnly(['bookingStatus', 'paymentStatus', 'paymentAmount', 'adminNotes', 'updatedAt'])
         && request.resource.data.bookingStatus in ['pending', 'contacted', 'confirmed', 'rejected', 'completed']
-        && request.resource.data.paymentStatus in ['pending_verification', 'verified', 'rejected']
+        && request.resource.data.paymentStatus in ['unpaid', 'pending_verification', 'verified', 'rejected']
+        && (!request.resource.data.keys().hasAny(['paymentAmount']) ||
+          (request.resource.data.paymentAmount is number
+            && request.resource.data.paymentAmount > 0
+            && request.resource.data.paymentAmount <= 1000000))
         && (!request.resource.data.keys().hasAny(['adminNotes']) || request.resource.data.adminNotes is string)
+        && request.resource.data.updatedAt == request.time;
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && resource.data.bookingStatus == 'confirmed'
+        && resource.data.paymentAmount is number
+        && resource.data.paymentAmount > 0
+        && resource.data.paymentStatus in ['unpaid', 'rejected']
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['paymentUtr', 'paymentStatus', 'updatedAt'])
+        && request.resource.data.paymentUtr is string
+        && request.resource.data.paymentUtr.matches('^[0-9]{8,20}
+    }
+
+    // Haridwar vehicle and room booking requests. Customers may create and
+    // read only their own requests; approved admins review and update status.
+)
+        && request.resource.data.paymentStatus == 'pending_verification'
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }
