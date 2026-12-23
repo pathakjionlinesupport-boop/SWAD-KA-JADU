@@ -98,6 +98,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
   DeliveryLocation? _location;
   DateTime? _date;
   bool _saving = false;
+  bool _termsAccepted = false;
 
   @override void initState() { super.initState(); _loadProfile(); }
   Future<void> _loadProfile() async {
@@ -131,7 +132,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || user.emailVerified != true) { _message('सत्यापित ग्राहक लॉगिन जरूरी है।'); return; }
     if (_name.text.trim().isEmpty || !RegExp(r'^[6-9][0-9]{9}$').hasMatch(_phone.text.trim()) ||
-        _location == null || _date == null || _details.text.trim().length < 5) {
+        _location == null || _date == null || _details.text.trim().length < 5 || !_termsAccepted) {
       _message('नाम, सही मोबाइल, तारीख, काम का स्थान और काम का विवरण भरें।'); return;
     }
     setState(() => _saving = true);
@@ -142,7 +143,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
         'workType': widget.panditOnly ? _work : _category, 'description': _details.text.trim(),
         'serviceAddress': _location!.address, 'serviceLatitude': _location!.latitude,
         'serviceLongitude': _location!.longitude, 'preferredDate': Timestamp.fromDate(_date!),
-        'bookingStatus': 'pending', 'adminNotes': '', 'createdAt': FieldValue.serverTimestamp(),
+        'bookingStatus': 'pending', 'adminNotes': '', 'platformRole': 'facilitator_only', 'customerFeePercent': 3.0, 'workerFeePercent': 3.0, 'jobAmount': 0, 'customerConfirmed': false, 'workerConfirmed': false, 'feeStatus': 'not_due', 'termsAccepted': true, 'termsVersion': 'service-facilitation-v1', 'termsAcceptedAt': FieldValue.serverTimestamp(), 'createdAt': FieldValue.serverTimestamp(),
       });
       if (mounted) { _message('आपकी बुकिंग रिक्वेस्ट एडमिन के पास पहुँच गई है। पुष्टि के लिए आपसे संपर्क किया जाएगा।'); Navigator.pop(context); }
     } catch (e) { if (mounted) _message('बुकिंग सेव नहीं हुई। इंटरनेट जाँचकर दोबारा प्रयास करें।'); }
@@ -177,6 +178,8 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
       OutlinedButton.icon(onPressed: _gps, icon: const Icon(Icons.my_location), label: const Text('GPS से जगह लें')),
       OutlinedButton.icon(onPressed: _chooseMap, icon: const Icon(Icons.map_outlined), label: const Text('नक्शे पर जगह चुनें')),
       const SizedBox(height: 12),
+      const Text('महत्वपूर्ण शर्त: SWAD KA JADU केवल ग्राहक और स्वतंत्र सेवा प्रदाता के बीच संपर्क/बुकिंग का माध्यम है। सेवा प्रदाता हमारा कर्मचारी या एजेंट नहीं है। काम की गुणवत्ता, समय, मजदूरी, व्यवहार और सुरक्षा की शर्तें दोनों पक्ष आपस में तय करेंगे। हम काम या परिणाम की गारंटी नहीं देते।', style: TextStyle(fontSize: 12, height: 1.45)),
+      CheckboxListTile(value: _termsAccepted, onChanged: (v) => setState(() => _termsAccepted = v ?? false), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, title: const Text('मैंने शर्तें पढ़ ली हैं और स्वीकार करता/करती हूँ।')),
       FilledButton.icon(onPressed: _saving ? null : _submit, icon: const Icon(Icons.send_rounded),
         label: Text(_saving ? 'भेज रहे हैं…' : 'बुकिंग रिक्वेस्ट भेजें')),
     ]),
@@ -192,6 +195,7 @@ class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
     _experience = TextEditingController(), _skills = TextEditingController(), _rate = TextEditingController();
   String _category = _workTypes.first;
   bool _saving = false;
+  bool _termsAccepted = false;
   @override void initState() { super.initState(); _loadProfile(); }
   Future<void> _loadProfile() async {
     final user = FirebaseAuth.instance.currentUser;
@@ -208,7 +212,7 @@ class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
     final years = int.tryParse(_experience.text.trim());
     if (user == null || user.emailVerified != true) { _msg('सत्यापित ग्राहक लॉगिन जरूरी है।'); return; }
     if (_name.text.trim().isEmpty || !RegExp(r'^[6-9][0-9]{9}$').hasMatch(_phone.text.trim()) ||
-      _area.text.trim().length < 2 || years == null || years < 0 || years > 60 || _skills.text.trim().length < 3) {
+      _area.text.trim().length < 2 || years == null || years < 0 || years > 60 || _skills.text.trim().length < 3 || !_termsAccepted) {
       _msg('नाम, मोबाइल, कार्यक्षेत्र, अनुभव और हुनर की जानकारी भरें।'); return;
     }
     setState(() => _saving = true);
@@ -217,7 +221,7 @@ class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
         'uid': user.uid, 'customerName': _name.text.trim(), 'phone': _phone.text.trim(),
         'email': user.email ?? '', 'category': _category, 'skills': _skills.text.trim(),
         'experienceYears': years, 'serviceArea': _area.text.trim(), 'expectedRate': _rate.text.trim(),
-        'status': 'pending', 'adminNotes': '', 'createdAt': FieldValue.serverTimestamp(),
+        'status': 'pending', 'adminNotes': '', 'termsAccepted': true, 'termsVersion': 'service-facilitation-v1', 'termsAcceptedAt': FieldValue.serverTimestamp(), 'platformRole': 'independent_provider', 'performanceRecord': 'new', 'createdAt': FieldValue.serverTimestamp(),
       });
       if (mounted) { _msg('पंजीकरण एडमिन जाँच के लिए भेज दिया गया है। मंजूरी के बाद ही प्रोफाइल सक्रिय होगी।'); Navigator.pop(context); }
     } catch (_) { if (mounted) _msg('पंजीकरण सेव नहीं हुआ। कृपया दोबारा प्रयास करें।'); }
@@ -243,6 +247,8 @@ class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
       const SizedBox(height: 10),
       TextField(controller: _rate, decoration: const InputDecoration(labelText: 'मजदूरी / फीस (वैकल्पिक)')),
       const SizedBox(height: 14),
+      const Text('काम और व्यवहार रिकॉर्ड: स्वीकृत प्रोफाइल पर काम के अवसर, समयपालन, ग्राहक प्रतिक्रिया और शिकायतों का रिकॉर्ड रखा जा सकता है। अच्छा रिकॉर्ड भविष्य में बेहतर काम के अवसरों के लिए उपयोगी होगा; काम या कमाई की गारंटी नहीं है। SWAD KA JADU केवल संपर्क माध्यम है, नियोक्ता नहीं। मजदूरी और काम की शर्तें ग्राहक से सीधे तय करें।', style: TextStyle(fontSize: 12, height: 1.45)),
+      CheckboxListTile(value: _termsAccepted, onChanged: (v) => setState(() => _termsAccepted = v ?? false), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, title: const Text('मैं स्वतंत्र सेवा प्रदाता के रूप में पंजीकरण और शर्तें स्वीकार करता/करती हूँ।')),
       FilledButton(onPressed: _saving ? null : _submit, child: Text(_saving ? 'सेव हो रहा है…' : 'रजिस्ट्रेशन भेजें')),
     ]),
   );
