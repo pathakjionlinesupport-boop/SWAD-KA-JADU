@@ -260,7 +260,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
         OutlinedButton.icon(
           onPressed: _pickDate,
           icon: Icon(Icons.calendar_month_rounded),
-          label: Text(_eventDate == null ? 'कार्यक्रम की तारीख चुनें' : 'तारीख: ${_eventDate!.day}/${_eventDate!.month}/${_eventDate!.year}'),
+          label: Text(_eventDate == null ? serviceText(context, 'कार्यक्रम की तारीख चुनें') : '${serviceText(context, 'तारीख')}: ${_eventDate!.day}/${_eventDate!.month}/${_eventDate!.year}'),
         ),
       ],
     ),
@@ -371,7 +371,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(serviceText(context, 'कार्यक्रम का स्थान'), style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w900)),
             SizedBox(height: 6),
-            Text(_eventLocation?.address ?? 'GPS से वर्तमान स्थान लें या नक्शे पर कार्यक्रम की दूसरी जगह चुनें।',
+            Text(_eventLocation?.address ?? serviceText(context, 'GPS से वर्तमान स्थान लें या नक्शे पर कार्यक्रम की दूसरी जगह चुनें।'),
               style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
             SizedBox(height: 8),
             OutlinedButton.icon(
@@ -518,7 +518,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
               child: OutlinedButton.icon(
                 onPressed: _back,
                 icon: Icon(Icons.arrow_back_rounded),
-                label: Text(_step == 0 ? 'वापस' : 'पिछला'),
+                label: Text(serviceText(context, _step == 0 ? 'वापस' : 'पिछला')),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
               ),
             ),
@@ -528,7 +528,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
               child: ElevatedButton.icon(
                 onPressed: _submitting ? null : _next,
                 icon: _submitting ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(_step == 7 ? Icons.send_rounded : Icons.arrow_forward_rounded),
-                label: Text(_submitting ? 'सेव हो रहा है…' : (_step == 7 ? 'अनुरोध सेव करें' : 'अगला चरण')),
+                label: Text(serviceText(context, _submitting ? 'सेव हो रहा है…' : (_step == 7 ? 'अनुरोध सेव करें' : 'अगला चरण'))),
                 style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
               ),
             ),
