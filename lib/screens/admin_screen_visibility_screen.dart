@@ -97,6 +97,24 @@ class AdminScreenVisibilityScreen extends StatelessWidget {
                 ),
               );
             }),
+            const SizedBox(height: 16),
+            Text('अन्य ग्राहक स्क्रीन और उनकी निर्भरता', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
+            const SizedBox(height: 6),
+            const Text('नीचे की स्क्रीनें अलग-अलग नई मुख्य टैब नहीं हैं। वे संबंधित मुख्य सुविधा के अंदर खुलती हैं; ऊपर दिए गए parent टैब को छिपाने पर उसी रास्ते से उनका प्रवेश भी छिपेगा।'),
+            const SizedBox(height: 8),
+            _dependencyGroup('मेन्यू और भोजन', 'मेन्यू टैब', ['CategoryScreen', 'CustomerDishDetailScreen', 'CustomerMenuScreen', 'RestaurantMarketplaceScreen', 'RestaurantStorefrontScreen']),
+            _dependencyGroup('कार्ट और ऑर्डर', 'कार्ट / ऑर्डर प्रवेश', ['CartScreen', 'CustomerOrdersScreen', 'CustomerBookingStatusScreen', 'ServicePaymentScreen', 'ServiceReceiptScreen']),
+            _dependencyGroup('कैटरिंग और स्थान', 'कैटरिंग / बुकिंग', ['CateringServicesScreen', 'CateringBookingScreen', 'MapLocationPickerScreen']),
+            _dependencyGroup('काम और सेवाएँ', 'Special Services', ['SpecialServicesScreen', 'ServiceProviderJobsScreen']),
+            _dependencyGroup('यात्रा', 'Travel booking', ['HaridwarTravelBookingScreen']),
+            _dependencyGroup('खाता और सहायता', 'सेटिंग्स टैब', ['CustomerProfileScreen', 'CustomerRewardsScreen', 'CustomerLocalSecurityScreen', 'CustomerSupportScreen', 'AppAboutScreen', 'CustomerAccountDeletionRequestScreen']),
+            const SizedBox(height: 16),
+            Text('एडमिन और सिस्टम स्क्रीन (ग्राहक से पहले से सुरक्षित)', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
+            const SizedBox(height: 6),
+            const Text('इन स्क्रीन को ग्राहक के लिए कभी नहीं दिखाया जाता; ये एडमिन गेट और स्वीकृत एडमिन सत्र के पीछे रहती हैं।'),
+            _dependencyGroup('एडमिन नियंत्रण', 'केवल एडमिन', ['AdminGateScreen', 'AdminHomeScreen', 'AdminManualControlScreen', 'AdminScreenVisibilityScreen', 'AdminLocalSecurityScreen']),
+            _dependencyGroup('ऑर्डर और विक्रेता', 'केवल एडमिन', ['AdminOrdersScreen', 'AdminPaymentSettingsScreen', 'AdminRestaurantPartnersScreen', 'AdminSpecialServicesScreen', 'AdminTravelBookingsScreen', 'AdminCustomerDirectoryScreen', 'AdminMenuManagerScreen', 'AdminRewardsScreen']),
+            _dependencyGroup('AI और सिस्टम', 'केवल एडमिन', ['AdminBannerStudioScreen', 'AdminChatCenterScreen', 'AdminDraftManagerScreen', 'AdminGeminiChatScreen', 'AdminGeminiSettingsScreen', 'AdminModelManagerScreen', 'AdminHandoverScreen', 'GeminiActionAuditScreen']),
             const SizedBox(height: 8),
             const Text('नोट: होम और सेटिंग्स जानबूझकर लॉक हैं। होम ऐप का मुख्य प्रवेश है; सेटिंग्स में सुरक्षा, सहायता, गोपनीयता नीति, अपडेट और लॉगआउट मौजूद हैं।', style: TextStyle(fontSize: 12, height: 1.5)),
           ],
@@ -104,4 +122,29 @@ class AdminScreenVisibilityScreen extends StatelessWidget {
       },
     ),
   );
+  Widget _dependencyGroup(String title, String parent, List<String> screens) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ExpansionTile(
+        tilePadding: const EdgeInsets.symmetric(horizontal: 14),
+        childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+        subtitle: Text('मुख्य संबंध: $parent'),
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: screens.map((screen) => Chip(
+                visualDensity: VisualDensity.compact,
+                label: Text(screen, style: const TextStyle(fontSize: 10)),
+              )).toList(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
 }
