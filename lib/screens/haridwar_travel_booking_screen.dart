@@ -70,7 +70,7 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
       final selected = await Navigator.of(context).push<DeliveryLocation>(MaterialPageRoute(
         builder: (_) => MapLocationPickerScreen(
           initialLocation: initial,
-          title: pickup ? 'पिकअप स्थान चुनें' : 'ड्रॉप स्थान चुनें',
+          title: serviceText(context, pickup ? 'पिकअप स्थान चुनें' : 'ड्रॉप स्थान चुनें'),
         ),
       ));
       if (selected != null && mounted) {
