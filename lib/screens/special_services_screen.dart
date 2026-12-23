@@ -32,7 +32,7 @@ class SpecialServicesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('विशेष बुकिंग सेवाएँ')),
+    appBar: AppBar(title: const Text('काम दिलाने और काम पाने की सेवा')),
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -46,22 +46,20 @@ class SpecialServicesScreen extends StatelessWidget {
           child: const Column(children: [
             Icon(Icons.handshake_rounded, color: Color(0xFFFFD36A), size: 42),
             SizedBox(height: 8),
-            Text('सेवा भी, रोजगार भी', textAlign: TextAlign.center,
+            Text('काम भी मिले, सही सेवा भी मिले', textAlign: TextAlign.center,
               style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
             SizedBox(height: 5),
-            Text('काम पाने वाले कारीगर पंजीकरण करें और जरूरतमंद लोग सेवा बुक करें। प्रोफाइल एडमिन की मंजूरी के बाद ही सक्रिय होगी।',
+            Text('यह विभाग केवल काम देने वाले और काम करने वाले लोगों के लिए है। पंजीकरण और बुकिंग की जाँच के बाद ही प्रोफाइल सक्रिय होगी।',
               textAlign: TextAlign.center, style: TextStyle(color: Colors.white, height: 1.45)),
           ]),
         ),
         const SizedBox(height: 14),
-        _choice(context, Icons.temple_hindu_rounded, 'पंडित / पुरोहित बुकिंग',
-          'शादी, विवाह, मुंडन, पूजा, हवन, कथा और सभी संस्कार', () => _open(context, const _WorkBookingForm(panditOnly: true))),
-        _choice(context, Icons.construction_rounded, 'मिस्त्री और मजदूर बुकिंग',
-          'बढ़ई, फर्नीचर, राजमिस्त्री, मजदूर, पेंटर, बिजली, प्लंबर और अन्य कारीगर', () => _open(context, const _WorkBookingForm())),
-        _choice(context, Icons.engineering_rounded, 'काम पाने के लिए पंजीकरण करें',
-          'गार्ड, गेटमैन, ड्राइवर, माली, घरेलू सहायक, सफाई, कुक, धोबी, मिस्त्री, मजदूर और सभी कारीगर', () => _open(context, const _WorkerRegistrationForm())),
-        _choice(context, Icons.favorite_rounded, 'विवाह परिचय सेवा',
-          'वर और वधू दोनों के लिए निजी परिचय पंजीकरण; जानकारी केवल एडमिन देखेगा', () => _open(context, const _MarriageProfileForm())),
+        _choice(context, Icons.construction_rounded, 'काम करवाने के लिए बुकिंग',
+          'बढ़ई, राजमिस्त्री, मजदूर, पेंटर, इलेक्ट्रिशियन, प्लंबर और अन्य कारीगर बुलाएँ',
+          () => _open(context, const _WorkBookingForm())),
+        _choice(context, Icons.engineering_rounded, 'काम पाने के लिए पंजीकरण',
+          'अपना हुनर, अनुभव और कार्यक्षेत्र दर्ज करके काम के अवसर प्राप्त करें',
+          () => _open(context, const _WorkerRegistrationForm())),
         const SizedBox(height: 10),
         const Text('सुरक्षा: मोबाइल नंबर और व्यक्तिगत परिचय सार्वजनिक सूची में नहीं दिखाए जाते। एडमिन संपर्क और उपलब्धता की जाँच करके ही आगे बात करवाएगा।',
           textAlign: TextAlign.center, style: TextStyle(fontSize: 12, height: 1.45)),
@@ -85,6 +83,24 @@ class SpecialServicesScreen extends StatelessWidget {
         onTap: onTap,
       ),
     );
+}
+
+class PanditBookingScreen extends StatelessWidget {
+  const PanditBookingScreen({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('पंडित / पुरोहित बुकिंग')),
+    body: const _WorkBookingForm(panditOnly: true),
+  );
+}
+
+class MarriageIntroductionScreen extends StatelessWidget {
+  const MarriageIntroductionScreen({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('विवाह परिचय • वर-वधू पंजीकरण')),
+    body: const _MarriageProfileForm(),
+  );
 }
 
 class _WorkBookingForm extends StatefulWidget {
