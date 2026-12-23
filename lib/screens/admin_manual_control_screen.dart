@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/category_visibility_store.dart';
+import 'admin_screen_visibility_screen.dart';
 import '../theme/app_theme.dart';
 import 'admin_gemini_settings_screen.dart';
 import 'gemini_action_audit_screen.dart';
@@ -107,6 +108,7 @@ class _AdminManualControlScreenState extends State<AdminManualControlScreen> {
           SizedBox(height: 22),
           Text('ग्राहक ऐप नियंत्रण', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
           SizedBox(height: 5),
+          _module(Icons.visibility_rounded, 'ग्राहक स्क्रीन दिखाएँ / छिपाएँ', 'मुख्य स्क्रीन, उनसे प्रभावित स्क्रीन और सुरक्षित लॉक देखें', const AdminScreenVisibilityScreen()),
           Card(child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Expanded(child: Text('होम स्क्रीन कैटेगरी', style: TextStyle(fontWeight: FontWeight.w800))),
