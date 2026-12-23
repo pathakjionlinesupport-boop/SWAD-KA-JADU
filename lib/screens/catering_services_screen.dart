@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
-import '../widgets/brand_identity.dart';
 import '../widgets/customer_bottom_navigation.dart';
 import 'customer_extra_screens.dart';
 import 'customer_flow.dart';
