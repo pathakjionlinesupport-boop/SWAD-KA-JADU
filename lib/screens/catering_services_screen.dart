@@ -4,6 +4,7 @@ import '../widgets/customer_bottom_navigation.dart';
 import 'customer_extra_screens.dart';
 import 'customer_flow.dart';
 import 'catering_booking_screen.dart';
+import 'special_services_screen.dart';
 
 class CateringServicesScreen extends StatelessWidget {
   CateringServicesScreen({super.key, this.embedded = false});
@@ -186,6 +187,34 @@ class CateringServicesScreen extends StatelessWidget {
             );
           },
         ),
+        SizedBox(height: 22),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(colors: Theme.of(context).brightness == Brightness.dark
+              ? [const Color(0xFF202820), const Color(0xFF303B2E)]
+              : [const Color(0xFFFFF6DD), const Color(0xFFFFE9B8)]),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.gold, width: 1.3),
+          ),
+          child: Column(children: [
+            Text('पंडित • कारीगर • विवाह परिचय', textAlign: TextAlign.center,
+              style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 19, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            Text('काम करवाएँ, काम पाएँ और निजी विवाह परिचय दर्ज करें',
+              textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        _specialServiceTile(context, Icons.temple_hindu_rounded, 'पंडित / पुरोहित बुकिंग',
+          'शादी-विवाह, मुंडन, पूजा, हवन, कथा और सभी संस्कार'),
+        _specialServiceTile(context, Icons.construction_rounded, 'मिस्त्री और मजदूर बुकिंग',
+          'फर्नीचर, बढ़ई, राजमिस्त्री, मजदूर, पेंटर, बिजली, प्लंबर सहित सभी कारीगर'),
+        _specialServiceTile(context, Icons.engineering_rounded, 'कारीगर रजिस्ट्रेशन',
+          'पंडित, मिस्त्री, मजदूर और हुनरमंद व्यक्ति काम पाने के लिए पंजीकरण करें'),
+        _specialServiceTile(context, Icons.favorite_rounded, 'विवाह परिचय सेवा',
+          'वर-वधू का निजी पंजीकरण; संपर्क और जानकारी एडमिन के नियंत्रण में'),
         SizedBox(height: 17),
         Container(
           padding: const EdgeInsets.all(14),
@@ -203,6 +232,28 @@ class CateringServicesScreen extends StatelessWidget {
           ]),
         ),
       ];
+
+  Widget _specialServiceTile(BuildContext context, IconData icon, String title, String detail) =>
+      Card(
+        elevation: 1,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(15),
+          side: const BorderSide(color: AppTheme.gold, width: 1),
+        ),
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+          leading: CircleAvatar(
+            backgroundColor: const Color(0xFFFFF1CE),
+            child: Icon(icon, color: AppTheme.forest),
+          ),
+          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
+          subtitle: Padding(padding: const EdgeInsets.only(top: 3), child: Text(detail)),
+          trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const SpecialServicesScreen()),
+          ),
+        ),
+      );
 
   Widget _navigation(BuildContext context) => CustomerBottomNavigationBar(
       selectedIndex: 3,
