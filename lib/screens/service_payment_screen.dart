@@ -36,13 +36,13 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
       });
       if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) throw StateError('UPI unavailable');
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(serviceText(context, 'UPI ऐप नहीं खुला। उपलब्ध QR या बैंक विवरण का उपयोग करें।'))));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'UPI ऐप नहीं खुला। उपलब्ध QR या बैंक विवरण का उपयोग करें।'))));
     }
   }
 
   Future<void> _submit() async {
     if (!RegExp(r'^[0-9]{8,20}$').hasMatch(_utr.text.trim())) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(serviceText(context, 'सही UTR नंबर दर्ज करें।'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'सही UTR नंबर दर्ज करें।'))));
       return;
     }
     setState(() => _saving = true);
@@ -52,13 +52,13 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
         'updatedAt': FieldValue.serverTimestamp(),
       });
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(serviceText(context, 'UTR भेज दिया गया। भुगतान सत्यापन बाकी है।'))));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'UTR भेज दिया गया। भुगतान सत्यापन बाकी है।'))));
         Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) =>
           ServiceReceiptScreen(collection: widget.collection, id: widget.bookingId,
             prefix: widget.prefix, customerMode: true)));
       }
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(serviceText(context, 'UTR सेव नहीं हुआ। दोबारा प्रयास करें।'))));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'UTR सेव नहीं हुआ। दोबारा प्रयास करें।'))));
     } finally { if (mounted) setState(() => _saving = false); }
   }
 
@@ -70,7 +70,7 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
       Padding(padding: const EdgeInsets.all(12), child: Column(children: [
         TextField(controller: _utr, keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(labelText: serviceText(context, 'UTR / Transaction Number'))),
+          decoration: InputDecoration(labelText: serviceText(context, 'UTR / Transaction Number'))),
         const SizedBox(height: 8),
         FilledButton(onPressed: _saving ? null : _submit, child: Text(serviceText(context, 'UTR जमा करें'))),
       ])),
