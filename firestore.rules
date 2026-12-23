@@ -578,7 +578,8 @@ service cloud.firestore {
         && request.resource.data.customerFeePercent is number
         && request.resource.data.customerFeePercent >= 0 && request.resource.data.customerFeePercent <= 5
         && request.resource.data.workerFeePercent is number
-        && request.resource.data.workerFeePercent >= 0 && request.resource.data.workerFeePercent <= 5
+        && request.resource.data.workerFeePercent >= 0 && request.resource.data.workerFeePercent <= 20
+        && request.resource.data.customerFeePercent + request.resource.data.workerFeePercent <= 20
         && request.resource.data.jobAmount == 0
         && request.resource.data.customerConfirmed == false
         && request.resource.data.workerConfirmed == false
@@ -710,7 +711,8 @@ service cloud.firestore {
         && request.resource.data.customerFeePercent <= 5
         && request.resource.data.workerFeePercent is number
         && request.resource.data.workerFeePercent >= 0
-        && request.resource.data.workerFeePercent <= 5
+        && request.resource.data.workerFeePercent <= 20
+        && request.resource.data.customerFeePercent + request.resource.data.workerFeePercent <= 20
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }

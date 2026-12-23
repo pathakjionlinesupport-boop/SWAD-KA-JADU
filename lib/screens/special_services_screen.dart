@@ -115,8 +115,8 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
   DateTime? _date;
   bool _saving = false;
   bool _termsAccepted = false;
-  double _customerFeePercent = 3.0;
-  double _workerFeePercent = 3.0;
+  double _customerFeePercent = 0.0;
+  double _workerFeePercent = 20.0;
 
   @override void initState() { super.initState(); _loadProfile(); _loadFeeSettings(); }
   Future<void> _loadFeeSettings() async {
@@ -124,8 +124,8 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
       final doc = await FirebaseFirestore.instance.collection('specialServiceSettings').doc('current').get();
       final data = doc.data() ?? {};
       if (mounted) setState(() {
-        _customerFeePercent = (data['customerFeePercent'] as num?)?.toDouble() ?? 3.0;
-        _workerFeePercent = (data['workerFeePercent'] as num?)?.toDouble() ?? 3.0;
+        _customerFeePercent = (data['customerFeePercent'] as num?)?.toDouble() ?? 0.0;
+        _workerFeePercent = (data['workerFeePercent'] as num?)?.toDouble() ?? 20.0;
       });
     } catch (_) {}
   }
@@ -207,7 +207,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
       OutlinedButton.icon(onPressed: _chooseMap, icon: const Icon(Icons.map_outlined), label: const Text('नक्शे पर जगह चुनें')),
       const SizedBox(height: 12),
       const Text('महत्वपूर्ण शर्त: SWAD KA JADU केवल ग्राहक और स्वतंत्र सेवा प्रदाता के बीच संपर्क/बुकिंग का माध्यम है। सेवा प्रदाता हमारा कर्मचारी या एजेंट नहीं है। काम की गुणवत्ता, समय, मजदूरी, व्यवहार और सुरक्षा की शर्तें दोनों पक्ष आपस में तय करेंगे। हम काम या परिणाम की गारंटी नहीं देते। यह शर्त कानून के तहत लागू अनिवार्य अधिकारों/जिम्मेदारियों को समाप्त नहीं करती।', style: TextStyle(fontSize: 12, height: 1.45)),
-      Text('सफल बुकिंग पर संभावित प्लेटफॉर्म शुल्क: ग्राहक ${_customerFeePercent.toStringAsFixed(1)}% • सेवा प्रदाता ${_workerFeePercent.toStringAsFixed(1)}%। शुल्क तभी देय होगा जब दोनों पक्ष काम पूरा होने की पुष्टि करेंगे।', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+      Text('सफल काम पर प्लेटफॉर्म कमीशन: कुल 20% तक • ग्राहक ${_customerFeePercent.toStringAsFixed(1)}% • सेवा प्रदाता ${_workerFeePercent.toStringAsFixed(1)}%। शुरुआती व्यवस्था में कमीशन सेवा प्रदाता से लिया जाएगा; दोनों पक्षों की पुष्टि के बाद ही देय होगा।', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
       CheckboxListTile(value: _termsAccepted, onChanged: (v) => setState(() => _termsAccepted = v ?? false), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, title: const Text('मैंने शर्तें पढ़ ली हैं और स्वीकार करता/करती हूँ।')),
       FilledButton.icon(onPressed: _saving ? null : _submit, icon: const Icon(Icons.send_rounded),
         label: Text(_saving ? 'भेज रहे हैं…' : 'बुकिंग रिक्वेस्ट भेजें')),
@@ -220,7 +220,7 @@ class _WorkerRegistrationForm extends StatefulWidget {
   @override State<_WorkerRegistrationForm> createState() => _WorkerRegistrationFormState();
 }
 class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
-  double _workerFeePercent = 3.0;
+  double _workerFeePercent = 20.0;
   final _name = TextEditingController(), _phone = TextEditingController(), _area = TextEditingController(),
     _experience = TextEditingController(), _skills = TextEditingController(), _rate = TextEditingController();
   String _category = _workTypes.first;
@@ -230,7 +230,7 @@ class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
   Future<void> _loadWorkerFee() async {
     try {
       final d = (await FirebaseFirestore.instance.collection('specialServiceSettings').doc('current').get()).data() ?? {};
-      if (mounted) setState(() => _workerFeePercent = (d['workerFeePercent'] as num?)?.toDouble() ?? 3.0);
+      if (mounted) setState(() => _workerFeePercent = (d['workerFeePercent'] as num?)?.toDouble() ?? 20.0);
     } catch (_) {}
   }
   Future<void> _loadProfile() async {
@@ -283,7 +283,7 @@ class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
       const SizedBox(height: 10),
       TextField(controller: _rate, decoration: const InputDecoration(labelText: 'मजदूरी / फीस (वैकल्पिक)')),
       const SizedBox(height: 14),
-      Text('काम और व्यवहार रिकॉर्ड: स्वीकृत प्रोफाइल पर काम के अवसर, समयपालन, ग्राहक प्रतिक्रिया और शिकायतों का रिकॉर्ड रखा जा सकता है। अच्छा रिकॉर्ड भविष्य में बेहतर काम के अवसरों के लिए उपयोगी होगा; काम या कमाई की गारंटी नहीं है। SWAD KA JADU केवल संपर्क माध्यम है, नियोक्ता नहीं। सफल बुकिंग पर सेवा प्रदाता शुल्क ${_workerFeePercent.toStringAsFixed(1)}% हो सकता है। मजदूरी और काम की शर्तें ग्राहक से सीधे तय करें। यह शर्त कानून के तहत लागू अनिवार्य अधिकारों/जिम्मेदारियों को समाप्त नहीं करती।', style: TextStyle(fontSize: 12, height: 1.45)),
+      Text('काम और व्यवहार रिकॉर्ड: स्वीकृत प्रोफाइल पर काम के अवसर, समयपालन, ग्राहक प्रतिक्रिया और शिकायतों का रिकॉर्ड रखा जा सकता है। अच्छा रिकॉर्ड भविष्य में बेहतर काम के अवसरों के लिए उपयोगी होगा; काम या कमाई की गारंटी नहीं है। SWAD KA JADU केवल संपर्क माध्यम है, नियोक्ता नहीं। सफल काम पर सेवा प्रदाता से 20% तक प्लेटफॉर्म कमीशन लिया जा सकता है (वर्तमान दर ${_workerFeePercent.toStringAsFixed(1)}%)। मजदूरी और काम की शर्तें ग्राहक से सीधे तय करें। यह शर्त कानून के तहत लागू अनिवार्य अधिकारों/जिम्मेदारियों को समाप्त नहीं करती।', style: TextStyle(fontSize: 12, height: 1.45)),
       CheckboxListTile(value: _termsAccepted, onChanged: (v) => setState(() => _termsAccepted = v ?? false), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, title: const Text('मैं स्वतंत्र सेवा प्रदाता के रूप में पंजीकरण और शर्तें स्वीकार करता/करती हूँ।')),
       FilledButton(onPressed: _saving ? null : _submit, child: Text(_saving ? 'सेव हो रहा है…' : 'रजिस्ट्रेशन भेजें')),
     ]),

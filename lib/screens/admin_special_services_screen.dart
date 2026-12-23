@@ -8,21 +8,21 @@ class AdminSpecialServicesScreen extends StatefulWidget {
 }
 class _AdminSpecialServicesScreenState extends State<AdminSpecialServicesScreen> {
   int _tab = 0;
-  final _customerFee = TextEditingController(text: '3');
-  final _workerFee = TextEditingController(text: '3');
+  final _customerFee = TextEditingController(text: '0');
+  final _workerFee = TextEditingController(text: '20');
   @override void initState() { super.initState(); _loadFees(); }
   @override void dispose() { _customerFee.dispose(); _workerFee.dispose(); super.dispose(); }
   Future<void> _loadFees() async {
     try {
       final d = (await FirebaseFirestore.instance.collection('specialServiceSettings').doc('current').get()).data() ?? {};
-      _customerFee.text = ((d['customerFeePercent'] as num?)?.toDouble() ?? 3).toString();
-      _workerFee.text = ((d['workerFeePercent'] as num?)?.toDouble() ?? 3).toString();
+      _customerFee.text = ((d['customerFeePercent'] as num?)?.toDouble() ?? 0).toString();
+      _workerFee.text = ((d['workerFeePercent'] as num?)?.toDouble() ?? 20).toString();
     } catch (_) {}
   }
   Future<void> _saveFees() async {
     final c = double.tryParse(_customerFee.text.trim()), w = double.tryParse(_workerFee.text.trim());
-    if (c == null || w == null || c < 0 || w < 0 || c > 5 || w > 5) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('दोनों शुल्क 0 से 5 प्रतिशत के बीच रखें।'))); return;
+    if (c == null || w == null || !c.isFinite || !w.isFinite || c < 0 || w < 0 || c > 5 || w > 20 || c + w > 20) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ग्राहक शुल्क 0–5%, सेवा प्रदाता शुल्क 0–20% और कुल कमीशन अधिकतम 20% रखें।'))); return;
     }
     try {
       await FirebaseFirestore.instance.collection('specialServiceSettings').doc('current').set({
@@ -66,8 +66,8 @@ class _AdminSpecialServicesScreenState extends State<AdminSpecialServicesScreen>
     if (saved != true) { amount.dispose(); return; }
     final job = double.tryParse(amount.text.trim()); amount.dispose();
     if (job == null || job < 0) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('सही राशि दर्ज करें।'))); return; }
-    final cp = (data['customerFeePercent'] as num?)?.toDouble() ?? 3;
-    final wp = (data['workerFeePercent'] as num?)?.toDouble() ?? 3;
+    final cp = (data['customerFeePercent'] as num?)?.toDouble() ?? 0;
+    final wp = (data['workerFeePercent'] as num?)?.toDouble() ?? 20;
     final both = customer && worker && job > 0;
     await _update('specialServiceBookings', bookingId, {
       'jobAmount': job, 'customerConfirmed': customer, 'workerConfirmed': worker,
@@ -157,17 +157,17 @@ class _AdminSpecialServicesScreenState extends State<AdminSpecialServicesScreen>
     },
   );
   Widget _settings() => ListView(padding: const EdgeInsets.all(16), children: [
-    const Text('दोनों पक्षों का सेवा शुल्क', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+    const Text('सेवा प्लेटफॉर्म कमीशन', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
     const SizedBox(height: 8),
-    const Text('शुल्क केवल सफल बुकिंग पर, जब ग्राहक और सेवा प्रदाता दोनों काम पूरा होने की पुष्टि करें। यह सेटिंग नई बुकिंग पर लागू होगी। अधिकतम 5% प्रति पक्ष।', style: TextStyle(height: 1.4)),
+    const Text('कुल प्लेटफॉर्म कमीशन अधिकतम 20% रहेगा। शुरुआती सेटिंग: ग्राहक 0% और सेवा प्रदाता 20%। कमीशन केवल सफल काम पर, दोनों पक्षों की पुष्टि के बाद देय होगा। यह दर नई बुकिंग पर लागू होगी; पुरानी बुकिंग की तय दर नहीं बदलेगी।', style: TextStyle(height: 1.4)),
     const SizedBox(height: 14),
-    TextField(controller: _customerFee, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'ग्राहक से शुल्क (%)')),
+    TextField(controller: _customerFee, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'ग्राहक से शुल्क (%) • अधिकतम 5')),
     const SizedBox(height: 12),
-    TextField(controller: _workerFee, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'कारीगर / सेवा प्रदाता से शुल्क (%)')),
+    TextField(controller: _workerFee, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'कारीगर / सेवा प्रदाता से शुल्क (%) • कुल सीमा 20')),
     const SizedBox(height: 14),
     FilledButton.icon(onPressed: _saveFees, icon: const Icon(Icons.save_rounded), label: const Text('शुल्क सेटिंग सेव करें')),
     const SizedBox(height: 18),
-    const Text('महत्वपूर्ण: अभी ऐप केवल शुल्क की राशि और देय स्थिति रिकॉर्ड करता है। वास्तविक ऑनलाइन कटौती / UPI भुगतान लिंक या ऑटो-सेटलमेंट अलग भुगतान गेटवे जोड़ने के बाद ही संभव होगा। फिलहाल एडमिन भुगतान प्राप्त करके “शुल्क प्राप्त” दर्ज कर सकता है।', style: TextStyle(fontSize: 12, height: 1.45)),
+    const Text('महत्वपूर्ण: अभी ऐप कमीशन की राशि और देय स्थिति रिकॉर्ड करता है; यह अपने आप बैंक से कटौती या विक्रेता/कारीगर को भुगतान नहीं करता। वास्तविक ऑटो-कटौती और अलग-अलग बैंक सेटलमेंट के लिए सत्यापित विक्रेता खाते तथा अधिकृत मार्केटप्लेस पेमेंट पार्टनर का एकीकरण जरूरी होगा। तब तक एडमिन वास्तविक प्राप्ति की पुष्टि करके ही “शुल्क प्राप्त” दर्ज करे।', style: TextStyle(fontSize: 12, height: 1.45)),
   ]);
   Widget _marriage() => StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
     stream: FirebaseFirestore.instance.collection('marriageProfiles').orderBy('createdAt', descending: true).snapshots(),
