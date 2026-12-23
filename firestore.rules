@@ -597,7 +597,8 @@ service cloud.firestore {
         && request.resource.data.customerConfirmed is bool
         && request.resource.data.workerConfirmed is bool
         && request.resource.data.customerFeePercent is number && request.resource.data.customerFeePercent >= 0 && request.resource.data.customerFeePercent <= 5
-        && request.resource.data.workerFeePercent is number && request.resource.data.workerFeePercent >= 0 && request.resource.data.workerFeePercent <= 5
+        && request.resource.data.workerFeePercent is number && request.resource.data.workerFeePercent >= 0 && request.resource.data.workerFeePercent <= 20
+        && request.resource.data.customerFeePercent + request.resource.data.workerFeePercent <= 20
         && request.resource.data.feeStatus in ['not_due', 'due', 'paid', 'waived']
         && (!request.resource.data.keys().hasAny(['customerFeeAmount']) || (request.resource.data.customerFeeAmount is number && request.resource.data.customerFeeAmount >= 0))
         && (!request.resource.data.keys().hasAny(['workerFeeAmount']) || (request.resource.data.workerFeeAmount is number && request.resource.data.workerFeeAmount >= 0))
