@@ -13,6 +13,8 @@ class CustomerBookingStatusScreen extends StatelessWidget {
         _section('खाना','orders','orderStatus','FOOD',Icons.restaurant,uid),
         _section('कैटरिंग','cateringBookings','bookingStatus','CAT',Icons.restaurant_menu,uid),
         _section('काम और सेवाएँ','specialServiceBookings','bookingStatus','WORK',Icons.handyman,uid),
+        _section('कारीगर पंजीकरण','serviceWorkers','status','WORKER',Icons.engineering,uid),
+        _section('विवाह परिचय','marriageProfiles','status','MARRIAGE',Icons.favorite,uid),
         _section('गाड़ी और कमरा','haridwarTravelBookings','bookingStatus','',Icons.directions_car,uid),
       ]));
   }
@@ -59,7 +61,7 @@ class CustomerBookingStatusScreen extends StatelessWidget {
     final d=doc.data();
     final p=prefix.isEmpty?(d['bookingType']=='vehicle'?'VEH':'ROOM'):prefix;
     final raw=d[field]?.toString()??'pending';
-    final status=raw=='accepted'||raw=='confirmed'?'कन्फर्म':raw=='rejected'?'रिजेक्ट / रद्द':raw=='completed'?'पूरा हो गया':raw=='contacted'?'संपर्क किया गया':'प्रतीक्षा में';
+    final status=raw=='accepted'||raw=='confirmed'?'कन्फर्म':raw=='approved'?'स्वीकृत':raw=='rejected'?'रिजेक्ट / रद्द':raw=='completed'?'पूरा हो गया':raw=='contacted'?'संपर्क किया गया':raw=='paused'?'रोक दिया गया':'प्रतीक्षा में';
     return Card(child:ListTile(leading:Icon(p=='ROOM'?Icons.home:p=='VEH'?Icons.local_taxi:icon),
       title:Text(status,style:const TextStyle(fontWeight:FontWeight.bold)),
       subtitle:Text('पर्ची ID: '+p+'-'+doc.id+'\nभुगतान: '+_paymentLabel(d['paymentStatus'])+_dateLabel(d['createdAt'])),
