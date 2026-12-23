@@ -51,16 +51,16 @@ class CustomerServicesScreen extends StatelessWidget {
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Row(children: [
-                    Icon(Icons.grid_view_rounded, color: AppTheme.gold, size: 28),
+                    Icon(Icons.grid_view_rounded, color: AppTheme.gold, size: 34),
                     SizedBox(width: 9),
                     Text('SWAD KA JADU', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
                   ]),
                   const SizedBox(height: 14),
                   Text(hi ? 'आपकी जरूरत, एक ही जगह' : 'Everyday services, in one place',
-                    style: const TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900, height: 1.15)),
+                    style: const TextStyle(color: Colors.white, fontSize: 27, fontWeight: FontWeight.w900, height: 1.18)),
                   const SizedBox(height: 7),
                   Text(hi ? 'अपनी जरूरत की सेवा चुनें और उसी सेवा की पूरी प्रक्रिया आगे बढ़ाएँ।' : 'Choose a service and continue through its dedicated journey.',
-                    style: const TextStyle(color: Colors.white, height: 1.45)),
+                    style: const TextStyle(color: Colors.white, fontSize: 15, height: 1.5)),
                 ]),
               ),
             ),
@@ -79,27 +79,27 @@ class CustomerServicesScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(18),
                       onTap: () => _open(context, index),
                       child: Container(
-                        padding: const EdgeInsets.all(15),
+                        padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(18),
                           border: Border.all(color: dark ? AppTheme.gold.withOpacity(.75) : const Color(0xFFD9B75C), width: 1.15),
                         ),
                         child: Row(children: [
                           Container(
-                            width: 54, height: 54,
+                            width: 66, height: 66,
                             decoration: BoxDecoration(color: service.accent.withOpacity(dark ? .24 : .12), borderRadius: BorderRadius.circular(15)),
                             child: Icon(service.icon, color: dark ? service.accent.withOpacity(.98) : service.accent, size: 28),
                           ),
                           const SizedBox(width: 13),
                           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(hi ? service.title : _englishTitle(index),
-                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
                             const SizedBox(height: 4),
                             Text(hi ? service.subtitle : _englishSubtitle(index),
-                              style: TextStyle(color: dark ? Colors.white70 : const Color(0xFF555D57), fontSize: 12, height: 1.4)),
+                              style: TextStyle(color: dark ? Colors.white70 : const Color(0xFF555D57), fontSize: 14, height: 1.45)),
                             const SizedBox(height: 7),
                             Text(hi ? service.tag : _englishTag(index),
-                              style: TextStyle(color: dark ? const Color(0xFFFFD66B) : const Color(0xFF80601C), fontSize: 11, fontWeight: FontWeight.w800)),
+                              style: TextStyle(color: dark ? const Color(0xFFFFD66B) : const Color(0xFF80601C), fontSize: 13, fontWeight: FontWeight.w800)),
                           ])),
                           const SizedBox(width: 7),
                           Icon(Icons.arrow_forward_ios_rounded, size: 17, color: dark ? AppTheme.gold : AppTheme.forest),
@@ -115,7 +115,7 @@ class CustomerServicesScreen extends StatelessWidget {
         ],
       ),
       bottomNavigationBar: CustomerBottomNavigationBar(
-        selectedIndex: 5,
+        selectedIndex: 4,
         onDestinationSelected: (index) {
           if (index == 5) return;
           if (index == 0) {
