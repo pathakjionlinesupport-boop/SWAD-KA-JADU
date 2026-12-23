@@ -5,11 +5,21 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
 import 'service_receipt_screen.dart';
+import 'admin_special_services_screen.dart';
 
 class AdminOrdersScreen extends StatelessWidget {
   AdminOrdersScreen({super.key});
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('सभी ऑर्डर और बुकिंग')),
+    appBar:AppBar(
+      title:const Text('सभी ऑर्डर और बुकिंग'),
+      actions:[
+        IconButton(
+          tooltip:'विशेष सेवाएँ नियंत्रण',
+          onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const AdminSpecialServicesScreen())),
+          icon:const Icon(Icons.handyman_rounded),
+        ),
+      ],
+    ),
     body:StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
       stream:FirebaseFirestore.instance.collection('orders').orderBy('createdAt',descending:true).snapshots(),
       builder:(context,food){
