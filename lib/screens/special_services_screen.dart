@@ -284,7 +284,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
     finally { if (mounted) setState(() => _saving = false); }
   }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.panditOnly ? 'पंडित बुकिंग' : (widget.initialCategory ?? 'सेवा बुकिंग'))),
+    appBar: AppBar(title: Text(serviceText(context, widget.panditOnly ? 'पंडित बुकिंग' : (widget.initialCategory ?? 'सेवा बुकिंग')))),
     body: ListView(padding: const EdgeInsets.all(16), children: [
       if (!widget.panditOnly) DropdownButtonFormField<String>(value: _category, isExpanded: true,
         decoration: InputDecoration(labelText: serviceText(context, 'किस प्रकार का काम चाहिए?')),
