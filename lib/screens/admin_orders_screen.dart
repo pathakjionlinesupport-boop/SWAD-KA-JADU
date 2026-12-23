@@ -94,8 +94,8 @@ class AdminOrdersScreen extends StatelessWidget {
                       ListTile(
                         leading:CircleAvatar(child:Icon(e.icon)),
                         title:Text(title+' • '+(d['customerName']??d['name']??'ग्राहक').toString()),
-                        subtitle:Text('पर्ची ID: '+e.prefix+'-'+e.id+'\\nस्थिति: '+status.toString()+
-                          (d['paymentAmount'] is num ? '\\nकोटेशन: ₹'+(d['paymentAmount'] as num).toStringAsFixed(2) : '')),
+                        subtitle:Text('पर्ची ID: '+e.prefix+'-'+e.id+'\nस्थिति: '+status.toString()+
+                          (d['paymentAmount'] is num ? '\nकोटेशन: ₹'+(d['paymentAmount'] as num).toStringAsFixed(2) : '')),
                         trailing:const Icon(Icons.receipt_long),
                         onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ServiceReceiptScreen(collection:e.collection,id:e.id,prefix:e.prefix))),
                       ),
