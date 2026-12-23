@@ -503,6 +503,250 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Special service work requests: customers can submit and read only their
+    // own requests; approved owners review, assign and update the booking status.
+    match /specialServiceBookings/{bookingId} {
+      allow get, list: if isApprovedAdmin()
+        || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly([
+          'uid', 'customerEmail', 'customerName', 'customerPhone',
+          'serviceCategory', 'workType', 'description', 'serviceAddress',
+          'serviceLatitude', 'serviceLongitude', 'preferredDate',
+          'bookingStatus', 'adminNotes', 'createdAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.customerEmail == request.auth.token.email
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() > 0
+        && request.resource.data.customerName.size() <= 100
+        && request.resource.data.customerPhone is string
+        && request.resource.data.customerPhone.matches('^[6-9][0-9]{9}
+    // or update a payment entry; no transfer is initiated by these rules.
+    match /cashbackRecords/{recordId} {
+      allow get, list: if isApprovedAdmin()
+        || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly([
+          'uid', 'customerName', 'customerId', 'amount', 'status',
+          'note', 'orderId', 'paymentReference', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.uid is string
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() <= 100
+        && request.resource.data.customerId is string
+        && request.resource.data.customerId.size() <= 40
+        && request.resource.data.amount is number
+        && request.resource.data.amount >= 5
+        && request.resource.data.amount <= 50
+        && request.resource.data.status in ['pending', 'paid', 'rejected']
+        && request.resource.data.note is string
+        && request.resource.data.note.size() <= 300
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'note', 'paymentReference', 'updatedAt'])
+        && request.resource.data.status in ['pending', 'paid', 'rejected']
+        && request.resource.data.note is string
+        && request.resource.data.note.size() <= 300
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+  }
+}
+)
+        && request.resource.data.serviceCategory is string
+        && request.resource.data.workType is string
+        && request.resource.data.description is string
+        && request.resource.data.description.size() >= 5
+        && request.resource.data.description.size() <= 1500
+        && request.resource.data.serviceAddress is string
+        && request.resource.data.serviceAddress.size() > 0
+        && request.resource.data.serviceAddress.size() <= 500
+        && request.resource.data.serviceLatitude is number
+        && request.resource.data.serviceLatitude >= 6
+        && request.resource.data.serviceLatitude <= 38
+        && request.resource.data.serviceLongitude is number
+        && request.resource.data.serviceLongitude >= 68
+        && request.resource.data.serviceLongitude <= 98
+        && request.resource.data.preferredDate is timestamp
+        && request.resource.data.bookingStatus == 'pending'
+        && request.resource.data.adminNotes == ''
+        && request.resource.data.createdAt == request.time;
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['bookingStatus', 'adminNotes', 'updatedAt'])
+        && request.resource.data.bookingStatus in ['pending', 'contacted', 'confirmed', 'rejected', 'completed']
+        && request.resource.data.adminNotes is string
+        && request.resource.data.adminNotes.size() <= 1000
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Worker / artisan registrations are private until the owner reviews them.
+    // Contact details are never exposed as a public worker directory.
+    match /serviceWorkers/{workerId} {
+      allow get, list: if isApprovedAdmin()
+        || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly([
+          'uid', 'customerName', 'phone', 'email', 'category', 'skills',
+          'experienceYears', 'serviceArea', 'expectedRate', 'status',
+          'adminNotes', 'createdAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() > 0
+        && request.resource.data.customerName.size() <= 100
+        && request.resource.data.phone is string
+        && request.resource.data.phone.matches('^[6-9][0-9]{9}
+    // or update a payment entry; no transfer is initiated by these rules.
+    match /cashbackRecords/{recordId} {
+      allow get, list: if isApprovedAdmin()
+        || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly([
+          'uid', 'customerName', 'customerId', 'amount', 'status',
+          'note', 'orderId', 'paymentReference', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.uid is string
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() <= 100
+        && request.resource.data.customerId is string
+        && request.resource.data.customerId.size() <= 40
+        && request.resource.data.amount is number
+        && request.resource.data.amount >= 5
+        && request.resource.data.amount <= 50
+        && request.resource.data.status in ['pending', 'paid', 'rejected']
+        && request.resource.data.note is string
+        && request.resource.data.note.size() <= 300
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'note', 'paymentReference', 'updatedAt'])
+        && request.resource.data.status in ['pending', 'paid', 'rejected']
+        && request.resource.data.note is string
+        && request.resource.data.note.size() <= 300
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+  }
+}
+)
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.category is string
+        && request.resource.data.skills is string
+        && request.resource.data.skills.size() >= 3
+        && request.resource.data.skills.size() <= 1000
+        && request.resource.data.experienceYears is int
+        && request.resource.data.experienceYears >= 0
+        && request.resource.data.experienceYears <= 60
+        && request.resource.data.serviceArea is string
+        && request.resource.data.serviceArea.size() >= 2
+        && request.resource.data.serviceArea.size() <= 300
+        && request.resource.data.expectedRate is string
+        && request.resource.data.expectedRate.size() <= 100
+        && request.resource.data.status == 'pending'
+        && request.resource.data.adminNotes == ''
+        && request.resource.data.createdAt == request.time;
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'adminNotes', 'updatedAt'])
+        && request.resource.data.status in ['pending', 'approved', 'rejected', 'paused']
+        && request.resource.data.adminNotes is string
+        && request.resource.data.adminNotes.size() <= 1000
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Marriage introduction profiles contain private personal data.
+    // Only the profile owner and approved admins may read them; no public listing.
+    match /marriageProfiles/{profileId} {
+      allow get, list: if isApprovedAdmin()
+        || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly([
+          'uid', 'name', 'phone', 'email', 'profileType', 'age',
+          'education', 'profession', 'city', 'about', 'status',
+          'adminNotes', 'createdAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.phone is string
+        && request.resource.data.phone.matches('^[6-9][0-9]{9}
+    // or update a payment entry; no transfer is initiated by these rules.
+    match /cashbackRecords/{recordId} {
+      allow get, list: if isApprovedAdmin()
+        || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly([
+          'uid', 'customerName', 'customerId', 'amount', 'status',
+          'note', 'orderId', 'paymentReference', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.uid is string
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() <= 100
+        && request.resource.data.customerId is string
+        && request.resource.data.customerId.size() <= 40
+        && request.resource.data.amount is number
+        && request.resource.data.amount >= 5
+        && request.resource.data.amount <= 50
+        && request.resource.data.status in ['pending', 'paid', 'rejected']
+        && request.resource.data.note is string
+        && request.resource.data.note.size() <= 300
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'note', 'paymentReference', 'updatedAt'])
+        && request.resource.data.status in ['pending', 'paid', 'rejected']
+        && request.resource.data.note is string
+        && request.resource.data.note.size() <= 300
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+  }
+}
+)
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.profileType in ['वर', 'वधू']
+        && request.resource.data.age is int
+        && request.resource.data.age >= 18
+        && request.resource.data.age <= 90
+        && request.resource.data.education is string
+        && request.resource.data.education.size() > 0
+        && request.resource.data.education.size() <= 200
+        && request.resource.data.profession is string
+        && request.resource.data.profession.size() > 0
+        && request.resource.data.profession.size() <= 200
+        && request.resource.data.city is string
+        && request.resource.data.city.size() > 0
+        && request.resource.data.city.size() <= 200
+        && request.resource.data.about is string
+        && request.resource.data.about.size() <= 1500
+        && request.resource.data.status == 'pending'
+        && request.resource.data.adminNotes == ''
+        && request.resource.data.createdAt == request.time;
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'adminNotes', 'updatedAt'])
+        && request.resource.data.status in ['pending', 'approved', 'rejected', 'contacted']
+        && request.resource.data.adminNotes is string
+        && request.resource.data.adminNotes.size() <= 1000
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
     // Cashback history is customer-private. Only approved admins can record
     // or update a payment entry; no transfer is initiated by these rules.
     match /cashbackRecords/{recordId} {
