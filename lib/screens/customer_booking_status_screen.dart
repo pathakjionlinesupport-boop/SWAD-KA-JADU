@@ -31,7 +31,7 @@ class CustomerBookingStatusScreen extends StatelessWidget {
         });
         return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Padding(padding:const EdgeInsets.all(12),child:Text(title,style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold))),
-          if(docs.isEmpty)const Padding(padding:EdgeInsets.all(12),child:Text(serviceText(context, 'अभी कोई रिकॉर्ड नहीं।'))),
+          if(docs.isEmpty)Padding(padding:EdgeInsets.all(12),child:Text(serviceText(context, 'अभी कोई रिकॉर्ड नहीं।'))),
           for(final doc in docs) _tile(context,doc,field,prefix,icon,collection),
         ]);
       },
