@@ -78,7 +78,7 @@ class SpecialServicesScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(22),
                   border: Border.all(color: AppTheme.gold, width: 1.5),
                 ),
-                child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Icon(Icons.home_repair_service_rounded, color: AppTheme.gold, size: 38),
                   SizedBox(height: 10),
                   Text(serviceText(context, 'घर और दुकान के लिए भरोसेमंद सेवाएँ'),
