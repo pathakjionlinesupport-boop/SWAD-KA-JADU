@@ -24,54 +24,57 @@ class CateringServicesScreen extends StatelessWidget {
     ));
   }
 
-  Widget _serviceCard(BuildContext context, int index) {
+  Widget _serviceCard(BuildContext context, int index, {required double posterHeight}) {
     final service = _services[index];
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardSurface = isDark ? Colors.black : Colors.white;
+    final cardSurface = isDark ? const Color(0xFF171B17) : const Color(0xFFFFFCF4);
     return Material(
       color: cardSurface,
-      borderRadius: BorderRadius.circular(19),
+      borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => _openRequest(context, service.title),
         child: Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(19),
-            color: cardSurface,
-            border: Border.all(color: isDark ? const Color(0xFF424242) : AppTheme.gold.withOpacity(.35)),
-            boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.055), blurRadius: 13, offset: Offset(0, 5))],
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppTheme.gold, width: 1.35),
+            boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.09), blurRadius: 12, offset: const Offset(0, 4))],
           ),
+          padding: const EdgeInsets.all(7),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(
-                height: 130,
+              Container(
+                height: posterHeight,
                 width: double.infinity,
-                child: Image.asset(service.image, fit: BoxFit.contain, gaplessPlayback: true,
-                  errorBuilder: (_, __, ___) => Container(color: AppTheme.adaptiveSurfaceColor,
-                    child: Icon(service.icon, size: 48, color: AppTheme.adaptiveTextColor(AppTheme.emerald))),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF242820) : const Color(0xFFFFF8E8),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppTheme.gold, width: 1.5),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Image.asset(
+                  service.image,
+                  fit: BoxFit.contain,
+                  alignment: Alignment.center,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, __, ___) => Center(
+                    child: Icon(service.icon, size: 46, color: AppTheme.adaptiveTextColor(AppTheme.emerald)),
+                  ),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 11, 10, 12),
+                padding: const EdgeInsets.fromLTRB(7, 10, 5, 7),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(service.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    Text(service.title, maxLines: 2, overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: isDark ? Colors.white : AppTheme.forest, fontSize: 16, fontWeight: FontWeight.w900)),
-                    SizedBox(height: 4),
+                    const SizedBox(height: 4),
                     Text(service.detail, maxLines: 2, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: isDark ? Colors.white70 : AppTheme.muted, fontSize: 12, height: 1.4)),
+                      style: TextStyle(color: isDark ? Colors.white70 : AppTheme.muted, fontSize: 12, height: 1.35)),
                   ])),
-                  SizedBox(width: 7),
-                  Container(
-                    padding: const EdgeInsets.all(7),
-                    decoration: BoxDecoration(
-                      color: isDark ? Colors.black : Colors.white,
-                      borderRadius: BorderRadius.circular(11),
-                    ),
-                    child: Icon(Icons.arrow_forward_rounded,
-                      color: isDark ? Colors.white : AppTheme.emerald, size: 18),
-                  ),
+                  const SizedBox(width: 7),
+                  Icon(Icons.arrow_forward_rounded, color: isDark ? AppTheme.gold : AppTheme.emerald, size: 20),
                 ]),
               ),
             ],
@@ -98,27 +101,32 @@ class CateringServicesScreen extends StatelessWidget {
 
   List<Widget> _content(BuildContext context) => [
         Container(
-          height: 248,
+          width: double.infinity,
           decoration: BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-              colors: Theme.of(context).brightness == Brightness.dark
-                ? [Colors.black, Colors.black, Colors.black]
-                : [AppTheme.forest, AppTheme.emerald, AppTheme.forest]),
-            borderRadius: BorderRadius.circular(23),
-            border: Border.all(color: AppTheme.gold.withOpacity(.8), width: 1.2),
-            boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.16), blurRadius: 18, offset: Offset(0, 8))],
+            color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF171B17) : const Color(0xFFFFFCF4),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppTheme.gold, width: 1.6),
+            boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.12), blurRadius: 15, offset: const Offset(0, 5))],
           ),
-          clipBehavior: Clip.antiAlias,
-          child: Image.asset(
-            'assets/images/22_main_services.jpg',
-            width: double.infinity,
-            height: 248,
-            fit: BoxFit.contain,
-            gaplessPlayback: true,
-            errorBuilder: (_, __, ___) => Container(
-              color: AppTheme.forest,
-              alignment: Alignment.center,
-              child: Icon(Icons.room_service_rounded, color: AppTheme.gold, size: 52),
+          padding: const EdgeInsets.all(5),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: AspectRatio(
+              aspectRatio: 1.55,
+              child: Container(
+                color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF242820) : const Color(0xFFFFF8E8),
+                decoration: BoxDecoration(border: Border.all(color: AppTheme.gold, width: 1.1)),
+                child: Image.asset(
+                  'assets/images/22_main_services.jpg',
+                  width: double.infinity,
+                  fit: BoxFit.contain,
+                  alignment: Alignment.center,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, __, ___) => Center(
+                    child: Icon(Icons.room_service_rounded, color: AppTheme.gold, size: 52),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -157,14 +165,24 @@ class CateringServicesScreen extends StatelessWidget {
           ),
         ),
         SizedBox(height: 12),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: NeverScrollableScrollPhysics(),
-          itemCount: _services.length,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2, crossAxisSpacing: 11, mainAxisSpacing: 12, mainAxisExtent: 250,
-          ),
-          itemBuilder: (context, index) => _serviceCard(context, index),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 620;
+            final columns = wide ? 2 : 1;
+            final posterHeight = wide ? 190.0 : (constraints.maxWidth * .58).clamp(175.0, 245.0);
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: _services.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                crossAxisSpacing: 14,
+                mainAxisSpacing: 14,
+                mainAxisExtent: posterHeight + 112,
+              ),
+              itemBuilder: (context, index) => _serviceCard(context, index, posterHeight: posterHeight),
+            );
+          },
         ),
         SizedBox(height: 17),
         Container(
