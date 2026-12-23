@@ -10,7 +10,7 @@ class CustomerBookingStatusScreen extends StatelessWidget {
   @override Widget build(BuildContext context) {
     final uid=FirebaseAuth.instance.currentUser?.uid;
     return Scaffold(appBar:AppBar(title:Text(serviceText(context, 'मेरे ऑर्डर और स्थिति'))),
-      body:uid==null?const Center(child:Text(serviceText(context, 'पहले लॉगिन करें।'))):ListView(children:[
+      body:uid==null?Center(child:Text(serviceText(context, 'पहले लॉगिन करें।'))):ListView(children:[
         _section('खाना','orders','orderStatus','FOOD',Icons.restaurant,uid),
         _section('कैटरिंग','cateringBookings','bookingStatus','CAT',Icons.restaurant_menu,uid),
         _section('काम और सेवाएँ','specialServiceBookings','bookingStatus','WORK',Icons.handyman,uid),
@@ -74,9 +74,9 @@ class CustomerBookingStatusScreen extends StatelessWidget {
               await FirebaseFirestore.instance.collection('specialServiceBookings').doc(doc.id).update({
                 'customerConfirmed': true, 'updatedAt': FieldValue.serverTimestamp(),
               });
-              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(serviceText(context, 'आपकी काम-पूर्ण पुष्टि दर्ज हो गई। एडमिन अंतिम हिसाब जाँचेगा।'))));
+              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'आपकी काम-पूर्ण पुष्टि दर्ज हो गई। एडमिन अंतिम हिसाब जाँचेगा।'))));
             } catch (_) {
-              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(serviceText(context, 'पुष्टि दर्ज नहीं हुई। कृपया बाद में प्रयास करें।'))));
+              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'पुष्टि दर्ज नहीं हुई। कृपया बाद में प्रयास करें।'))));
             }
           }, child: Text(serviceText(context, 'काम पूरा'))),
         if (collectionPaymentAvailable(prefix, raw, d))
