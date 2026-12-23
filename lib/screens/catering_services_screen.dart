@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/service_localization.dart';
 import '../theme/app_theme.dart';
 import '../widgets/customer_bottom_navigation.dart';
 import 'customer_extra_screens.dart';
@@ -68,10 +69,10 @@ class CateringServicesScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(7, 10, 5, 7),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(service.title, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    Text(serviceText(context, service.title), maxLines: 2, overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: isDark ? Colors.white : AppTheme.forest, fontSize: 18, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 4),
-                    Text(service.detail, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    Text(serviceText(context, service.detail), maxLines: 2, overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: isDark ? Colors.white70 : AppTheme.muted, fontSize: 14, height: 1.4)),
                   ])),
                   const SizedBox(width: 7),
@@ -88,7 +89,7 @@ class CateringServicesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!embedded) return Scaffold(
-      appBar: AppBar(title: const Text('कैटरिंग और टिफिन सेवाएँ')),
+      appBar: AppBar(title: Text(serviceText(context, 'कैटरिंग और टिफिन सेवाएँ'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
         children: _content(context),
@@ -157,10 +158,10 @@ class CateringServicesScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Text('हमारी विशेष सेवाएँ', textAlign: TextAlign.center,
+                    Text(serviceText(context, 'हमारी विशेष सेवाएँ'), textAlign: TextAlign.center,
                       style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 21, fontWeight: FontWeight.w900)),
                     SizedBox(height: 3),
-                    Text('अपनी जरूरत के अनुसार विकल्प चुनें', textAlign: TextAlign.center,
+                    Text(serviceText(context, 'अपनी जरूरत के अनुसार विकल्प चुनें'), textAlign: TextAlign.center,
                       style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 14, fontWeight: FontWeight.w700)),
                   ],
                 ),
@@ -202,10 +203,10 @@ class CateringServicesScreen extends StatelessWidget {
             border: Border.all(color: AppTheme.gold, width: 1.3),
           ),
           child: Column(children: [
-            Text('पंडित • कारीगर • विवाह परिचय', textAlign: TextAlign.center,
+            Text(serviceText(context, 'पंडित • कारीगर • विवाह परिचय'), textAlign: TextAlign.center,
               style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 19, fontWeight: FontWeight.w900)),
             const SizedBox(height: 4),
-            Text('काम करवाएँ, काम पाएँ और निजी विवाह परिचय दर्ज करें',
+            Text(serviceText(context, 'काम करवाएँ, काम पाएँ और निजी विवाह परिचय दर्ज करें'),
               textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
           ]),
         ),
@@ -227,9 +228,9 @@ class CateringServicesScreen extends StatelessWidget {
             Icon(Icons.support_agent_rounded, color: AppTheme.gold, size: 29),
             SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('आपका आयोजन, हमारी जिम्मेदारी', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900)),
+              Text(serviceText(context, 'आपका आयोजन, हमारी जिम्मेदारी'), style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900)),
               SizedBox(height: 3),
-              Text('अनुरोध भेजें। मेन्यू, उपलब्धता और कीमत पर आपसे बात करके पुष्टि की जाएगी।',
+              Text(serviceText(context, 'अनुरोध भेजें। मेन्यू, उपलब्धता और कीमत पर आपसे बात करके पुष्टि की जाएगी।'),
                 style: TextStyle(color: Colors.white.withOpacity(.86), fontSize: 12, height: 1.4)),
             ])),
           ]),
