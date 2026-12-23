@@ -1,15 +1,12 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 import '../theme/app_theme.dart';
 import '../services/device_location_service.dart';
 import 'map_location_picker_screen.dart';
-import '../widgets/payment_details_panel.dart';
 
 class CateringBookingScreen extends StatefulWidget {
   final String serviceType;
@@ -24,8 +21,6 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
   final _guests = TextEditingController();
   DeliveryLocation? _eventLocation;
   final _notes = TextEditingController();
-  final _paymentUtr = TextEditingController();
-  String? _paymentScreenshotPath;
   final Map<String, int> _quantities = {};
   String _eventType = 'भंडारा / कार्यक्रम कैटरिंग';
   DateTime? _eventDate;
@@ -88,7 +83,6 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
     _phone.dispose();
     _guests.dispose();
     _notes.dispose();
-    _paymentUtr.dispose();
     super.dispose();
   }
 
@@ -184,14 +178,14 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
         'eventLatitude': _eventLocation!.latitude,
         'eventLongitude': _eventLocation!.longitude,
         'notes': _notes.text.trim(),
-        'paymentUtr': _paymentUtr.text.trim(),
+        'paymentUtr': '',
         'paymentProofAttached': false,
         'bookingStatus': 'pending',
-        'paymentStatus': 'pending_verification',
+        'paymentStatus': 'unpaid',
         'createdAt': FieldValue.serverTimestamp(),
       });
       final menuText = selectedMenu.entries.map((e) => '${e.key}: ${e.value}').join(', ');
-      final message = 'नमस्ते, मेरा कैटरिंग अनुरोध ऐप में सेव हो गया है। अनुरोध आईडी: ${bookingRef.id} | नाम: ${_name.text.trim()} | मोबाइल: $phone | कार्यक्रम: $_eventType | तारीख: ${_eventDate!.day}/${_eventDate!.month}/${_eventDate!.year} | मेहमान: $guests | हलवाई: ${_needHalwai ? 'हाँ' : 'नहीं'} | मेन्यू: $menuText | कार्यक्रम स्थान: ${_eventLocation!.address} | अक्षांश: ${_eventLocation!.latitude} | देशांतर: ${_eventLocation!.longitude} | निर्देश: ${_notes.text.trim()} | भुगतान UTR: ${_paymentUtr.text.trim().isEmpty ? 'अभी नहीं दिया' : _paymentUtr.text.trim()}';
+      final message = 'नमस्ते, मेरा कैटरिंग अनुरोध ऐप में सेव हो गया है। अनुरोध आईडी: ${bookingRef.id} | नाम: ${_name.text.trim()} | मोबाइल: $phone | कार्यक्रम: $_eventType | तारीख: ${_eventDate!.day}/${_eventDate!.month}/${_eventDate!.year} | मेहमान: $guests | हलवाई: ${_needHalwai ? 'हाँ' : 'नहीं'} | मेन्यू: $menuText | कार्यक्रम स्थान: ${_eventLocation!.address} | अक्षांश: ${_eventLocation!.latitude} | देशांतर: ${_eventLocation!.longitude} | निर्देश: ${_notes.text.trim()} | भुगतान: कोटेशन और पुष्टि के बाद ऐप में करें।';
       // Clipboard is only a convenience. It must never turn a successful
       // Firestore save into a false "request failed" message.
       try {
@@ -204,7 +198,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
         context: context,
         builder: (context) => AlertDialog(
           title: Text('कैटरिंग अनुरोध सेव हो गया'),
-          content: Text('आपका अनुरोध सुरक्षित रूप से ऐप में सेव हो गया है। अनुरोध आईडी: ${bookingRef.id}। अनुरोध कॉपी भी हो गया है। कीमत, उपलब्धता और भुगतान की पुष्टि के बाद ही बुकिंग पक्की होगी। भुगतान स्क्रीनशॉट अभी ऐप में अपलोड नहीं हुआ है; उसे ईमेल में अलग से संलग्न करें।'),
+          content: Text('आपका अनुरोध सुरक्षित रूप से ऐप में सेव हो गया है। अनुरोध ID: ${bookingRef.id}। एडमिन उपलब्धता और कोटेशन की पुष्टि करेगा। उसके बाद “मेरे ऑर्डर और स्थिति” में जाकर उसी एकीकृत भुगतान स्क्रीन से भुगतान करें। UTR जमा करने के बाद भुगतान सत्यापन बाकी रहेगा।'),
           actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text('ठीक है'))],
         ),
       );
@@ -407,44 +401,26 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
     ),
   );
 
-  Future<void> _pickPaymentScreenshot() async {
-    final image = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82);
-    if (image != null && mounted) setState(() => _paymentScreenshotPath = image.path);
-  }
-
   Widget _paymentInfoStep() => _stepCard(
-    icon: Icons.account_balance_rounded,
-    title: 'एकीकृत भुगतान जानकारी',
-    subtitle: 'प्रोडक्ट, डिलीवरी और कैटरिंग—सभी के लिए यही एक भुगतान खाता और UPI विवरण लागू हैं।',
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: 8),
-        const PaymentDetailsPanel(),
-        const SizedBox(height: 14),
-        TextField(controller: _paymentUtr, keyboardType: TextInputType.number,
-          maxLength: 20,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(
-            labelText: 'भुगतान UTR / लेनदेन संख्या (भुगतान के बाद)',
-            prefixIcon: Icon(Icons.receipt_long_rounded),
-            helperText: 'कोटेशन मिलने और भुगतान करने के बाद ही भरें।')),
-        OutlinedButton.icon(onPressed: _pickPaymentScreenshot,
-          icon: const Icon(Icons.upload_file_rounded),
-          label: Text(_paymentScreenshotPath == null
-            ? 'स्क्रीनशॉट चुनें (अभी ईमेल से भेजना होगा)'
-            : 'स्क्रीनशॉट चुना गया')),
-        if (_paymentScreenshotPath != null) ...[
-          const SizedBox(height: 9),
-          ClipRRect(borderRadius: BorderRadius.circular(12),
-            child: Image.file(File(_paymentScreenshotPath!), height: 160,
-              fit: BoxFit.contain)),
-        ],
-        const SizedBox(height: 10),
-        Text('महत्वपूर्ण: कैटरिंग का भुगतान लिखित कोटेशन मिलने के बाद ही करें। UTR और स्क्रीनशॉट अपने आप भुगतान सत्यापित नहीं करते। स्क्रीनशॉट अभी अनुरोध के साथ सर्वर पर अपलोड नहीं होता; उसे ईमेल से अलग भेजना होगा।',
-          style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted),
-            fontSize: 11, height: 1.45)),
-      ],
+    icon: Icons.lock_clock_rounded,
+    title: 'कोटेशन के बाद भुगतान',
+    subtitle: 'अभी इस चरण पर कोई भुगतान नहीं करना है।',
+    child: Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppTheme.emerald.withOpacity(.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppTheme.gold.withOpacity(.65)),
+      ),
+      child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('1. पहले अपना कैटरिंग अनुरोध भेजें।', style: TextStyle(fontWeight: FontWeight.w800)),
+        SizedBox(height: 7),
+        Text('2. एडमिन उपलब्धता, मेन्यू और कुल कीमत की पुष्टि करेगा।'),
+        SizedBox(height: 7),
+        Text('3. बुकिंग कन्फर्म होने पर “मेरे ऑर्डर और स्थिति” में भुगतान बटन मिलेगा।'),
+        SizedBox(height: 7),
+        Text('4. उसी साझा भुगतान स्क्रीन पर UPI और UTR जमा करें। सत्यापन के बाद ही भुगतान सत्यापित दिखेगा।'),
+      ]),
     ),
   );
 
