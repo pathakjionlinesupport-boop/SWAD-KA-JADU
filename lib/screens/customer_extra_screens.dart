@@ -240,12 +240,6 @@ class _CustomerMenuScreenState extends State<CustomerMenuScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(7, 0, 7, 8),
-                    child: Text(_categoryCaption(entry.key, Localizations.localeOf(context).languageCode != 'en'),
-                      textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.25)),
-                  ),
                 ]),
               ),
             );
