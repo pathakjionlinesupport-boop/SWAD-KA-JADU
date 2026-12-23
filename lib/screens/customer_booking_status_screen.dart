@@ -53,7 +53,7 @@ class CustomerBookingStatusScreen extends StatelessWidget {
       default: return 'जानकारी उपलब्ध नहीं';
     }
   }
-  String _dateLabel(dynamic value) {
+  String _dateLabel(BuildContext context, dynamic value) {
     if (value is! Timestamp) return '';
     final date = value.toDate().toLocal();
     String two(int n) => n.toString().padLeft(2, '0');
@@ -66,7 +66,7 @@ class CustomerBookingStatusScreen extends StatelessWidget {
     final status=raw=='accepted'||raw=='confirmed'?'कन्फर्म':raw=='approved'?'स्वीकृत':raw=='rejected'?'रिजेक्ट / रद्द':raw=='completed'?'पूरा हो गया':raw=='contacted'?'संपर्क किया गया':raw=='paused'?'रोक दिया गया':'प्रतीक्षा में';
     return Card(child:ListTile(leading:Icon(p=='ROOM'?Icons.home:p=='VEH'?Icons.local_taxi:icon),
       title:Text(serviceText(context, status),style:const TextStyle(fontWeight:FontWeight.bold)),
-      subtitle:Text(serviceText(context, 'पर्ची ID: ')+p+'-'+doc.id+'\nभुगतान: '+serviceText(context, _paymentLabel(d['paymentStatus']))+serviceText(context, _dateLabel(d['createdAt']))),
+      subtitle:Text(serviceText(context, 'पर्ची ID: ')+p+'-'+doc.id+'\nभुगतान: '+serviceText(context, _paymentLabel(d['paymentStatus']))+_dateLabel(context, d['createdAt'])),
       trailing: Wrap(spacing: 2, children: [
         if (prefix == 'WORK' && raw == 'confirmed' && d['customerConfirmed'] != true)
           TextButton(onPressed: () async {
