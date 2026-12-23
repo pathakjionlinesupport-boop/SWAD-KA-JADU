@@ -37,11 +37,11 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
             }), child: Text(serviceText(context, 'फिर प्रयास करें'))));
         }
         if (!snapshot.hasData) {
-          return const ListTile(title: Text(serviceText(context, 'भुगतान स्क्रीनशॉट लोड हो रहा है…')));
+          return ListTile(title: Text(serviceText(context, 'भुगतान स्क्रीनशॉट लोड हो रहा है…')));
         }
         final encoded = snapshot.data!.data()?['imageBase64'];
         if (encoded is! String || encoded.isEmpty) {
-          return const ListTile(title: Text(serviceText(context, 'भुगतान स्क्रीनशॉट उपलब्ध नहीं है')));
+          return ListTile(title: Text(serviceText(context, 'भुगतान स्क्रीनशॉट उपलब्ध नहीं है')));
         }
         try {
           final bytes = base64Decode(encoded);
@@ -53,7 +53,7 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
             Text(serviceText(context, 'भुगतान की पुष्टि बैंक रिकॉर्ड से करें।')),
           ]);
         } catch (_) {
-          return const ListTile(title: Text(serviceText(context, 'स्क्रीनशॉट पढ़ा नहीं जा सका')));
+          return ListTile(title: Text(serviceText(context, 'स्क्रीनशॉट पढ़ा नहीं जा सका')));
         }
       },
     );
@@ -99,7 +99,7 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
       }
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(serviceText(context, 'भुगतान स्थिति अपडेट नहीं हुई।'))),
+        SnackBar(content: Text(serviceText(context, 'भुगतान स्थिति अपडेट नहीं हुई।'))),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -121,7 +121,7 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
       await FirebaseFirestore.instance.collection(widget.collection).doc(widget.id).update({field:status,'updatedAt':FieldValue.serverTimestamp()});
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(value=='accepted'?'ऑर्डर कन्फर्म हो गया।':'ऑर्डर कैंसिल हो गया।')));
     } catch(e) {
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text(serviceText(context, 'स्थिति सेव नहीं हुई।'))));
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(serviceText(context, 'स्थिति सेव नहीं हुई।'))));
     } finally {if(mounted)setState(()=>_busy=false);}
   }
   // Mark a verified food order complete only after delivery is confirmed.
@@ -150,10 +150,10 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
           'updatedAt': FieldValue.serverTimestamp()});
       });
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(serviceText(context, 'ऑर्डर पूरा दर्ज हुआ।'))));
+        SnackBar(content: Text(serviceText(context, 'ऑर्डर पूरा दर्ज हुआ।'))));
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(serviceText(context, 'स्थिति सेव नहीं हुई। भुगतान और ऑर्डर की स्थिति जाँचें।'))));
+        SnackBar(content: Text(serviceText(context, 'स्थिति सेव नहीं हुई। भुगतान और ऑर्डर की स्थिति जाँचें।'))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -173,7 +173,7 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
       image.dispose();
       await Printing.layoutPdf(onLayout:(_)=>doc.save(),name:displayId,format:PdfPageFormat(width,height,marginAll:0),dynamicLayout:false);
     } catch(e) {
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text(serviceText(context, 'प्रिंट नहीं खुला। प्रिंटर सेटिंग जाँचें।'))));
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(serviceText(context, 'प्रिंट नहीं खुला। प्रिंटर सेटिंग जाँचें।'))));
     } finally {if(mounted)setState(()=>_busy=false);}
   }
   @override Widget build(BuildContext context)=>Scaffold(
@@ -181,12 +181,12 @@ class _ServiceReceiptScreenState extends State<ServiceReceiptScreen> {
     body:StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(
       stream:FirebaseFirestore.instance.collection(widget.collection).doc(widget.id).snapshots(),
       builder:(c,s){
-        if(s.hasError)return const Center(child:Text(serviceText(context, 'पर्ची लोड नहीं हुई।')));
-        if(!s.hasData)return const Center(child:CircularProgressIndicator());
+        if(s.hasError)return Center(child:Text(serviceText(context, 'पर्ची लोड नहीं हुई।')));
+        if(!s.hasData)return Center(child:CircularProgressIndicator());
         final d=s.data!.data();
-        if(d==null)return const Center(child:Text(serviceText(context, 'रिकॉर्ड नहीं मिला।')));
+        if(d==null)return Center(child:Text(serviceText(context, 'रिकॉर्ड नहीं मिला।')));
         if(widget.customerMode && d['uid'] != FirebaseAuth.instance.currentUser?.uid) {
-          return const Center(child:Text(serviceText(context, 'यह पर्ची आपके खाते से संबंधित नहीं है।')));
+          return Center(child:Text(serviceText(context, 'यह पर्ची आपके खाते से संबंधित नहीं है।')));
         }
         final items=d['items'];
         final title=widget.prefix=='FOOD'?'खाना':widget.prefix=='CAT'?'कैटरिंग':widget.prefix=='VEH'?'गाड़ी':widget.prefix=='WORK'?'काम / सेवा':widget.prefix=='ROOM'?'कमरा':widget.prefix=='MARRIAGE'?'विवाह परिचय':widget.prefix=='WORKER'?'कारीगर पंजीकरण':'सेवा';
