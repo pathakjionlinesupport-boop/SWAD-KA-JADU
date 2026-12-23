@@ -1,5 +1,3 @@
-import '../widgets/offer_price.dart';
-import '../widgets/product_image.dart';
 import 'customer_booking_status_screen.dart';
 import 'package:flutter/material.dart';
 import 'restaurant_marketplace_screen.dart';
@@ -10,15 +8,11 @@ import '../services/device_location_service.dart';
 import 'map_location_picker_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/gemini_api_service.dart';
-import '../services/menu_item_store.dart';
-import '../services/catalogue_defaults.dart';
 import '../theme/app_theme.dart';
 import '../widgets/home_components.dart';
 import 'customer_flow.dart';
-import 'customer_dish_detail_screen.dart';
 import '../widgets/customer_bottom_navigation.dart';
 import '../widgets/customer_profile_avatar.dart';
-import 'catering_services_screen.dart';
 
 class CustomerMenuScreen extends StatelessWidget {
   CustomerMenuScreen({super.key, this.initialCategory});
