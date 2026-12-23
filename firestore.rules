@@ -455,7 +455,7 @@ service cloud.firestore {
 
     // Haridwar vehicle and room booking requests. Customers may create and
     // read only their own requests; approved admins review and update status.
-        match /haridwarTravelBookings/{bookingId} {
+    match /haridwarTravelBookings/{bookingId} {
       allow get, list: if isApprovedAdmin()
         || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if signedIn()
