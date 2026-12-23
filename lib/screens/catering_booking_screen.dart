@@ -99,7 +99,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
   }
 
   void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, message))));
   }
 
   bool _validateStep() {
@@ -246,7 +246,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
           value: _eventType,
           isExpanded: true,
           decoration: InputDecoration(labelText: serviceText(context, 'कार्यक्रम का प्रकार'), prefixIcon: Icon(Icons.celebration_outlined)),
-          items: _eventTypes.map((v) => DropdownMenuItem(value: v, child: Text(v, overflow: TextOverflow.ellipsis))).toList(),
+          items: _eventTypes.map((v) => DropdownMenuItem(value: v, child: Text(serviceText(context, v), overflow: TextOverflow.ellipsis))).toList(),
           onChanged: (v) { if (v != null) setState(() => _eventType = v); },
         ),
         SizedBox(height: 12),
@@ -476,7 +476,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
     final titles = ['आयोजन', 'नाश्ता', 'दोपहर', 'रात्रि', 'मिठाई', 'सेवा', 'भुगतान जानकारी', 'जाँच'];
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.serviceType),
+        title: Text(serviceText(context, widget.serviceType)),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(42),
           child: Padding(
