@@ -99,8 +99,20 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
   DateTime? _date;
   bool _saving = false;
   bool _termsAccepted = false;
+  double _customerFeePercent = 3.0;
+  double _workerFeePercent = 3.0;
 
-  @override void initState() { super.initState(); _loadProfile(); }
+  @override void initState() { super.initState(); _loadProfile(); _loadFeeSettings(); }
+  Future<void> _loadFeeSettings() async {
+    try {
+      final doc = await FirebaseFirestore.instance.collection('specialServiceSettings').doc('current').get();
+      final data = doc.data() ?? {};
+      if (mounted) setState(() {
+        _customerFeePercent = (data['customerFeePercent'] as num?)?.toDouble() ?? 3.0;
+        _workerFeePercent = (data['workerFeePercent'] as num?)?.toDouble() ?? 3.0;
+      });
+    } catch (_) {}
+  }
   Future<void> _loadProfile() async {
     final user = FirebaseAuth.instance.currentUser;
     String name = '', phone = '';
@@ -143,7 +155,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
         'workType': widget.panditOnly ? _work : _category, 'description': _details.text.trim(),
         'serviceAddress': _location!.address, 'serviceLatitude': _location!.latitude,
         'serviceLongitude': _location!.longitude, 'preferredDate': Timestamp.fromDate(_date!),
-        'bookingStatus': 'pending', 'adminNotes': '', 'platformRole': 'facilitator_only', 'customerFeePercent': 3.0, 'workerFeePercent': 3.0, 'jobAmount': 0, 'customerConfirmed': false, 'workerConfirmed': false, 'feeStatus': 'not_due', 'termsAccepted': true, 'termsVersion': 'service-facilitation-v1', 'termsAcceptedAt': FieldValue.serverTimestamp(), 'createdAt': FieldValue.serverTimestamp(),
+        'bookingStatus': 'pending', 'adminNotes': '', 'platformRole': 'facilitator_only', 'customerFeePercent': _customerFeePercent, 'workerFeePercent': _workerFeePercent, 'jobAmount': 0, 'customerConfirmed': false, 'workerConfirmed': false, 'feeStatus': 'not_due', 'termsAccepted': true, 'termsVersion': 'service-facilitation-v1', 'termsAcceptedAt': FieldValue.serverTimestamp(), 'createdAt': FieldValue.serverTimestamp(),
       });
       if (mounted) { _message('आपकी बुकिंग रिक्वेस्ट एडमिन के पास पहुँच गई है। पुष्टि के लिए आपसे संपर्क किया जाएगा।'); Navigator.pop(context); }
     } catch (e) { if (mounted) _message('बुकिंग सेव नहीं हुई। इंटरनेट जाँचकर दोबारा प्रयास करें।'); }
@@ -178,7 +190,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
       OutlinedButton.icon(onPressed: _gps, icon: const Icon(Icons.my_location), label: const Text('GPS से जगह लें')),
       OutlinedButton.icon(onPressed: _chooseMap, icon: const Icon(Icons.map_outlined), label: const Text('नक्शे पर जगह चुनें')),
       const SizedBox(height: 12),
-      const Text('महत्वपूर्ण शर्त: SWAD KA JADU केवल ग्राहक और स्वतंत्र सेवा प्रदाता के बीच संपर्क/बुकिंग का माध्यम है। सेवा प्रदाता हमारा कर्मचारी या एजेंट नहीं है। काम की गुणवत्ता, समय, मजदूरी, व्यवहार और सुरक्षा की शर्तें दोनों पक्ष आपस में तय करेंगे। हम काम या परिणाम की गारंटी नहीं देते।', style: TextStyle(fontSize: 12, height: 1.45)),
+      const Text('महत्वपूर्ण शर्त: SWAD KA JADU केवल ग्राहक और स्वतंत्र सेवा प्रदाता के बीच संपर्क/बुकिंग का माध्यम है। सेवा प्रदाता हमारा कर्मचारी या एजेंट नहीं है। काम की गुणवत्ता, समय, मजदूरी, व्यवहार और सुरक्षा की शर्तें दोनों पक्ष आपस में तय करेंगे। हम काम या परिणाम की गारंटी नहीं देते। सफल बुकिंग पर बुकिंग से पहले दिखाए गए सेवा शुल्क ग्राहक और सेवा प्रदाता दोनों से लिया जा सकता है।', style: TextStyle(fontSize: 12, height: 1.45)),
       CheckboxListTile(value: _termsAccepted, onChanged: (v) => setState(() => _termsAccepted = v ?? false), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, title: const Text('मैंने शर्तें पढ़ ली हैं और स्वीकार करता/करती हूँ।')),
       FilledButton.icon(onPressed: _saving ? null : _submit, icon: const Icon(Icons.send_rounded),
         label: Text(_saving ? 'भेज रहे हैं…' : 'बुकिंग रिक्वेस्ट भेजें')),
