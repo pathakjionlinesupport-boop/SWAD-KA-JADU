@@ -539,7 +539,7 @@ service cloud.firestore {
 
     // Special service work requests: customers can submit and read only their own requests.
     match /specialServiceBookings/{bookingId} {
-      allow get, list: if isApprovedAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow get, list: if isApprovedAdmin() || (signedIn() && (resource.data.uid == request.auth.uid || resource.data.workerUid == request.auth.uid));
       allow create: if signedIn()
         && request.auth.token.email_verified == true
         && request.resource.data.keys().hasOnly([
@@ -589,7 +589,7 @@ service cloud.firestore {
         && request.resource.data.termsVersion == 'service-facilitation-v1'
         && request.resource.data.termsAcceptedAt == request.time
         && request.resource.data.createdAt == request.time;
-      allow update: if isApprovedAdmin()
+      allow update: if (isApprovedAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bookingStatus', 'adminNotes', 'updatedAt', 'jobAmount', 'customerConfirmed', 'workerConfirmed', 'feeStatus', 'customerFeePercent', 'workerFeePercent', 'customerFeeAmount', 'workerFeeAmount', 'assignedWorkerId', 'assignedWorkerName', 'assignedWorkerPhone', 'workerUid'])
         && request.resource.data.bookingStatus in ['pending', 'contacted', 'confirmed', 'rejected', 'completed']
         && request.resource.data.adminNotes is string
@@ -609,7 +609,21 @@ service cloud.firestore {
         && (!request.resource.data.keys().hasAny(['assignedWorkerPhone']) || request.resource.data.assignedWorkerPhone is string)
         && (!request.resource.data.keys().hasAny(['workerUid']) || request.resource.data.workerUid is string)
         && (request.resource.data.feeStatus != 'due' || (request.resource.data.bookingStatus == 'completed' && request.resource.data.jobAmount > 0 && request.resource.data.customerConfirmed && request.resource.data.workerConfirmed))
-        && request.resource.data.updatedAt == request.time;
+        && request.resource.data.updatedAt == request.time)
+        || (signedIn()
+          && resource.data.uid == request.auth.uid
+          && resource.data.bookingStatus == 'confirmed'
+          && resource.data.customerConfirmed == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['customerConfirmed', 'updatedAt'])
+          && request.resource.data.customerConfirmed == true
+          && request.resource.data.updatedAt == request.time)
+        || (signedIn()
+          && resource.data.workerUid == request.auth.uid
+          && resource.data.bookingStatus == 'confirmed'
+          && resource.data.workerConfirmed == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['workerConfirmed', 'updatedAt'])
+          && request.resource.data.workerConfirmed == true
+          && request.resource.data.updatedAt == request.time);
       allow delete: if false;
     }
 

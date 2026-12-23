@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../services/device_location_service.dart';
 import '../theme/app_theme.dart';
 import 'map_location_picker_screen.dart';
+import 'service_provider_jobs_screen.dart';
 
 const _workTypes = <String>[
   'बढ़ई / फर्नीचर निर्माता', 'राजमिस्त्री', 'मजदूर / हेल्पर', 'पेंटर / पुताई',
@@ -60,6 +61,9 @@ class SpecialServicesScreen extends StatelessWidget {
         _choice(context, Icons.engineering_rounded, 'काम पाने के लिए पंजीकरण',
           'अपना हुनर, अनुभव और कार्यक्षेत्र दर्ज करके काम के अवसर प्राप्त करें',
           () => _open(context, const _WorkerRegistrationForm())),
+        _choice(context, Icons.assignment_turned_in_rounded, 'मेरे असाइन किए गए काम',
+          'एडमिन द्वारा आपको दिए गए काम देखें और पूरा होने की पुष्टि करें',
+          () => _open(context, const ServiceProviderJobsScreen())),
         const SizedBox(height: 10),
         const Text('सुरक्षा: मोबाइल नंबर और व्यक्तिगत परिचय सार्वजनिक सूची में नहीं दिखाए जाते। एडमिन संपर्क और उपलब्धता की जाँच करके ही आगे बात करवाएगा।',
           textAlign: TextAlign.center, style: TextStyle(fontSize: 12, height: 1.45)),

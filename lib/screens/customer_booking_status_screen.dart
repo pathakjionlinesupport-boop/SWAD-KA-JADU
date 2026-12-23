@@ -62,10 +62,21 @@ class CustomerBookingStatusScreen extends StatelessWidget {
     return Card(child:ListTile(leading:Icon(p=='ROOM'?Icons.home:p=='VEH'?Icons.local_taxi:icon),
       title:Text(status,style:const TextStyle(fontWeight:FontWeight.bold)),
       subtitle:Text('पर्ची ID: '+p+'-'+doc.id+'\nभुगतान: '+_paymentLabel(d['paymentStatus'])+_dateLabel(d['createdAt'])),
-      trailing: collectionPaymentAvailable(prefix, raw, d) ? TextButton(
-        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) =>
-          ServicePaymentScreen(bookingId: doc.id, amount: (d['paymentAmount'] as num).toDouble(),
-            collection: prefix == 'CAT' ? 'cateringBookings' : 'haridwarTravelBookings'))),
-        child: const Text('भुगतान')) : null));
+      trailing: prefix == 'WORK' && raw == 'confirmed' && d['customerConfirmed'] != true
+        ? TextButton(onPressed: () async {
+            try {
+              await FirebaseFirestore.instance.collection('specialServiceBookings').doc(doc.id).update({
+                'customerConfirmed': true, 'updatedAt': FieldValue.serverTimestamp(),
+              });
+              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('आपकी काम-पूर्ण पुष्टि दर्ज हो गई। एडमिन अंतिम हिसाब जाँचेगा।')));
+            } catch (_) {
+              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('पुष्टि दर्ज नहीं हुई। कृपया बाद में प्रयास करें।')));
+            }
+          }, child: const Text('काम पूरा'))
+        : collectionPaymentAvailable(prefix, raw, d) ? TextButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) =>
+              ServicePaymentScreen(bookingId: doc.id, amount: (d['paymentAmount'] as num).toDouble(),
+                collection: prefix == 'CAT' ? 'cateringBookings' : 'haridwarTravelBookings'))),
+            child: const Text('भुगतान')) : null));
   }
 }
