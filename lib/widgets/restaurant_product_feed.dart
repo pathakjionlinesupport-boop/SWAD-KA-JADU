@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
@@ -10,6 +11,7 @@ class RestaurantProductFeed extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (Firebase.apps.isEmpty) return const SizedBox.shrink();
     final hi = Localizations.localeOf(context).languageCode != 'en';
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance.collection('restaurantProducts')
@@ -87,6 +89,12 @@ class RestaurantStorefrontScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
+    if (Firebase.apps.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(title: Text(businessName)),
+        body: Center(child: Text(hi ? 'स्टोर अभी उपलब्ध नहीं है।' : 'Store is currently unavailable.')),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: Text(businessName, maxLines: 1, overflow: TextOverflow.ellipsis)),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
