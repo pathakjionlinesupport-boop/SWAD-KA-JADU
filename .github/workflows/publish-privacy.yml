@@ -1,6 +1,13 @@
 name: Publish Privacy Policy
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'public/**'
+      - 'firebase.json'
+      - '.github/workflows/publish-privacy.yml'
 permissions:
   contents: read
 jobs:
