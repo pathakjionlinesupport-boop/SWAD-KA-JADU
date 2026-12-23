@@ -31,62 +31,162 @@ const _panditWork = <String>[
 class SpecialServicesScreen extends StatelessWidget {
   const SpecialServicesScreen({super.key});
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('काम दिलाने और काम पाने की सेवा')),
-    body: ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [Color(0xFF174B32), Color(0xFF26734A)]),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppTheme.gold, width: 1.5),
-          ),
-          child: const Column(children: [
-            Icon(Icons.handshake_rounded, color: Color(0xFFFFD36A), size: 42),
-            SizedBox(height: 8),
-            Text('काम भी मिले, सही सेवा भी मिले', textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
-            SizedBox(height: 5),
-            Text('यह विभाग केवल काम देने वाले और काम करने वाले लोगों के लिए है। पंजीकरण और बुकिंग की जाँच के बाद ही प्रोफाइल सक्रिय होगी।',
-              textAlign: TextAlign.center, style: TextStyle(color: Colors.white, height: 1.45)),
-          ]),
-        ),
-        const SizedBox(height: 14),
-        _choice(context, Icons.construction_rounded, 'काम करवाने के लिए बुकिंग',
-          'बढ़ई, राजमिस्त्री, मजदूर, पेंटर, इलेक्ट्रिशियन, प्लंबर और अन्य कारीगर बुलाएँ',
-          () => _open(context, const _WorkBookingForm())),
-        _choice(context, Icons.engineering_rounded, 'काम पाने के लिए पंजीकरण',
-          'अपना हुनर, अनुभव और कार्यक्षेत्र दर्ज करके काम के अवसर प्राप्त करें',
-          () => _open(context, const _WorkerRegistrationForm())),
-        _choice(context, Icons.assignment_turned_in_rounded, 'मेरे असाइन किए गए काम',
-          'एडमिन द्वारा आपको दिए गए काम देखें और पूरा होने की पुष्टि करें',
-          () => _open(context, const ServiceProviderJobsScreen())),
-        const SizedBox(height: 10),
-        const Text('सुरक्षा: मोबाइल नंबर और व्यक्तिगत परिचय सार्वजनिक सूची में नहीं दिखाए जाते। एडमिन संपर्क और उपलब्धता की जाँच करके ही आगे बात करवाएगा।',
-          textAlign: TextAlign.center, style: TextStyle(fontSize: 12, height: 1.45)),
-      ],
-    ),
-  );
+  static const _homeServices = <({String title, String category, IconData icon, Color color})>[
+    (title: 'इलेक्ट्रिशियन', category: 'इलेक्ट्रिशियन', icon: Icons.electrical_services_rounded, color: Color(0xFFD99A18)),
+    (title: 'प्लंबर', category: 'प्लंबर', icon: Icons.plumbing_rounded, color: Color(0xFF2876A5)),
+    (title: 'बढ़ई और फर्नीचर', category: 'बढ़ई / फर्नीचर निर्माता', icon: Icons.chair_alt_rounded, color: Color(0xFF8A5A35)),
+    (title: 'पेंटर और पुताई', category: 'पेंटर / पुताई', icon: Icons.format_paint_rounded, color: Color(0xFFB64A61)),
+    (title: 'राजमिस्त्री', category: 'राजमिस्त्री', icon: Icons.foundation_rounded, color: Color(0xFF6B7280)),
+    (title: 'AC और फ्रिज रिपेयर', category: 'AC / फ्रिज मैकेनिक', icon: Icons.ac_unit_rounded, color: Color(0xFF2876A5)),
+    (title: 'RO और वाटर प्यूरिफायर', category: 'RO / वाटर प्यूरिफायर मैकेनिक', icon: Icons.water_drop_rounded, color: Color(0xFF16845B)),
+    (title: 'घर की सफाई', category: 'घर की सफाई कर्मचारी', icon: Icons.cleaning_services_rounded, color: Color(0xFF16845B)),
+    (title: 'घर के लिए कुक', category: 'घर में खाना बनाने वाला / कुक', icon: Icons.soup_kitchen_rounded, color: Color(0xFFB77919)),
+    (title: 'कपड़े धुलाई / प्रेस', category: 'कपड़े धोने / प्रेस करने वाला', icon: Icons.local_laundry_service_rounded, color: Color(0xFF2876A5)),
+    (title: 'माली और गार्डन', category: 'माली / गार्डनर', icon: Icons.yard_rounded, color: Color(0xFF16845B)),
+    (title: 'कीट नियंत्रण', category: 'कीट नियंत्रण सेवा', icon: Icons.pest_control_rounded, color: Color(0xFFB64A61)),
+    (title: 'शिफ्टिंग और पैकिंग', category: 'पैकिंग / शिफ्टिंग मजदूर', icon: Icons.inventory_2_rounded, color: Color(0xFF8A5A35)),
+    (title: 'सिक्योरिटी गार्ड', category: 'सिक्योरिटी गार्ड', icon: Icons.security_rounded, color: Color(0xFF53657A)),
+    (title: 'कार / बाइक मैकेनिक', category: 'कार / बाइक मैकेनिक', icon: Icons.car_repair_rounded, color: Color(0xFF53657A)),
+    (title: 'दर्जी और सिलाई', category: 'दर्जी / कपड़ा सिलाई', icon: Icons.design_services_rounded, color: Color(0xFFB64A61)),
+    (title: 'ब्यूटी और मेकअप', category: 'ब्यूटी / मेकअप सेवा', icon: Icons.face_retouching_natural_rounded, color: Color(0xFFB64A61)),
+    (title: 'ड्राइवर सेवा', category: 'ड्राइवर (कार)', icon: Icons.directions_car_filled_rounded, color: Color(0xFF2876A5)),
+    (title: 'ऑफिस / दुकान सफाई', category: 'ऑफिस / दुकान सफाई कर्मचारी', icon: Icons.store_mall_directory_rounded, color: Color(0xFF16845B)),
+    (title: 'CCTV और नेटवर्क', category: 'नेटवर्क / CCTV तकनीशियन', icon: Icons.cable_rounded, color: Color(0xFF53657A)),
+  ];
 
-  static void _open(BuildContext context, Widget page) =>
+  void _open(BuildContext context, Widget page) =>
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
 
-  static Widget _choice(BuildContext context, IconData icon, String title, String detail, VoidCallback onTap) =>
-    Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: AppTheme.gold, width: 1)),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-        leading: CircleAvatar(backgroundColor: const Color(0xFFFFF1CE), child: Icon(icon, color: const Color(0xFF17603D))),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
-        subtitle: Padding(padding: const EdgeInsets.only(top: 4), child: Text(detail)),
-        trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 17),
-        onTap: onTap,
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Scaffold(
+      appBar: AppBar(title: const Text('घर और दुकान की सेवाएँ')),
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft, end: Alignment.bottomRight,
+                    colors: [AppTheme.forest, AppTheme.emerald, Color(0xFF123D31)],
+                  ),
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: AppTheme.gold, width: 1.5),
+                ),
+                child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(Icons.home_repair_service_rounded, color: AppTheme.gold, size: 38),
+                  SizedBox(height: 10),
+                  Text('घर और दुकान के लिए भरोसेमंद सेवाएँ',
+                    style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900, height: 1.2)),
+                  SizedBox(height: 7),
+                  Text('जिस काम की जरूरत है, उसी सेवा का कार्ड चुनें। अपनी लोकेशन और काम की जानकारी देकर अनुरोध भेजें।',
+                    style: TextStyle(color: Colors.white, fontSize: 15, height: 1.5)),
+                ]),
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: Text('घर की जरूरी सेवाएँ', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900,
+                color: dark ? Colors.white : AppTheme.forest)),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            sliver: SliverGrid(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2, crossAxisSpacing: 11, mainAxisSpacing: 11, childAspectRatio: 1.23,
+              ),
+              delegate: SliverChildBuilderDelegate(
+                (context, index) {
+                  final service = _homeServices[index];
+                  return Material(
+                    color: dark ? const Color(0xFF17211B) : const Color(0xFFFFFEFA),
+                    borderRadius: BorderRadius.circular(17),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(17),
+                      onTap: () => _open(context, _WorkBookingForm(initialCategory: service.category)),
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(17),
+                          border: Border.all(color: AppTheme.gold.withOpacity(dark ? .85 : .75), width: 1.2),
+                        ),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                          Container(width: 45, height: 45,
+                            decoration: BoxDecoration(color: service.color.withOpacity(dark ? .25 : .13), borderRadius: BorderRadius.circular(13)),
+                            child: Icon(service.icon, color: dark ? Colors.white : service.color, size: 26)),
+                          const SizedBox(height: 9),
+                          Text(service.title, maxLines: 2, overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: dark ? Colors.white : AppTheme.forest)),
+                          const SizedBox(height: 3),
+                          Text('बुकिंग करें  ›', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800,
+                            color: dark ? AppTheme.gold : AppTheme.emerald)),
+                        ]),
+                      ),
+                    ),
+                  );
+                },
+                childCount: _homeServices.length,
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 18, 14, 24),
+              child: Column(children: [
+                _actionCard(context, Icons.engineering_rounded, 'काम पाने के लिए पंजीकरण',
+                  'कारीगर और सेवा प्रदाता अपना हुनर, अनुभव और कार्यक्षेत्र दर्ज करें।',
+                  () => _open(context, const _WorkerRegistrationForm())),
+                const SizedBox(height: 10),
+                _actionCard(context, Icons.assignment_turned_in_rounded, 'मेरे असाइन किए गए काम',
+                  'एडमिन द्वारा दिए गए काम और उनकी स्थिति देखें।',
+                  () => _open(context, const ServiceProviderJobsScreen())),
+                const SizedBox(height: 12),
+                Text('सुरक्षा: आपकी निजी जानकारी सार्वजनिक सूची में नहीं दिखाई जाती। अनुरोध की जाँच के बाद ही संपर्क कराया जाएगा।',
+                  textAlign: TextAlign.center, style: TextStyle(fontSize: 13, height: 1.5,
+                    color: dark ? Colors.white70 : AppTheme.muted)),
+              ]),
+            ),
+          ),
+        ],
       ),
     );
+  }
+
+  Widget _actionCard(BuildContext context, IconData icon, String title, String detail, VoidCallback onTap) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: dark ? const Color(0xFF17211B) : const Color(0xFFFFFEFA),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.gold, width: 1.2)),
+          child: Row(children: [
+            Icon(icon, color: dark ? AppTheme.gold : AppTheme.emerald, size: 32),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900,
+                color: dark ? Colors.white : AppTheme.forest)),
+              const SizedBox(height: 4),
+              Text(detail, style: TextStyle(fontSize: 14, height: 1.4,
+                color: dark ? Colors.white70 : AppTheme.muted)),
+            ])),
+            const Icon(Icons.arrow_forward_ios_rounded, size: 17),
+          ]),
+        ),
+      ),
+    );
+  }
 }
 
 class PanditBookingScreen extends StatelessWidget {
@@ -108,8 +208,9 @@ class MarriageIntroductionScreen extends StatelessWidget {
 }
 
 class _WorkBookingForm extends StatefulWidget {
-  const _WorkBookingForm({this.panditOnly = false});
+  const _WorkBookingForm({this.panditOnly = false, this.initialCategory});
   final bool panditOnly;
+  final String? initialCategory;
   @override State<_WorkBookingForm> createState() => _WorkBookingFormState();
 }
 class _WorkBookingFormState extends State<_WorkBookingForm> {
@@ -122,7 +223,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
   double _customerFeePercent = 0.0;
   double _workerFeePercent = 20.0;
 
-  @override void initState() { super.initState(); _loadProfile(); _loadFeeSettings(); }
+  @override void initState() { super.initState(); _category = widget.initialCategory ?? _workTypes.first; _loadProfile(); _loadFeeSettings(); }
   Future<void> _loadFeeSettings() async {
     try {
       final doc = await FirebaseFirestore.instance.collection('specialServiceSettings').doc('current').get();
@@ -182,7 +283,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
     finally { if (mounted) setState(() => _saving = false); }
   }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.panditOnly ? 'पंडित बुकिंग' : 'मिस्त्री / मजदूर बुकिंग')),
+    appBar: AppBar(title: Text(widget.panditOnly ? 'पंडित बुकिंग' : (widget.initialCategory ?? 'सेवा बुकिंग'))),
     body: ListView(padding: const EdgeInsets.all(16), children: [
       if (!widget.panditOnly) DropdownButtonFormField<String>(value: _category, isExpanded: true,
         decoration: const InputDecoration(labelText: 'किस प्रकार का काम चाहिए?'),
@@ -211,7 +312,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
       OutlinedButton.icon(onPressed: _chooseMap, icon: const Icon(Icons.map_outlined), label: const Text('नक्शे पर जगह चुनें')),
       const SizedBox(height: 12),
       const Text('महत्वपूर्ण शर्त: SWAD KA JADU केवल ग्राहक और स्वतंत्र सेवा प्रदाता के बीच संपर्क/बुकिंग का माध्यम है। सेवा प्रदाता हमारा कर्मचारी या एजेंट नहीं है। काम की गुणवत्ता, समय, मजदूरी, व्यवहार और सुरक्षा की शर्तें दोनों पक्ष आपस में तय करेंगे। हम काम या परिणाम की गारंटी नहीं देते। यह शर्त कानून के तहत लागू अनिवार्य अधिकारों/जिम्मेदारियों को समाप्त नहीं करती।', style: TextStyle(fontSize: 12, height: 1.45)),
-      Text('सफल काम पर प्लेटफॉर्म कमीशन कुल 20% से कम नहीं होगा • ग्राहक ${_customerFeePercent.toStringAsFixed(1)}% • सेवा प्रदाता ${_workerFeePercent.toStringAsFixed(1)}%। शुरुआती व्यवस्था में कमीशन सेवा प्रदाता से लिया जाएगा; दोनों पक्षों की पुष्टि के बाद ही देय होगा।', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+      Text('सफल काम पर प्लेटफॉर्म कमीशन कुल 20% से कम नहीं होगा • ग्राहक ${_customerFeePercent.toStringAsFixed(1)}% • सेवा प्रदाता ${_workerFeePercent.toStringAsFixed(1)}%। शुरुआती व्यवस्था में कमीशन सेवा प्रदाता से लिया जाएगा; दोनों पक्षों की पुष्टि के बाद ही देय होगा।', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
       CheckboxListTile(value: _termsAccepted, onChanged: (v) => setState(() => _termsAccepted = v ?? false), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, title: const Text('मैंने शर्तें पढ़ ली हैं और स्वीकार करता/करती हूँ।')),
       FilledButton.icon(onPressed: _saving ? null : _submit, icon: const Icon(Icons.send_rounded),
         label: Text(_saving ? 'भेज रहे हैं…' : 'बुकिंग रिक्वेस्ट भेजें')),
