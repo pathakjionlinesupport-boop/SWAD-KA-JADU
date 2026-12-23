@@ -46,13 +46,13 @@ class CustomerBottomNavigationBar extends StatelessWidget {
         label: 'माय शॉप',
       )),
       _CustomerNavItem('services', 4, NavigationDestination(
-        icon: Icon(Icons.settings_outlined),
-        selectedIcon: Icon(Icons.settings_rounded),
+        icon: Icon(Icons.grid_view_outlined),
+        selectedIcon: Icon(Icons.grid_view_rounded),
         label: 'सर्विसेज',
       )),
       _CustomerNavItem('settings', 5, NavigationDestination(
-        icon: Icon(Icons.grid_view_outlined),
-        selectedIcon: Icon(Icons.grid_view_rounded),
+        icon: Icon(Icons.settings_outlined),
+        selectedIcon: Icon(Icons.settings_rounded),
         label: 'सेटिंग्स',
       )),
     ];
