@@ -21,8 +21,8 @@ class _AdminSpecialServicesScreenState extends State<AdminSpecialServicesScreen>
   }
   Future<void> _saveFees() async {
     final c = double.tryParse(_customerFee.text.trim()), w = double.tryParse(_workerFee.text.trim());
-    if (c == null || w == null || !c.isFinite || !w.isFinite || c < 0 || w < 0 || c > 5 || w > 20 || c + w > 20) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ग्राहक शुल्क 0–5%, सेवा प्रदाता शुल्क 0–20% और कुल कमीशन अधिकतम 20% रखें।'))); return;
+    if (c == null || w == null || !c.isFinite || !w.isFinite || c < 0 || w < 0 || c > 5 || w > 35 || c + w < 20 || c + w > 35) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कुल सेवा कमीशन 20% से 35% के बीच रखें। ग्राहक से अधिकतम 5% लिया जा सकता है।'))); return;
     }
     try {
       await FirebaseFirestore.instance.collection('specialServiceSettings').doc('current').set({
@@ -159,11 +159,11 @@ class _AdminSpecialServicesScreenState extends State<AdminSpecialServicesScreen>
   Widget _settings() => ListView(padding: const EdgeInsets.all(16), children: [
     const Text('सेवा प्लेटफॉर्म कमीशन', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
     const SizedBox(height: 8),
-    const Text('कुल प्लेटफॉर्म कमीशन अधिकतम 20% रहेगा। शुरुआती सेटिंग: ग्राहक 0% और सेवा प्रदाता 20%। कमीशन केवल सफल काम पर, दोनों पक्षों की पुष्टि के बाद देय होगा। यह दर नई बुकिंग पर लागू होगी; पुरानी बुकिंग की तय दर नहीं बदलेगी।', style: TextStyle(height: 1.4)),
+    const Text('कुल प्लेटफॉर्म कमीशन 20% से कम नहीं और अधिकतम 35% रहेगा। शुरुआती सेटिंग: ग्राहक 0% और सेवा प्रदाता 20%。 कमीशन केवल सफल काम पर, दोनों पक्षों की पुष्टि के बाद देय होगा। यह दर नई बुकिंग पर लागू होगी; पुरानी बुकिंग की तय दर नहीं बदलेगी।', style: TextStyle(height: 1.4)),
     const SizedBox(height: 14),
     TextField(controller: _customerFee, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'ग्राहक से शुल्क (%) • अधिकतम 5')),
     const SizedBox(height: 12),
-    TextField(controller: _workerFee, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'कारीगर / सेवा प्रदाता से शुल्क (%) • कुल सीमा 20')),
+    TextField(controller: _workerFee, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'कारीगर / सेवा प्रदाता से शुल्क (%) • कुल कमीशन न्यूनतम 20')),
     const SizedBox(height: 14),
     FilledButton.icon(onPressed: _saveFees, icon: const Icon(Icons.save_rounded), label: const Text('शुल्क सेटिंग सेव करें')),
     const SizedBox(height: 18),
