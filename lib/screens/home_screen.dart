@@ -13,7 +13,6 @@ import '../services/catalogue_defaults.dart';
 import 'customer_flow.dart' show PreviewCart, CartScreen;
 import 'catering_services_screen.dart';
 import 'customer_extra_screens.dart';
-import 'haridwar_travel_booking_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   HomeScreen({super.key});
@@ -173,16 +172,6 @@ class _HomeScreenState extends State<HomeScreen> {
         ]),
         SizedBox(height: 10),
         PermanentAdminBanner(),
-        SizedBox(height: 12),
-        Card(
-          child: ListTile(
-            leading: Icon(Icons.travel_explore_rounded, color: AppTheme.adaptiveTextColor(AppTheme.emerald), size: 30),
-            title: Text('हरिद्वार यात्रा सुविधा', style: TextStyle(fontWeight: FontWeight.w900, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
-            subtitle: Text('लोकल गाड़ी और कमरा बुकिंग अनुरोध', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted))),
-            trailing: Icon(Icons.arrow_forward_ios_rounded, size: 16),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HaridwarTravelBookingScreen())),
-          ),
-        ),
         SizedBox(height: 12),
         ],
         _allDishesSection(),
