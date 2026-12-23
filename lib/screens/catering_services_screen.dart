@@ -69,10 +69,10 @@ class CateringServicesScreen extends StatelessWidget {
                 child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(service.title, maxLines: 2, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: isDark ? Colors.white : AppTheme.forest, fontSize: 16, fontWeight: FontWeight.w900)),
+                      style: TextStyle(color: isDark ? Colors.white : AppTheme.forest, fontSize: 18, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 4),
                     Text(service.detail, maxLines: 2, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: isDark ? Colors.white70 : AppTheme.muted, fontSize: 12, height: 1.35)),
+                      style: TextStyle(color: isDark ? Colors.white70 : AppTheme.muted, fontSize: 14, height: 1.4)),
                   ])),
                   const SizedBox(width: 7),
                   Icon(Icons.arrow_forward_rounded, color: isDark ? AppTheme.gold : AppTheme.emerald, size: 20),
@@ -88,8 +88,11 @@ class CateringServicesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!embedded) return Scaffold(
-      appBar: AppBar(title: Text('कैटरिंग और टिफिन सेवाएँ')),
-      body: SizedBox.shrink(),
+      appBar: AppBar(title: const Text('कैटरिंग और टिफिन सेवाएँ')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
+        children: _content(context),
+      ),
       bottomNavigationBar: _navigation(context),
     );
     return ListView(
@@ -158,7 +161,7 @@ class CateringServicesScreen extends StatelessWidget {
                       style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 21, fontWeight: FontWeight.w900)),
                     SizedBox(height: 3),
                     Text('अपनी जरूरत के अनुसार विकल्प चुनें', textAlign: TextAlign.center,
-                      style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12, fontWeight: FontWeight.w600)),
+                      style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 14, fontWeight: FontWeight.w700)),
                   ],
                 ),
               ),
@@ -256,7 +259,7 @@ class CateringServicesScreen extends StatelessWidget {
       );
 
   Widget _navigation(BuildContext context) => CustomerBottomNavigationBar(
-      selectedIndex: 3,
+      selectedIndex: 4,
       onDestinationSelected: (index) {
         if (index == 3) return;
         if (index == 0) {
