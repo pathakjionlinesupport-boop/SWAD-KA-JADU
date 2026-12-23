@@ -46,6 +46,7 @@ class CustomerBookingStatusScreen extends StatelessWidget {
       case 'verified':
       case 'paid': return 'सत्यापित';
       case 'rejected': return 'अस्वीकृत';
+      case 'unpaid': return 'भुगतान बाकी';
       case 'pending_verification':
       case 'pending': return 'सत्यापन बाकी';
       default: return 'जानकारी उपलब्ध नहीं';
