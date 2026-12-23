@@ -11,6 +11,7 @@ import 'admin_payment_settings_screen.dart';
 import 'admin_customer_directory_screen.dart';
 import 'admin_banner_studio_screen.dart';
 import 'admin_orders_screen.dart';
+import 'admin_restaurant_partners_screen.dart';
 import 'admin_rewards_screen.dart';
 import 'admin_draft_manager_screen.dart';
 import 'admin_gemini_chat_screen.dart';
@@ -133,7 +134,8 @@ class _AdminManualControlScreenState extends State<AdminManualControlScreen> {
           _module(Icons.qr_code_rounded, 'पेमेंट सेटिंग / QR कोड', 'UPI ID, QR और प्राप्तकर्ता विवरण बदलें', AdminPaymentSettingsScreen()),
           SizedBox(height: 12),
           Text('मेन्यू और ग्राहक', style: TextStyle(fontWeight: FontWeight.w800, color: AppTheme.adaptiveTextColor(AppTheme.emerald))),
-          _module(Icons.restaurant_menu_rounded, 'मेन्यू मैनेजर', 'डिश जोड़ें, नाम/कीमत बदलें और उपलब्धता चालू-बंद करें', AdminMenuManagerScreen()),
+          _module(Icons.store_mall_directory_rounded, 'रेस्टोरेंट पार्टनर और प्रोडक्ट मंजूरी', 'होटल/रेस्टोरेंट पंजीकरण जाँचें और उनके प्रोडक्ट मंजूर करें', AdminRestaurantPartnersScreen()),
+          _module(Icons.restaurant_menu_rounded, 'पुराना एडमिन मेन्यू रिकॉर्ड', 'पुराने रिकॉर्ड सुरक्षित रखें; यह नया पार्टनर कैटलॉग नहीं है', AdminMenuManagerScreen()),
           _module(Icons.people_alt_rounded, 'पंजीकृत ग्राहक सूची', 'ग्राहक रिकॉर्ड देखें; निजी रिकॉर्ड सुरक्षित रहें', AdminCustomerDirectoryScreen()),
           _module(Icons.photo_library_rounded, 'बैनर और ऑफर स्टूडियो', 'ग्राहक ऐप के बैनर और प्रचार सामग्री तैयार करें', AdminBannerStudioScreen()),
           SizedBox(height: 12),

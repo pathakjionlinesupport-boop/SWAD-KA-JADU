@@ -1,0 +1,315 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../theme/app_theme.dart';
+
+class RestaurantMarketplaceScreen extends StatelessWidget {
+  const RestaurantMarketplaceScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(hi ? 'रेस्टोरेंट और होटल' : 'Restaurants & Hotels'),
+        centerTitle: true,
+        actions: [
+          IconButton(
+            tooltip: hi ? 'विक्रेता पैनल' : 'Seller panel',
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RestaurantPartnerScreen())),
+            icon: const Icon(Icons.storefront_rounded),
+          ),
+        ],
+      ),
+      body: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppTheme.gold),
+            ),
+            child: Column(children: [
+              const Icon(Icons.storefront_rounded, color: AppTheme.gold, size: 34),
+              const SizedBox(height: 7),
+              Text(hi ? 'विक्रेता अपने प्रोडक्ट खुद जोड़ेंगे' : 'Sellers list their own products',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17)),
+              const SizedBox(height: 4),
+              Text(hi ? 'हर होटल/रेस्टोरेंट का अपना कैटलॉग और कीमत' : 'Each restaurant manages its own catalogue and prices',
+                textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: AppTheme.gold)),
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RestaurantPartnerScreen())),
+                icon: const Icon(Icons.add_business_rounded),
+                label: Text(hi ? 'रेस्टोरेंट/होटल पंजीकरण' : 'Register restaurant / hotel'),
+              ),
+            ]),
+          ),
+        ),
+        Expanded(
+          child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance.collection('restaurantProducts')
+              .where('status', isEqualTo: 'approved').snapshots(),
+            builder: (context, snapshot) {
+              if (snapshot.hasError) return Center(child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(hi ? 'प्रोडक्ट सूची अभी नहीं खुल सकी।' : 'Products could not be loaded.'),
+              ));
+              if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+              final docs = snapshot.data!.docs.where((d) => d.data()['available'] == true).toList();
+              if (docs.isEmpty) return Center(child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.store_mall_directory_outlined, size: 54, color: AppTheme.emerald),
+                  const SizedBox(height: 12),
+                  Text(hi ? 'अभी किसी मंजूर विक्रेता ने प्रोडक्ट प्रकाशित नहीं किया है।' : 'No approved seller products yet.',
+                    textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 6),
+                  Text(hi ? 'नमूना डिश या हमारी तरफ से जोड़ी गई कीमतें यहाँ नहीं दिखाई जाएँगी।' : 'No sample dishes or platform-created prices are shown here.',
+                    textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
+                ]),
+              ));
+              return ListView.builder(
+                padding: const EdgeInsets.fromLTRB(14, 4, 14, 20),
+                itemCount: docs.length,
+                itemBuilder: (context, index) {
+                  final data = docs[index].data();
+                  final photo = (data['imageUrl'] as String? ?? '').trim();
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.all(10),
+                      leading: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(width: 68, height: 68, color: Colors.white,
+                          child: photo.startsWith('https://')
+                            ? Image.network(photo, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.restaurant))
+                            : const Icon(Icons.restaurant, color: AppTheme.emerald)),
+                      ),
+                      title: Text(data['name'] as String? ?? '', style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text('${data['businessName'] ?? ''}\n₹${(data['price'] as num?)?.toStringAsFixed(2) ?? '0.00'}',
+                        maxLines: 2, overflow: TextOverflow.ellipsis),
+                      isThreeLine: true,
+                      trailing: const Icon(Icons.verified_rounded, color: AppTheme.emerald),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class RestaurantPartnerScreen extends StatefulWidget {
+  const RestaurantPartnerScreen({super.key});
+  @override
+  State<RestaurantPartnerScreen> createState() => _RestaurantPartnerScreenState();
+}
+
+class _RestaurantPartnerScreenState extends State<RestaurantPartnerScreen> {
+  final _business = TextEditingController();
+  final _owner = TextEditingController();
+  final _phone = TextEditingController();
+  final _state = TextEditingController();
+  final _city = TextEditingController();
+  final _address = TextEditingController();
+  final _fssai = TextEditingController();
+  bool _saving = false;
+  String _type = 'restaurant';
+
+  @override
+  void dispose() {
+    _business.dispose(); _owner.dispose(); _phone.dispose(); _state.dispose();
+    _city.dispose(); _address.dispose(); _fssai.dispose(); super.dispose();
+  }
+
+  void _message(String value) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+  }
+
+  Future<void> _submit() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || user.emailVerified != true) {
+      _message('पहले अपना सत्यापित अकाउंट खोलें।'); return;
+    }
+    if (_business.text.trim().length < 2 || _owner.text.trim().length < 2 ||
+        !RegExp(r'^[6-9][0-9]{9}$').hasMatch(_phone.text.trim()) ||
+        _state.text.trim().isEmpty || _city.text.trim().isEmpty ||
+        _address.text.trim().length < 8 ||
+        !RegExp(r'^[0-9]{14}$').hasMatch(_fssai.text.trim())) {
+      _message('सभी जानकारी सही भरें। FSSAI नंबर 14 अंकों का होना चाहिए।'); return;
+    }
+    setState(() => _saving = true);
+    try {
+      final ref = FirebaseFirestore.instance.collection('restaurantPartners').doc(user.uid);
+      await ref.set({
+        'ownerUid': user.uid,
+        'businessName': _business.text.trim(),
+        'ownerName': _owner.text.trim(),
+        'phone': _phone.text.trim(),
+        'state': _state.text.trim(),
+        'city': _city.text.trim(),
+        'address': _address.text.trim(),
+        'fssaiNumber': _fssai.text.trim(),
+        'businessType': _type,
+        'status': 'pending',
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      _message('पंजीकरण जमा हो गया। एडमिन की मंजूरी के बाद प्रोडक्ट जोड़ सकेंगे।');
+    } on FirebaseException catch (e) {
+      _message(e.code == 'already-exists' ? 'आपका आवेदन पहले से जमा है।' : 'आवेदन जमा नहीं हुआ: ${e.code}');
+    } catch (e) {
+      _message('आवेदन जमा नहीं हुआ। कृपया दोबारा प्रयास करें।');
+    } finally { if (mounted) setState(() => _saving = false); }
+  }
+
+  Future<void> _addProduct(String businessName) async {
+    final name = TextEditingController();
+    final description = TextEditingController();
+    final price = TextEditingController();
+    final image = TextEditingController();
+    String category = 'indian';
+    final form = GlobalKey<FormState>();
+    final yes = await showDialog<bool>(context: context, builder: (dialogContext) =>
+      StatefulBuilder(builder: (context, refresh) => AlertDialog(
+        title: const Text('अपना प्रोडक्ट जोड़ें'),
+        content: Form(key: form, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextFormField(controller: name, decoration: const InputDecoration(labelText: 'डिश/प्रोडक्ट का नाम'),
+            validator: (v) => v == null || v.trim().length < 2 ? 'नाम लिखें' : null),
+          TextFormField(controller: description, maxLines: 3, decoration: const InputDecoration(labelText: 'विवरण')),
+          TextFormField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(labelText: 'कीमत (₹)'),
+            validator: (v) { final n = double.tryParse(v ?? ''); return n == null || !n.isFinite || n <= 0 ? 'सही कीमत लिखें' : null; }),
+          TextFormField(controller: image, keyboardType: TextInputType.url,
+            decoration: const InputDecoration(labelText: 'फोटो का HTTPS लिंक (वैकल्पिक)'),
+            validator: (v) { final t=(v??'').trim(); if(t.isEmpty) return null; final u=Uri.tryParse(t); return u!=null && u.scheme=='https' && u.host.isNotEmpty ? null : 'HTTPS लिंक दें'; }),
+          DropdownButtonFormField<String>(
+            value: category, decoration: const InputDecoration(labelText: 'कैटेगरी'),
+            items: const [
+              DropdownMenuItem(value:'breakfast',child:Text('नाश्ता')),
+              DropdownMenuItem(value:'indian',child:Text('भारतीय भोजन')),
+              DropdownMenuItem(value:'fast_food',child:Text('फास्ट फूड')),
+              DropdownMenuItem(value:'chinese',child:Text('चाइनीज')),
+              DropdownMenuItem(value:'south_indian',child:Text('साउथ इंडियन')),
+              DropdownMenuItem(value:'snacks',child:Text('स्नैक्स')),
+              DropdownMenuItem(value:'chaat_street_food',child:Text('चाट')),
+              DropdownMenuItem(value:'paratha_kulcha',child:Text('पराठा/कुलचा')),
+              DropdownMenuItem(value:'other',child:Text('अन्य')),
+            ],
+            onChanged: (v) => refresh(() => category = v ?? category)),
+          const SizedBox(height: 8),
+          const Text('केवल शाकाहारी प्रोडक्ट जोड़ें। हर नया प्रोडक्ट एडमिन की जाँच के बाद ही ग्राहकों को दिखेगा।',
+            style: TextStyle(fontSize: 12)),
+        ]))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('रद्द करें')),
+          ElevatedButton(onPressed: () { if (form.currentState!.validate()) Navigator.pop(dialogContext, true); },
+            child: const Text('जाँच के लिए भेजें')),
+        ],
+      )));
+    if (yes == true) {
+      try {
+        final user = FirebaseAuth.instance.currentUser!;
+        final ref = FirebaseFirestore.instance.collection('restaurantProducts').doc();
+        await ref.set({
+          'id': ref.id, 'ownerUid': user.uid, 'businessName': businessName,
+          'name': name.text.trim(), 'description': description.text.trim(),
+          'categoryId': category, 'price': double.parse(price.text),
+          'imageUrl': image.text.trim(), 'vegetarian': true,
+          'status': 'pending', 'available': false,
+          'createdAt': FieldValue.serverTimestamp(), 'updatedAt': FieldValue.serverTimestamp(),
+        });
+        _message('प्रोडक्ट एडमिन की जाँच के लिए भेज दिया गया।');
+      } catch (e) { _message('प्रोडक्ट जमा नहीं हुआ: $e'); }
+    }
+    name.dispose(); description.dispose(); price.dispose(); image.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return const Scaffold(body: Center(child: Text('पहले लॉगिन करें।')));
+    final ref = FirebaseFirestore.instance.collection('restaurantPartners').doc(user.uid);
+    return Scaffold(
+      appBar: AppBar(title: const Text('विक्रेता पैनल')),
+      body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        stream: ref.snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) return const Center(child: Text('विक्रेता रिकॉर्ड नहीं खुला।'));
+          if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+          if (!snapshot.data!.exists) return ListView(padding: const EdgeInsets.all(16), children: [
+            const Text('रेस्टोरेंट/होटल पंजीकरण', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 6),
+            const Text('भारत में स्थित रेस्टोरेंट, होटल या फूड शॉप अपना अकाउंट आवेदन कर सकते हैं।'),
+            const SizedBox(height: 12),
+            TextField(controller: _business, decoration: const InputDecoration(labelText: 'होटल/रेस्टोरेंट का नाम')),
+            TextField(controller: _owner, decoration: const InputDecoration(labelText: 'मालिक का नाम')),
+            TextField(controller: _phone, keyboardType: TextInputType.phone, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)], decoration: const InputDecoration(labelText: 'भारतीय मोबाइल नंबर')),
+            DropdownButtonFormField<String>(value: _type, decoration: const InputDecoration(labelText: 'व्यवसाय का प्रकार'),
+              items: const [
+                DropdownMenuItem(value:'restaurant',child:Text('रेस्टोरेंट')),
+                DropdownMenuItem(value:'hotel',child:Text('होटल')),
+                DropdownMenuItem(value:'cloud_kitchen',child:Text('क्लाउड किचन')),
+                DropdownMenuItem(value:'food_shop',child:Text('फूड शॉप')),
+              ], onChanged: (v) => setState(() => _type = v ?? _type)),
+            TextField(controller: _state, decoration: const InputDecoration(labelText: 'राज्य')),
+            TextField(controller: _city, decoration: const InputDecoration(labelText: 'शहर/जिला')),
+            TextField(controller: _address, maxLines: 2, decoration: const InputDecoration(labelText: 'पूरा व्यावसायिक पता')),
+            TextField(controller: _fssai, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(14)], decoration: const InputDecoration(labelText: 'FSSAI लाइसेंस/रजिस्ट्रेशन नंबर')),
+            const SizedBox(height: 12),
+            ElevatedButton(onPressed: _saving ? null : _submit, child: Text(_saving ? 'जमा हो रहा है…' : 'पंजीकरण भेजें')),
+          ]);
+          final data = snapshot.data!.data()!;
+          final status = data['status'] as String? ?? 'pending';
+          if (status != 'approved') return Center(child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(status == 'rejected' ? Icons.cancel_outlined : Icons.hourglass_top_rounded, size: 52, color: AppTheme.emerald),
+              const SizedBox(height: 12),
+              Text(status == 'rejected' ? 'आवेदन अस्वीकृत' : status == 'paused' ? 'अकाउंट अस्थायी रूप से रोका गया' : 'आवेदन एडमिन की जाँच में है',
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+              Text((data['reviewNote'] as String?) ?? 'मंजूरी मिलने के बाद आप अपने प्रोडक्ट जोड़ सकेंगे।', textAlign: TextAlign.center),
+            ]),
+          ));
+          return Column(children: [
+            Card(margin: const EdgeInsets.all(12), child: ListTile(
+              leading: const Icon(Icons.verified_user_rounded, color: AppTheme.emerald),
+              title: Text(data['businessName'] as String? ?? ''),
+              subtitle: const Text('पार्टनर अकाउंट मंजूर है'),
+              trailing: const Icon(Icons.verified_rounded, color: AppTheme.emerald),
+            )),
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: SizedBox(width: double.infinity,
+              child: ElevatedButton.icon(onPressed: () => _addProduct(data['businessName'] as String? ?? ''),
+                icon: const Icon(Icons.add), label: const Text('अपना प्रोडक्ट जोड़ें')))),
+            const Padding(padding: EdgeInsets.all(12), child: Align(alignment: Alignment.centerLeft,
+              child: Text('आपके प्रोडक्ट और उनकी जाँच की स्थिति', style: TextStyle(fontWeight: FontWeight.w900)))),
+            Expanded(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance.collection('restaurantProducts').where('ownerUid', isEqualTo: user.uid).snapshots(),
+              builder: (context, products) {
+                if (!products.hasData) return const Center(child: CircularProgressIndicator());
+                if (products.data!.docs.isEmpty) return const Center(child: Text('अभी कोई प्रोडक्ट नहीं जोड़ा गया।'));
+                return ListView(children: products.data!.docs.map((doc) {
+                  final p=doc.data(); final st=p['status'] as String? ?? 'pending';
+                  return ListTile(title: Text(p['name'] as String? ?? ''),
+                    subtitle: Text('₹${(p['price'] as num?)?.toStringAsFixed(2) ?? '0.00'} · ${st == 'approved' ? 'मंजूर' : st == 'rejected' ? 'अस्वीकृत' : 'जाँच में'}'),
+                    trailing: Icon(st == 'approved' ? Icons.check_circle : st == 'rejected' ? Icons.cancel : Icons.hourglass_top,
+                      color: st == 'approved' ? AppTheme.emerald : AppTheme.gold));
+                }).toList());
+              },
+            )),
+          ]);
+        },
+      ),
+    );
+  }
+}
