@@ -11,7 +11,6 @@ import '../widgets/customer_bottom_navigation.dart';
 import 'customer_dish_detail_screen.dart';
 import '../services/catalogue_defaults.dart';
 import 'customer_flow.dart' show PreviewCart, CartScreen;
-import 'catering_services_screen.dart';
 import 'customer_extra_screens.dart';
 
 class HomeScreen extends StatefulWidget {
