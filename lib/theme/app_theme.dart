@@ -4,31 +4,31 @@ class AppTheme {
   // Updated by the root MaterialApp builder whenever the active brightness changes.
   static bool isDarkMode = false;
   static Color adaptiveTextColor(Color lightModeColor) => isDarkMode ? Colors.white : lightModeColor;
-  static Color get adaptiveSurfaceColor => isDarkMode ? const Color(0xFF000000) : cream;
+  static Color get adaptiveSurfaceColor => isDarkMode ? const Color(0xFF14211B) : cream;
 
   // A warm, premium Indian-food palette used consistently across the app.
-  static const Color forest = Color(0xFF24172D);
-  static const Color emerald = Color(0xFF65465F);
-  static const Color crimson = Color(0xFF9D4B48);
-  static const Color gold = Color(0xFFC69A55);
-  static const Color cream = Color(0xFFF7F1E8);
-  static const Color ivory = Color(0xFFFFFCF8);
-  static const Color ink = Color(0xFF2D2730);
-  static const Color muted = Color(0xFF77717A);
-  static const Color border = Color(0xFFE6DCCF);
+  static const Color forest = Color(0xFF0B3D2E);
+  static const Color emerald = Color(0xFF087F5B);
+  static const Color crimson = Color(0xFFC62828);
+  static const Color gold = Color(0xFFD6A63A);
+  static const Color cream = Color(0xFFFFF7E8);
+  static const Color ivory = Color(0xFFFFFEFA);
+  static const Color ink = Color(0xFF17231D);
+  static const Color muted = Color(0xFF5E6B63);
+  static const Color border = Color(0xFFDCE6DE);
 
   static ThemeData get darkTheme {
-    const black = Color(0xFF000000);
-    const surface = Color(0xFF000000);
-    const white = Color(0xFFFFFFFF);
-    const mutedText = Color(0xFFFFFFFF);
-    const outline = Color(0xFF424242);
+    const black = Color(0xFF0B1210);
+    const surface = Color(0xFF14211B);
+    const white = Color(0xFFF7FFF9);
+    const mutedText = Color(0xFFB7C9BE);
+    const outline = Color(0xFF31463A);
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
       colorScheme: const ColorScheme.dark(
-        primary: white,
-        onPrimary: black,
+        primary: emerald,
+        onPrimary: white,
         secondary: gold,
         onSecondary: black,
         surface: surface,
@@ -42,7 +42,7 @@ class AppTheme {
       dividerColor: outline,
       visualDensity: VisualDensity.standard,
       appBarTheme: const AppBarTheme(
-        backgroundColor: black,
+        backgroundColor: surface,
         foregroundColor: white,
         elevation: 0,
         centerTitle: false,
@@ -84,8 +84,8 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: white,
-          foregroundColor: black,
+          backgroundColor: emerald,
+          foregroundColor: white,
           disabledBackgroundColor: outline,
           disabledForegroundColor: mutedText,
           minimumSize: const Size(48, 50),
@@ -103,15 +103,15 @@ class AppTheme {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
       ),
-      textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: white)),
+      textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: gold)),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: white,
-        foregroundColor: black,
+        backgroundColor: emerald,
+        foregroundColor: white,
         elevation: 2,
       ),
       chipTheme: ChipThemeData(
         backgroundColor: surface,
-        selectedColor: const Color(0xFF303030),
+        selectedColor: const Color(0xFF244B38),
         side: const BorderSide(color: outline),
         labelStyle: const TextStyle(color: white, fontWeight: FontWeight.w700),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
@@ -131,7 +131,7 @@ class AppTheme {
       dividerTheme: const DividerThemeData(color: outline, thickness: 1),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: black,
-        indicatorColor: const Color(0xFF303030),
+        indicatorColor: const Color(0xFF244B38),
         elevation: 8,
         height: 70,
         labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
@@ -140,7 +140,7 @@ class AppTheme {
           fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600,
         )),
         iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
-          color: states.contains(WidgetState.selected) ? white : mutedText,
+          color: states.contains(WidgetState.selected) ? gold : mutedText,
           size: 23,
         )),
       ),
@@ -149,7 +149,7 @@ class AppTheme {
         contentTextStyle: TextStyle(color: white, fontSize: 14),
         behavior: SnackBarBehavior.floating,
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(color: white),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: emerald),
     );
   }
 
