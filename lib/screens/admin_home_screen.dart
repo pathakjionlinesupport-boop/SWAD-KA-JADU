@@ -7,6 +7,7 @@ import 'admin_banner_studio_screen.dart';
 import 'admin_gemini_chat_screen.dart';
 import 'admin_manual_control_screen.dart';
 import 'admin_orders_screen.dart';
+import 'admin_gemini_matching_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_identity.dart';
 
@@ -68,6 +69,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           tooltip: 'ड्राफ्ट बॉक्स',
           onPressed: () => _open(AdminDraftManagerScreen()),
           icon: Icon(Icons.drafts_rounded),
+        ),
+        IconButton(
+          tooltip: 'Gemini मिलान केंद्र',
+          onPressed: () => _open(const AdminGeminiMatchingScreen()),
+          icon: Icon(Icons.handshake_rounded),
         ),
         IconButton(
           tooltip: 'बैनर स्टूडियो',
