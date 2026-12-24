@@ -413,8 +413,8 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppTheme.gold.withOpacity(.65)),
       ),
-      child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(serviceText(context, '1. पहले अपना कैटरिंग अनुरोध भेजें।'), style: TextStyle(fontWeight: FontWeight.w800)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(serviceText(context, '1. पहले अपना कैटरिंग अनुरोध भेजें।'), style: const TextStyle(fontWeight: FontWeight.w800)),
         SizedBox(height: 7),
         Text(serviceText(context, '2. एडमिन उपलब्धता, मेन्यू और कुल कीमत की पुष्टि करेगा।')),
         SizedBox(height: 7),
