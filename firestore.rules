@@ -862,5 +862,20 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-  }
+// Membership card design is public for customer display; only approved admins can edit it.
+    match /membershipCardSettings/{settingId} {
+      allow get: if settingId == 'current';
+      allow list: if false;
+      allow create, update: if isApprovedAdmin()
+        && settingId == 'current'
+        && request.resource.data.keys().hasOnly(['classic', 'gold', 'premium', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['classic', 'gold', 'premium', 'updatedAt'])
+        && request.resource.data.classic is map
+        && request.resource.data.gold is map
+        && request.resource.data.premium is map
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+      }
 }
