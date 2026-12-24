@@ -85,7 +85,7 @@ class _AdminGeminiMatchingScreenState extends State<AdminGeminiMatchingScreen>{
         SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:_running?null:_run,icon:_running?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.auto_awesome),label:Text(_running?'Gemini मिलान कर रहा है…':'Gemini से सभी नए मिलान खोजें'))),
       ])))),
       Expanded(child:StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
-        stream:FirebaseFirestore.instance.collection('matchingDrafts').where('status',isEqualTo:'pending').orderBy('createdAt',descending:true).snapshots(),
+        stream:FirebaseFirestore.instance.collection('matchingDrafts').where('status',isEqualTo:'pending').snapshots(),
         builder:(context,snap){
           if(snap.hasError)return const Center(child:Text('ड्राफ्ट लोड नहीं हुए। Firestore index / rules जाँचें।'));
           if(!snap.hasData)return const Center(child:CircularProgressIndicator());
