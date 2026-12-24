@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../utils/service_localization.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../services/device_location_service.dart';
@@ -70,7 +69,7 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
       final selected = await Navigator.of(context).push<DeliveryLocation>(MaterialPageRoute(
         builder: (_) => MapLocationPickerScreen(
           initialLocation: initial,
-          title: serviceText(context, pickup ? 'पिकअप स्थान चुनें' : 'ड्रॉप स्थान चुनें'),
+          title: pickup ? 'पिकअप स्थान चुनें' : 'ड्रॉप स्थान चुनें',
         ),
       ));
       if (selected != null && mounted) {
@@ -78,7 +77,7 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
       }
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(error is StateError ? error.message : serviceText(context, 'GPS लोकेशन नहीं मिल सकी। Location चालू करके दोबारा प्रयास करें।')),
+        content: Text(error is StateError ? error.message : 'GPS लोकेशन नहीं मिल सकी। Location चालू करके दोबारा प्रयास करें।'),
         action: SnackBarAction(label: 'फिर प्रयास', onPressed: () => _pickLocation(pickup: pickup)),
       ));
     } finally { if (mounted) setState(() => _locating = false); }
@@ -100,13 +99,13 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
               child: Icon(icon, color: isPickup ? Colors.green : Colors.red)),
             const SizedBox(width: 11),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(serviceText(context, title), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
               const SizedBox(height: 3),
-              Text(location?.address ?? serviceText(context, subtitle), maxLines: 3, overflow: TextOverflow.ellipsis,
+              Text(location?.address ?? subtitle, maxLines: 3, overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: AppTheme.adaptiveTextColor(location == null ? AppTheme.muted : AppTheme.forest), fontSize: 12, height: 1.35)),
               if (location != null) ...[
                 const SizedBox(height: 3),
-                Text(serviceText(context, 'GPS: ${location.latitude.toStringAsFixed(5)}, ${location.longitude.toStringAsFixed(5)}'),
+                Text('GPS: ${location.latitude.toStringAsFixed(5)}, ${location.longitude.toStringAsFixed(5)}',
                   style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 10)),
               ],
             ])),
@@ -122,16 +121,16 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
   Future<void> _submit() async {
     if (_saving || !_formKey.currentState!.validate()) return;
     if (_kind == 'vehicle' && (_pickup == null || _drop == null)) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'मैप पर पिकअप और ड्रॉप दोनों स्थान चुनना जरूरी है।'))));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('मैप पर पिकअप और ड्रॉप दोनों स्थान चुनना जरूरी है।')));
       return;
     }
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || user.emailVerified != true) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'बुकिंग के लिए सत्यापित ग्राहक खाते से लॉगिन करें।'))));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('बुकिंग के लिए सत्यापित ग्राहक खाते से लॉगिन करें।')));
       return;
     }
     if (_kind == 'room' && !_end.isAfter(_start)) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'चेक-आउट तारीख चेक-इन के बाद रखें।')))); return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('चेक-आउट तारीख चेक-इन के बाद रखें।'))); return;
     }
     setState(() => _saving = true);
     try {
@@ -158,123 +157,74 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
         'createdAt': FieldValue.serverTimestamp(),
       });
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'अनुरोध भेज दिया गया। आईडी: ${ref.id}'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('अनुरोध भेज दिया गया। आईडी: ${ref.id}')));
       Navigator.of(context).pop();
     } catch (e) {
       debugPrint('Haridwar booking save failed: $e');
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'अनुरोध सेव नहीं हुआ। इंटरनेट जाँचकर दोबारा प्रयास करें।'))));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('अनुरोध सेव नहीं हुआ। इंटरनेट जाँचकर दोबारा प्रयास करें।')));
     } finally { if (mounted) setState(() => _saving = false); }
   }
 
   Widget _field(String label, TextEditingController controller, {TextInputType? keyboard, String? Function(String?)? validator, int lines = 1, String? hint}) =>
     Padding(padding: const EdgeInsets.only(bottom: 12), child: TextFormField(
       controller: controller, keyboardType: keyboard, maxLines: lines,
-      decoration: InputDecoration(labelText: serviceText(context, label), hintText: hint == null ? null : serviceText(context, hint)), validator: validator));
+      decoration: InputDecoration(labelText: label, hintText: hint), validator: validator));
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(serviceText(context, 'हरिद्वार यात्रा सुविधा'))),
+      appBar: AppBar(title: const Text('हरिद्वार यात्रा सुविधा')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(gradient: const LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]), borderRadius: BorderRadius.circular(18)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(serviceText(context, 'हरिद्वार में यात्रा और ठहरने की सुविधा'), style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+          child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('हरिद्वार में यात्रा और ठहरने की सुविधा', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
             SizedBox(height: 5),
-            Text(serviceText(context, 'अपनी यात्रा के लिए गाड़ी चुनें या कमरे का अनुरोध भेजें।'), style: TextStyle(color: Colors.white, height: 1.4)),
+            Text('अपनी यात्रा के लिए गाड़ी चुनें या कमरे का अनुरोध भेजें।', style: TextStyle(color: Colors.white, height: 1.4)),
           ])),
         const SizedBox(height: 14),
         SegmentedButton<String>(
-          segments: [ButtonSegment(value: 'vehicle', icon: Icon(Icons.local_taxi_rounded), label: Text(serviceText(context, 'लोकल गाड़ी'))), ButtonSegment(value: 'room', icon: Icon(Icons.hotel_rounded), label: Text(serviceText(context, 'कमरा')))],
+          segments: const [ButtonSegment(value: 'vehicle', icon: Icon(Icons.local_taxi_rounded), label: Text('लोकल गाड़ी')), ButtonSegment(value: 'room', icon: Icon(Icons.hotel_rounded), label: Text('कमरा'))],
           selected: {_kind}, onSelectionChanged: (v) => setState(() => _kind = v.first)),
         const SizedBox(height: 14),
         Form(key: _formKey, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _field('यात्री का नाम', _name, validator: (v) => v == null || v.trim().isEmpty ? serviceText(context, 'नाम आवश्यक है') : null),
-          _field('मोबाइल नंबर', _phone, keyboard: TextInputType.phone, validator: (v) => v == null || !RegExp(r'^[6-9][0-9]{9},
+          _field('यात्री का नाम', _name, validator: (v) => v == null || v.trim().isEmpty ? 'नाम आवश्यक है' : null),
+          _field('मोबाइल नंबर', _phone, keyboard: TextInputType.phone, validator: (v) => v == null || !RegExp(r'^[6-9][0-9]{9}$').hasMatch(v.trim()) ? '10 अंकों का सही मोबाइल नंबर भरें' : null),
           if (_kind == 'vehicle') ...[
             const SizedBox(height: 3),
-            Text(serviceText(context, 'अपनी यात्रा के स्थान चुनें'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
+            Text('अपनी यात्रा के स्थान चुनें', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
             const SizedBox(height: 3),
-            Text(serviceText(context, 'GPS से शुरुआत करें और जरूरत हो तो मैप पर पिन सही जगह रखें।'), style: TextStyle(fontSize: 11, color: AppTheme.adaptiveTextColor(AppTheme.muted))),
+            Text('GPS से शुरुआत करें और जरूरत हो तो मैप पर पिन सही जगह रखें।', style: TextStyle(fontSize: 11, color: AppTheme.adaptiveTextColor(AppTheme.muted))),
             const SizedBox(height: 10),
             _locationCard(title: 'पिकअप कहाँ से?', subtitle: 'वर्तमान GPS लोकेशन चुनें', icon: Icons.my_location_rounded, location: _pickup, isPickup: true, onTap: () => _pickLocation(pickup: true)),
             _locationCard(title: 'ड्रॉप कहाँ तक?', subtitle: 'मैप पर गंतव्य का पिन चुनें', icon: Icons.location_on_rounded, location: _drop, isPickup: false, onTap: () => _pickLocation(pickup: false)),
             if (_locating) const Padding(padding: EdgeInsets.only(bottom: 10), child: LinearProgressIndicator()),
-            DropdownButtonFormField<String>(value: _vehicle, decoration: InputDecoration(labelText: serviceText(context, 'गाड़ी का प्रकार')),
-              items: ['ई-रिक्शा', 'ऑटो', 'कार / टैक्सी', 'बड़ी गाड़ी'].map((v) => DropdownMenuItem(value: v, child: Text(serviceText(context, v)))).toList(),
+            DropdownButtonFormField<String>(value: _vehicle, decoration: const InputDecoration(labelText: 'गाड़ी का प्रकार'),
+              items: const ['ई-रिक्शा', 'ऑटो', 'कार / टैक्सी', 'बड़ी गाड़ी'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
               onChanged: (v) => setState(() => _vehicle = v ?? _vehicle)),
             const SizedBox(height: 12),
-            OutlinedButton.icon(onPressed: () async { final t = await showTimePicker(context: context, initialTime: _time); if (t != null && mounted) setState(() => _time = t); }, icon: const Icon(Icons.schedule), label: Text(Localizations.localeOf(context).languageCode == 'en' ? 'Time: ${_time.format(context)}' : 'समय: ${_time.format(context)}')),
+            OutlinedButton.icon(onPressed: () async { final t = await showTimePicker(context: context, initialTime: _time); if (t != null && mounted) setState(() => _time = t); }, icon: const Icon(Icons.schedule), label: Text('समय: ${_time.format(context)}')),
             _counter('यात्रियों की संख्या', _people, (v) => setState(() => _people = v), 1, 20),
           ] else ...[
-            DropdownButtonFormField<String>(value: _room, decoration: InputDecoration(labelText: serviceText(context, 'कमरे का प्रकार')),
-              items: ['सामान्य कमरा', 'AC कमरा', 'परिवार के लिए कमरा', 'डॉर्मिटरी'].map((v) => DropdownMenuItem(value: v, child: Text(serviceText(context, v)))).toList(),
+            DropdownButtonFormField<String>(value: _room, decoration: const InputDecoration(labelText: 'कमरे का प्रकार'),
+              items: const ['सामान्य कमरा', 'AC कमरा', 'परिवार के लिए कमरा', 'डॉर्मिटरी'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
               onChanged: (v) => setState(() => _room = v ?? _room)),
             _counter('कमरों की संख्या', _rooms, (v) => setState(() => _rooms = v), 1, 10),
           ],
-          OutlinedButton.icon(onPressed: () => _chooseDate(false), icon: const Icon(Icons.calendar_today), label: Text('${serviceText(context, _kind == 'room' ? 'चेक-इन' : 'यात्रा')}: ${_date(_start)}'),
+          OutlinedButton.icon(onPressed: () => _chooseDate(false), icon: const Icon(Icons.calendar_today), label: Text('${_kind == 'room' ? 'चेक-इन' : 'यात्रा'}: ${_date(_start)}')),
           if (_kind == 'room') ...[
             const SizedBox(height: 8),
-            OutlinedButton.icon(onPressed: () => _chooseDate(true), icon: const Icon(Icons.event_available), label: Text('${serviceText(context, 'चेक-आउट')}: ${_date(_end)}')),
+            OutlinedButton.icon(onPressed: () => _chooseDate(true), icon: const Icon(Icons.event_available), label: Text('चेक-आउट: ${_date(_end)}')),
           ],
           const SizedBox(height: 12),
           _field('अन्य जानकारी (वैकल्पिक)', _notes, lines: 3, hint: 'कोई विशेष आवश्यकता हो तो लिखें'),
           const SizedBox(height: 8),
           FilledButton.icon(onPressed: _saving ? null : _submit,
             icon: _saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send_rounded),
-            label: Text(_saving ? serviceText(context, 'भेज रहे हैं…') : serviceText(context, 'बुकिंग अनुरोध भेजें'))),
+            label: Text(_saving ? 'भेज रहे हैं…' : 'बुकिंग अनुरोध भेजें')),
           const SizedBox(height: 8),
-          Text(serviceText(context, 'नोट: यह उपलब्धता की पुष्टि नहीं है। टीम द्वारा पुष्टि और किराया बताने के बाद ही बुकिंग पक्की होगी।'), textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
-        ])),
-      ]),
-    );
-  }
-
-  Widget _counter(String label, int value, ValueChanged<int> change, int min, int max) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
-    child: Row(children: [
-      Expanded(child: Text(serviceText(context, label), style: const TextStyle(fontWeight: FontWeight.w700))),
-      IconButton(onPressed: value <= min ? null : () => change(value - 1), icon: const Icon(Icons.remove_circle_outline)),
-      Text(serviceText(context, '$value'), style: const TextStyle(fontWeight: FontWeight.w900)),
-      IconButton(onPressed: value >= max ? null : () => change(value + 1), icon: const Icon(Icons.add_circle_outline)),
-    ]));
-}
-).hasMatch(v.trim()) ? serviceText(context, '10 अंकों का सही मोबाइल नंबर भरें') : null),
-          if (_kind == 'vehicle') ...[
-            const SizedBox(height: 3),
-            Text(serviceText(context, 'अपनी यात्रा के स्थान चुनें'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
-            const SizedBox(height: 3),
-            Text(serviceText(context, 'GPS से शुरुआत करें और जरूरत हो तो मैप पर पिन सही जगह रखें।'), style: TextStyle(fontSize: 11, color: AppTheme.adaptiveTextColor(AppTheme.muted))),
-            const SizedBox(height: 10),
-            _locationCard(title: 'पिकअप कहाँ से?', subtitle: 'वर्तमान GPS लोकेशन चुनें', icon: Icons.my_location_rounded, location: _pickup, isPickup: true, onTap: () => _pickLocation(pickup: true)),
-            _locationCard(title: 'ड्रॉप कहाँ तक?', subtitle: 'मैप पर गंतव्य का पिन चुनें', icon: Icons.location_on_rounded, location: _drop, isPickup: false, onTap: () => _pickLocation(pickup: false)),
-            if (_locating) const Padding(padding: EdgeInsets.only(bottom: 10), child: LinearProgressIndicator()),
-            DropdownButtonFormField<String>(value: _vehicle, decoration: InputDecoration(labelText: serviceText(context, 'गाड़ी का प्रकार')),
-              items: ['ई-रिक्शा', 'ऑटो', 'कार / टैक्सी', 'बड़ी गाड़ी'].map((v) => DropdownMenuItem(value: v, child: Text(serviceText(context, v)))).toList(),
-              onChanged: (v) => setState(() => _vehicle = v ?? _vehicle)),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(onPressed: () async { final t = await showTimePicker(context: context, initialTime: _time); if (t != null && mounted) setState(() => _time = t); }, icon: const Icon(Icons.schedule), label: Text(Localizations.localeOf(context).languageCode == 'en' ? 'Time: ${_time.format(context)}' : 'समय: ${_time.format(context)}')),
-            _counter('यात्रियों की संख्या', _people, (v) => setState(() => _people = v), 1, 20),
-          ] else ...[
-            DropdownButtonFormField<String>(value: _room, decoration: InputDecoration(labelText: serviceText(context, 'कमरे का प्रकार')),
-              items: ['सामान्य कमरा', 'AC कमरा', 'परिवार के लिए कमरा', 'डॉर्मिटरी'].map((v) => DropdownMenuItem(value: v, child: Text(serviceText(context, v)))).toList(),
-              onChanged: (v) => setState(() => _room = v ?? _room)),
-            _counter('कमरों की संख्या', _rooms, (v) => setState(() => _rooms = v), 1, 10),
-          ],
-          OutlinedButton.icon(onPressed: () => _chooseDate(false), icon: const Icon(Icons.calendar_today), label: Text('${serviceText(context, _kind == 'room' ? 'चेक-इन' : 'यात्रा')}: ${_date(_start)}'),
-          if (_kind == 'room') ...[
-            const SizedBox(height: 8),
-            OutlinedButton.icon(onPressed: () => _chooseDate(true), icon: const Icon(Icons.event_available), label: Text(serviceText(context, 'चेक-आउट: ${_date(_end)}'))),
-          ],
-          const SizedBox(height: 12),
-          _field('अन्य जानकारी (वैकल्पिक)', _notes, lines: 3, hint: 'कोई विशेष आवश्यकता हो तो लिखें'),
-          const SizedBox(height: 8),
-          FilledButton.icon(onPressed: _saving ? null : _submit,
-            icon: _saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send_rounded),
-            label: Text(_saving ? serviceText(context, 'भेज रहे हैं…') : serviceText(context, 'बुकिंग अनुरोध भेजें'))),
-          const SizedBox(height: 8),
-          Text(serviceText(context, 'नोट: यह उपलब्धता की पुष्टि नहीं है। टीम द्वारा पुष्टि और किराया बताने के बाद ही बुकिंग पक्की होगी।'), textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
+          Text('नोट: यह उपलब्धता की पुष्टि नहीं है। टीम द्वारा पुष्टि और किराया बताने के बाद ही बुकिंग पक्की होगी।', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
         ])),
       ]),
     );
@@ -285,7 +235,7 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
     child: Row(children: [
       Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700))),
       IconButton(onPressed: value <= min ? null : () => change(value - 1), icon: const Icon(Icons.remove_circle_outline)),
-      Text(serviceText(context, '$value'), style: const TextStyle(fontWeight: FontWeight.w900)),
+      Text('$value', style: const TextStyle(fontWeight: FontWeight.w900)),
       IconButton(onPressed: value >= max ? null : () => change(value + 1), icon: const Icon(Icons.add_circle_outline)),
     ]));
 }
