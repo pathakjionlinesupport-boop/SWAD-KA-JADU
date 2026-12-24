@@ -218,38 +218,6 @@ class SpecialServicesScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('घर और दुकान की सेवाएँ')),
       body: CustomScrollView(
         slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft, end: Alignment.bottomRight,
-                    colors: [AppTheme.forest, AppTheme.emerald, Color(0xFF123D31)],
-                  ),
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: AppTheme.gold, width: 1.5),
-                ),
-                child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(Icons.home_repair_service_rounded, color: AppTheme.gold, size: 38),
-                  SizedBox(height: 10),
-                  Text('घर और दुकान के लिए भरोसेमंद सेवाएँ',
-                    style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900, height: 1.2)),
-                  SizedBox(height: 7),
-                  Text('जिस काम की जरूरत है, उसी सेवा का कार्ड चुनें। अपनी लोकेशन और काम की जानकारी देकर अनुरोध भेजें।',
-                    style: TextStyle(color: Colors.white, fontSize: 15, height: 1.5)),
-                ]),
-              ),
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-              child: Text('घर की जरूरी सेवाएँ', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900,
-                color: dark ? Colors.white : AppTheme.forest)),
-            ),
-          ),
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
             sliver: SliverGrid(
