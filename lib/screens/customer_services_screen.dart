@@ -65,6 +65,102 @@ class CustomerServicesScreen extends StatelessWidget {
               ),
             ),
           ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Container(
+                  padding: const EdgeInsets.all(17),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF3A0710), Color(0xFF761B20), Color(0xFF123D31)],
+                    ),
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: AppTheme.gold, width: 1.8),
+                    boxShadow: [BoxShadow(color: AppTheme.gold.withOpacity(.18), blurRadius: 16, offset: const Offset(0, 6))],
+                  ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Container(
+                        width: 54, height: 54,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFE8AD),
+                          borderRadius: BorderRadius.circular(15),
+                          border: Border.all(color: AppTheme.gold, width: 1.5),
+                        ),
+                        child: const Icon(Icons.workspace_premium_rounded, color: Color(0xFF6E1720), size: 34),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Text('SWAD KA JADU', maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: Color(0xFFFFD978), fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
+                        Text(hi ? 'प्रीमियम डिजिटल सदस्यता कार्ड' : 'Premium Digital Membership Card',
+                          style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800)),
+                        Text(hi ? 'काम • सेवा • भरोसा — एक ही पहचान' : 'Work • Service • Trust — One Identity',
+                          style: const TextStyle(color: Color(0xFFFFE8B0), fontSize: 11, fontWeight: FontWeight.w600)),
+                      ])),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        decoration: BoxDecoration(color: const Color(0xFFFFD978), borderRadius: BorderRadius.circular(20)),
+                        child: const Text('₹100', style: TextStyle(color: Color(0xFF4B1015), fontWeight: FontWeight.w900, fontSize: 17)),
+                      ),
+                    ]),
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF4D9),
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(color: const Color(0xFFE7C46E), width: 1.2),
+                      ),
+                      child: Row(children: [
+                        Container(
+                          width: 48, height: 48,
+                          decoration: BoxDecoration(color: const Color(0xFFE9D8B2), borderRadius: BorderRadius.circular(12)),
+                          child: const Icon(Icons.person_rounded, color: Color(0xFF6E1720), size: 34),
+                        ),
+                        const SizedBox(width: 11),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(hi ? 'आपकी पहचान, आपकी सदस्यता' : 'Your Identity. Your Membership.',
+                            style: const TextStyle(color: Color(0xFF401016), fontSize: 14, fontWeight: FontWeight.w900)),
+                          const SizedBox(height: 3),
+                          Text(hi ? 'यूनिक मेंबर आईडी • डिजिटल कार्ड • QR सत्यापन' : 'Unique Member ID • Digital Card • QR Verification',
+                            style: const TextStyle(color: Color(0xFF59433A), fontSize: 11, fontWeight: FontWeight.w600)),
+                        ])),
+                        const Icon(Icons.verified_rounded, color: Color(0xFF16845B), size: 28),
+                      ]),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(hi ? 'काम देने वाले और काम पाने वाले—दोनों के लिए एक साझा सदस्यता पहचान।'
+                      : 'One membership identity for both people offering work and people seeking work.',
+                      style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.4, fontWeight: FontWeight.w600)),
+                  ]),
+                ),
+                const SizedBox(height: 12),
+                Text(hi
+                  ? 'SWAD KA JADU की सेवाओं का उपयोग करने और प्लेटफ़ॉर्म से काम पाने के लिए सक्रिय सदस्यता कार्ड अनिवार्य है।'
+                  : 'An active membership card is required to use SWAD KA JADU services and receive work through the platform.',
+                  style: TextStyle(color: dark ? Colors.white : AppTheme.forest, fontSize: 14, height: 1.45, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 6),
+                Text(hi
+                  ? 'कार्ड से आपको यूनिक सदस्य आईडी और सत्यापन योग्य डिजिटल पहचान मिलती है।'
+                  : 'Your card gives you a unique member ID and a verifiable digital identity.',
+                  style: TextStyle(color: dark ? Colors.white70 : const Color(0xFF4D554F), fontSize: 13, height: 1.4)),
+                const SizedBox(height: 4),
+                Text(hi
+                  ? 'बुकिंग, काम के अनुरोध और सदस्य सहायता का रिकॉर्ड एक ही सदस्यता से जुड़ा रहेगा।'
+                  : 'Bookings, work requests and member support records stay linked to one membership.',
+                  style: TextStyle(color: dark ? Colors.white70 : const Color(0xFF4D554F), fontSize: 13, height: 1.4)),
+                const SizedBox(height: 4),
+                Text(hi
+                  ? '₹100 में डिजिटल कार्ड अपने मोबाइल में रखें और जरूरत पड़ने पर तुरंत दिखाएँ।'
+                  : 'Get your digital card for ₹100, keep it on your phone and show it whenever needed.',
+                  style: TextStyle(color: dark ? const Color(0xFFFFD978) : const Color(0xFF80601C), fontSize: 13, height: 1.4, fontWeight: FontWeight.w800)),
+              ]),
+            ),
+          ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 22),
             sliver: SliverList(delegate: SliverChildBuilderDelegate(
