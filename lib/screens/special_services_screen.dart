@@ -118,6 +118,64 @@ const _workTypes = <String>[
   'पुस्तकालय सहायक', 'क्लिनिक / लैब सहायक',
   'पैकिंग / हस्तशिल्प कारीगर',
 ];
+Future<String?> _pickWorkType(BuildContext context, String selected) async {
+  final search = TextEditingController();
+  final result = await showDialog<String>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (dialogContext, setDialogState) {
+        final query = search.text.trim().toLowerCase();
+        final filtered = _workTypes.where((item) => item.toLowerCase().contains(query)).toList();
+        return AlertDialog(
+          title: const Text('काम की कैटेगरी चुनें'),
+          content: SizedBox(
+            width: double.maxFinite,
+            height: 440,
+            child: Column(children: [
+              TextField(
+                controller: search,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search_rounded),
+                  hintText: 'काम खोजें — जैसे धोबी, माली, मैकेनिक',
+                  border: OutlineInputBorder(),
+                ),
+                onChanged: (_) => setDialogState(() {}),
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: filtered.isEmpty
+                    ? const Center(child: Text('इस नाम से कोई काम नहीं मिला।'))
+                    : ListView.builder(
+                        itemCount: filtered.length,
+                        itemBuilder: (context, index) {
+                          final item = filtered[index];
+                          final isSelected = item == selected;
+                          return ListTile(
+                            dense: true,
+                            title: Text(item),
+                            trailing: isSelected ? const Icon(Icons.check_circle, color: Colors.green) : null,
+                            selected: isSelected,
+                            onTap: () => Navigator.pop(dialogContext, item),
+                          );
+                        },
+                      ),
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text('${filtered.length} काम उपलब्ध', style: Theme.of(dialogContext).textTheme.bodySmall),
+              ),
+            ]),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('बंद करें'))],
+        );
+      },
+    ),
+  );
+  search.dispose();
+  return result;
+}
+
 const _panditWork = <String>[
   'शादी / विवाह संस्कार', 'सगाई / तिलक', 'मुंडन संस्कार', 'नामकरण संस्कार',
   'गृह प्रवेश / वास्तु पूजा', 'पूजा / हवन', 'सत्यनारायण कथा', 'भागवत कथा',
@@ -381,10 +439,16 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(widget.panditOnly ? 'पंडित बुकिंग' : (widget.initialCategory ?? 'सेवा बुकिंग'))),
     body: ListView(padding: const EdgeInsets.all(16), children: [
-      if (!widget.panditOnly) DropdownButtonFormField<String>(value: _category, isExpanded: true,
-        decoration: const InputDecoration(labelText: 'किस प्रकार का काम चाहिए?'),
-        items: _workTypes.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
-        onChanged: (v) { if (v != null) setState(() => _category = v); }),
+      if (!widget.panditOnly) InkWell(
+        onTap: () async {
+          final picked = await _pickWorkType(context, _category);
+          if (picked != null && mounted) setState(() => _category = picked);
+        },
+        child: InputDecorator(
+          decoration: const InputDecoration(labelText: 'किस प्रकार का काम चाहिए?', suffixIcon: Icon(Icons.search_rounded)),
+          child: Text(_category, style: const TextStyle(fontWeight: FontWeight.w700)),
+        ),
+      ),
       if (widget.panditOnly) DropdownButtonFormField<String>(value: _work, isExpanded: true,
         decoration: const InputDecoration(labelText: 'कौन-सा संस्कार / कार्यक्रम?'),
         items: _panditWork.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
@@ -468,9 +532,16 @@ class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('कारीगर रजिस्ट्रेशन')),
     body: ListView(padding: const EdgeInsets.all(16), children: [
-      DropdownButtonFormField<String>(value: _category, isExpanded: true, decoration: const InputDecoration(labelText: 'आपका काम'),
-        items: _workTypes.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
-        onChanged: (v) { if (v != null) setState(() => _category = v); }),
+      InkWell(
+        onTap: () async {
+          final picked = await _pickWorkType(context, _category);
+          if (picked != null && mounted) setState(() => _category = picked);
+        },
+        child: InputDecorator(
+          decoration: const InputDecoration(labelText: 'आपका मुख्य काम', suffixIcon: Icon(Icons.search_rounded)),
+          child: Text(_category, style: const TextStyle(fontWeight: FontWeight.w700)),
+        ),
+      ),
       const SizedBox(height: 10),
       TextField(controller: _name, decoration: const InputDecoration(labelText: 'पूरा नाम')),
       const SizedBox(height: 10),
