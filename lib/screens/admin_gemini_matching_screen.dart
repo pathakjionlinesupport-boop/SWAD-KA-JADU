@@ -30,7 +30,7 @@ class _AdminGeminiMatchingScreenState extends State<AdminGeminiMatchingScreen>{
         title:Text(d['serviceType']=='marriage'?'विवाह मिलान • एडमिन समीक्षा':'सेवा मिलान • एडमिन समीक्षा'),
         content:SizedBox(width:double.maxFinite,child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('Gemini का सुझाव',style:Theme.of(ctx).textTheme.titleMedium),
-          Text((d['reason']??'').toString()),
+          Text((d['reason']??'').toString()),\n          const SizedBox(height:4),\n          Text('Gemini confidence: ${(d['confidence']??'अज्ञात').toString()}',style:const TextStyle(fontWeight:FontWeight.w700)),
           const SizedBox(height:8),
           Text('मेल के बिंदु: ${(d['matchedCriteria'] as List? ?? []).join(' • ')}'),
           if((d['gaps'] as List? ?? []).isNotEmpty) Text('ध्यान देने योग्य: ${(d['gaps'] as List).join(' • ')}'),
@@ -72,7 +72,7 @@ class _AdminGeminiMatchingScreenState extends State<AdminGeminiMatchingScreen>{
       Text('नाम: $name'),Text('मोबाइल: $phone'),
       if(email.toString().isNotEmpty)Text('ईमेल: $email'),
       ...lines.map((v)=>Text(v)),
-      Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()=>Clipboard.setData(ClipboardData(text:phone.toString())),icon:const Icon(Icons.copy),label:const Text('नंबर कॉपी करें'))),
+      Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:() { Clipboard.setData(ClipboardData(text:phone.toString())); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('मोबाइल नंबर कॉपी हो गया।'))); },icon:const Icon(Icons.copy),label:const Text('नंबर कॉपी करें'))),
     ]);
   }
   @override Widget build(BuildContext context)=>Scaffold(
