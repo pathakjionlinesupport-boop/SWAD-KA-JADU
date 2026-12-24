@@ -31,20 +31,32 @@ class _AdminSpecialServicesScreenState extends State<AdminSpecialServicesScreen>
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('सेवा शुल्क सेटिंग सेव हो गई।')));
     } catch (_) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('शुल्क सेटिंग सेव नहीं हुई।'))); }
   }
-  Future<void> _assignWorker(String bookingId) async {
+  Future<void> _assignWorker(String bookingId, Map<String, dynamic> booking) async {
+    final requestedCategory = (booking['workType'] ?? booking['serviceCategory'] ?? '').toString().trim();
     final snap = await FirebaseFirestore.instance.collection('serviceWorkers').where('status', isEqualTo: 'approved').get();
     if (!mounted) return;
-    if (snap.docs.isEmpty) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('अभी कोई स्वीकृत कारीगर उपलब्ध नहीं है।'))); return; }
-    String? selected = snap.docs.first.id;
+    final matching = snap.docs.where((doc) {
+      final worker = doc.data();
+      return (worker['category'] ?? '').toString().trim() == requestedCategory;
+    }).toList();
+    if (matching.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(requestedCategory.isEmpty
+          ? 'इस बुकिंग की कैटेगरी उपलब्ध नहीं है।'
+          : '“$requestedCategory” कैटेगरी का कोई स्वीकृत कारीगर अभी उपलब्ध नहीं है। पहले उसी कैटेगरी का कारीगर मंजूर करें।'),
+      ));
+      return;
+    }
+    String? selected = matching.first.id;
     final chosen = await showDialog<String>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setDialog) => AlertDialog(
-      title: const Text('स्वीकृत कारीगर चुनें'),
+      title: Text('काम के अनुसार कारीगर • $requestedCategory'),
       content: DropdownButtonFormField<String>(value: selected, isExpanded: true,
-        items: snap.docs.map((d) => DropdownMenuItem(value: d.id, child: Text('${d.data()['category'] ?? ''} • ${d.data()['customerName'] ?? ''}', overflow: TextOverflow.ellipsis))).toList(),
+        items: matching.map((d) => DropdownMenuItem(value: d.id, child: Text('${d.data()['customerName'] ?? ''} • ${d.data()['serviceArea'] ?? ''}', overflow: TextOverflow.ellipsis))).toList(),
         onChanged: (v) => setDialog(() => selected = v)),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('रद्द')), FilledButton(onPressed: () => Navigator.pop(ctx, selected), child: const Text('असाइन करें'))],
     )));
     if (chosen == null) return;
-    final worker = snap.docs.firstWhere((d) => d.id == chosen).data();
+    final worker = matching.firstWhere((d) => d.id == chosen).data();
     await _update('specialServiceBookings', bookingId, {
       'assignedWorkerId': chosen, 'assignedWorkerName': worker['customerName'] ?? '',
       'assignedWorkerPhone': worker['phone'] ?? '', 'workerUid': worker['uid'] ?? '',
@@ -122,7 +134,7 @@ class _AdminSpecialServicesScreenState extends State<AdminSpecialServicesScreen>
           Wrap(spacing: 6, children: [
             TextButton(onPressed: () => _update('specialServiceBookings', doc.id, {'bookingStatus':'contacted'}), child: const Text('संपर्क किया')),
             TextButton(onPressed: () => _update('specialServiceBookings', doc.id, {'bookingStatus':'confirmed'}), child: const Text('कन्फर्म')),
-            TextButton(onPressed: () => _assignWorker(doc.id), child: const Text('कारीगर असाइन')),
+            TextButton(onPressed: () => _assignWorker(doc.id, d), child: const Text('मिलती कैटेगरी का कारीगर असाइन')),
             TextButton(onPressed: () => _recordCompletion(doc.id, d), child: const Text('दोनों की पुष्टि / शुल्क')),
             if (status == 'completed' && d['feeStatus'] == 'due') TextButton(onPressed: () => _update('specialServiceBookings', doc.id, {'feeStatus':'paid'}), child: const Text('शुल्क प्राप्त')) ,
             TextButton(onPressed: () => _update('specialServiceBookings', doc.id, {'bookingStatus':'rejected'}), child: const Text('रिजेक्ट')),
