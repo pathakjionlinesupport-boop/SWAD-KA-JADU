@@ -126,6 +126,65 @@ Remember: this customer assistant has zero administrative authorization. Owner/a
     return answer;
   }
 
+  /// Calls Gemini as a text-only analyst. Unlike sendMessage, this request
+  /// does not expose local function declarations, so matching analysis cannot
+  /// trigger app actions, contact users, or mutate records.
+  Future<String> sendTextOnlyMessage(
+    String prompt, {
+    List<Map<String, String>> history = const [],
+    int maxOutputTokens = 2400,
+  }) async {
+    final key = await _storage.read(key: _keyName);
+    if (key == null || key.trim().isEmpty) {
+      throw Exception('पहले Gemini API Settings में API Key सेव करें।');
+    }
+    final contents = <Map<String, dynamic>>[];
+    for (final item in history) {
+      final role = item['role'];
+      final value = item['text'];
+      if ((role == 'user' || role == 'model') && value != null && value.isNotEmpty) {
+        contents.add({'role': role, 'parts': [{'text': value}]});
+      }
+    }
+    contents.add({'role': 'user', 'parts': [{'text': prompt}]});
+    final path = '/v1beta/models/${Uri.encodeComponent(AiProviderDefaults.requestedDefaultModelId)}:generateContent';
+    final response = await _postWithRetry(
+      Uri.https('generativelanguage.googleapis.com', path),
+      headers: {'Content-Type': 'application/json', 'x-goog-api-key': key.trim()},
+      body: jsonEncode({
+        'systemInstruction': {'parts': [{'text': 'आप केवल विश्लेषण और सुझाव देने वाले सहायक हैं। कोई टूल, फ़ंक्शन, संपर्क, संदेश, बुकिंग, रिकॉर्ड परिवर्तन या अंतिम निर्णय नहीं कर सकते। केवल दिए गए डेटा का विश्लेषण करें; अज्ञात जानकारी न गढ़ें।'}]},
+        'contents': contents,
+        'generationConfig': {'temperature': 0.2, 'maxOutputTokens': maxOutputTokens},
+      }),
+    );
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } catch (_) {
+      throw Exception('Gemini का जवाब पढ़ा नहीं जा सका।');
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      if (response.statusCode == 429) throw Exception('Gemini की अनुरोध सीमा पूरी है। थोड़ी देर बाद प्रयास करें।');
+      if (response.statusCode == 503) throw Exception('Gemini सेवा अभी व्यस्त है। थोड़ी देर बाद प्रयास करें।');
+      final error = decoded is Map ? decoded['error'] : null;
+      final message = error is Map ? error['message']?.toString() : null;
+      throw Exception(message ?? 'Gemini विश्लेषण उपलब्ध नहीं है।');
+    }
+    final candidates = decoded is Map ? decoded['candidates'] : null;
+    if (candidates is! List || candidates.isEmpty) throw Exception('Gemini ने कोई विश्लेषण नहीं लौटाया।');
+    final candidate = candidates.first;
+    final modelContent = candidate is Map ? candidate['content'] : null;
+    final parts = modelContent is Map ? modelContent['parts'] : null;
+    if (parts is! List) throw Exception('Gemini का विश्लेषण खाली है।');
+    final answer = parts
+        .where((part) => part is Map && part['text'] is String)
+        .map((part) => part['text'] as String)
+        .join('\\n')
+        .trim();
+    if (answer.isEmpty) throw Exception('Gemini का विश्लेषण खाली है।');
+    return answer;
+  }
+
   Future<String> sendMessage(String prompt, {List<Map<String, String>> history = const [], Set<String>? allowedActionNames}) async {
     final key = await _storage.read(key: _keyName);
     if (key == null || key.trim().isEmpty) throw Exception('पहले Gemini API Settings में API Key सेव करें।');
