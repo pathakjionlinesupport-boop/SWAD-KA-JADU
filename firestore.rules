@@ -878,4 +878,48 @@ service cloud.firestore {
     }
 
       }
+
+    // Gemini matching proposals are visible and mutable only by the two verified admins.
+    // Gemini writes through the authenticated admin app; participants never see drafts.
+    match /matchingDrafts/{draftId} {
+      allow get, list: if isApprovedAdmin();
+      allow create: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly([
+          'serviceType','sourceAId','sourceBId','candidateId','reason',
+          'matchedCriteria','gaps','confidence','status','createdAt','updatedAt'
+        ])
+        && request.resource.data.serviceType in ['service','marriage']
+        && request.resource.data.sourceAId is string
+        && request.resource.data.sourceBId is string
+        && request.resource.data.reason is string
+        && request.resource.data.status == 'pending';
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status','confirmedMatchId','updatedAt'
+        ])
+        && request.resource.data.status in ['pending','accepted','rejected'];
+      allow delete: if false;
+    }
+
+    // Contact details are shared only after admin records both parties' consent
+    // and accepts the match. Each participant can read only their own confirmed pair.
+    match /confirmedMatches/{matchId} {
+      allow get, list: if isApprovedAdmin()
+        || (signedIn() && resource.data.partyUids is list
+          && resource.data.partyUids.hasAny([request.auth.uid]));
+      allow create: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly([
+          'serviceType','partyUids','partyA','partyB',
+          'consentRecordedByAdmin','status','createdAt'
+        ])
+        && request.resource.data.serviceType in ['service','marriage']
+        && request.resource.data.partyUids is list
+        && request.resource.data.partyUids.size() == 2
+        && request.resource.data.partyUids[0] != request.resource.data.partyUids[1]
+        && request.resource.data.consentRecordedByAdmin == true
+        && request.resource.data.status == 'confirmed';
+      allow update, delete: if false;
+    }
+
+
 }
