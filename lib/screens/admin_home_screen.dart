@@ -60,35 +60,30 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     appBar: AppBar(
       title: Row(mainAxisSize: MainAxisSize.min, children: [BrandEmblem(size: 34), SizedBox(width: 9), Flexible(child: BrandWordmark(compact: true))]),
       actions: [
-        IconButton(
-          tooltip: 'ग्राहक ऑर्डर',
-          onPressed: () => _open(AdminOrdersScreen()),
-          icon: Icon(Icons.receipt_long_rounded),
-        ),
-        IconButton(
-          tooltip: 'ड्राफ्ट बॉक्स',
-          onPressed: () => _open(AdminDraftManagerScreen()),
-          icon: Icon(Icons.drafts_rounded),
-        ),
-        IconButton(
-          tooltip: 'Gemini मिलान केंद्र',
-          onPressed: () => _open(const AdminGeminiMatchingScreen()),
-          icon: Icon(Icons.handshake_rounded),
-        ),
-        IconButton(
-          tooltip: 'बैनर स्टूडियो',
-          onPressed: () => _open(AdminBannerStudioScreen()),
-          icon: Icon(Icons.photo_library_rounded),
-        ),
-        IconButton(
-          tooltip: 'सेटिंग / मैन्युअल कंट्रोल',
-          onPressed: () => _open(AdminManualControlScreen()),
-          icon: Icon(Icons.settings_rounded),
+        PopupMenuButton<String>(
+          tooltip: 'एडमिन सुविधाएँ',
+          icon: const Icon(Icons.dashboard_customize_rounded),
+          onSelected: (value) {
+            switch (value) {
+              case 'orders': _open(AdminOrdersScreen()); break;
+              case 'drafts': _open(AdminDraftManagerScreen()); break;
+              case 'matching': _open(const AdminGeminiMatchingScreen()); break;
+              case 'banners': _open(AdminBannerStudioScreen()); break;
+              case 'settings': _open(AdminManualControlScreen()); break;
+            }
+          },
+          itemBuilder: (context) => const [
+            PopupMenuItem(value: 'orders', child: Text('ग्राहक ऑर्डर')),
+            PopupMenuItem(value: 'drafts', child: Text('ड्राफ्ट बॉक्स')),
+            PopupMenuItem(value: 'matching', child: Text('Gemini मिलान केंद्र')),
+            PopupMenuItem(value: 'banners', child: Text('बैनर स्टूडियो')),
+            PopupMenuItem(value: 'settings', child: Text('सेटिंग / मैन्युअल कंट्रोल')),
+          ],
         ),
         IconButton(
           tooltip: 'लॉगआउट करें',
           onPressed: _locking ? null : _lockAdmin,
-          icon: Icon(Icons.logout_rounded),
+          icon: const Icon(Icons.logout_rounded),
         ),
       ],
     ),

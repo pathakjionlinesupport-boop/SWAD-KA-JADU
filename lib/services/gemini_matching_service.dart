@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'gemini_api_service.dart';
 
 /// Gemini suggests candidates; only an authenticated admin can disclose contacts or confirm.
@@ -14,13 +15,14 @@ class GeminiMatchingService {
     final workers = await _db.collection('serviceWorkers').where('status', isEqualTo: 'approved').limit(120).get();
     for (final request in requests.docs) {
       final r = request.data();
-      final category = (r['workType'] ?? r['serviceCategory'] ?? '').toString();
+      final category = (r['serviceCategory'] ?? r['workType'] ?? '').toString();
       final candidates = workers.docs.where((w) => w.data()['category'] == category && w.data()['uid'] != r['uid']).toList();
       final fresh = <QueryDocumentSnapshot<Map<String,dynamic>>>[];
       for (final c in candidates) { if (!await _exists('service', request.id, c.id)) fresh.add(c); }
       if (fresh.isEmpty) continue;
       final result = await _choose('service', {
-        'category': category, 'description': r['description'] ?? '',
+        'category': category, 'requestedWork': r['workType'] ?? category,
+        'description': r['description'] ?? '',
         'date': _date(r['preferredDate']), 'area': r['serviceAddress'] ?? '',
       }, fresh.map((c) => {'id':c.id,'skills':c.data()['skills'] ?? '',
         'experience':c.data()['experienceYears'] ?? 0,'area':c.data()['serviceArea'] ?? '',
@@ -99,13 +101,18 @@ class GeminiMatchingService {
     final a=parties['a'] as Map<String,dynamic>, b=parties['b'] as Map<String,dynamic>;
     final auid=(a['uid']??'').toString(), buid=(b['uid']??'').toString();
     if(auid.isEmpty||buid.isEmpty||auid==buid) throw Exception('दोनों पक्षों की पहचान सत्यापित नहीं हुई।');
+    final adminUid=FirebaseAuth.instance.currentUser?.uid;
+    if(adminUid==null) throw Exception('एडमिन सत्र सत्यापित नहीं है।');
     final marriage=d['serviceType']=='marriage';
     final batch=_db.batch();
     batch.set(_db.collection('confirmedMatches').doc(id),{
       'serviceType':d['serviceType'],'partyUids':[auid,buid],
       'partyA':{'uid':auid,'name':a['name']??a['customerName']??'','phone':a['phone']??a['customerPhone']??'','email':a['email']??a['customerEmail']??'','profile':marriage?_marriageInfo(a):_bookingInfo(a)},
       'partyB':{'uid':buid,'name':b['name']??b['customerName']??'','phone':b['phone']??'','email':b['email']??'','profile':marriage?_marriageInfo(b):_workerInfo(b)},
-      'consentRecordedByAdmin':true,'status':'confirmed','createdAt':FieldValue.serverTimestamp(),
+      'consentRecordedByAdmin':true,'consentRecordedByAdminUid':adminUid,
+      'consentedPartyUids':[auid,buid],'consentMethod':'admin_verified_separate_calls',
+      'consentRecordedAt':FieldValue.serverTimestamp(),'acceptedByAdminUid':adminUid,
+      'acceptedAt':FieldValue.serverTimestamp(),'status':'confirmed','createdAt':FieldValue.serverTimestamp(),
     });
     batch.update(_db.collection('matchingDrafts').doc(id),{'status':'accepted','confirmedMatchId':id,'updatedAt':FieldValue.serverTimestamp()});
     if(!marriage) batch.update(_db.collection('specialServiceBookings').doc(d['sourceAId']),{
