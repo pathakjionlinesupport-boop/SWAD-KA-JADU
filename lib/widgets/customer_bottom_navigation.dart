@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../screens/customer_flow.dart' show CartScreen;
 import '../screens/customer_settings_screen.dart';
 import '../screens/customer_services_screen.dart';
 import '../services/app_screen_visibility_store.dart';
@@ -30,20 +29,10 @@ class CustomerBottomNavigationBar extends StatelessWidget {
         selectedIcon: Icon(Icons.home_rounded),
         label: 'होम',
       )),
-      _CustomerNavItem('menu', 1, NavigationDestination(
-        icon: Icon(Icons.restaurant_menu_outlined),
-        selectedIcon: Icon(Icons.restaurant_menu_rounded),
-        label: 'मेन्यू',
-      )),
       _CustomerNavItem('cart', 2, NavigationDestination(
         icon: Icon(Icons.shopping_bag_outlined),
         selectedIcon: Icon(Icons.shopping_bag_rounded),
         label: 'कार्ट',
-      )),
-      _CustomerNavItem('my_shop', 3, NavigationDestination(
-        icon: Icon(Icons.storefront_outlined),
-        selectedIcon: Icon(Icons.storefront_rounded),
-        label: 'माय शॉप',
       )),
       _CustomerNavItem('services', 4, NavigationDestination(
         icon: Icon(Icons.grid_view_outlined),
@@ -60,9 +49,7 @@ class CustomerBottomNavigationBar extends StatelessWidget {
     final localizedItems = allItems.map((item) {
       final label = switch (item.id) {
         'home' => hi ? 'होम' : 'Home',
-        'menu' => hi ? 'मेन्यू' : 'Menu',
         'cart' => hi ? 'कार्ट' : 'Cart',
-        'my_shop' => hi ? 'माय शॉप' : 'My Shop',
         'settings' => hi ? 'सेटिंग्स' : 'Settings',
         _ => hi ? 'सर्विसेज' : 'Services',
       };
@@ -90,9 +77,8 @@ class CustomerBottomNavigationBar extends StatelessWidget {
           onDestinationSelected: (visibleIndex) {
             final originalIndex = safeItems[visibleIndex].originalIndex;
             if (originalIndex == selectedIndex) return;
-            if (originalIndex == 2 || originalIndex == 4 || originalIndex == 5) {
-              final Widget page = originalIndex == 2 ? CartScreen()
-                : originalIndex == 4 ? const CustomerServicesScreen() : CustomerSettingsScreen();
+            if (originalIndex == 4 || originalIndex == 5) {
+              final Widget page = originalIndex == 4 ? const CustomerServicesScreen() : CustomerSettingsScreen();
               Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
               return;
             }
