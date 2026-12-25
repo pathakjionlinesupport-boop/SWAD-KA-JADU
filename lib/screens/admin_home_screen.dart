@@ -7,7 +7,6 @@ import 'admin_banner_studio_screen.dart';
 import 'admin_gemini_chat_screen.dart';
 import 'admin_manual_control_screen.dart';
 import 'admin_orders_screen.dart';
-import 'admin_gemini_matching_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_identity.dart';
 
@@ -67,7 +66,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             switch (value) {
               case 'orders': _open(AdminOrdersScreen()); break;
               case 'drafts': _open(AdminDraftManagerScreen()); break;
-              case 'matching': _open(const AdminGeminiMatchingScreen()); break;
               case 'banners': _open(AdminBannerStudioScreen()); break;
               case 'settings': _open(AdminManualControlScreen()); break;
             }
@@ -75,7 +73,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           itemBuilder: (context) => const [
             PopupMenuItem(value: 'orders', child: Text('ग्राहक ऑर्डर')),
             PopupMenuItem(value: 'drafts', child: Text('ड्राफ्ट बॉक्स')),
-            PopupMenuItem(value: 'matching', child: Text('Gemini मिलान केंद्र')),
             PopupMenuItem(value: 'banners', child: Text('बैनर स्टूडियो')),
             PopupMenuItem(value: 'settings', child: Text('सेटिंग / मैन्युअल कंट्रोल')),
           ],
