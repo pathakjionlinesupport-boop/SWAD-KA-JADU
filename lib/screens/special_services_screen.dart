@@ -271,7 +271,7 @@ class SpecialServicesScreen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14),
             sliver: SliverGrid(
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2, crossAxisSpacing: 11, mainAxisSpacing: 11, childAspectRatio: 1.23,
+                crossAxisCount: 2, crossAxisSpacing: 11, mainAxisSpacing: 11, childAspectRatio: 0.98,
               ),
               delegate: SliverChildBuilderDelegate(
                 (context, index) {
@@ -289,15 +289,17 @@ class SpecialServicesScreen extends StatelessWidget {
                           border: Border.all(color: AppTheme.gold.withOpacity(dark ? .85 : .75), width: 1.2),
                         ),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                          Container(width: 45, height: 45,
+                          Container(width: 42, height: 42,
                             decoration: BoxDecoration(color: service.color.withOpacity(dark ? .25 : .13), borderRadius: BorderRadius.circular(13)),
                             child: Icon(service.icon, color: dark ? Colors.white : service.color, size: 26)),
-                          const SizedBox(height: 9),
+                          const SizedBox(height: 7),
                           Text(service.title, maxLines: 2, overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: dark ? Colors.white : AppTheme.forest)),
-                          const SizedBox(height: 3),
-                          Text('बुकिंग करें  ›', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800,
-                            color: dark ? AppTheme.gold : AppTheme.emerald)),
+                            style: TextStyle(fontSize: 15, height: 1.15, fontWeight: FontWeight.w900, color: dark ? Colors.white : AppTheme.forest)),
+                          const SizedBox(height: 7),
+                          Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(color: dark ? const Color(0xFF244B39) : const Color(0xFFE7F3EA), borderRadius: BorderRadius.circular(20)),
+                            child: Text('बुकिंग करें  ›', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900,
+                              color: dark ? AppTheme.gold : AppTheme.emerald))),
                         ]),
                       ),
                     ),
@@ -354,7 +356,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
   bool _saving = false;
   bool _termsAccepted = false;
   double _customerFeePercent = 0.0;
-  double _workerFeePercent = 20.0;
+  double _workerFeePercent = 0.0;
 
   @override void initState() { super.initState(); _category = widget.initialCategory ?? _workTypes.first; _loadProfile(); _loadFeeSettings(); }
   Future<void> _loadFeeSettings() async {
@@ -478,7 +480,7 @@ class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
   String _category = _workTypes.first;
   bool _saving = false;
   bool _termsAccepted = false;
-  @override void initState() { super.initState(); _loadProfile(); _loadWorkerFee(); }
+  @override void initState() { super.initState(); _loadProfile(); }
   Future<void> _loadWorkerFee() async {
     try {
       final d = (await FirebaseFirestore.instance.collection('specialServiceSettings').doc('current').get()).data() ?? {};
@@ -543,7 +545,7 @@ class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
       const SizedBox(height: 10),
       TextField(controller: _rate, decoration: const InputDecoration(labelText: 'मजदूरी / फीस (वैकल्पिक)')),
       const SizedBox(height: 14),
-      Text('काम और व्यवहार रिकॉर्ड: स्वीकृत प्रोफाइल पर काम के अवसर, समयपालन, ग्राहक प्रतिक्रिया और शिकायतों का रिकॉर्ड रखा जा सकता है। अच्छा रिकॉर्ड भविष्य में बेहतर काम के अवसरों के लिए उपयोगी होगा; काम या कमाई की गारंटी नहीं है। SWAD KA JADU केवल संपर्क माध्यम है, नियोक्ता नहीं। सफल काम पर प्लेटफॉर्म कमीशन 20% से कम नहीं होगा (वर्तमान दर ${_workerFeePercent.toStringAsFixed(1)}%)। मजदूरी और काम की शर्तें ग्राहक से सीधे तय करें। यह शर्त कानून के तहत लागू अनिवार्य अधिकारों/जिम्मेदारियों को समाप्त नहीं करती।', style: TextStyle(fontSize: 12, height: 1.45)),
+      const Text('पंजीकरण पूरी तरह मुफ्त है। स्वीकृति के बाद आपकी प्रोफाइल योग्य काम के लिए देखी जा सकेगी। काम, मजदूरी और समय की शर्तें ग्राहक से सीधे तय होंगी। SWAD KA JADU केवल संपर्क माध्यम है, नियोक्ता नहीं; काम या कमाई की गारंटी नहीं देता।', style: TextStyle(fontSize: 12, height: 1.45)),
       CheckboxListTile(value: _termsAccepted, onChanged: (v) => setState(() => _termsAccepted = v ?? false), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, title: const Text('मैं स्वतंत्र सेवा प्रदाता के रूप में पंजीकरण और शर्तें स्वीकार करता/करती हूँ।')),
       FilledButton(onPressed: _saving ? null : _submit, child: Text(_saving ? 'सेव हो रहा है…' : 'रजिस्ट्रेशन भेजें')),
     ]),
