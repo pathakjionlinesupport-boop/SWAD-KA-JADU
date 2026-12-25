@@ -6,14 +6,12 @@ import 'admin_gemini_settings_screen.dart';
 import 'gemini_action_audit_screen.dart';
 import 'admin_handover_screen.dart';
 import 'admin_menu_manager_screen.dart';
-import 'admin_model_manager_screen.dart';
 import 'admin_home_screen.dart';
 import 'admin_payment_settings_screen.dart';
 import 'admin_customer_directory_screen.dart';
 import 'admin_banner_studio_screen.dart';
 import 'admin_orders_screen.dart';
 import 'admin_restaurant_partners_screen.dart';
-import 'admin_rewards_screen.dart';
 import 'admin_draft_manager_screen.dart';
 import 'admin_gemini_chat_screen.dart';
 import 'admin_membership_cards_screen.dart';
@@ -69,17 +67,6 @@ class _AdminManualControlScreenState extends State<AdminManualControlScreen> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         children: [
           _module(Icons.card_membership_rounded, 'सदस्यता कार्ड स्टूडियो', 'Classic, Gold और Premium कार्ड के रंग, टैगलाइन और अलग-अलग लाभ तैयार करें', const AdminMembershipCardsScreen(), color: const Color(0xFFB68A35)),
-          _module(Icons.card_giftcard_rounded, 'ग्राहक लाभ एवं सम्मान', 'मासिक पात्रता और ऑर्डर नियंत्रण', const AdminRewardsScreen()),
-          Container(padding: const EdgeInsets.all(20), decoration: BoxDecoration(
-            gradient: LinearGradient(colors: [AppTheme.forest, AppTheme.emerald], begin: Alignment.topLeft, end: Alignment.bottomRight),
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(0.18), blurRadius: 18, offset: const Offset(0, 7))]),
-            child: Row(children: [const Icon(Icons.settings_rounded, color: AppTheme.gold, size: 42), const SizedBox(width: 14),
-              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('मैन्युअल कंट्रोल सेंटर', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
-                SizedBox(height: 5), Text('ऐप के उपलब्ध कंट्रोल और एडमिन टूल एक जगह।', style: TextStyle(color: Colors.white70, height: 1.35)),
-              ]))]),
-          ),
           const SizedBox(height: 22),
           Text('ग्राहक ऐप नियंत्रण', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
           const SizedBox(height: 5),
@@ -115,7 +102,6 @@ class _AdminManualControlScreenState extends State<AdminManualControlScreen> {
           _module(Icons.chat_rounded, 'एडमिन AI चैट', 'सामान्य बातचीत और कमांड इनपुट', AdminGeminiChatScreen()),
           _module(Icons.drafts_rounded, 'ड्राफ्ट बॉक्स', 'AI के प्रस्ताव देखें; मंजूरी के बिना लागू नहीं होंगे', AdminDraftManagerScreen()),
           _module(Icons.key_rounded, 'Gemini API सेटिंग', 'API Key और कनेक्शन टेस्ट', AdminGeminiSettingsScreen()),
-          _module(Icons.memory_rounded, 'AI मॉडल मैनेजर', 'उपलब्ध AI मॉडल सेटिंग', AdminModelManagerScreen()),
           const SizedBox(height: 12),
           Text('सिस्टम और रिकॉर्ड', style: TextStyle(fontWeight: FontWeight.w800, color: AppTheme.adaptiveTextColor(AppTheme.emerald))),
           _module(Icons.swap_horiz_rounded, 'Handover और गतिविधि', 'कार्य हस्तांतरण का स्थानीय रिकॉर्ड', AdminHandoverScreen()),
