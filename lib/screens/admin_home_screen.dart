@@ -4,6 +4,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'admin_draft_manager_screen.dart';
 import 'admin_gemini_chat_screen.dart';
 import 'admin_gemini_settings_screen.dart';
+import 'admin_local_security_screen.dart';
 import 'admin_orders_screen.dart';
 import 'admin_customer_directory_screen.dart';
 import 'admin_membership_cards_screen.dart';
@@ -60,6 +61,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       case 'customers': _open(AdminCustomerDirectoryScreen()); break;
       case 'membership': _open(const AdminMembershipCardsScreen()); break;
       case 'gemini': _open(AdminGeminiSettingsScreen()); break;
+      case 'security': _open(AdminLocalSecurityScreen()); break;
+      case 'gemini_chat': _open(AdminGeminiChatScreen()); break;
     }
   }
 
@@ -77,6 +80,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             PopupMenuItem(value: 'customers', child: Text('पंजीकृत ग्राहक जानकारी')),
             PopupMenuItem(value: 'membership', child: Text('सदस्यता कार्ड सेटिंग')),
             PopupMenuItem(value: 'gemini', child: Text('Gemini API Key सेटिंग')),
+            PopupMenuItem(value: 'security', child: Text('एडमिन सुरक्षा सेटिंग')),
+            PopupMenuItem(value: 'gemini_chat', child: Text('Gemini कमांड चैट')),
           ],
         ),
         PopupMenuButton<String>(
