@@ -84,7 +84,7 @@ ${draft.details}
     const agentName = 'Gemini';
     try {
       final answer = await GeminiApiService.instance.sendMessage('''
-आप SWAD KA JADU के ऑनलाइन इंटेलिजेंट हैं। मालिक का यह आदेश 271903 कोड के साथ आया है।
+आप SWAD KA JADU के Gemini सहायक हैं। मालिक का यह आदेश 271903 कोड के साथ आया है।
 आपका काम केवल स्वतंत्र, विस्तृत प्रस्ताव बनाना है। कोई ऐप बदलाव, डेटा बदलाव, कोड कमिट या लाइव कार्रवाई न करें।
 मूल आदेश:
 $command
@@ -104,7 +104,7 @@ $command
     } catch (error) {
       final id = '${commandId}_online';
       await AdminDraftStore.instance.add(AdminDraft(
-        id: id, title: 'ऑनलाइन इंटेलिजेंट — ${_titleFrom(command)}',
+        id: id, title: 'Gemini — ${_titleFrom(command)}',
         details: 'ऑनलाइन ड्राफ्ट तैयार नहीं हो सका।\nकारण: $error\nस्थिति: असफल; कोई बदलाव लागू नहीं हुआ।',
         category: 'AI प्रस्ताव', cost: '0', costType: 'मुफ्त',
         createdAt: DateTime.now(), sourceCommandId: commandId, agentName: agentName,
@@ -134,7 +134,7 @@ $command
       final id = DateTime.now().microsecondsSinceEpoch.toString();
       await AdminDraftStore.instance.add(AdminDraft(
         id: id,
-        title: 'नया विकल्प — ${original.title}',
+        title: 'Gemini का नया विकल्प — ${original.title}',
         details: answer,
         category: original.category,
         cost: '0',
