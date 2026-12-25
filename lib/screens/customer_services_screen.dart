@@ -36,58 +36,12 @@ class CustomerServicesScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(hi ? 'सर्विसेज' : 'Services'), centerTitle: true),
       body: CustomScrollView(slivers: [
-        SliverToBoxAdapter(child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-                colors: [AppTheme.forest, AppTheme.emerald, Color(0xFF123D31)]),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: AppTheme.gold, width: 1.3),
-            ),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Row(children: [Icon(Icons.grid_view_rounded, color: AppTheme.gold, size: 34), SizedBox(width: 9),
-                Text('SWAD KA JADU', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, letterSpacing: 1.1))]),
-              const SizedBox(height: 14),
-              Text(hi ? 'आपकी जरूरत, एक ही जगह' : 'Everyday services, in one place',
-                style: const TextStyle(color: Colors.white, fontSize: 27, fontWeight: FontWeight.w900, height: 1.18)),
-              const SizedBox(height: 7),
-              Text(hi ? 'अपनी जरूरत की सेवा चुनें और उसी सेवा की पूरी प्रक्रिया आगे बढ़ाएँ।' : 'Choose a service and continue through its dedicated journey.',
-                style: const TextStyle(color: Colors.white, fontSize: 15, height: 1.5)),
-            ]),
-          ),
-        )),
+
         SliverToBoxAdapter(child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             _classicCard(hi),
             const SizedBox(height: 13),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: dark ? const Color(0xFF20291F) : const Color(0xFFFFF7E5),
-                borderRadius: BorderRadius.circular(17),
-                border: Border.all(color: const Color(0xFFC89A3A), width: 1.2),
-              ),
-              child: Column(children: [
-                Text(hi ? 'अपनी पहचान को दीजिए एक नई शुरुआत!' : 'Give your identity a confident beginning!',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 17, height: 1.3, fontWeight: FontWeight.w900,
-                    color: dark ? const Color(0xFFFFD978) : const Color(0xFF67450B))),
-                const SizedBox(height: 7),
-                Text(hi
-                  ? 'Classic सदस्यता कार्ड से SWAD KA JADU परिवार से जुड़ें। अपनी यूनिक सदस्य पहचान सँभालें और काम देने या काम पाने की दिशा में पहला कदम बढ़ाएँ। Gold और Premium कार्ड आगे चलकर सेवा एवं पात्रता के अनुसार एडमिन द्वारा दिए जा सकते हैं।'
-                  : 'Join the SWAD KA JADU community with your Classic membership card. Keep your unique member identity and take the first step towards offering or finding work. Gold and Premium cards may be awarded later according to service and eligibility.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 13, height: 1.5, color: dark ? Colors.white : const Color(0xFF4C463A))),
-                const SizedBox(height: 8),
-                Text(hi ? 'पहला कार्ड: CLASSIC  •  डिजिटल सदस्यता' : 'FIRST CARD: CLASSIC  •  DIGITAL MEMBERSHIP',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 11, letterSpacing: .4, fontWeight: FontWeight.w900,
-                    color: dark ? const Color(0xFFFFD978) : const Color(0xFF80601C))),
-              ]),
-            ),
           ]),
         )),
         SliverPadding(
