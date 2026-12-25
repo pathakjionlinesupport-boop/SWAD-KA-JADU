@@ -9,7 +9,6 @@ import '../theme/app_theme.dart';
 import '../widgets/brand_identity.dart';
 import 'customer_local_security_screen.dart';
 import 'customer_extra_screens.dart';
-import 'customer_rewards_screen.dart';
 import 'my_confirmed_matches_screen.dart';
 import 'app_about_screen.dart';
 
@@ -77,10 +76,6 @@ class CustomerSettingsScreen extends StatelessWidget {
           ]),
         ),
         SizedBox(height: 14),
-        Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 4), child: Text(hi ? 'खाता और लाभ' : 'Account and rewards', style: TextStyle(fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.muted)))),
-        Card(child: Column(children: [
-          ListTile(leading: Icon(Icons.card_membership_rounded, color: AppTheme.emerald), title: Text(hi ? 'मेरे लाभ एवं सम्मान' : 'My Rewards & Recognition'), subtitle: Text(hi ? 'मासिक ऑर्डर और पात्रता' : 'Monthly orders and eligibility'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerRewardsScreen()))),
-        ])),
         Card(child: Column(children: [
           ListTile(
             leading: Icon(Icons.handshake_rounded, color: AppTheme.emerald),
