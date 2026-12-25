@@ -355,19 +355,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
   DateTime? _date;
   bool _saving = false;
   bool _termsAccepted = false;
-  double _customerFeePercent = 0.0;
-
-  @override void initState() { super.initState(); _category = widget.initialCategory ?? _workTypes.first; _loadProfile(); _loadFeeSettings(); }
-  Future<void> _loadFeeSettings() async {
-    try {
-      final doc = await FirebaseFirestore.instance.collection('specialServiceSettings').doc('current').get();
-      final data = doc.data() ?? {};
-      if (mounted) setState(() {
-        _customerFeePercent = (data['customerFeePercent'] as num?)?.toDouble() ?? 0.0;
-        _workerFeePercent = (data['workerFeePercent'] as num?)?.toDouble() ?? 20.0;
-      });
-    } catch (_) {}
-  }
+  @override void initState() { super.initState(); _category = widget.initialCategory ?? _workTypes.first; _loadProfile(); }
   Future<void> _loadProfile() async {
     final user = FirebaseAuth.instance.currentUser;
     String name = '', phone = '';
@@ -410,7 +398,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
         'workType': widget.panditOnly ? _work : _category, 'description': _details.text.trim(),
         'serviceAddress': _location!.address, 'serviceLatitude': _location!.latitude,
         'serviceLongitude': _location!.longitude, 'preferredDate': Timestamp.fromDate(_date!),
-        'bookingStatus': 'pending', 'adminNotes': '', 'platformRole': 'facilitator_only', 'customerFeePercent': _customerFeePercent, 'workerFeePercent': _workerFeePercent, 'jobAmount': 0, 'customerConfirmed': false, 'workerConfirmed': false, 'feeStatus': 'not_due', 'termsAccepted': true, 'termsVersion': 'service-facilitation-v1', 'termsAcceptedAt': FieldValue.serverTimestamp(), 'createdAt': FieldValue.serverTimestamp(),
+        'bookingStatus': 'pending', 'adminNotes': '', 'platformRole': 'facilitator_only', 'customerFeePercent': 0, 'workerFeePercent': 0, 'jobAmount': 0, 'customerConfirmed': false, 'workerConfirmed': false, 'feeStatus': 'not_due', 'termsAccepted': true, 'termsVersion': 'service-facilitation-v1', 'termsAcceptedAt': FieldValue.serverTimestamp(), 'createdAt': FieldValue.serverTimestamp(),
       });
       if (mounted) { _message('आपकी बुकिंग रिक्वेस्ट एडमिन के पास पहुँच गई है। पुष्टि के लिए आपसे संपर्क किया जाएगा।'); Navigator.pop(context); }
     } catch (e) { if (mounted) _message('बुकिंग सेव नहीं हुई। इंटरनेट जाँचकर दोबारा प्रयास करें।'); }
@@ -453,7 +441,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
       OutlinedButton.icon(onPressed: _chooseMap, icon: const Icon(Icons.map_outlined), label: const Text('नक्शे पर जगह चुनें')),
       const SizedBox(height: 12),
       const Text('महत्वपूर्ण शर्त: SWAD KA JADU केवल ग्राहक और स्वतंत्र सेवा प्रदाता के बीच संपर्क/बुकिंग का माध्यम है। सेवा प्रदाता हमारा कर्मचारी या एजेंट नहीं है। काम की गुणवत्ता, समय, मजदूरी, व्यवहार और सुरक्षा की शर्तें दोनों पक्ष आपस में तय करेंगे। हम काम या परिणाम की गारंटी नहीं देते। यह शर्त कानून के तहत लागू अनिवार्य अधिकारों/जिम्मेदारियों को समाप्त नहीं करती।', style: TextStyle(fontSize: 12, height: 1.45)),
-      Text('सफल काम पर प्लेटफॉर्म कमीशन कुल 20% से कम नहीं होगा • ग्राहक ${_customerFeePercent.toStringAsFixed(1)}% • सेवा प्रदाता ${_workerFeePercent.toStringAsFixed(1)}%। शुरुआती व्यवस्था में कमीशन सेवा प्रदाता से लिया जाएगा; दोनों पक्षों की पुष्टि के बाद ही देय होगा।', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+      Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF172B21) : const Color(0xFFEAF5ED), borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.emerald.withOpacity(.35))), child: const Row(children: [Icon(Icons.volunteer_activism_rounded, color: AppTheme.emerald), SizedBox(width: 10), Expanded(child: Text('शुरुआती चरण में यह बुकिंग पूरी तरह मुफ्त है। अभी कोई प्लेटफॉर्म कमीशन या बुकिंग शुल्क नहीं लिया जाएगा।', style: TextStyle(fontWeight: FontWeight.w800, height: 1.4)))])),
       CheckboxListTile(value: _termsAccepted, onChanged: (v) => setState(() => _termsAccepted = v ?? false), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, title: const Text('मैंने शर्तें पढ़ ली हैं और स्वीकार करता/करती हूँ।')),
       FilledButton.icon(onPressed: _saving ? null : _submit, icon: const Icon(Icons.send_rounded),
         label: Text(_saving ? 'भेज रहे हैं…' : 'बुकिंग रिक्वेस्ट भेजें')),
