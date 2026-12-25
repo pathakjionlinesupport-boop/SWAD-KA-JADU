@@ -81,7 +81,7 @@ ${draft.details}
   }
 
   Future<AiAgentRunResult> _createOnlineDraft({required String commandId, required String command}) async {
-    const agentName = 'ऑनलाइन इंटेलिजेंट · Gemini';
+    const agentName = 'Gemini';
     try {
       final answer = await GeminiApiService.instance.sendMessage('''
 आप SWAD KA JADU के ऑनलाइन इंटेलिजेंट हैं। मालिक का यह आदेश 271903 कोड के साथ आया है।
@@ -96,7 +96,7 @@ $command
 ''');
       final id = '${commandId}_online';
       await AdminDraftStore.instance.add(AdminDraft(
-        id: id, title: 'ऑनलाइन इंटेलिजेंट — ${_titleFrom(command)}',
+        id: id, title: 'Gemini — ${_titleFrom(command)}',
         details: answer, category: 'AI प्रस्ताव', cost: '0', costType: 'मुफ्त',
         createdAt: DateTime.now(), sourceCommandId: commandId, agentName: agentName,
       ));
