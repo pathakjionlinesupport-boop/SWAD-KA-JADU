@@ -5,6 +5,7 @@ import '../services/gemini_api_service.dart';
 import 'admin_draft_manager_screen.dart';
 import 'admin_banner_studio_screen.dart';
 import 'admin_gemini_chat_screen.dart';
+import 'admin_gemini_settings_screen.dart';
 import 'admin_manual_control_screen.dart';
 import 'admin_orders_screen.dart';
 import '../theme/app_theme.dart';
@@ -68,6 +69,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               case 'drafts': _open(AdminDraftManagerScreen()); break;
               case 'banners': _open(AdminBannerStudioScreen()); break;
               case 'settings': _open(AdminManualControlScreen()); break;
+              case 'gemini_key': _open(AdminGeminiSettingsScreen()); break;
             }
           },
           itemBuilder: (context) => const [
@@ -75,6 +77,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             PopupMenuItem(value: 'drafts', child: Text('ड्राफ्ट बॉक्स')),
             PopupMenuItem(value: 'banners', child: Text('बैनर स्टूडियो')),
             PopupMenuItem(value: 'settings', child: Text('सेटिंग / मैन्युअल कंट्रोल')),
+            PopupMenuItem(value: 'gemini_key', child: Text('Gemini API Key सेटिंग')),
           ],
         ),
         IconButton(
