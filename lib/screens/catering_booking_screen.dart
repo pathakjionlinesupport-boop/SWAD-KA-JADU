@@ -221,17 +221,38 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
   }
 
   Widget _stepCard({required IconData icon, required String title, required String subtitle, required Widget child}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Icon(icon, color: AppTheme.emerald, size: 34),
-        SizedBox(height: 7),
-        Text(title, textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 19, fontWeight: FontWeight.w900)),
-        SizedBox(height: 4),
-        Text(subtitle, textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
-        SizedBox(height: 16),
-        child,
-      ],
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF14211B) : Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: dark ? const Color(0xFF526B5A) : const Color(0xFFE2D4B5), width: 1.1),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(dark ? .16 : .045), blurRadius: 16, offset: const Offset(0, 5))],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [
+            Container(
+              width: 46, height: 46,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: dark ? const [Color(0xFF245B42), Color(0xFF173B2B)] : const [Color(0xFFE7F2E9), Color(0xFFFFF3D8)]),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(icon, color: dark ? const Color(0xFFFFD978) : AppTheme.forest, size: 25),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 18, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 3),
+              Text(subtitle, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11, height: 1.35)),
+            ])),
+          ]),
+          const SizedBox(height: 17),
+          child,
+        ],
+      ),
     );
   }
 
