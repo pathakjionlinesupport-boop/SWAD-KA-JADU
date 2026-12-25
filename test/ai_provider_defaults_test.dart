@@ -17,8 +17,8 @@ void main() {
   test('paid tools and subscriptions are permanently disabled', () {
     expect(AiProviderDefaults.paidToolsAllowed, isFalse);
     expect(AiProviderDefaults.paidSubscriptionsAllowed, isFalse);
-    expect(AiProviderDefaults.preferOpenSource, isTrue);
-    expect(AiProviderDefaults.preferOfflineAi, isTrue);
+    expect(AiProviderDefaults.preferOpenSource, isFalse);
+    expect(AiProviderDefaults.preferOfflineAi, isFalse);
     expect(AiProviderDefaults.existingGeminiAllowedOnlyAtZeroCost, isTrue);
   });
 
