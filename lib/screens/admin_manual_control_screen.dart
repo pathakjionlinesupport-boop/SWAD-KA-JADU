@@ -13,8 +13,9 @@ import 'admin_banner_studio_screen.dart';
 import 'admin_orders_screen.dart';
 import 'admin_restaurant_partners_screen.dart';
 import 'admin_draft_manager_screen.dart';
-import 'admin_gemini_chat_screen.dart';
 import 'admin_membership_cards_screen.dart';
+import 'admin_special_services_screen.dart';
+import 'admin_travel_bookings_screen.dart';
 
 class AdminManualControlScreen extends StatefulWidget {
   AdminManualControlScreen({super.key});
@@ -66,7 +67,7 @@ class _AdminManualControlScreenState extends State<AdminManualControlScreen> {
       body: _loading ? const Center(child: CircularProgressIndicator()) : ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         children: [
-          _module(Icons.card_membership_rounded, 'सदस्यता कार्ड स्टूडियो', 'Classic, Gold और Premium कार्ड के रंग, टैगलाइन और अलग-अलग लाभ तैयार करें', const AdminMembershipCardsScreen(), color: const Color(0xFFB68A35)),
+          _module(Icons.card_membership_rounded, 'सदस्यता कार्ड स्टूडियो', 'Classic सदस्यता कार्ड जारी करें और ग्राहक कार्ड रिकॉर्ड देखें', const AdminMembershipCardsScreen(), color: const Color(0xFFB68A35)),
           const SizedBox(height: 22),
           Text('ग्राहक ऐप नियंत्रण', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
           const SizedBox(height: 5),
@@ -91,6 +92,8 @@ class _AdminManualControlScreenState extends State<AdminManualControlScreen> {
           Text('बिक्री और भुगतान', style: TextStyle(fontWeight: FontWeight.w800, color: AppTheme.adaptiveTextColor(AppTheme.emerald))),
           _module(Icons.receipt_long_rounded, 'ऑर्डर और कैटरिंग नियंत्रण', 'ऑर्डर स्थिति, भुगतान सत्यापन और कैटरिंग अनुरोध', AdminOrdersScreen()),
           _module(Icons.qr_code_rounded, 'पेमेंट सेटिंग / QR कोड', 'UPI ID, QR और प्राप्तकर्ता विवरण बदलें', AdminPaymentSettingsScreen()),
+          _module(Icons.handyman_rounded, 'विशेष सेवाएँ नियंत्रण', 'काम की बुकिंग, कारीगर, विवाह परिचय और शुल्क प्रबंधन', AdminSpecialServicesScreen()),
+          _module(Icons.travel_explore_rounded, 'यात्रा बुकिंग नियंत्रण', 'यात्रा अनुरोध, स्थान, किराया और बुकिंग स्थिति', AdminTravelBookingsScreen()),
           const SizedBox(height: 12),
           Text('मेन्यू और ग्राहक', style: TextStyle(fontWeight: FontWeight.w800, color: AppTheme.adaptiveTextColor(AppTheme.emerald))),
           _module(Icons.store_mall_directory_rounded, 'रेस्टोरेंट पार्टनर और प्रोडक्ट मंजूरी', 'होटल/रेस्टोरेंट पंजीकरण जाँचें और उनके प्रोडक्ट मंजूर करें', AdminRestaurantPartnersScreen()),
@@ -98,8 +101,7 @@ class _AdminManualControlScreenState extends State<AdminManualControlScreen> {
           _module(Icons.people_alt_rounded, 'पंजीकृत ग्राहक सूची', 'ग्राहक रिकॉर्ड देखें; निजी रिकॉर्ड सुरक्षित रहें', AdminCustomerDirectoryScreen()),
           _module(Icons.photo_library_rounded, 'बैनर और ऑफर स्टूडियो', 'ग्राहक ऐप के बैनर और प्रचार सामग्री तैयार करें', AdminBannerStudioScreen()),
           const SizedBox(height: 12),
-          Text('AI और ड्राफ्ट प्रबंधन', style: TextStyle(fontWeight: FontWeight.w800, color: AppTheme.adaptiveTextColor(AppTheme.emerald))),
-          _module(Icons.chat_rounded, 'एडमिन AI चैट', 'सामान्य बातचीत और कमांड इनपुट', AdminGeminiChatScreen()),
+          Text('Gemini और ड्राफ्ट प्रबंधन', style: TextStyle(fontWeight: FontWeight.w800, color: AppTheme.adaptiveTextColor(AppTheme.emerald))),
           _module(Icons.drafts_rounded, 'ड्राफ्ट बॉक्स', 'AI के प्रस्ताव देखें; मंजूरी के बिना लागू नहीं होंगे', AdminDraftManagerScreen()),
           _module(Icons.key_rounded, 'Gemini API सेटिंग', 'API Key और कनेक्शन टेस्ट', AdminGeminiSettingsScreen()),
           const SizedBox(height: 12),
