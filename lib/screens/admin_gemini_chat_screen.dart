@@ -151,7 +151,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
     ]);
     if (widget.embedded) return chatBody;
     return Scaffold(
-      appBar: AppBar(title: Text('AI TEAM COMMAND')),
+      appBar: AppBar(title: Text('GEMINI COMMAND')),
       body: chatBody,
     );
   }
