@@ -9,8 +9,8 @@ class AiProviderDefaults {
   /// Permanent owner policy: no paid subscriptions, APIs, plugins or tools.
   static const bool paidToolsAllowed = false;
   static const bool paidSubscriptionsAllowed = false;
-  static const bool preferOpenSource = true;
-  static const bool preferOfflineAi = true;
+  static const bool preferOpenSource = false;
+  static const bool preferOfflineAi = false;
   static const bool existingGeminiAllowedOnlyAtZeroCost = true;
 
   /// The owner has tested the Gemini connection on their device.
