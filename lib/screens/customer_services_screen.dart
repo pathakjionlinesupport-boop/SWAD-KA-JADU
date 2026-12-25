@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../widgets/customer_bottom_navigation.dart';
 import 'special_services_screen.dart';
+import 'service_provider_jobs_screen.dart';
 import 'catering_services_screen.dart';
 import 'haridwar_travel_booking_screen.dart';
 import 'customer_extra_screens.dart';
@@ -128,6 +129,30 @@ class CustomerServicesScreen extends StatelessWidget {
             );
           }, childCount: _services.length)),
         ),
+        SliverToBoxAdapter(child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _serviceActionCard(
+              icon: Icons.engineering_rounded,
+              title: hi ? 'काम पाने के लिए पंजीकरण' : 'Register to Find Work',
+              detail: hi ? 'कारीगर और सेवा प्रदाता अपना हुनर, अनुभव और कार्यक्षेत्र दर्ज करें।'
+                  : 'Workers and service providers can register their skills, experience and service area.',
+              dark: dark,
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => const WorkerRegistrationScreen())),
+            ),
+            const SizedBox(height: 11),
+            _serviceActionCard(
+              icon: Icons.assignment_turned_in_rounded,
+              title: hi ? 'मेरे असाइन किए गए काम' : 'My Assigned Jobs',
+              detail: hi ? 'एडमिन द्वारा दिए गए काम और उनकी स्थिति देखें।'
+                  : 'View jobs assigned by the admin and track their status.',
+              dark: dark,
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => const ServiceProviderJobsScreen())),
+            ),
+          ]),
+        )),
       ]),
       bottomNavigationBar: CustomerBottomNavigationBar(
         selectedIndex: 4,
@@ -145,6 +170,40 @@ class CustomerServicesScreen extends StatelessWidget {
       ),
     );
   }
+
+  Widget _serviceActionCard({
+    required IconData icon,
+    required String title,
+    required String detail,
+    required bool dark,
+    required VoidCallback onTap,
+  }) => Material(
+    color: dark ? const Color(0xFF17211B) : const Color(0xFFFFFEFA),
+    borderRadius: BorderRadius.circular(16),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppTheme.gold, width: 1.2),
+        ),
+        child: Row(children: [
+          Icon(icon, color: dark ? AppTheme.gold : AppTheme.emerald, size: 32),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900,
+              color: dark ? Colors.white : AppTheme.forest)),
+            const SizedBox(height: 4),
+            Text(detail, style: TextStyle(fontSize: 13, height: 1.4,
+              color: dark ? Colors.white70 : const Color(0xFF555D57))),
+          ])),
+          const Icon(Icons.arrow_forward_ios_rounded, size: 17),
+        ]),
+      ),
+    ),
+  );
 
   Widget _classicCard(bool hi) => Container(
     padding: const EdgeInsets.all(16),

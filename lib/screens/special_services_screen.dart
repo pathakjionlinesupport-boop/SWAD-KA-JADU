@@ -5,7 +5,6 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../services/device_location_service.dart';
 import '../theme/app_theme.dart';
 import 'map_location_picker_screen.dart';
-import 'service_provider_jobs_screen.dart';
 
 const _workTypes = <String>[
   // Existing categories retained so older bookings and admin records stay compatible.
@@ -268,54 +267,15 @@ class SpecialServicesScreen extends StatelessWidget {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 18, 14, 24),
-              child: Column(children: [
-                _actionCard(context, Icons.engineering_rounded, 'काम पाने के लिए पंजीकरण',
-                  'कारीगर और सेवा प्रदाता अपना हुनर, अनुभव और कार्यक्षेत्र दर्ज करें।',
-                  () => _open(context, const _WorkerRegistrationForm())),
-                const SizedBox(height: 10),
-                _actionCard(context, Icons.assignment_turned_in_rounded, 'मेरे असाइन किए गए काम',
-                  'एडमिन द्वारा दिए गए काम और उनकी स्थिति देखें।',
-                  () => _open(context, const ServiceProviderJobsScreen())),
-                const SizedBox(height: 12),
-                Text('सुरक्षा: आपकी निजी जानकारी सार्वजनिक सूची में नहीं दिखाई जाती। अनुरोध की जाँच के बाद ही संपर्क कराया जाएगा।',
-                  textAlign: TextAlign.center, style: TextStyle(fontSize: 13, height: 1.5,
-                    color: dark ? Colors.white70 : AppTheme.muted)),
-              ]),
+              child: Text('सुरक्षा: आपकी निजी जानकारी सार्वजनिक सूची में नहीं दिखाई जाती। अनुरोध की जाँच के बाद ही संपर्क कराया जाएगा।',
+                textAlign: TextAlign.center, style: TextStyle(fontSize: 13, height: 1.5,
+                  color: dark ? Colors.white70 : AppTheme.muted)),
             ),
           ),
-        ],
       ),
     );
   }
 
-  Widget _actionCard(BuildContext context, IconData icon, String title, String detail, VoidCallback onTap) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Material(
-      color: dark ? const Color(0xFF17211B) : const Color(0xFFFFFEFA),
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.gold, width: 1.2)),
-          child: Row(children: [
-            Icon(icon, color: dark ? AppTheme.gold : AppTheme.emerald, size: 32),
-            const SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900,
-                color: dark ? Colors.white : AppTheme.forest)),
-              const SizedBox(height: 4),
-              Text(detail, style: TextStyle(fontSize: 14, height: 1.4,
-                color: dark ? Colors.white70 : AppTheme.muted)),
-            ])),
-            const Icon(Icons.arrow_forward_ios_rounded, size: 17),
-          ]),
-        ),
-      ),
-    );
-  }
 }
 
 class PanditBookingScreen extends StatelessWidget {
@@ -453,6 +413,13 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
         label: Text(_saving ? 'भेज रहे हैं…' : 'बुकिंग रिक्वेस्ट भेजें')),
     ]),
   );
+}
+
+class WorkerRegistrationScreen extends StatelessWidget {
+  const WorkerRegistrationScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => const _WorkerRegistrationForm();
 }
 
 class _WorkerRegistrationForm extends StatefulWidget {
