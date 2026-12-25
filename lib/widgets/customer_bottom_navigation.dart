@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../screens/customer_flow.dart' show CartScreen;
 import '../screens/customer_settings_screen.dart';
 import '../screens/customer_services_screen.dart';
 import '../services/app_screen_visibility_store.dart';
@@ -77,8 +78,9 @@ class CustomerBottomNavigationBar extends StatelessWidget {
           onDestinationSelected: (visibleIndex) {
             final originalIndex = safeItems[visibleIndex].originalIndex;
             if (originalIndex == selectedIndex) return;
-            if (originalIndex == 4 || originalIndex == 5) {
-              final Widget page = originalIndex == 4 ? const CustomerServicesScreen() : CustomerSettingsScreen();
+            if (originalIndex == 2 || originalIndex == 4 || originalIndex == 5) {
+              final Widget page = originalIndex == 2 ? CartScreen()
+                : originalIndex == 4 ? const CustomerServicesScreen() : CustomerSettingsScreen();
               Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
               return;
             }
