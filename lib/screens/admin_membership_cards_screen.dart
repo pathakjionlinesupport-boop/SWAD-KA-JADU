@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
@@ -62,6 +63,36 @@ class _AdminMembershipCardsScreenState extends State<AdminMembershipCardsScreen>
     } finally { if (mounted) setState(() => _saving = false); }
   }
 
+  Future<void> _issueClassicCard(String uid, Map<String, dynamic> profile) async {
+    final number = profile['customerNumber'];
+    if (number is! int || number < 1) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('इस ग्राहक की स्थायी ग्राहक आईडी उपलब्ध नहीं है।')));
+      return;
+    }
+    final cardRef = FirebaseFirestore.instance.collection('membershipCards').doc(uid);
+    try {
+      final created = await FirebaseFirestore.instance.runTransaction<bool>((transaction) async {
+        final existing = await transaction.get(cardRef);
+        if (existing.exists) return false;
+        final cardId = 'SKJ-CL-${number.toString().padLeft(6, '0')}';
+        transaction.set(cardRef, {
+          'uid': uid, 'customerNumber': number, 'cardId': cardId,
+          'tier': 'classic', 'status': 'active',
+          'issuedBy': FirebaseAuth.instance.currentUser?.uid ?? '',
+          'issuedAt': FieldValue.serverTimestamp(), 'createdAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+        return true;
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(created ? 'Classic कार्ड जारी हो गया।' : 'इस सदस्य का कार्ड पहले से मौजूद है।')));
+        setState(() {});
+      }
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कार्ड जारी नहीं हुआ। एडमिन अनुमति और इंटरनेट जाँचें।')));
+    }
+  }
+
   @override
   void dispose() {
     for (final c in [..._names, ..._taglines, ..._benefits]) { c.dispose(); }
@@ -77,7 +108,7 @@ class _AdminMembershipCardsScreenState extends State<AdminMembershipCardsScreen>
         Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(
           color: AppTheme.adaptiveSurfaceColor, borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AppTheme.gold)),
-          child: const Text('नियम: हर नए सदस्य का शुरुआती स्तर Classic रहेगा। Gold और Premium केवल एडमिन द्वारा सेवा और पात्रता देखकर दिए जाएँगे। यह स्टूडियो कार्ड का डिज़ाइन और लाभ संपादित करता है; सदस्य को कार्ड जारी करने/अपग्रेड करने का रिकॉर्ड अलग से सक्रिय किया जाएगा।',
+          child: const Text('नियम: हर नए सदस्य का शुरुआती स्तर Classic रहेगा। Gold और Premium केवल एडमिन द्वारा सेवा और पात्रता देखकर दिए जाएँगे। कार्ड का डिज़ाइन यहाँ संपादित होता है और नीचे ग्राहक सूची से Classic कार्ड जारी किया जाता है। Gold और Premium अभी जारी नहीं किए जाते।',
             style: TextStyle(height: 1.5, fontWeight: FontWeight.w600))),
         const SizedBox(height: 12),
         for (var i = 0; i < 3; i++) _editor(i),
@@ -87,9 +118,54 @@ class _AdminMembershipCardsScreenState extends State<AdminMembershipCardsScreen>
           icon: _saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.save_rounded),
           label: Text(_saving ? 'सेव हो रहा है…' : 'तीनों कार्ड सेव करें'),
         )),
+        const SizedBox(height: 22),
+        _cardIssuancePanel(),
       ],
     ),
   );
+
+  Widget _cardIssuancePanel() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const Text('Classic कार्ड जारी करें', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+    const SizedBox(height: 6),
+    const Text('ग्राहक की स्थायी आईडी के आधार पर एक व्यक्ति को एक ही Classic कार्ड जारी होगा। कार्ड जारी करने का अधिकार केवल एडमिन के पास है।', style: TextStyle(fontSize: 12, height: 1.45)),
+    const SizedBox(height: 10),
+    StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('customers').orderBy('createdAt', descending: true).snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) return const Text('ग्राहक सूची लोड नहीं हुई।');
+        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        if (snapshot.data!.docs.isEmpty) return const Text('अभी कोई ग्राहक पंजीकृत नहीं है।');
+        return Column(children: snapshot.data!.docs.map((customer) {
+          final profile = customer.data();
+          return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+            future: FirebaseFirestore.instance.collection('membershipCards').doc(customer.id).get(),
+            builder: (context, cardSnapshot) {
+              final card = cardSnapshot.data?.data();
+              final issued = cardSnapshot.data?.exists == true;
+              return Card(margin: const EdgeInsets.only(bottom: 9), child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(children: [
+                  const Icon(Icons.person_outline_rounded, color: AppTheme.emerald, size: 27),
+                  const SizedBox(width: 10),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text((profile['name'] ?? 'नाम उपलब्ध नहीं').toString(), style: const TextStyle(fontWeight: FontWeight.w900)),
+                    Text('ग्राहक आईडी: ${profile['customerNumber'] ?? '—'}', style: const TextStyle(fontSize: 11)),
+                    if (issued) Text('${card?['cardId'] ?? ''} • ${card?['status'] ?? ''}', style: const TextStyle(fontSize: 11, color: AppTheme.emerald, fontWeight: FontWeight.w800)),
+                  ])),
+                  if (cardSnapshot.connectionState == ConnectionState.waiting)
+                    const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  else if (issued)
+                    const Icon(Icons.verified_rounded, color: AppTheme.emerald)
+                  else
+                    TextButton(onPressed: () => _issueClassicCard(customer.id, profile), child: const Text('Classic जारी करें')),
+                ]),
+              ));
+            },
+          );
+        }).toList());
+      },
+    ),
+  ]);
 
   Widget _editor(int i) {
     final titles = ['CLASSIC — पहला कार्ड', 'GOLD — एडमिन अपग्रेड', 'PREMIUM — एडमिन अपग्रेड'];

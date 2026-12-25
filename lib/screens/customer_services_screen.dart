@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../widgets/customer_bottom_navigation.dart';
@@ -159,53 +161,71 @@ class CustomerServicesScreen extends StatelessWidget {
     ),
   );
 
-  Widget _classicCard(bool hi) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-        colors: [Color(0xFF0B4935), Color(0xFF167454), Color(0xFF082E24)]),
-      borderRadius: BorderRadius.circular(21),
-      border: Border.all(color: const Color(0xFFE6C46A), width: 1.7),
-      boxShadow: [BoxShadow(color: const Color(0xFF0B4935).withOpacity(.22), blurRadius: 15, offset: const Offset(0, 6))],
-    ),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        const Icon(Icons.workspace_premium_rounded, color: Color(0xFFFFD978), size: 30),
-        const SizedBox(width: 9),
-        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('SWAD KA JADU', style: TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 17, letterSpacing: .7)),
-          Text('स्वाद • सेवा • विश्वास', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
-        ])),
-        Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-          decoration: BoxDecoration(color: const Color(0xFFFFE7A8), borderRadius: BorderRadius.circular(20)),
-          child: Text(hi ? 'पहला कार्ड' : 'FIRST CARD', style: const TextStyle(color: Color(0xFF174532), fontSize: 10, fontWeight: FontWeight.w900))),
+  Widget _classicCard(bool hi) {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return _classicCardContent(hi, null);
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('membershipCards').doc(uid).snapshots(),
+      builder: (context, snapshot) => _classicCardContent(hi, snapshot.data?.data()),
+    );
+  }
+
+  Widget _classicCardContent(bool hi, Map<String, dynamic>? card) {
+    final issued = card != null && card['tier'] == 'classic';
+    final active = issued && card['status'] == 'active';
+    final cardId = (card?['cardId'] ?? '').toString();
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+          colors: [Color(0xFF0B4935), Color(0xFF167454), Color(0xFF082E24)]),
+        borderRadius: BorderRadius.circular(21),
+        border: Border.all(color: const Color(0xFFE6C46A), width: 1.7),
+        boxShadow: [BoxShadow(color: const Color(0xFF0B4935).withOpacity(.22), blurRadius: 15, offset: const Offset(0, 6))],
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.workspace_premium_rounded, color: Color(0xFFFFD978), size: 30),
+          const SizedBox(width: 9),
+          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('SWAD KA JADU', style: TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 17, letterSpacing: .7)),
+            Text('स्वाद • सेवा • विश्वास', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+          ])),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+            decoration: BoxDecoration(color: const Color(0xFFFFE7A8), borderRadius: BorderRadius.circular(20)),
+            child: Text(active ? (hi ? 'सक्रिय कार्ड' : 'ACTIVE CARD') : (hi ? 'पहला कार्ड' : 'FIRST CARD'),
+              style: const TextStyle(color: Color(0xFF174532), fontSize: 10, fontWeight: FontWeight.w900))),
+        ]),
+        const SizedBox(height: 17),
+        Row(children: [
+          Container(width: 58, height: 67, decoration: BoxDecoration(color: const Color(0xFFECE5D4),
+            borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFE6C46A))),
+            child: const Icon(Icons.person_rounded, color: Color(0xFF426451), size: 42)),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(hi ? 'डिजिटल सदस्यता कार्ड' : 'DIGITAL MEMBERSHIP CARD',
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
+            const SizedBox(height: 5),
+            Text(active ? cardId : (hi ? 'एडमिन की जाँच के बाद Classic कार्ड जारी होगा' : 'Classic card will appear after admin approval'),
+              style: const TextStyle(color: Color(0xFFE8F1EB), fontSize: 11, height: 1.35)),
+            const SizedBox(height: 5),
+            const Text('CLASSIC MEMBER', style: TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 1)),
+          ])),
+        ]),
+        const SizedBox(height: 14),
+        Row(children: [
+          Icon(active ? Icons.verified_user_rounded : Icons.pending_outlined, color: const Color(0xFFFFD978), size: 18),
+          const SizedBox(width: 6),
+          Expanded(child: Text(active
+            ? (hi ? 'आपका Classic कार्ड सक्रिय है • सर्विस शुल्क 0%' : 'Classic card active • 0% service fee')
+            : (hi ? 'कार्ड जारी होने तक सामान्य 20% सेवा शुल्क लागू होगा' : 'Standard 20% service fee until card activation'),
+            style: const TextStyle(color: Color(0xFFE8F1EB), fontSize: 10, fontWeight: FontWeight.w600))),
+          Text(active ? (hi ? 'सक्रिय' : 'ACTIVE') : (hi ? 'लंबित' : 'PENDING'),
+            style: const TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 12)),
+        ]),
       ]),
-      const SizedBox(height: 17),
-      Row(children: [
-        Container(width: 58, height: 67, decoration: BoxDecoration(color: const Color(0xFFECE5D4),
-          borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFE6C46A))),
-          child: const Icon(Icons.person_rounded, color: Color(0xFF426451), size: 42)),
-        const SizedBox(width: 12),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(hi ? 'डिजिटल सदस्यता कार्ड' : 'DIGITAL MEMBERSHIP CARD',
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
-          const SizedBox(height: 5),
-          Text(hi ? 'सदस्य का नाम • फोटो • यूनिक आईडी' : 'Member name • Photo • Unique ID',
-            style: const TextStyle(color: Color(0xFFE8F1EB), fontSize: 11, height: 1.35)),
-          const SizedBox(height: 5),
-          const Text('CLASSIC MEMBER', style: TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 1)),
-        ])),
-      ]),
-      const SizedBox(height: 14),
-      Row(children: [
-        const Icon(Icons.verified_user_rounded, color: Color(0xFFFFD978), size: 18),
-        const SizedBox(width: 6),
-        Expanded(child: Text(hi ? 'नमूना कार्ड • जारी होने पर वास्तविक विवरण दिखेंगे' : 'SAMPLE CARD • Actual details appear after issuance',
-          style: const TextStyle(color: Color(0xFFE8F1EB), fontSize: 10, fontWeight: FontWeight.w600))),
-        const Text('₹100', style: TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 17)),
-      ]),
-    ]),
-  );
+    );
+  }
 
   String _englishTitle(int i) => const ['Home & Shop Services', 'Pandit & Religious Services', 'Marriage Introduction', 'Catering & Events', 'Haridwar Travel'][i];
   String _englishSubtitle(int i) => const [

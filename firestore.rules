@@ -660,7 +660,7 @@ service cloud.firestore {
           'uid', 'customerEmail', 'customerName', 'customerPhone', 'serviceCategory',
           'workType', 'description', 'serviceAddress', 'serviceLatitude',
           'serviceLongitude', 'preferredDate', 'bookingStatus', 'adminNotes',
-          'platformRole', 'customerFeePercent', 'workerFeePercent', 'jobAmount',
+          'platformRole', 'membershipCardId', 'customerFeePercent', 'workerFeePercent', 'jobAmount',
           'customerConfirmed', 'workerConfirmed', 'feeStatus', 'termsAccepted',
           'termsVersion', 'termsAcceptedAt', 'createdAt'
         ])
@@ -689,12 +689,22 @@ service cloud.firestore {
         && request.resource.data.bookingStatus == 'pending'
         && request.resource.data.adminNotes == ''
         && request.resource.data.platformRole == 'facilitator_only'
+        && request.resource.data.membershipCardId is string
         && request.resource.data.customerFeePercent is number
-        && request.resource.data.customerFeePercent >= 0 && request.resource.data.customerFeePercent <= 5
-        && request.resource.data.workerFeePercent is number
-        && request.resource.data.workerFeePercent >= 0 && request.resource.data.workerFeePercent <= 35
-        && request.resource.data.customerFeePercent + request.resource.data.workerFeePercent >= 20
-        && request.resource.data.customerFeePercent + request.resource.data.workerFeePercent <= 35
+        && request.resource.data.workerFeePercent == 0
+        && (
+          (exists(/databases/$(database)/documents/membershipCards/$(request.auth.uid))
+            && get(/databases/$(database)/documents/membershipCards/$(request.auth.uid)).data.tier == 'classic'
+            && get(/databases/$(database)/documents/membershipCards/$(request.auth.uid)).data.status == 'active'
+            && request.resource.data.customerFeePercent == 0
+            && request.resource.data.membershipCardId == get(/databases/$(database)/documents/membershipCards/$(request.auth.uid)).data.cardId)
+          ||
+          ((!exists(/databases/$(database)/documents/membershipCards/$(request.auth.uid))
+            || get(/databases/$(database)/documents/membershipCards/$(request.auth.uid)).data.tier != 'classic'
+            || get(/databases/$(database)/documents/membershipCards/$(request.auth.uid)).data.status != 'active')
+            && request.resource.data.customerFeePercent == 20
+            && request.resource.data.membershipCardId == '')
+        )
         && request.resource.data.jobAmount == 0
         && request.resource.data.customerConfirmed == false
         && request.resource.data.workerConfirmed == false
@@ -711,10 +721,8 @@ service cloud.firestore {
         && request.resource.data.jobAmount is number && request.resource.data.jobAmount >= 0 && request.resource.data.jobAmount <= 10000000
         && request.resource.data.customerConfirmed is bool
         && request.resource.data.workerConfirmed is bool
-        && request.resource.data.customerFeePercent is number && request.resource.data.customerFeePercent >= 0 && request.resource.data.customerFeePercent <= 5
-        && request.resource.data.workerFeePercent is number && request.resource.data.workerFeePercent >= 0 && request.resource.data.workerFeePercent <= 35
-        && request.resource.data.customerFeePercent + request.resource.data.workerFeePercent >= 20
-        && request.resource.data.customerFeePercent + request.resource.data.workerFeePercent <= 35
+        && request.resource.data.customerFeePercent == resource.data.customerFeePercent
+        && request.resource.data.workerFeePercent == resource.data.workerFeePercent
         && request.resource.data.feeStatus in ['not_due', 'due', 'paid', 'waived']
         && (!request.resource.data.keys().hasAny(['customerFeeAmount']) || (request.resource.data.customerFeeAmount is number && request.resource.data.customerFeeAmount >= 0))
         && (!request.resource.data.keys().hasAny(['workerFeeAmount']) || (request.resource.data.workerFeeAmount is number && request.resource.data.workerFeeAmount >= 0))
@@ -858,6 +866,31 @@ service cloud.firestore {
         && request.resource.data.hiddenScreenIds is list
         && request.resource.data.hiddenScreenIds.size() <= 3
         && request.resource.data.hiddenScreenIds.hasOnly(['menu', 'cart', 'my_shop'])
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+
+    // One permanent Classic membership card per customer account.
+    // Only approved admins can issue or suspend cards; customers can read only their own.
+    match /membershipCards/{uid} {
+      allow get: if isApprovedAdmin() || (signedIn() && request.auth.uid == uid);
+      allow list: if isApprovedAdmin();
+      allow create: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['uid', 'customerNumber', 'cardId', 'tier', 'status', 'issuedBy', 'issuedAt', 'createdAt', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.customerNumber is int
+        && request.resource.data.customerNumber > 0
+        && request.resource.data.cardId.matches('^SKJ-CL-[0-9]{6}$')
+        && request.resource.data.tier == 'classic'
+        && request.resource.data.status == 'active'
+        && request.resource.data.issuedBy == request.auth.uid
+        && request.resource.data.issuedAt == request.time
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['active', 'suspended']
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }

@@ -8,29 +8,7 @@ class AdminSpecialServicesScreen extends StatefulWidget {
 }
 class _AdminSpecialServicesScreenState extends State<AdminSpecialServicesScreen> {
   int _tab = 0;
-  final _customerFee = TextEditingController(text: '0');
-  final _workerFee = TextEditingController(text: '20');
-  @override void initState() { super.initState(); _loadFees(); }
-  @override void dispose() { _customerFee.dispose(); _workerFee.dispose(); super.dispose(); }
-  Future<void> _loadFees() async {
-    try {
-      final d = (await FirebaseFirestore.instance.collection('specialServiceSettings').doc('current').get()).data() ?? {};
-      _customerFee.text = ((d['customerFeePercent'] as num?)?.toDouble() ?? 0).toString();
-      _workerFee.text = ((d['workerFeePercent'] as num?)?.toDouble() ?? 20).toString();
-    } catch (_) {}
-  }
-  Future<void> _saveFees() async {
-    final c = double.tryParse(_customerFee.text.trim()), w = double.tryParse(_workerFee.text.trim());
-    if (c == null || w == null || !c.isFinite || !w.isFinite || c < 0 || w < 0 || c > 5 || w > 35 || c + w < 20 || c + w > 35) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कुल सेवा कमीशन 20% से 35% के बीच रखें। ग्राहक से अधिकतम 5% लिया जा सकता है।'))); return;
-    }
-    try {
-      await FirebaseFirestore.instance.collection('specialServiceSettings').doc('current').set({
-        'customerFeePercent': c, 'workerFeePercent': w, 'updatedAt': FieldValue.serverTimestamp(),
-      });
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('सेवा शुल्क सेटिंग सेव हो गई।')));
-    } catch (_) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('शुल्क सेटिंग सेव नहीं हुई।'))); }
-  }
+  @override void dispose() { super.dispose(); }
   Future<void> _assignWorker(String bookingId, Map<String, dynamic> booking) async {
     final requestedCategory = (booking['workType'] ?? booking['serviceCategory'] ?? '').toString().trim();
     final snap = await FirebaseFirestore.instance.collection('serviceWorkers').where('status', isEqualTo: 'approved').get();
@@ -79,11 +57,12 @@ class _AdminSpecialServicesScreenState extends State<AdminSpecialServicesScreen>
     final job = double.tryParse(amount.text.trim()); amount.dispose();
     if (job == null || job < 0) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('सही राशि दर्ज करें।'))); return; }
     final cp = (data['customerFeePercent'] as num?)?.toDouble() ?? 0;
-    final wp = (data['workerFeePercent'] as num?)?.toDouble() ?? 20;
+    final wp = (data['workerFeePercent'] as num?)?.toDouble() ?? 0;
     final both = customer && worker && job > 0;
     await _update('specialServiceBookings', bookingId, {
       'jobAmount': job, 'customerConfirmed': customer, 'workerConfirmed': worker,
-      'bookingStatus': both ? 'completed' : 'confirmed', 'feeStatus': both ? 'due' : 'not_due',
+      'bookingStatus': both ? 'completed' : 'confirmed',
+      'feeStatus': both ? (cp + wp > 0 ? 'due' : 'waived') : 'not_due',
       'customerFeeAmount': both ? double.parse((job * cp / 100).toStringAsFixed(2)) : 0,
       'workerFeeAmount': both ? double.parse((job * wp / 100).toStringAsFixed(2)) : 0,
     });
@@ -169,17 +148,19 @@ class _AdminSpecialServicesScreenState extends State<AdminSpecialServicesScreen>
     },
   );
   Widget _settings() => ListView(padding: const EdgeInsets.all(16), children: [
-    const Text('सेवा प्लेटफॉर्म कमीशन', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-    const SizedBox(height: 8),
-    const Text('कुल प्लेटफॉर्म कमीशन 20% से कम नहीं और अधिकतम 35% रहेगा। शुरुआती सेटिंग: ग्राहक 0% और सेवा प्रदाता 20%。 कमीशन केवल सफल काम पर, दोनों पक्षों की पुष्टि के बाद देय होगा। यह दर नई बुकिंग पर लागू होगी; पुरानी बुकिंग की तय दर नहीं बदलेगी।', style: TextStyle(height: 1.4)),
+    Container(padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: AppTheme.adaptiveSurfaceColor, borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.gold.withOpacity(.7))),
+      child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Classic सदस्यता और सेवा शुल्क', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+        SizedBox(height: 10),
+        Text('• सक्रिय Classic कार्ड वाले ग्राहक: 0% ग्राहक प्लेटफॉर्म शुल्क।\n• बिना सक्रिय Classic कार्ड वाले ग्राहक: काम पूरा होने पर 20% ग्राहक प्लेटफॉर्म शुल्क।\n• बुकिंग अनुरोध, कारीगर पंजीकरण और विवाह परिचय जमा करना मुफ्त है।\n• कारीगर से अभी कोई प्लेटफॉर्म शुल्क नहीं लिया जाएगा।', style: TextStyle(height: 1.55)),
+      ]),
+    ),
     const SizedBox(height: 14),
-    TextField(controller: _customerFee, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'ग्राहक से शुल्क (%) • अधिकतम 5')),
-    const SizedBox(height: 12),
-    TextField(controller: _workerFee, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'कारीगर / सेवा प्रदाता से शुल्क (%) • कुल कमीशन न्यूनतम 20')),
+    const Text('शुल्क केवल तभी देय दर्ज होगा जब ग्राहक और कारीगर दोनों काम पूरा होने की पुष्टि करें। एडमिन वास्तविक प्राप्ति बाहर से जाँचकर “शुल्क प्राप्त” दर्ज करे। ऐप अपने आप बैंक से पैसा नहीं काटता और न ही भुगतान/सेटलमेंट करता है।', style: TextStyle(fontSize: 13, height: 1.5)),
     const SizedBox(height: 14),
-    FilledButton.icon(onPressed: _saveFees, icon: const Icon(Icons.save_rounded), label: const Text('शुल्क सेटिंग सेव करें')),
-    const SizedBox(height: 18),
-    const Text('महत्वपूर्ण: अभी ऐप कमीशन की राशि और देय स्थिति रिकॉर्ड करता है; यह अपने आप बैंक से कटौती या विक्रेता/कारीगर को भुगतान नहीं करता। वास्तविक ऑटो-कटौती और अलग-अलग बैंक सेटलमेंट के लिए सत्यापित विक्रेता खाते तथा अधिकृत मार्केटप्लेस पेमेंट पार्टनर का एकीकरण जरूरी होगा। तब तक एडमिन वास्तविक प्राप्ति की पुष्टि करके ही “शुल्क प्राप्त” दर्ज करे।', style: TextStyle(fontSize: 12, height: 1.45)),
+    const Text('पुरानी बुकिंग में पहले से सुरक्षित शुल्क दर नहीं बदलेगी। नई बुकिंग पर Classic कार्ड की स्थिति जाँचकर दर तय होगी।', style: TextStyle(fontSize: 12, height: 1.45)),
   ]);
   Widget _marriage() => StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
     stream: FirebaseFirestore.instance.collection('marriageProfiles').orderBy('createdAt', descending: true).snapshots(),
