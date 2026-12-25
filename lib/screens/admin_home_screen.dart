@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import '../services/app_update_service.dart';
 import 'admin_draft_manager_screen.dart';
 import 'admin_gemini_chat_screen.dart';
 import 'admin_gemini_settings_screen.dart';
@@ -63,6 +64,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       case 'gemini': _open(AdminGeminiSettingsScreen()); break;
       case 'security': _open(AdminLocalSecurityScreen()); break;
       case 'gemini_chat': _open(AdminGeminiChatScreen()); break;
+      case 'app_update': AppUpdateService.instance.checkForUpdate(manual: true); break;
     }
   }
 
@@ -82,6 +84,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             PopupMenuItem(value: 'gemini', child: Text('Gemini API Key सेटिंग')),
             PopupMenuItem(value: 'security', child: Text('एडमिन सुरक्षा सेटिंग')),
             PopupMenuItem(value: 'gemini_chat', child: Text('Gemini कमांड चैट')),
+            PopupMenuItem(value: 'app_update', child: Text('ऐप अपडेट जाँचें')),
           ],
         ),
         PopupMenuButton<String>(
