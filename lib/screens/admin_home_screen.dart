@@ -106,7 +106,19 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         ),
       ],
     ),
-    body: SafeArea(child: AdminOrdersScreen(embedded: true)),
+    body: SafeArea(child: Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        child: Row(children: [
+          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('सभी ऑर्डर और बुकिंग', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+            Text('खाना • कैटरिंग • यात्रा • विशेष काम', style: TextStyle(fontSize: 11)),
+          ])),
+          const Icon(Icons.inbox_rounded),
+        ]),
+      ),
+      Expanded(child: AdminOrdersScreen(embedded: true)),
+    ])),
   );
 }
 
