@@ -408,6 +408,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
     appBar: AppBar(title: Text(widget.panditOnly ? 'पंडित बुकिंग' : (widget.initialCategory ?? 'सेवा बुकिंग'))),
     body: ListView(padding: const EdgeInsets.all(16), children: [
       _ServiceFormIntro(icon: widget.panditOnly ? Icons.temple_hindu_rounded : Icons.handyman_rounded, title: widget.panditOnly ? 'धार्मिक सेवा बुकिंग' : 'अपनी जरूरत दर्ज करें', subtitle: 'जानकारी भरें, स्थान और तारीख चुनें। एडमिन अनुरोध की जाँच कर आगे संपर्क करेगा।'),
+      Container(margin: const EdgeInsets.only(bottom: 14), padding: const EdgeInsets.all(13), decoration: BoxDecoration(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF172B21) : const Color(0xFFEAF5ED), borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.emerald.withOpacity(.35))), child: const Row(children: [Icon(Icons.volunteer_activism_rounded, color: AppTheme.emerald), SizedBox(width: 10), Expanded(child: Text('शुरुआती चरण में बुकिंग और सेवा अनुरोध पूरी तरह मुफ्त हैं।', style: TextStyle(fontWeight: FontWeight.w800, height: 1.4)))])),
       if (!widget.panditOnly) InkWell(
         onTap: () async {
           final picked = await _pickWorkType(context, _category);
@@ -461,7 +462,6 @@ class _WorkerRegistrationForm extends StatefulWidget {
   @override State<_WorkerRegistrationForm> createState() => _WorkerRegistrationFormState();
 }
 class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
-  double _workerFeePercent = 20.0;
   final _name = TextEditingController(), _phone = TextEditingController(), _area = TextEditingController(),
     _experience = TextEditingController(), _skills = TextEditingController(), _rate = TextEditingController();
   String _category = _workTypes.first;
@@ -577,6 +577,7 @@ class _MarriageProfileFormState extends State<_MarriageProfileForm> {
     appBar: AppBar(title: const Text('विवाह परिचय पंजीकरण')),
     body: ListView(padding: const EdgeInsets.all(16), children: [
       const _ServiceFormIntro(icon: Icons.favorite_rounded, title: 'निजी विवाह परिचय', subtitle: 'अपनी प्रोफाइल सावधानी से भरें। जानकारी निजी रहेगी और एडमिन की जाँच के बाद ही आगे की प्रक्रिया होगी।'),
+      Container(margin: const EdgeInsets.only(bottom: 14), padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF172B21) : const Color(0xFFEAF5ED), borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.emerald.withOpacity(.35))), child: const Row(children: [Icon(Icons.favorite_border_rounded, color: AppTheme.emerald), SizedBox(width: 10), Expanded(child: Text('विवाह परिचय बनाना और जमा करना अभी पूरी तरह मुफ्त है। कोई 20% शुल्क नहीं।', style: TextStyle(fontWeight: FontWeight.w800, height: 1.4)))])),
       const Text('यह निजी परिचय है। आपकी व्यक्तिगत जानकारी दूसरे ग्राहकों को नहीं दिखाई जाएगी।', style: TextStyle(fontSize: 12)),
       const SizedBox(height: 10),
       DropdownButtonFormField<String>(value: _gender, decoration: const InputDecoration(labelText: 'आप किसका परिचय दर्ज कर रहे हैं?'),
