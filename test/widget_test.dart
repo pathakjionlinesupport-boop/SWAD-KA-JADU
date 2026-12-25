@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:swad_ka_jadu/screens/home_screen.dart';
 import 'package:swad_ka_jadu/screens/welcome_screen.dart';
+import 'package:swad_ka_jadu/widgets/customer_bottom_navigation.dart';
 
 Future<void> pumpHindiHome(WidgetTester tester) async {
   await tester.pumpWidget(
@@ -52,10 +53,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('restaurant menu entry remains available on customer home', (tester) async {
-    await pumpHindiHome(tester);
-    expect(find.text('मेन्यू'), findsOneWidget);
-    expect(find.text('सभी व्यंजन'), findsNothing);
+  testWidgets('customer navigation hides Menu and My Shop while keeping Cart', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: Locale('hi'),
+        supportedLocales: [Locale('hi'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: Scaffold(
+          body: const SizedBox.expand(),
+          bottomNavigationBar: CustomerBottomNavigationBar(
+            selectedIndex: 0,
+            onDestinationSelected: (_) {},
+          ),
+        ),
+      ),
+    );
+    expect(find.text('मेन्यू'), findsNothing);
+    expect(find.text('मेरी दुकान'), findsNothing);
+    expect(find.text('कार्ट'), findsOneWidget);
+    expect(find.text('सर्विसेज'), findsOneWidget);
+    expect(find.text('सेटिंग्स'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
