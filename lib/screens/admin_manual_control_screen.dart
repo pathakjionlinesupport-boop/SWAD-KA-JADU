@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../services/category_visibility_store.dart';
 import 'admin_screen_visibility_screen.dart';
 import '../theme/app_theme.dart';
-import 'admin_gemini_settings_screen.dart';
 import 'gemini_action_audit_screen.dart';
 import 'admin_handover_screen.dart';
 import 'admin_menu_manager_screen.dart';
@@ -103,7 +102,6 @@ class _AdminManualControlScreenState extends State<AdminManualControlScreen> {
           const SizedBox(height: 12),
           Text('Gemini और ड्राफ्ट प्रबंधन', style: TextStyle(fontWeight: FontWeight.w800, color: AppTheme.adaptiveTextColor(AppTheme.emerald))),
           _module(Icons.drafts_rounded, 'ड्राफ्ट बॉक्स', 'AI के प्रस्ताव देखें; मंजूरी के बिना लागू नहीं होंगे', AdminDraftManagerScreen()),
-          _module(Icons.key_rounded, 'Gemini API सेटिंग', 'API Key और कनेक्शन टेस्ट', AdminGeminiSettingsScreen()),
           const SizedBox(height: 12),
           Text('सिस्टम और रिकॉर्ड', style: TextStyle(fontWeight: FontWeight.w800, color: AppTheme.adaptiveTextColor(AppTheme.emerald))),
           _module(Icons.swap_horiz_rounded, 'Handover और गतिविधि', 'कार्य हस्तांतरण का स्थानीय रिकॉर्ड', AdminHandoverScreen()),
