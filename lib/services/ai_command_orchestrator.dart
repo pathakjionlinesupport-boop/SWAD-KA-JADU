@@ -150,27 +150,6 @@ $command
     }
   }
 
-  String _buildPrompt({required String command, required String agentName, required String focus, required String style}) => '''
-आप SWAD KA JADU के लिए एक निर्धारित जिम्मेदारी वाली AI टीम भूमिका हैं।
-भूमिका: $agentName
-विशेष कार्यक्षेत्र: $focus
-भूमिका निर्देश: $style
-
-मालिक का मूल कमांड:
-$command
-
-स्वतंत्रता के नियम:
-- दूसरे AI कार्यकर्ताओं के ड्राफ्ट नहीं देखें; अपने ज्ञान से स्वतंत्र प्रस्ताव बनाइए।
-- किसी दूसरे प्रस्ताव की नकल/कॉपी नहीं करनी है।
-- UI/design शामिल है तो अपना अलग रंग-संयोजन, layout, typography, spacing और visual identity दें। केवल रंग बदलना पर्याप्त नहीं।
-- डिजाइन शामिल नहीं है तो अपने क्षेत्र के अनुरूप स्वतंत्र समाधान दें।
-- ऐप की मौजूदा स्क्रीन और सुविधाएँ हटाने का सुझाव न दें।
-- केवल मुफ्त और open-source समाधान सुझाएँ; कोई paid API, subscription या paid tool नहीं।
-- जो capability वास्तव में कनेक्ट नहीं है उसे उपलब्ध बताकर दावा न करें।
-- प्रस्ताव को Draft Manager में रखने योग्य, स्पष्ट और विस्तृत हिंदी में लिखें।
-आउटपुट: प्रस्ताव शीर्षक, स्वतंत्र विचार, पूरा समाधान, उपयोगकर्ता लाभ, जोखिम/सीमाएँ, प्रभावित हिस्से और जाँच/स्वीकृति मानदंड।
-''';
-
   String _titleFrom(String command) {
     final clean = command.replaceAll(RegExp(r'\s+'), ' ').trim();
     return clean.length <= 42 ? clean : '${clean.substring(0, 39)}...';
