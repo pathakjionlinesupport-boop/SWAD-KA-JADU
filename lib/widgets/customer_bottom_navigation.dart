@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../screens/customer_flow.dart' show CartScreen;
 import '../screens/customer_settings_screen.dart';
 import '../screens/customer_services_screen.dart';
-import '../services/app_screen_visibility_store.dart';
 
 class _CustomerNavItem {
   const _CustomerNavItem(this.id, this.originalIndex, this.destination);
@@ -61,34 +60,25 @@ class CustomerBottomNavigationBar extends StatelessWidget {
       ));
     }).toList();
 
-    return StreamBuilder<Set<String>>(
-      stream: AppScreenVisibilityStore.instance.watchHiddenScreens(),
-      builder: (context, snapshot) {
-        final hidden = snapshot.data ?? <String>{};
-        final visibleItems = localizedItems.where((item) => !hidden.contains(item.id)).toList();
-        final safeItems = visibleItems.isEmpty ? [localizedItems.first] : visibleItems;
-        var visibleSelectedIndex = safeItems.indexWhere((item) => item.originalIndex == selectedIndex);
-        if (visibleSelectedIndex < 0) visibleSelectedIndex = 0;
-
-        return NavigationBar(
-          elevation: 5,
-          height: 70,
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          selectedIndex: visibleSelectedIndex,
-          onDestinationSelected: (visibleIndex) {
-            final originalIndex = safeItems[visibleIndex].originalIndex;
-            if (originalIndex == selectedIndex) return;
-            if (originalIndex == 2 || originalIndex == 4 || originalIndex == 5) {
-              final Widget page = originalIndex == 2 ? CartScreen()
-                : originalIndex == 4 ? const CustomerServicesScreen() : CustomerSettingsScreen();
-              Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
-              return;
-            }
-            onDestinationSelected(originalIndex);
-          },
-          destinations: safeItems.map((item) => item.destination).toList(),
-        );
+    var visibleSelectedIndex = localizedItems.indexWhere((item) => item.originalIndex == selectedIndex);
+    if (visibleSelectedIndex < 0) visibleSelectedIndex = 0;
+    return NavigationBar(
+      elevation: 5,
+      height: 70,
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      selectedIndex: visibleSelectedIndex,
+      onDestinationSelected: (visibleIndex) {
+        final originalIndex = localizedItems[visibleIndex].originalIndex;
+        if (originalIndex == selectedIndex) return;
+        if (originalIndex == 2 || originalIndex == 4 || originalIndex == 5) {
+          final Widget page = originalIndex == 2 ? CartScreen()
+            : originalIndex == 4 ? const CustomerServicesScreen() : CustomerSettingsScreen();
+          Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+          return;
+        }
+        onDestinationSelected(originalIndex);
       },
+      destinations: localizedItems.map((item) => item.destination).toList(),
     );
   }
 }
