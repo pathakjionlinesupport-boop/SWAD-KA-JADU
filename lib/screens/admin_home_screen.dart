@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import '../services/gemini_api_service.dart';
 import 'admin_draft_manager_screen.dart';
-import 'admin_banner_studio_screen.dart';
 import 'admin_gemini_chat_screen.dart';
 import 'admin_gemini_settings_screen.dart';
-import 'admin_manual_control_screen.dart';
 import 'admin_orders_screen.dart';
+import 'admin_customer_directory_screen.dart';
+import 'admin_membership_cards_screen.dart';
+import 'admin_payment_settings_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_identity.dart';
 
@@ -55,29 +55,41 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     if (mounted) setState(() {});
   }
 
+  void _openApplicationOption(String value) {
+    switch (value) {
+      case 'payment': _open(const AdminPaymentSettingsScreen()); break;
+      case 'customers': _open(AdminCustomerDirectoryScreen()); break;
+      case 'membership': _open(const AdminMembershipCardsScreen()); break;
+      case 'gemini': _open(AdminGeminiSettingsScreen()); break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Row(mainAxisSize: MainAxisSize.min, children: [BrandEmblem(size: 34), SizedBox(width: 9), Flexible(child: BrandWordmark(compact: true))]),
+      title: Row(mainAxisSize: MainAxisSize.min, children: [BrandEmblem(size: 34), const SizedBox(width: 9), Flexible(child: BrandWordmark(compact: true))]),
       actions: [
         PopupMenuButton<String>(
-          tooltip: 'एडमिन सुविधाएँ',
-          icon: const Icon(Icons.dashboard_customize_rounded),
+          tooltip: 'एप्लिकेशन सेटिंग',
+          icon: const Icon(Icons.tune_rounded),
+          onSelected: _openApplicationOption,
+          itemBuilder: (context) => const [
+            PopupMenuItem(value: 'payment', child: Text('पेमेंट और QR सेटिंग')),
+            PopupMenuItem(value: 'customers', child: Text('पंजीकृत ग्राहक जानकारी')),
+            PopupMenuItem(value: 'membership', child: Text('सदस्यता कार्ड सेटिंग')),
+            PopupMenuItem(value: 'gemini', child: Text('Gemini API Key सेटिंग')),
+          ],
+        ),
+        PopupMenuButton<String>(
+          tooltip: 'ऑर्डर और ड्राफ्ट',
+          icon: const Icon(Icons.receipt_long_rounded),
           onSelected: (value) {
-            switch (value) {
-              case 'orders': _open(AdminOrdersScreen()); break;
-              case 'drafts': _open(AdminDraftManagerScreen()); break;
-              case 'banners': _open(AdminBannerStudioScreen()); break;
-              case 'settings': _open(AdminManualControlScreen()); break;
-              case 'gemini_key': _open(AdminGeminiSettingsScreen()); break;
-            }
+            if (value == 'orders') _open(AdminOrdersScreen());
+            if (value == 'drafts') _open(AdminDraftManagerScreen());
           },
           itemBuilder: (context) => const [
-            PopupMenuItem(value: 'orders', child: Text('ग्राहक ऑर्डर')),
+            PopupMenuItem(value: 'orders', child: Text('सभी ऑर्डर और बुकिंग')),
             PopupMenuItem(value: 'drafts', child: Text('ड्राफ्ट बॉक्स')),
-            PopupMenuItem(value: 'banners', child: Text('बैनर स्टूडियो')),
-            PopupMenuItem(value: 'settings', child: Text('सेटिंग / मैन्युअल कंट्रोल')),
-            PopupMenuItem(value: 'gemini_key', child: Text('Gemini API Key सेटिंग')),
           ],
         ),
         IconButton(
@@ -87,13 +99,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         ),
       ],
     ),
-    body: SafeArea(
-      child: AdminGeminiChatScreen(embedded: true),
-    ),
+    body: SafeArea(child: AdminOrdersScreen(embedded: true)),
   );
-
-
-
 }
 
 class AdminAppHealthScreen extends StatefulWidget {
