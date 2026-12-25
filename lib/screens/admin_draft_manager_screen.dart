@@ -180,7 +180,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
               SizedBox(height: 14),
               Text('अभी कोई प्रस्ताव या इतिहास नहीं है।', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
               SizedBox(height: 6),
-              Text('ऑनलाइन और ऑफलाइन दोनों के अलग-अलग ड्राफ्ट तथा उनका पूरा इतिहास यहीं दिखाई देगा।', textAlign: TextAlign.center),
+              Text('Gemini के प्रस्ताव और उनका पूरा इतिहास यहीं दिखाई देगा।', textAlign: TextAlign.center),
             ])
           : ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 90), children: [
               Container(
