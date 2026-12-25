@@ -74,11 +74,10 @@ ${draft.details}
   }
 
   Future<List<AiAgentRunResult>> dispatch({required String commandId, required String command}) async {
-    // Save sequentially because both drafts share one secure-storage list.
-    // Sequential writes prevent one draft overwriting the other.
-    final online = await _createOnlineDraft(commandId: commandId, command: command);
-    final offline = await _createOfflineDraft(commandId: commandId, command: command);
-    return [online, offline];
+    // Gemini is the only active proposal generator. Keep its proposal in the
+    // existing Draft Box; no placeholder/offline or secondary AI draft is made.
+    final gemini = await _createOnlineDraft(commandId: commandId, command: command);
+    return [gemini];
   }
 
   Future<AiAgentRunResult> _createOnlineDraft({required String commandId, required String command}) async {
@@ -112,63 +111,6 @@ $command
       ));
       return AiAgentRunResult(agentName: agentName, success: false, draftId: id, error: error.toString());
     }
-  }
-
-  Future<AiAgentRunResult> _createOfflineDraft({required String commandId, required String command}) async {
-    const agentName = 'ऑफलाइन इंटेलिजेंट · स्थानीय सहायक';
-    // The current Android app has no bundled on-device language model. Do not
-    // pretend a cloud model or template is an independent offline LLM. Save a
-    // clearly labelled local feasibility draft so every coded command receives
-    // two separately accountable draft records until a tested on-device model
-    // can be integrated on supported phones.
-    final clean = command.replaceFirst(RegExp(r'\\s*271903\\s*$'), '').trim();
-    final lower = clean.toLowerCase();
-    final domain = lower.contains('डिजाइन') || lower.contains('design') || lower.contains('बैनर')
-        ? 'डिजाइन एवं स्क्रीन'
-        : lower.contains('डिश') || lower.contains('मेन्यू') || lower.contains('खाना')
-            ? 'कैटलॉग एवं सामग्री'
-            : lower.contains('पेमेंट') || lower.contains('भुगतान') || lower.contains('बिल')
-                ? 'भुगतान एवं बिलिंग'
-                : lower.contains('कोड') || lower.contains('बग') || lower.contains('फीचर')
-                    ? 'तकनीकी कार्य'
-                    : 'सामान्य ऐप कार्य';
-    final details = '''
-ऑफलाइन सहायक की स्थानीय जाँच रिपोर्ट
-
-मूल आदेश:
-$clean
-
-पहचाना गया कार्यक्षेत्र: $domain
-
-वर्तमान वास्तविक स्थिति:
-इस ऐप बिल्ड में Qwen या कोई दूसरा ऑन-डिवाइस भाषा मॉडल शामिल और सत्यापित नहीं है। इसलिए यह रिकॉर्ड किसी स्वतंत्र AI मॉडल द्वारा बनाया गया उत्तर नहीं है। यह स्थानीय नियम-आधारित प्रारंभिक कार्य-पत्र है।
-
-स्थानीय प्रारंभिक जाँच:
-• आदेश को Draft Box में अलग ऑफलाइन रिकॉर्ड के रूप में सुरक्षित किया गया।
-• कोई नेटवर्क अनुरोध नहीं किया गया।
-• कोई ऐप डेटा, कोड, भुगतान, सुरक्षा या ग्राहक रिकॉर्ड नहीं बदला गया।
-• वास्तविक ऑफलाइन AI ड्राफ्ट के लिए मोबाइल पर समर्थित छोटा GGUF मॉडल और Android inference runtime जोड़कर उसी डिवाइस पर प्रदर्शन/मेमोरी परीक्षण जरूरी है।
-
-आवश्यक अगला काम:
-1. पुराने Android फोन की RAM, Android संस्करण और उपलब्ध स्टोरेज के अनुकूल मॉडल चुनना।
-2. मॉडल और inference runtime को ऐप में सुरक्षित तरीके से जोड़ना।
-3. नेटवर्क बंद करके वास्तविक स्वतंत्र उत्तर का परीक्षण करना।
-4. परीक्षण सफल होने के बाद ही इस स्थानीय सहायक को सक्रिय AI ड्राफ्ट जनरेटर घोषित करना।
-
-स्थिति: सीमित स्थानीय रिकॉर्ड तैयार; वास्तविक ऑफलाइन AI मॉडल अभी उपलब्ध नहीं।
-मालिक की मंजूरी के बिना कोई बदलाव लागू नहीं होगा।
-''';
-    final id = '${commandId}_offline';
-    await AdminDraftStore.instance.add(AdminDraft(
-      id: id, title: 'ऑफलाइन इंटेलिजेंट — ${_titleFrom(clean)}',
-      details: details, category: 'AI प्रस्ताव', cost: '0', costType: 'मुफ्त',
-      createdAt: DateTime.now(), sourceCommandId: commandId, agentName: agentName,
-    ));
-    return AiAgentRunResult(
-      agentName: agentName, success: false, draftId: id,
-      error: 'वास्तविक ऑन-डिवाइस AI मॉडल अभी ऐप में शामिल/सत्यापित नहीं है।',
-      summary: details,
-    );
   }
 
   Future<AiAgentRunResult> createAlternative(AdminDraft original) async {
