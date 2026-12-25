@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
 import 'service_receipt_screen.dart';
-import 'admin_special_services_screen.dart';
 
 class AdminOrdersScreen extends StatelessWidget {
-  AdminOrdersScreen({super.key});
+  const AdminOrdersScreen({super.key, this.embedded = false});
+  final bool embedded;
 
   Future<void> _setQuote(BuildContext context, _ReceiptEntry entry) async {
     final controller = TextEditingController(text: entry.data['paymentAmount']?.toString() ?? '');
@@ -53,62 +53,84 @@ class AdminOrdersScreen extends StatelessWidget {
     }
   }
 
-  @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(
-      title:const Text('सभी ऑर्डर और बुकिंग'),
-      actions:[
-        IconButton(
-          tooltip:'विशेष सेवाएँ नियंत्रण',
-          onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const AdminSpecialServicesScreen())),
-          icon:const Icon(Icons.handyman_rounded),
-        ),
-      ],
-    ),
-    body:StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
-      stream:FirebaseFirestore.instance.collection('orders').orderBy('createdAt',descending:true).snapshots(),
-      builder:(context,food){
-        if(food.hasError)return _error('खाना',food.error);
-        if(!food.hasData)return const Center(child:CircularProgressIndicator());
+  @override
+  Widget build(BuildContext context) {
+    final inbox = StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('orders').orderBy('createdAt', descending: true).snapshots(),
+      builder: (context, food) {
+        if (food.hasError) return _error('खाना', food.error);
+        if (!food.hasData) return const Center(child: CircularProgressIndicator());
         return StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
-          stream:FirebaseFirestore.instance.collection('cateringBookings').orderBy('createdAt',descending:true).snapshots(),
-          builder:(context,cat){
-            if(cat.hasError)return _error('कैटरिंग',cat.error);
-            if(!cat.hasData)return const Center(child:CircularProgressIndicator());
+          stream: FirebaseFirestore.instance.collection('cateringBookings').orderBy('createdAt', descending: true).snapshots(),
+          builder: (context, cat) {
+            if (cat.hasError) return _error('कैटरिंग', cat.error);
+            if (!cat.hasData) return const Center(child: CircularProgressIndicator());
             return StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
-              stream:FirebaseFirestore.instance.collection('haridwarTravelBookings').orderBy('createdAt',descending:true).snapshots(),
-              builder:(context,travel){
-                if(travel.hasError)return _error('गाड़ी/कमरा',travel.error);
-                if(!travel.hasData)return const Center(child:CircularProgressIndicator());
-                final rows=<_ReceiptEntry>[];
-                for(final d in food.data!.docs){if(d.data()['orderStatus']!='rejected') rows.add(_ReceiptEntry('FOOD','orders',d.id,d.data(),Icons.restaurant));}
-                for(final d in cat.data!.docs){if(d.data()['bookingStatus']!='rejected') rows.add(_ReceiptEntry('CAT','cateringBookings',d.id,d.data(),Icons.restaurant_menu));}
-                for(final d in travel.data!.docs){final v=d.data()['bookingType']=='vehicle';if(d.data()['bookingStatus']!='rejected') rows.add(_ReceiptEntry(v?'VEH':'ROOM','haridwarTravelBookings',d.id,d.data(),v?Icons.local_taxi:Icons.home));}
-                rows.sort((a,b)=>b.time.compareTo(a.time));
-                return rows.isEmpty?const Center(child:Text('अभी कोई ऑर्डर नहीं है।')):ListView.separated(
-                  padding:const EdgeInsets.all(12),itemCount:rows.length,separatorBuilder:(_,__)=>const SizedBox(height:8),
-                  itemBuilder:(context,i){
-                    final e=rows[i],d=e.data;
-                    final title=e.prefix=='FOOD'?'खाना':e.prefix=='CAT'?'कैटरिंग':e.prefix=='VEH'?'गाड़ी':'कमरा';
-                    final status=d[e.prefix=='FOOD'?'orderStatus':'bookingStatus']??'pending';
-                    return Card(child:Column(mainAxisSize:MainAxisSize.min,children:[
-                      ListTile(
-                        leading:CircleAvatar(child:Icon(e.icon)),
-                        title:Text(title+' • '+(d['customerName']??d['name']??'ग्राहक').toString()),
-                        subtitle:Text('पर्ची ID: '+e.prefix+'-'+e.id+'\nस्थिति: '+status.toString()+
-                          (d['paymentAmount'] is num ? '\nकोटेशन: ₹'+(d['paymentAmount'] as num).toStringAsFixed(2) : '')),
-                        trailing:const Icon(Icons.receipt_long),
-                        onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ServiceReceiptScreen(collection:e.collection,id:e.id,prefix:e.prefix))),
-                      ),
-                      if(e.prefix=='CAT'||e.prefix=='VEH'||e.prefix=='ROOM')
-                        Align(alignment:Alignment.centerRight,child:Padding(
-                          padding:const EdgeInsets.only(right:10,bottom:8),
-                          child:TextButton.icon(
-                            onPressed:()=>_setQuote(context,e),
-                            icon:const Icon(Icons.currency_rupee_rounded,size:18),
-                            label:Text(d['paymentAmount'] is num ? 'कोटेशन बदलें' : 'कोटेशन तय करें'),
+              stream: FirebaseFirestore.instance.collection('haridwarTravelBookings').orderBy('createdAt', descending: true).snapshots(),
+              builder: (context, travel) {
+                if (travel.hasError) return _error('यात्रा', travel.error);
+                if (!travel.hasData) return const Center(child: CircularProgressIndicator());
+                return StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
+                  stream: FirebaseFirestore.instance.collection('specialServiceBookings').orderBy('createdAt', descending: true).snapshots(),
+                  builder: (context, work) {
+                    if (work.hasError) return _error('विशेष काम', work.error);
+                    if (!work.hasData) return const Center(child: CircularProgressIndicator());
+                    final rows = <_ReceiptEntry>[];
+                    for (final d in food.data!.docs) {
+                      if (d.data()['orderStatus'] != 'rejected') rows.add(_ReceiptEntry('FOOD', 'orders', d.id, d.data(), Icons.restaurant));
+                    }
+                    for (final d in cat.data!.docs) {
+                      if (d.data()['bookingStatus'] != 'rejected') rows.add(_ReceiptEntry('CAT', 'cateringBookings', d.id, d.data(), Icons.restaurant_menu));
+                    }
+                    for (final d in travel.data!.docs) {
+                      final vehicle = d.data()['bookingType'] == 'vehicle';
+                      if (d.data()['bookingStatus'] != 'rejected') rows.add(_ReceiptEntry(vehicle ? 'VEH' : 'ROOM', 'haridwarTravelBookings', d.id, d.data(), vehicle ? Icons.local_taxi : Icons.home));
+                    }
+                    for (final d in work.data!.docs) {
+                      if (d.data()['bookingStatus'] != 'rejected') rows.add(_ReceiptEntry('WORK', 'specialServiceBookings', d.id, d.data(), Icons.handyman_rounded));
+                    }
+                    rows.sort((a, b) => b.time.compareTo(a.time));
+                    if (rows.isEmpty) return const Center(child: Text('अभी कोई ऑर्डर या बुकिंग नहीं है।'));
+                    return ListView.separated(
+                      padding: const EdgeInsets.all(12),
+                      itemCount: rows.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemBuilder: (context, i) {
+                        final entry = rows[i], data = entry.data;
+                        final title = switch (entry.prefix) {
+                          'FOOD' => 'खाना',
+                          'CAT' => 'कैटरिंग',
+                          'VEH' => 'गाड़ी',
+                          'ROOM' => 'कमरा',
+                          _ => (data['serviceCategory'] ?? data['workType'] ?? 'विशेष काम').toString(),
+                        };
+                        final name = (data['customerName'] ?? data['name'] ?? 'ग्राहक').toString();
+                        final status = data[entry.prefix == 'FOOD' ? 'orderStatus' : 'bookingStatus'] ?? 'pending';
+                        final uniqueId = '${entry.prefix}-${entry.id}';
+                        return Card(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          ListTile(
+                            leading: CircleAvatar(child: Icon(entry.icon)),
+                            title: Text('$title • $name'),
+                            subtitle: Text('यूनिक ID: $uniqueId\nस्थिति: $status'
+                              + (data['paymentAmount'] is num ? '\nराशि: ₹${(data['paymentAmount'] as num).toStringAsFixed(2)}' : '')),
+                            trailing: const Icon(Icons.receipt_long),
+                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ServiceReceiptScreen(collection: entry.collection, id: entry.id, prefix: entry.prefix))),
                           ),
-                        )),
-                    ]));
+                          if (entry.prefix != 'FOOD')
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 10, bottom: 8),
+                                child: TextButton.icon(
+                                  onPressed: () => _setQuote(context, entry),
+                                  icon: const Icon(Icons.currency_rupee_rounded, size: 18),
+                                  label: Text(data['paymentAmount'] is num ? 'राशि बदलें' : 'राशि तय करें'),
+                                ),
+                              ),
+                            ),
+                        ]));
+                      },
+                    );
                   },
                 );
               },
@@ -116,8 +138,10 @@ class AdminOrdersScreen extends StatelessWidget {
           },
         );
       },
-    ),
-  );
+    );
+    if (embedded) return inbox;
+    return Scaffold(appBar: AppBar(title: const Text('सभी ऑर्डर और बुकिंग')), body: inbox);
+  }
   static Widget _error(String label,Object? error)=>Center(child:Padding(padding:const EdgeInsets.all(16),child:Text('$label लोड नहीं हुआ।\n$error',textAlign:TextAlign.center)));
 }
 class _ReceiptEntry {
