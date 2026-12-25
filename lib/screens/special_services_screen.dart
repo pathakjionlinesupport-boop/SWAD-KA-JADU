@@ -218,6 +218,13 @@ class SpecialServicesScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('घर और दुकान की सेवाएँ')),
       body: CustomScrollView(
         slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+              child: Text('घर की जरूरी सेवाएँ', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900,
+                color: dark ? Colors.white : AppTheme.forest)),
+            ),
+          ),
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
             sliver: SliverGrid(
