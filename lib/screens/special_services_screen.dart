@@ -272,6 +272,7 @@ class SpecialServicesScreen extends StatelessWidget {
                   color: dark ? Colors.white70 : AppTheme.muted)),
             ),
           ),
+        ],
       ),
     );
   }
