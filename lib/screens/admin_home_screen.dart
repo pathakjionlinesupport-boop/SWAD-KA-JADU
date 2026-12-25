@@ -131,7 +131,7 @@ class _AdminAppHealthScreenState extends State<AdminAppHealthScreen> {
         _healthItem(Icons.check_circle, 'Welcome और भाषा चयन', 'स्क्रीन उपलब्ध · चयन सुरक्षित रहता है', true),
         _healthItem(Icons.check_circle, 'गुप्त Admin Gate', '7 टैप और केवल स्वीकृत दो Google Gmail से प्रवेश', true),
         _healthItem(Icons.check_circle, 'AI Chat और Draft रिकॉर्ड', 'निर्देश व ड्राफ्ट स्थानीय रूप से सुरक्षित होते हैं', true),
-        _healthItem(Icons.check_circle, 'AI Model Manager', 'केवल gemini-3.5-flash-lite मॉडल उपलब्ध', true),
+        _healthItem(Icons.check_circle, 'Gemini डिफॉल्ट मॉडल', 'gemini-3.5-flash-lite', true),
         _healthItem(Icons.check_circle, 'Handover रजिस्टर', 'मालिक द्वारा दर्ज स्थानीय रिकॉर्ड', true),
         FutureBuilder<bool>(
           future: _apiKeyStatus,
