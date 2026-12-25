@@ -356,7 +356,6 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
   bool _saving = false;
   bool _termsAccepted = false;
   double _customerFeePercent = 0.0;
-  double _workerFeePercent = 0.0;
 
   @override void initState() { super.initState(); _category = widget.initialCategory ?? _workTypes.first; _loadProfile(); _loadFeeSettings(); }
   Future<void> _loadFeeSettings() async {
@@ -481,12 +480,6 @@ class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
   bool _saving = false;
   bool _termsAccepted = false;
   @override void initState() { super.initState(); _loadProfile(); }
-  Future<void> _loadWorkerFee() async {
-    try {
-      final d = (await FirebaseFirestore.instance.collection('specialServiceSettings').doc('current').get()).data() ?? {};
-      if (mounted) setState(() => _workerFeePercent = (d['workerFeePercent'] as num?)?.toDouble() ?? 20.0);
-    } catch (_) {}
-  }
   Future<void> _loadProfile() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
