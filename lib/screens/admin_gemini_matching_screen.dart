@@ -78,10 +78,10 @@ class _AdminGeminiMatchingScreenState extends State<AdminGeminiMatchingScreen>{
     ]);
   }
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('95% GEMINI • MATCH DESK')),
+    appBar:AppBar(title:const Text('DRAFT BOX • मिलान समीक्षा')),
     body:Column(children:[
       Padding(padding:const EdgeInsets.all(12),child:Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        const Text('Gemini मिलान केंद्र',style:TextStyle(fontWeight:FontWeight.w900,fontSize:18)),
+        const Text('विवाह और सेवा मिलान प्रस्ताव',style:TextStyle(fontWeight:FontWeight.w900,fontSize:18)),
         const Text('Gemini उपयुक्त जोड़ी खोजकर प्रस्ताव बनाएगा। एडमिन दोनों से अलग-अलग बात करेगा। केवल दोनों की सहमति के बाद Accept करें।'),
         const SizedBox(height:10),
         SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:_running?null:_run,icon:_running?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.auto_awesome),label:Text(_running?'Gemini मिलान कर रहा है…':'Gemini से सभी नए मिलान खोजें'))),
