@@ -181,6 +181,49 @@ const _panditWork = <String>[
   'श्राद्ध / पितृ कर्म', 'जनेऊ / उपनयन संस्कार', 'दैनिक पूजा', 'अन्य धार्मिक कार्यक्रम',
 ];
 
+
+class _ServiceFormIntro extends StatelessWidget {
+  const _ServiceFormIntro({required this.icon, required this.title, required this.subtitle});
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: dark ? const [Color(0xFF164B37), Color(0xFF10291F)] : const [Color(0xFF0B4935), Color(0xFF167454)],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppTheme.gold, width: 1.25),
+        boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(dark ? .10 : .16), blurRadius: 16, offset: const Offset(0, 6))],
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(width: 48, height: 48, decoration: BoxDecoration(color: AppTheme.gold.withOpacity(.18), borderRadius: BorderRadius.circular(14)),
+          child: Icon(icon, color: const Color(0xFFFFD978), size: 27)),
+        const SizedBox(width: 13),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 5),
+          Text(subtitle, style: const TextStyle(color: Color(0xFFE7F2EB), fontSize: 12, height: 1.45)),
+          const SizedBox(height: 9),
+          const Row(children: [
+            Icon(Icons.verified_user_rounded, color: Color(0xFFFFD978), size: 14),
+            SizedBox(width: 5),
+            Text('SWAD KA JADU • सुरक्षित अनुरोध प्रक्रिया', style: TextStyle(color: Color(0xFFFFD978), fontSize: 10, fontWeight: FontWeight.w800)),
+          ]),
+        ])),
+      ]),
+    );
+  }
+}
+
 class SpecialServicesScreen extends StatelessWidget {
   const SpecialServicesScreen({super.key});
 
@@ -375,6 +418,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(widget.panditOnly ? 'पंडित बुकिंग' : (widget.initialCategory ?? 'सेवा बुकिंग'))),
     body: ListView(padding: const EdgeInsets.all(16), children: [
+      _ServiceFormIntro(icon: widget.panditOnly ? Icons.temple_hindu_rounded : Icons.handyman_rounded, title: widget.panditOnly ? 'धार्मिक सेवा बुकिंग' : 'अपनी जरूरत दर्ज करें', subtitle: 'जानकारी भरें, स्थान और तारीख चुनें। एडमिन अनुरोध की जाँच कर आगे संपर्क करेगा।'),
       if (!widget.panditOnly) InkWell(
         onTap: () async {
           final picked = await _pickWorkType(context, _category);
@@ -475,6 +519,7 @@ class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('कारीगर रजिस्ट्रेशन')),
     body: ListView(padding: const EdgeInsets.all(16), children: [
+      const _ServiceFormIntro(icon: Icons.engineering_rounded, title: 'सेवा प्रदाता प्रोफाइल', subtitle: 'अपना मुख्य हुनर, अनुभव और कार्यक्षेत्र दर्ज करें। स्वीकृति के बाद योग्य काम आपके निजी स्क्रीन पर दिखेंगे।'),
       InkWell(
         onTap: () async {
           final picked = await _pickWorkType(context, _category);
@@ -548,6 +593,7 @@ class _MarriageProfileFormState extends State<_MarriageProfileForm> {
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('विवाह परिचय पंजीकरण')),
     body: ListView(padding: const EdgeInsets.all(16), children: [
+      const _ServiceFormIntro(icon: Icons.favorite_rounded, title: 'निजी विवाह परिचय', subtitle: 'अपनी प्रोफाइल सावधानी से भरें। जानकारी निजी रहेगी और एडमिन की जाँच के बाद ही आगे की प्रक्रिया होगी।'),
       const Text('यह निजी परिचय है। आपकी व्यक्तिगत जानकारी दूसरे ग्राहकों को नहीं दिखाई जाएगी।', style: TextStyle(fontSize: 12)),
       const SizedBox(height: 10),
       DropdownButtonFormField<String>(value: _gender, decoration: const InputDecoration(labelText: 'आप किसका परिचय दर्ज कर रहे हैं?'),
