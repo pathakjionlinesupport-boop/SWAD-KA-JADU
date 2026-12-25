@@ -74,10 +74,9 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
       final commandId = DateTime.now().microsecondsSinceEpoch.toString();
       final results = await AiCommandOrchestrator.instance.dispatch(commandId: commandId, command: command);
       final report = StringBuffer()
-        ..writeln('दो इंटेलिजेंट — ड्राफ्ट जवाबदेही रिपोर्ट')
+        ..writeln('Gemini ड्राफ्ट रिपोर्ट')
         ..writeln('कमांड: $command')
-        ..writeln('दो अलग ड्राफ्ट सेव किए गए हैं। दोनों का पूरा इतिहास एक ही Draft Box में अलग-अलग नाम से दिखेगा।')
-        ..writeln('ध्यान दें: ऑफलाइन रिकॉर्ड अभी स्थानीय नियम-आधारित है; वास्तविक ऑन-डिवाइस भाषा मॉडल अभी ऐप में उपलब्ध/सत्यापित नहीं है।')
+        ..writeln('Gemini का एक प्रस्ताव Draft Box में सेव किया गया है।')
         ..writeln('');
       for (final result in results) {
         report.writeln('• ${result.agentName}');
@@ -89,7 +88,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         }
         report.writeln('');
       }
-      report.writeln('दोनों के अलग-अलग ड्राफ्ट और पूरा इतिहास Draft Box में सुरक्षित है। ACCEPT से पहले कोई ऐप बदलाव लागू नहीं हुआ।');
+      report.writeln('प्रस्ताव Draft Box में सुरक्षित है। ACCEPT से पहले कोई ऐप बदलाव लागू नहीं हुआ।');
       if (mounted) setState(() => _messages.add({'role': 'model', 'text': report.toString()}));
     } catch (e) {
       if (mounted) setState(() => _messages.add({'role': 'error', 'text': e.toString()}));
@@ -142,7 +141,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         if (_sending) SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
       ])))),
       Expanded(child: _messages.isEmpty
-        ? Center(child: Padding(padding: EdgeInsets.all(28), child: Text('एक कमांड लिखें। जिम्मेदारी के अनुसार AI टीम की रिपोर्ट सीधे यहीं मिलेगी। हर भूमिका का काम, अच्छा परिणाम, बाकी काम और असफलता का कारण स्पष्ट दिखेगा।', textAlign: TextAlign.center, style: TextStyle(height: 1.5))))
+        ? Center(child: Padding(padding: EdgeInsets.all(28), child: Text('Gemini से सवाल पूछें या कमांड के अंत में 271903 लिखकर Draft Box के लिए प्रस्ताव तैयार करें।', textAlign: TextAlign.center, style: TextStyle(height: 1.5))))
         : ListView.builder(controller: _scroll, padding: const EdgeInsets.fromLTRB(14, 8, 14, 12), itemCount: _messages.length, itemBuilder: (context, index) => _bubble(_messages[index]))),
       SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Expanded(child: TextField(controller: _input, minLines: 4, maxLines: 9, textInputAction: TextInputAction.newline, decoration: InputDecoration(hintText: 'सामान्य सवाल पूछें या कमांड के अंत में 271903 लिखें...', border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), filled: true))),
