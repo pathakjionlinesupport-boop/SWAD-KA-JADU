@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../services/admin_draft_store.dart';
 import '../services/ai_command_orchestrator.dart';
 import '../theme/app_theme.dart';
+import 'admin_gemini_matching_screen.dart';
 
 class AdminDraftManagerScreen extends StatefulWidget {
   AdminDraftManagerScreen({super.key});
@@ -20,6 +21,11 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  Future<void> _openMatchingDrafts() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdminGeminiMatchingScreen()));
+    if (mounted) setState(() {});
   }
 
   Future<void> _load() async {
@@ -168,6 +174,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
         onRefresh: _load,
         child: _drafts.isEmpty
           ? ListView(padding: const EdgeInsets.all(24), children: [
+              _matchingDraftsEntry(),
               SizedBox(height: 90),
               Icon(Icons.drafts_outlined, size: 58, color: AppTheme.adaptiveTextColor(AppTheme.muted)),
               SizedBox(height: 14),
@@ -190,11 +197,24 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
                   _count('लागू', applied, Color(0xFFB8F0C8)),
                 ]),
               ),
+              _matchingDraftsEntry(),
               ..._drafts.map(_card),
             ]),
       ),
     );
   }
+
+  Widget _matchingDraftsEntry() => Card(
+    margin: const EdgeInsets.only(bottom: 14),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: AppTheme.gold.withOpacity(.65))),
+    child: ListTile(
+      leading: Icon(Icons.favorite_rounded, color: AppTheme.emerald, size: 30),
+      title: Text('विवाह और सेवा मिलान प्रस्ताव', style: TextStyle(fontWeight: FontWeight.bold)),
+      subtitle: Text('Gemini के सुझाव, दोनों पक्षों की समीक्षा और सहमति के बाद Accept — सब यहीं से खोलें।'),
+      trailing: Icon(Icons.chevron_right_rounded),
+      onTap: _openMatchingDrafts,
+    ),
+  );
 
   Widget _count(String label, int value, Color color) => Column(children: [
     Text('$value', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, color: color)),
