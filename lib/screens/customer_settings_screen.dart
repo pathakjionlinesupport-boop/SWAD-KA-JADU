@@ -98,7 +98,7 @@ class CustomerSettingsScreen extends StatelessWidget {
               boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.16), blurRadius: 16, offset: const Offset(0, 6))],
             ),
             child: Row(children: [
-              Container(width: 48, height: 48, decoration: BoxDecoration(color: AppTheme.gold.withOpacity(.18), borderRadius: BorderRadius.circular(15)), child: const BrandEmblem(size: 38)),
+              Container(width: 48, height: 48, decoration: BoxDecoration(color: AppTheme.gold.withOpacity(.18), borderRadius: BorderRadius.circular(15)), child: BrandEmblem(size: 38)),
               const SizedBox(width: 13),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Text('SEVA SANGAM', style: TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 16, letterSpacing: .9)),
