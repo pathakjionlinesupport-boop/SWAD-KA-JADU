@@ -305,7 +305,7 @@ class CustomerProfileScreen extends StatelessWidget {
                     Text(
                       name?.isNotEmpty == true
                           ? name!
-                          : (hi ? 'स्वाद का जादू ग्राहक' : 'Swad Ka Jadu Customer'),
+                          : (hi ? 'SEVA SANGAM ग्राहक' : 'SEVA SANGAM Customer'),
                       textAlign: TextAlign.center,
                       style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900),
                     ),
@@ -627,7 +627,7 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
-            isUser ? 'आप' : (isError ? 'सहायता संदेश' : 'स्वाद का जादू सहायता'),
+            isUser ? 'आप' : (isError ? 'सहायता संदेश' : 'SEVA SANGAM सहायता'),
             style: TextStyle(
               fontWeight: FontWeight.w800,
               color: isUser ? Colors.white : (isError ? Colors.red.shade700 : AppTheme.adaptiveTextColor(AppTheme.emerald)),
@@ -1497,7 +1497,7 @@ class _MyShopScreenState extends State<MyShopScreen> {
               child: Column(children: [
                 const Icon(Icons.storefront_rounded, color: Color(0xFFFFD66B), size: 42),
                 const SizedBox(height: 7),
-                Text(hi ? 'SWAD KA JADU • MY SHOP' : 'SWAD KA JADU • MY SHOP',
+                Text(hi ? 'SEVA SANGAM • MY SHOP' : 'SWAD KA JADU • MY SHOP',
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: .5)),
                 const SizedBox(height: 5),
@@ -1579,7 +1579,7 @@ class _MyShopScreenState extends State<MyShopScreen> {
                 border: Border.all(color: AppTheme.gold.withOpacity(.4))),
               child: Text(
                 hi
-                  ? 'अभी यह माय शॉप बड़े शॉपिंग प्लेटफॉर्म पर सामान खोजने की सुविधा देता है। ऑर्डर, भुगतान और डिलीवरी चुनी गई साइट के नियमों के अनुसार होंगे। आगे चलकर आधिकारिक सप्लायर और कैटलॉग जुड़ने पर खरीदारी को स्वाद का जादू के भीतर लाया जा सकेगा।'
+                  ? 'अभी यह माय शॉप बड़े शॉपिंग प्लेटफॉर्म पर सामान खोजने की सुविधा देता है। ऑर्डर, भुगतान और डिलीवरी चुनी गई साइट के नियमों के अनुसार होंगे। आगे चलकर आधिकारिक सप्लायर और कैटलॉग जुड़ने पर खरीदारी को SEVA SANGAM में उपलब्ध कराया जा सकेगा।'
                   : 'My Shop currently helps you discover products on major shopping platforms. Checkout, payment and delivery follow the selected platform. In-app ordering can be added after official supplier and catalogue integrations are available.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11, height: 1.4),
