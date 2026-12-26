@@ -862,4 +862,33 @@ service cloud.firestore {
     }
 
 
+
+    // Public contact and social links are editable only by the two verified owner admins.
+    match /contactSettings/current {
+      allow read: if true;
+      allow create, update: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly([
+          'title','message','phone','whatsapp','email','website','facebook','instagram','youtube','telegram','other',
+          'showPhone','showWhatsapp','showEmail','showWebsite','showFacebook','showInstagram','showYoutube','showTelegram','showOther','updatedAt'
+        ])
+        && request.resource.data.title is string && request.resource.data.title.size() <= 100
+        && request.resource.data.message is string && request.resource.data.message.size() <= 500
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 30
+        && request.resource.data.whatsapp is string && request.resource.data.whatsapp.size() <= 30
+        && request.resource.data.email is string && request.resource.data.email.size() <= 150
+        && request.resource.data.website is string && request.resource.data.website.size() <= 500
+        && request.resource.data.facebook is string && request.resource.data.facebook.size() <= 500
+        && request.resource.data.instagram is string && request.resource.data.instagram.size() <= 500
+        && request.resource.data.youtube is string && request.resource.data.youtube.size() <= 500
+        && request.resource.data.telegram is string && request.resource.data.telegram.size() <= 500
+        && request.resource.data.other is string && request.resource.data.other.size() <= 500
+        && request.resource.data.showPhone is bool && request.resource.data.showWhatsapp is bool
+        && request.resource.data.showEmail is bool && request.resource.data.showWebsite is bool
+        && request.resource.data.showFacebook is bool && request.resource.data.showInstagram is bool
+        && request.resource.data.showYoutube is bool && request.resource.data.showTelegram is bool
+        && request.resource.data.showOther is bool;
+      allow delete: if false;
+    }
+
+
 }
