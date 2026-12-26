@@ -83,8 +83,8 @@ jobs:
           """)
           write("drawable/brand_launch_background.xml", """
           <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-              <item android:drawable="@color/brand_launch_background"/>
-              <item android:gravity="center" android:drawable="@drawable/ic_launcher_foreground"/>
+              <item android:drawable="@color/brand_icon_background"/>
+              <item android:gravity="center" android:drawable="@drawable/swad_brand_icon"/>
           </layer-list>
           """)
           write("values/styles.xml", """
