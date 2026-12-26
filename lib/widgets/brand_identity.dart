@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-/// The single visual emblem used throughout SWAD KA JADU.
+/// The single visual emblem used throughout Seva Sangam.
 class BrandEmblem extends StatelessWidget {
   final double size;
   BrandEmblem({super.key, this.size = 54});
@@ -52,12 +52,12 @@ class BrandWordmark extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text('SWAD KA JADU', maxLines: 1, overflow: TextOverflow.ellipsis,
+      Text('SEVA SANGAM', maxLines: 1, overflow: TextOverflow.ellipsis,
         style: TextStyle(color: light ? Colors.white : AppTheme.adaptiveTextColor(AppTheme.forest),
           fontSize: compact ? 16 : 19, fontWeight: FontWeight.w900,
           letterSpacing: compact ? .7 : 1.15)),
       SizedBox(height: 3),
-      Text('THE ART OF PURE VEGETARIAN TASTE', maxLines: 1, overflow: TextOverflow.ellipsis,
+      Text('WORK • BOOKINGS • RELATIONSHIPS', maxLines: 1, overflow: TextOverflow.ellipsis,
         style: TextStyle(color: light ? AppTheme.gold : AppTheme.adaptiveTextColor(AppTheme.muted),
           fontSize: compact ? 7 : 8, fontWeight: FontWeight.w800, letterSpacing: 1.0)),
     ],
