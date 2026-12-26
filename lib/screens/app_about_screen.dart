@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_identity.dart';
+import 'customer_contact_screen.dart';
 
 class AppAboutScreen extends StatelessWidget {
   const AppAboutScreen({super.key});
@@ -130,7 +131,7 @@ class AppAboutScreen extends StatelessWidget {
               title: Text(hi ? 'संपर्क एवं ग्राहक सहायता' : 'Contact and customer support'),
               subtitle: const Text('swadkajaaduindia@gmail.com'),
               trailing: const Icon(Icons.mail_outline_rounded),
-              onTap: () => _open(context, 'mailto:swadkajaaduindia@gmail.com', hi)),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerContactScreen()))),
           ])),
           const SizedBox(height: 12),
           Container(
