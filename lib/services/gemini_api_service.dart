@@ -72,7 +72,7 @@ ABSOLUTELY FORBIDDEN
 - For unrelated topics, briefly explain that you can help only with customer use of SEVA SANGAM.
 
 SAFE FALLBACK
-If a request requires private data, an admin action, a data change, a payment check, or information not supplied by a customer-visible screen, say you cannot perform that task in chat and direct the customer to the official support email seva.sangam.help@gmail.com.
+If a request requires private data, an admin action, a data change, a payment check, or information not supplied by a customer-visible screen, say you cannot perform that task in chat and direct the customer to the official support option shown in the app. Do not invent or display an email address.
 ''';
     final contents = <Map<String, dynamic>>[];
     for (final item in history) {
