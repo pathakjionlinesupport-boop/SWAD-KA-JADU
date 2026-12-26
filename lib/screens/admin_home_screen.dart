@@ -10,6 +10,7 @@ import 'admin_orders_screen.dart';
 import 'admin_customer_directory_screen.dart';
 import 'admin_membership_cards_screen.dart';
 import 'admin_payment_settings_screen.dart';
+import 'admin_platform_settings_screen.dart';
 import '../widgets/brand_identity.dart';
 
 class AdminHomeScreen extends StatefulWidget {
@@ -58,6 +59,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
 
   void _openApplicationOption(String value) {
     switch (value) {
+      case 'platform': _open(const AdminPlatformSettingsScreen()); break;
       case 'payment': _open(const AdminPaymentSettingsScreen()); break;
       case 'customers': _open(AdminCustomerDirectoryScreen()); break;
       case 'membership': _open(const AdminMembershipCardsScreen()); break;
@@ -78,6 +80,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           icon: const Icon(Icons.tune_rounded),
           onSelected: _openApplicationOption,
           itemBuilder: (context) => const [
+            PopupMenuItem(value: 'platform', child: Text('केंद्रीय ऐप और संपर्क सेटिंग')),
             PopupMenuItem(value: 'payment', child: Text('पेमेंट और QR सेटिंग')),
             PopupMenuItem(value: 'customers', child: Text('पंजीकृत ग्राहक जानकारी')),
             PopupMenuItem(value: 'membership', child: Text('सदस्यता कार्ड सेटिंग')),
