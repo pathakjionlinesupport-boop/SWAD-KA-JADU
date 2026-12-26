@@ -4,7 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'services/app_settings.dart';
 import 'theme/app_theme.dart';
-import 'screens/home_screen.dart';
+import 'screens/customer_services_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'screens/customer_flow.dart';
 import 'services/menu_item_store.dart';
@@ -97,7 +97,7 @@ class _SwadAppState extends State<SwadApp> {
           locale: Locale(language),
           supportedLocales: const [Locale('hi'), Locale('en')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          home: FirebaseAuth.instance.currentUser?.emailVerified == true ? CustomerSecurityGate(child: HomeScreen()) : WelcomeScreen(),
+          home: FirebaseAuth.instance.currentUser?.emailVerified == true ? CustomerSecurityGate(child: const CustomerServicesScreen()) : WelcomeScreen(),
           routes: {'/home': (_) { final user = FirebaseAuth.instance.currentUser; return user?.emailVerified == true && user?.email?.isNotEmpty == true ? CustomerSecurityGate(child: HomeScreen()) : CustomerLoginScreen(); }},
         ),
       ),
