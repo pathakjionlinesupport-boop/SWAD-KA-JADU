@@ -499,22 +499,30 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
       appBar: AppBar(
         title: Text(serviceText(context, widget.serviceType)),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(42),
+          preferredSize: const Size.fromHeight(58),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 9),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: Column(
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(serviceText(context, 'चरण ${_step + 1} / 8'), style: TextStyle(color: AppTheme.gold, fontSize: 11, fontWeight: FontWeight.w800)),
-                    Text(titles[_step], style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+                    Text(serviceText(context, 'चरण ${_step + 1} / 8'), style: const TextStyle(color: Color(0xFFFFD978), fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: .4)),
+                    Text(titles[_step], style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
                   ],
                 ),
-                SizedBox(height: 6),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: LinearProgressIndicator(value: (_step + 1) / 8, minHeight: 5, backgroundColor: Colors.white24, valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.gold)),
+                const SizedBox(height: 10),
+                Row(
+                  children: List.generate(8, (index) => Expanded(
+                    child: Container(
+                      height: 5,
+                      margin: EdgeInsets.only(right: index == 7 ? 0 : 5),
+                      decoration: BoxDecoration(
+                        color: index <= _step ? AppTheme.gold : Colors.white.withOpacity(.22),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  )),
                 ),
               ],
             ),
@@ -531,29 +539,36 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(14, 8, 14, 10),
-        child: Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: _back,
-                icon: Icon(Icons.arrow_back_rounded),
-                label: Text(serviceText(context, _step == 0 ? 'वापस' : 'पिछला')),
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF14211B) : Colors.white,
+          border: Border(top: BorderSide(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF31463A) : AppTheme.border)),
+          boxShadow: [BoxShadow(color: Colors.black.withOpacity(.06), blurRadius: 14, offset: const Offset(0, -4))],
+        ),
+        child: SafeArea(
+          minimum: const EdgeInsets.fromLTRB(16, 11, 16, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _back,
+                  icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                  label: Text(serviceText(context, _step == 0 ? 'वापस' : 'पिछला')),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54), side: BorderSide(color: AppTheme.emerald.withOpacity(.55))),
+                ),
               ),
-            ),
-            SizedBox(width: 10),
-            Expanded(
-              flex: 2,
-              child: ElevatedButton.icon(
-                onPressed: _submitting ? null : _next,
-                icon: _submitting ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(_step == 7 ? Icons.send_rounded : Icons.arrow_forward_rounded),
-                label: Text(serviceText(context, _submitting ? 'सेव हो रहा है…' : (_step == 7 ? 'अनुरोध सेव करें' : 'अगला चरण'))),
-                style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              const SizedBox(width: 11),
+              Expanded(
+                flex: 2,
+                child: ElevatedButton.icon(
+                  onPressed: _submitting ? null : _next,
+                  icon: _submitting ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(_step == 7 ? Icons.send_rounded : Icons.arrow_forward_rounded, size: 18),
+                  label: Text(serviceText(context, _submitting ? 'सेव हो रहा है…' : (_step == 7 ? 'अनुरोध भेजें' : 'आगे बढ़ें'))),
+                  style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(54), elevation: 2),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
