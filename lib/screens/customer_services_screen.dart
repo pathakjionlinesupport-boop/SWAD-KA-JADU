@@ -59,93 +59,178 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final surface = dark ? const Color(0xFF14211B) : Colors.white;
+    final textColor = dark ? Colors.white : AppTheme.forest;
     return Scaffold(
       appBar: AppBar(
         title: Text(hi ? 'सर्विसेज' : 'Services'),
-        centerTitle: true,
+        centerTitle: false,
         actions: [
-          IconButton(
-            tooltip: hi ? 'सेटिंग्स' : 'Settings',
-            icon: const Icon(Icons.settings_rounded),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => CustomerSettingsScreen()),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: IconButton(
+              tooltip: hi ? 'सेटिंग्स' : 'Settings',
+              icon: const Icon(Icons.settings_rounded),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => CustomerSettingsScreen()),
+              ),
             ),
           ),
         ],
       ),
-      body: CustomScrollView(slivers: [
-
-        SliverToBoxAdapter(child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _classicCard(hi),
-            const SizedBox(height: 13),
-          ]),
-        )),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 22),
-          sliver: SliverList(delegate: SliverChildBuilderDelegate((context, index) {
-            final service = _services[index];
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Material(
-                color: dark ? const Color(0xFF171F1B) : const Color(0xFFFFFEFA),
-                borderRadius: BorderRadius.circular(18),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(18),
-                  onTap: () => _open(context, index),
-                  child: Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: dark ? AppTheme.gold.withOpacity(.75) : const Color(0xFFD9B75C), width: 1.15)),
-                    child: Row(children: [
-                      Container(width: 66, height: 66,
-                        decoration: BoxDecoration(color: service.accent.withOpacity(dark ? .24 : .12), borderRadius: BorderRadius.circular(15)),
-                        child: Icon(service.icon, color: service.accent, size: 28)),
-                      const SizedBox(width: 13),
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(hi ? service.title : _englishTitle(index), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
-                        const SizedBox(height: 4),
-                        Text(hi ? service.subtitle : _englishSubtitle(index),
-                          style: TextStyle(color: dark ? Colors.white70 : const Color(0xFF555D57), fontSize: 14, height: 1.45)),
-                        const SizedBox(height: 7),
-                        Text(hi ? service.tag : _englishTag(index),
-                          style: TextStyle(color: dark ? const Color(0xFFFFD66B) : const Color(0xFF80601C), fontSize: 13, fontWeight: FontWeight.w800)),
-                      ])),
-                      const SizedBox(width: 7),
-                      Icon(Icons.arrow_forward_ios_rounded, size: 17, color: dark ? AppTheme.gold : AppTheme.forest),
-                    ]),
+      body: CustomScrollView(
+        physics: const BouncingScrollPhysics(),
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(20, 21, 20, 19),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: dark
+                            ? const [Color(0xFF1C5943), Color(0xFF102E25)]
+                            : const [Color(0xFF174D3C), Color(0xFF0D3329)],
+                      ),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: AppTheme.gold.withOpacity(.85), width: 1.1),
+                      boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.18), blurRadius: 18, offset: const Offset(0, 7))],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [
+                          Container(
+                            width: 42, height: 42,
+                            decoration: BoxDecoration(color: AppTheme.gold.withOpacity(.18), borderRadius: BorderRadius.circular(14)),
+                            child: const Icon(Icons.auto_awesome_rounded, color: Color(0xFFFFD978), size: 24),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text('SEVA SANGAM', style: const TextStyle(color: Color(0xFFFFD978), fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 1.1))),
+                          const Icon(Icons.verified_rounded, color: Color(0xFFFFD978), size: 21),
+                        ]),
+                        const SizedBox(height: 16),
+                        Text(
+                          hi ? 'आपकी हर ज़रूरत के लिए, एक भरोसेमंद जगह' : 'A trusted place for everyday needs',
+                          style: const TextStyle(color: Colors.white, fontSize: 20, height: 1.28, fontWeight: FontWeight.w900),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          hi ? 'सेवा चुनें और आसान तरीके से अनुरोध भेजें।' : 'Choose a service and send your request with ease.',
+                          style: const TextStyle(color: Color(0xFFE1EEE6), fontSize: 12, height: 1.5),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 14),
+                  _classicCard(hi),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(child: Text(hi ? 'आपके लिए सेवाएँ' : 'Explore services', style: TextStyle(color: textColor, fontSize: 19, fontWeight: FontWeight.w900))),
+                      Text(hi ? '05 सेवाएँ' : '05 SERVICES', style: TextStyle(color: dark ? AppTheme.gold : AppTheme.muted, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .8)),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(hi ? 'अपनी जरूरत के अनुसार सेवा चुनें' : 'Select what you need today', style: TextStyle(color: dark ? Colors.white60 : AppTheme.muted, fontSize: 12)),
+                ],
               ),
-            );
-          }, childCount: _services.length)),
-        ),
-        SliverToBoxAdapter(child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _serviceActionCard(
-              icon: Icons.engineering_rounded,
-              title: hi ? 'काम पाने के लिए पंजीकरण' : 'Register to Find Work',
-              detail: hi ? 'कारीगर और सेवा प्रदाता अपना हुनर, अनुभव और कार्यक्षेत्र दर्ज करें।'
-                  : 'Workers and service providers can register their skills, experience and service area.',
-              dark: dark,
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => const WorkerRegistrationScreen())),
             ),
-            const SizedBox(height: 11),
-            _serviceActionCard(
-              icon: Icons.assignment_turned_in_rounded,
-              title: hi ? 'मेरे असाइन किए गए काम' : 'My Assigned Jobs',
-              detail: hi ? 'एडमिन द्वारा दिए गए काम और उनकी स्थिति देखें।'
-                  : 'View jobs assigned by the admin and track their status.',
-              dark: dark,
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => const ServiceProviderJobsScreen())),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
+            sliver: SliverList(
+              delegate: SliverChildBuilderDelegate((context, index) {
+                final service = _services[index];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Material(
+                    color: surface,
+                    borderRadius: BorderRadius.circular(20),
+                    elevation: dark ? 0 : 1.5,
+                    shadowColor: AppTheme.forest.withOpacity(.08),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () => _open(context, index),
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(14, 15, 13, 15),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: dark ? const Color(0xFF3D5C4B) : const Color(0xFFE8E0D1), width: 1),
+                        ),
+                        child: Row(children: [
+                          Container(
+                            width: 58, height: 58,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft, end: Alignment.bottomRight,
+                                colors: [service.accent.withOpacity(dark ? .34 : .16), service.accent.withOpacity(dark ? .16 : .07)],
+                              ),
+                              borderRadius: BorderRadius.circular(17),
+                            ),
+                            child: Icon(service.icon, color: service.accent, size: 27),
+                          ),
+                          const SizedBox(width: 13),
+                          Expanded(child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(hi ? service.title : _englishTitle(index), style: TextStyle(color: textColor, fontWeight: FontWeight.w900, fontSize: 15.5, height: 1.25)),
+                              const SizedBox(height: 5),
+                              Text(hi ? service.subtitle : _englishSubtitle(index), style: TextStyle(color: dark ? Colors.white70 : const Color(0xFF66716A), fontSize: 11.5, height: 1.4)),
+                              const SizedBox(height: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                                decoration: BoxDecoration(color: service.accent.withOpacity(dark ? .22 : .09), borderRadius: BorderRadius.circular(20)),
+                                child: Text(hi ? service.tag : _englishTag(index), style: TextStyle(color: service.accent, fontSize: 10, fontWeight: FontWeight.w900)),
+                              ),
+                            ],
+                          )),
+                          const SizedBox(width: 8),
+                          Container(
+                            width: 30, height: 30,
+                            decoration: BoxDecoration(color: dark ? const Color(0xFF263B30) : const Color(0xFFF5F1E8), shape: BoxShape.circle),
+                            child: Icon(Icons.arrow_forward_rounded, size: 17, color: dark ? AppTheme.gold : AppTheme.forest),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  ),
+                );
+              }, childCount: _services.length),
             ),
-          ]),
-        )),
-      ]),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 26),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(hi ? 'काम और प्रोफाइल' : 'Work & profile', style: TextStyle(color: textColor, fontSize: 17, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 10),
+                _serviceActionCard(
+                  icon: Icons.engineering_rounded,
+                  title: hi ? 'काम पाने के लिए पंजीकरण' : 'Register to Find Work',
+                  detail: hi ? 'कारीगर और सेवा प्रदाता अपना हुनर, अनुभव और कार्यक्षेत्र दर्ज करें।' : 'Workers and service providers can register their skills, experience and service area.',
+                  dark: dark,
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkerRegistrationScreen())),
+                ),
+                const SizedBox(height: 10),
+                _serviceActionCard(
+                  icon: Icons.assignment_turned_in_rounded,
+                  title: hi ? 'मेरे असाइन किए गए काम' : 'My Assigned Jobs',
+                  detail: hi ? 'एडमिन द्वारा दिए गए काम और उनकी स्थिति देखें।' : 'View jobs assigned by the admin and track their status.',
+                  dark: dark,
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ServiceProviderJobsScreen())),
+                ),
+              ]),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
