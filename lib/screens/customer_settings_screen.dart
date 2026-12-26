@@ -55,114 +55,173 @@ class CustomerSettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     final theme = AppSettings.instance.themeMode.value;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Scaffold(
-      appBar: AppBar(title: Text(hi ? 'सेटिंग्स' : 'Settings')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final muted = AppTheme.adaptiveTextColor(AppTheme.muted);
+    Widget section(String title, List<Widget> items) => Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+          child: Text(title, style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: .35)),
+        ),
         Container(
-          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: isDark ? Colors.black : Colors.white,
+            color: dark ? const Color(0xFF14211B) : Colors.white,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: isDark ? const Color(0xFF424242) : AppTheme.border),
+            border: Border.all(color: dark ? const Color(0xFF31463A) : AppTheme.border),
+            boxShadow: dark ? const [] : [BoxShadow(color: AppTheme.forest.withOpacity(.045), blurRadius: 12, offset: const Offset(0, 4))],
           ),
-          child: Row(children: [
-            BrandEmblem(size: 42),
-            SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(hi ? 'आपकी ऐप सेटिंग्स' : 'Your app settings', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w900, fontSize: 17)),
-              Text(hi ? 'सभी जरूरी विकल्प एक ही जगह' : 'All essential options in one place', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
-            ])),
+          child: Column(children: [
+            for (var i = 0; i < items.length; i++) ...[
+              items[i],
+              if (i != items.length - 1) Divider(height: 1, indent: 58, endIndent: 14, color: dark ? const Color(0xFF31463A) : AppTheme.border),
+            ],
           ]),
         ),
-        SizedBox(height: 14),
-        Card(child: Column(children: [
-          ListTile(
-            leading: Icon(Icons.handshake_rounded, color: AppTheme.emerald),
-            title: Text(hi ? 'मेरी पक्की डील / मिलान' : 'My confirmed matches'),
-            subtitle: Text(hi ? 'एडमिन द्वारा पक्की की गई डील और संपर्क' : 'Admin-confirmed deals and contact details'),
-            trailing: Icon(Icons.chevron_right_rounded),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MyConfirmedMatchesScreen())),
-          ),
-        ])),
-        Card(child: Column(children: [
-          ListTile(leading: Icon(Icons.person_rounded, color: AppTheme.emerald), title: Text(hi ? 'मेरा प्रोफाइल' : 'My profile'), subtitle: Text(hi ? 'प्रोफाइल और कैमरा फोटो' : 'Profile and camera photo'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerProfileScreen()))),
-        ])),
-        Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 4), child: Text(hi ? 'थीम' : 'Theme', style: TextStyle(fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.muted)))),
-        Card(child: Column(children: [
-          ListTile(leading: Icon(Icons.brightness_6_rounded, color: AppTheme.emerald), title: Text(hi ? 'थीम' : 'Theme'), subtitle: Text(theme == 'light' ? (hi ? 'डे मोड' : 'Day mode') : theme == 'dark' ? (hi ? 'नाइट मोड' : 'Night mode') : (hi ? 'ऑटो मोड' : 'Auto mode')), trailing: Icon(Icons.chevron_right_rounded), onTap: () => _chooseTheme(context, hi)),
-        ])),
-        Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 4), child: Text(hi ? 'सुरक्षा और गोपनीयता' : 'Security and privacy', style: TextStyle(fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.muted)))),
-        Card(child: Column(children: [
-          ListTile(
-            leading: Icon(Icons.shield_rounded, color: AppTheme.emerald),
-            title: Text(hi ? 'अतिरिक्त सुरक्षा' : 'Extra security'),
-            subtitle: Text(hi ? 'फिंगरप्रिंट, Authenticator या बैकअप कोड' : 'Biometrics, Authenticator or backup codes'),
-            trailing: Icon(Icons.chevron_right_rounded),
-            onTap: () {
-              final uid = FirebaseAuth.instance.currentUser?.uid ?? 'local';
-              Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerLocalSecurityScreen(scope: 'customer_$uid')));
-            },
-          ),
-        ])),
-        Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 4), child: Text(hi ? 'सहायता' : 'Support', style: TextStyle(fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.muted)))),
-        Card(child: Column(children: [
-          ListTile(leading: Icon(Icons.support_agent_rounded, color: AppTheme.emerald), title: Text(hi ? 'ग्राहक सहायता' : 'Customer support'), subtitle: Text(hi ? 'ऐप से सहायता प्राप्त करें' : 'Get help from within the app'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerSupportScreen()))),
-        ])),
-        Card(child: Column(children: [
-          ListTile(
-            leading: Icon(Icons.privacy_tip_outlined, color: AppTheme.emerald),
-            title: Text(hi ? 'गोपनीयता नीति' : 'Privacy Policy'),
-            subtitle: Text(hi ? 'आपकी जानकारी का उपयोग और सुरक्षा' : 'How your information is used and protected'),
-            trailing: Icon(Icons.open_in_new_rounded),
-            onTap: () async {
-              final uri = Uri.parse('https://swad-ka-jadu.web.app/privacy-policy.html');
-              final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-              if (!opened && context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(hi ? 'गोपनीयता नीति अभी नहीं खुल सकी।' : 'Privacy Policy could not be opened.')),
-                );
-              }
-            },
-          ),
-        ])),
-        Card(child: Column(children: [
-          ListTile(
-            leading: Icon(Icons.delete_forever_outlined, color: AppTheme.adaptiveTextColor(AppTheme.ink)),
-            title: Text(hi ? 'खाता और डेटा हटाने का अनुरोध' : 'Request account and data deletion'),
-            subtitle: Text(hi ? 'अपना खाता हटाने के लिए अनुरोध भेजें' : 'Submit a request to delete your account'),
-            trailing: Icon(Icons.chevron_right_rounded),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => CustomerAccountDeletionRequestScreen()),
-            ),
-          ),
-        ])),
-        Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 4), child: Text(hi ? 'ऐप की जानकारी' : 'App information', style: TextStyle(fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.muted)))),
-        Card(child: Column(children: [
-          ListTile(
-            leading: Icon(Icons.system_update_rounded, color: AppTheme.emerald),
-            title: Text(hi ? 'अपडेट की जाँच करें' : 'Check for updates'),
-            subtitle: Text(hi ? 'नए संस्करण की स्थिति देखें' : 'Check the latest version'),
-            trailing: Icon(Icons.chevron_right_rounded),
-            onTap: () => AppUpdateService.instance.checkForUpdate(manual: true),
-          ),
-        ])),
-        Card(child: Column(children: [
-          ListTile(
-            leading: Icon(Icons.info_outline_rounded, color: AppTheme.emerald),
-            title: Text(hi ? 'ऐप के बारे में' : 'About the app'),
-            subtitle: Text(hi ? 'हमारी सेवाएँ, सुविधाएँ और जरूरी दस्तावेज़' : 'Our services, features and important documents'),
-            trailing: Icon(Icons.chevron_right_rounded),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AppAboutScreen())),
-          ),
-        ])),
-        Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 4), child: Text(hi ? 'खाते से बाहर निकलें' : 'Sign out', style: TextStyle(fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.muted)))),
-        Card(child: Column(children: [
-          ListTile(leading: Icon(Icons.logout_rounded, color: AppTheme.adaptiveTextColor(AppTheme.ink)), title: Text(hi ? 'लॉगआउट करें' : 'Log out'), subtitle: Text(hi ? 'इस डिवाइस से अपने खाते से बाहर निकलें' : 'Sign out of your account on this device'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => _logout(context, hi)),
-        ])),
-        SizedBox(height: 12),
-        Text(hi ? 'आपकी थीम की पसंद इसी डिवाइस में सुरक्षित रहती है।' : 'Your theme preference is saved on this device.', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
       ]),
     );
+    return Scaffold(
+      appBar: AppBar(title: Text(hi ? 'सेटिंग्स' : 'Settings')),
+      body: ListView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft, end: Alignment.bottomRight,
+                colors: dark ? const [Color(0xFF1B4B39), Color(0xFF142A21)] : const [Color(0xFF174D3C), Color(0xFF0D3329)],
+              ),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: AppTheme.gold.withOpacity(.75)),
+              boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.16), blurRadius: 16, offset: const Offset(0, 6))],
+            ),
+            child: Row(children: [
+              Container(width: 48, height: 48, decoration: BoxDecoration(color: AppTheme.gold.withOpacity(.18), borderRadius: BorderRadius.circular(15)), child: const BrandEmblem(size: 38)),
+              const SizedBox(width: 13),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('SEVA SANGAM', style: TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 16, letterSpacing: .9)),
+                const SizedBox(height: 4),
+                Text(hi ? 'आपका खाता और ऐप प्राथमिकताएँ' : 'Your account and app preferences', style: const TextStyle(color: Colors.white, fontSize: 12, height: 1.4)),
+              ])),
+              const Icon(Icons.verified_rounded, color: Color(0xFFFFD978), size: 22),
+            ]),
+          ),
+          const SizedBox(height: 20),
+          section(hi ? 'आपका खाता' : 'YOUR ACCOUNT', [
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
+              leading: _settingIcon(Icons.person_rounded),
+              title: Text(hi ? 'मेरा प्रोफाइल' : 'My profile', style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text(hi ? 'व्यक्तिगत जानकारी और प्रोफाइल फोटो' : 'Personal details and profile photo', style: const TextStyle(fontSize: 11)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerProfileScreen())),
+            ),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
+              leading: _settingIcon(Icons.handshake_rounded),
+              title: Text(hi ? 'मेरे पक्के मिलान' : 'My confirmed matches', style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text(hi ? 'पुष्ट परिचय और साझा संपर्क विवरण' : 'Confirmed introductions and shared contact details', style: const TextStyle(fontSize: 11)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MyConfirmedMatchesScreen())),
+            ),
+          ]),
+          section(hi ? 'ऐप की पसंद' : 'APP PREFERENCES', [
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
+              leading: _settingIcon(Icons.brightness_6_rounded),
+              title: Text(hi ? 'थीम' : 'Appearance', style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text(theme == 'light' ? (hi ? 'डे मोड' : 'Light mode') : theme == 'dark' ? (hi ? 'नाइट मोड' : 'Dark mode') : (hi ? 'ऑटो मोड' : 'System default'), style: const TextStyle(fontSize: 11)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _chooseTheme(context, hi),
+            ),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
+              leading: _settingIcon(Icons.system_update_rounded),
+              title: Text(hi ? 'अपडेट की जाँच करें' : 'Check for updates', style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text(hi ? 'नए संस्करण की उपलब्धता देखें' : 'Check whether a newer version is available', style: const TextStyle(fontSize: 11)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => AppUpdateService.instance.checkForUpdate(manual: true),
+            ),
+          ]),
+          section(hi ? 'सुरक्षा और सहायता' : 'SECURITY & SUPPORT', [
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
+              leading: _settingIcon(Icons.shield_rounded),
+              title: Text(hi ? 'अतिरिक्त सुरक्षा' : 'Extra security', style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text(hi ? 'फिंगरप्रिंट, Authenticator और बैकअप कोड' : 'Biometrics, authenticator and backup codes', style: const TextStyle(fontSize: 11)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () {
+                final uid = FirebaseAuth.instance.currentUser?.uid ?? 'local';
+                Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerLocalSecurityScreen(scope: 'customer_$uid')));
+              },
+            ),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
+              leading: _settingIcon(Icons.support_agent_rounded),
+              title: Text(hi ? 'ग्राहक सहायता' : 'Customer support', style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text(hi ? 'सहायता और शिकायत के लिए' : 'Help and complaint support', style: const TextStyle(fontSize: 11)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerSupportScreen())),
+            ),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
+              leading: _settingIcon(Icons.privacy_tip_outlined),
+              title: Text(hi ? 'गोपनीयता नीति' : 'Privacy policy', style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text(hi ? 'आपकी जानकारी की सुरक्षा' : 'How your information is handled', style: const TextStyle(fontSize: 11)),
+              trailing: const Icon(Icons.open_in_new_rounded),
+              onTap: () async {
+                final uri = Uri.parse('https://swad-ka-jadu.web.app/privacy-policy.html');
+                final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+                if (!opened && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(hi ? 'गोपनीयता नीति अभी नहीं खुल सकी।' : 'Privacy Policy could not be opened.')));
+                }
+              },
+            ),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
+              leading: _settingIcon(Icons.delete_forever_outlined),
+              title: Text(hi ? 'खाता और डेटा हटाना' : 'Account and data deletion', style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text(hi ? 'खाता हटाने का अनुरोध भेजें' : 'Request removal of your account', style: const TextStyle(fontSize: 11)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerAccountDeletionRequestScreen())),
+            ),
+          ]),
+          section(hi ? 'ऐप के बारे में' : 'ABOUT', [
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
+              leading: _settingIcon(Icons.info_outline_rounded),
+              title: Text(hi ? 'ऐप के बारे में' : 'About SEVA SANGAM', style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text(hi ? 'सेवाएँ और जरूरी जानकारी' : 'Services and important information', style: const TextStyle(fontSize: 11)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AppAboutScreen())),
+            ),
+          ]),
+          section(hi ? 'खाता' : 'ACCOUNT', [
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
+              leading: _settingIcon(Icons.logout_rounded, danger: true),
+              title: Text(hi ? 'लॉगआउट करें' : 'Log out', style: const TextStyle(fontWeight: FontWeight.w900)),
+              subtitle: Text(hi ? 'इस डिवाइस से सुरक्षित रूप से बाहर निकलें' : 'Sign out securely from this device', style: const TextStyle(fontSize: 11)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _logout(context, hi),
+            ),
+          ]),
+          const SizedBox(height: 2),
+          Text(hi ? 'आपकी पसंद इसी डिवाइस में सुरक्षित रहती है।' : 'Your preferences are saved on this device.', textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 11)),
+        ],
+      ),
+    );
   }
+
+  Widget _settingIcon(IconData icon, {bool danger = false}) => Container(
+    width: 40, height: 40,
+    decoration: BoxDecoration(
+      color: danger ? AppTheme.crimson.withOpacity(.10) : AppTheme.emerald.withOpacity(.10),
+      borderRadius: BorderRadius.circular(13),
+    ),
+    child: Icon(icon, color: danger ? AppTheme.crimson : AppTheme.emerald, size: 21),
+  );
+
 }
