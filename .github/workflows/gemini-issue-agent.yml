@@ -136,6 +136,7 @@ jobs:
         with:
           persist-credentials: false
       - name: One-line Gemini API smoke test (attempt 1)
+        id: gemini
         uses: google-github-actions/run-gemini-cli@v0
         env:
           GEMINI_CLI_TRUST_WORKSPACE: 'true'
@@ -153,6 +154,18 @@ jobs:
               "telemetry": { "enabled": false }
             }
           prompt: "हिंदी में केवल एक पंक्ति लिखें: नमस्ते, Gemini API परीक्षण सफल। कोई टूल न चलाएँ, कोई फ़ाइल न पढ़ें या बदलें।"
+      - name: Post Gemini's one-line response to Issue 53
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const response = `${{ steps.gemini.outputs.gemini_response }}`.trim();
+            if (!response) throw new Error('Gemini returned an empty response');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: 53,
+              body: response
+            });
 
   gemini-smoke-2:
     needs: gemini-smoke-1
@@ -170,6 +183,7 @@ jobs:
         with:
           persist-credentials: false
       - name: One-line Gemini API smoke test (attempt 2)
+        id: gemini
         uses: google-github-actions/run-gemini-cli@v0
         env:
           GEMINI_CLI_TRUST_WORKSPACE: 'true'
@@ -187,6 +201,18 @@ jobs:
               "telemetry": { "enabled": false }
             }
           prompt: "हिंदी में केवल एक पंक्ति लिखें: नमस्ते, Gemini API परीक्षण सफल। कोई टूल न चलाएँ, कोई फ़ाइल न पढ़ें या बदलें।"
+      - name: Post Gemini's one-line response to Issue 53
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const response = `${{ steps.gemini.outputs.gemini_response }}`.trim();
+            if (!response) throw new Error('Gemini returned an empty response');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: 53,
+              body: response
+            });
 
   gemini-smoke-3:
     needs: gemini-smoke-2
@@ -204,6 +230,7 @@ jobs:
         with:
           persist-credentials: false
       - name: One-line Gemini API smoke test (attempt 3)
+        id: gemini
         uses: google-github-actions/run-gemini-cli@v0
         env:
           GEMINI_CLI_TRUST_WORKSPACE: 'true'
@@ -221,3 +248,15 @@ jobs:
               "telemetry": { "enabled": false }
             }
           prompt: "हिंदी में केवल एक पंक्ति लिखें: नमस्ते, Gemini API परीक्षण सफल। कोई टूल न चलाएँ, कोई फ़ाइल न पढ़ें या बदलें।"
+      - name: Post Gemini's one-line response to Issue 53
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const response = `${{ steps.gemini.outputs.gemini_response }}`.trim();
+            if (!response) throw new Error('Gemini returned an empty response');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: 53,
+              body: response
+            });
