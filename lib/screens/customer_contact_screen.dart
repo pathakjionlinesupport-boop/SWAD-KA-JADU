@@ -52,7 +52,7 @@ class CustomerContactScreen extends StatelessWidget {
         add('whatsapp','WhatsApp',Icons.chat_rounded,'whatsapp');
         add('email','ईमेल',Icons.email_rounded,'mailto');
         add('website','वेबसाइट',Icons.language_rounded,'');
-        add('facebook','Facebook',Icons.facebook_rounded,'');
+        add('facebook','Facebook',Icons.public_rounded,'');
         add('instagram','Instagram',Icons.camera_alt_rounded,'');
         add('youtube','YouTube',Icons.play_circle_fill_rounded,'');
         add('telegram','Telegram',Icons.send_rounded,'');
