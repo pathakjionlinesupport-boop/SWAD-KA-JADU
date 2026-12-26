@@ -27,7 +27,7 @@ class GeminiLocalActionService {
         'required': ['title', 'details'],
       },
     },
-  ];;
+  ];
 
   Future<Map<String, dynamic>> execute(
     String name,
