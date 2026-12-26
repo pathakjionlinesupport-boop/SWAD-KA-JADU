@@ -7,15 +7,15 @@ class AppTheme {
   static Color get adaptiveSurfaceColor => isDarkMode ? const Color(0xFF14211B) : cream;
 
   // A warm, premium Indian-food palette used consistently across the app.
-  static const Color forest = Color(0xFF0B3D2E);
-  static const Color emerald = Color(0xFF087F5B);
+  static const Color forest = Color(0xFF123D32);
+  static const Color emerald = Color(0xFF16815E);
   static const Color crimson = Color(0xFFC62828);
   static const Color gold = Color(0xFFD6A63A);
-  static const Color cream = Color(0xFFFFF7E8);
-  static const Color ivory = Color(0xFFFFFEFA);
+  static const Color cream = Color(0xFFF7F2E8);
+  static const Color ivory = Color(0xFFFFFEFC);
   static const Color ink = Color(0xFF17231D);
   static const Color muted = Color(0xFF5E6B63);
-  static const Color border = Color(0xFFDCE6DE);
+  static const Color border = Color(0xFFE5E0D5);
 
   static ThemeData get darkTheme {
     const black = Color(0xFF0B1210);
@@ -42,7 +42,7 @@ class AppTheme {
       dividerColor: outline,
       visualDensity: VisualDensity.standard,
       appBarTheme: const AppBarTheme(
-        backgroundColor: surface,
+        backgroundColor: forest,
         foregroundColor: white,
         elevation: 0,
         centerTitle: false,
@@ -154,7 +154,7 @@ class AppTheme {
   }
 
   static ThemeData get lightTheme {
-    const canvas = Colors.white;
+    const canvas = Color(0xFFF7F5EF);
     const surface = Colors.white;
     return ThemeData(
       useMaterial3: true,
@@ -171,17 +171,17 @@ class AppTheme {
       dividerColor: border,
       visualDensity: VisualDensity.standard,
       appBarTheme: const AppBarTheme(
-        backgroundColor: canvas, foregroundColor: forest, elevation: 0,
+        backgroundColor: forest, foregroundColor: Colors.white, elevation: 0,
         centerTitle: false, surfaceTintColor: Colors.transparent,
-        titleTextStyle: TextStyle(color: forest, fontSize: 20, fontWeight: FontWeight.w800),
-        iconTheme: IconThemeData(color: forest, size: 24),
+        titleTextStyle: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: .15),
+        iconTheme: IconThemeData(color: Colors.white, size: 24),
       ),
       // Keep any legacy Card widgets visually flat; screens use clear sections and dividers.
       cardTheme: const CardTheme(
-        color: Colors.transparent, surfaceTintColor: Colors.transparent,
-        shadowColor: Colors.transparent, elevation: 0,
+        color: Colors.white, surfaceTintColor: Colors.transparent,
+        shadowColor: forest, elevation: 1,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero, side: BorderSide.none),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(18)), side: BorderSide(color: border, width: .8)),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
