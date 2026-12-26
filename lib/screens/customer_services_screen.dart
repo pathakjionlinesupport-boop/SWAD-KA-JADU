@@ -1,16 +1,41 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../services/device_location_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/customer_bottom_navigation.dart';
+import 'customer_settings_screen.dart';
 import 'special_services_screen.dart';
 import 'service_provider_jobs_screen.dart';
 import 'catering_services_screen.dart';
 import 'haridwar_travel_booking_screen.dart';
 import 'customer_extra_screens.dart';
 
-class CustomerServicesScreen extends StatelessWidget {
+class CustomerServicesScreen extends StatefulWidget {
   const CustomerServicesScreen({super.key});
+
+  @override
+  State<CustomerServicesScreen> createState() => _CustomerServicesScreenState();
+}
+
+class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _saveOpeningLocation());
+  }
+
+  Future<void> _saveOpeningLocation() async {
+    try {
+      final location = await DeviceLocationService.current();
+      const storage = FlutterSecureStorage();
+      await storage.write(key: 'swad_last_gps_address_v1', value: location.address);
+      await storage.write(key: 'swad_last_gps_latitude_v1', value: location.latitude.toString());
+      await storage.write(key: 'swad_last_gps_longitude_v1', value: location.longitude.toString());
+    } catch (error) {
+      debugPrint('Opening GPS capture unavailable: $error');
+    }
+  }
 
   static const _services = <({IconData icon, String title, String subtitle, String tag, Color accent})>[
     (icon: Icons.handyman_rounded, title: 'घर और दुकान के काम', subtitle: 'बढ़ई, प्लंबर, इलेक्ट्रिशियन, पेंटर और अन्य कारीगर बुक करें।', tag: 'काम करवाएँ / काम पाएँ', accent: Color(0xFF16845B)),
@@ -36,7 +61,19 @@ class CustomerServicesScreen extends StatelessWidget {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      appBar: AppBar(title: Text(hi ? 'सर्विसेज' : 'Services'), centerTitle: true),
+      appBar: AppBar(
+        title: Text(hi ? 'सर्विसेज' : 'Services'),
+        centerTitle: true,
+        actions: [
+          IconButton(
+            tooltip: hi ? 'सेटिंग्स' : 'Settings',
+            icon: const Icon(Icons.settings_rounded),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => CustomerSettingsScreen()),
+            ),
+          ),
+        ],
+      ),
       body: CustomScrollView(slivers: [
 
         SliverToBoxAdapter(child: Padding(
@@ -110,20 +147,6 @@ class CustomerServicesScreen extends StatelessWidget {
           ]),
         )),
       ]),
-      bottomNavigationBar: CustomerBottomNavigationBar(
-        selectedIndex: 4,
-        onDestinationSelected: (index) {
-          if (index == 5) return;
-          if (index == 0) { Navigator.of(context).popUntil((route) => route.isFirst); return; }
-          final Widget? page = switch (index) {
-            1 => CustomerMenuScreen(),
-            3 => MyShopScreen(),
-            _ => null,
-          };
-          if (page != null) Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => page), (route) => route.isFirst);
-        },
-      ),
     );
   }
 
