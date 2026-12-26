@@ -3,7 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../services/local_security_service.dart';
 import '../theme/app_theme.dart';
-import 'home_screen.dart';
+import 'customer_services_screen.dart';
 
 class CustomerSecurityGate extends StatefulWidget {
   CustomerSecurityGate({super.key, required this.child});
@@ -48,7 +48,7 @@ class _CustomerLocalSecurityScreenState extends State<CustomerLocalSecurityScree
     final c=await security.isConfigured(widget.scope), b=await security.hasBiometric(widget.scope), t=await security.hasTotp(widget.scope), a=await security.canUseBiometrics();
     if(!mounted)return;setState(() { loading=false;configured=c;bio=b;totp=t;bioAvailable=a; });
   }
-  void _done(){if(!mounted)return;if(widget.asGate){Navigator.of(context).pushReplacement(MaterialPageRoute(builder:(_)=>HomeScreen()));}else{Navigator.of(context).pop();}}
+  void _done(){if(!mounted)return;if(widget.asGate){Navigator.of(context).pushReplacement(MaterialPageRoute(builder:(_)=>const CustomerServicesScreen()));}else{Navigator.of(context).pop();}}
   Future<void> _save() async {
     setState(() { busy=true;error=null; });
     try{

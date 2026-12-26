@@ -1,15 +1,8 @@
 import 'package:flutter/material.dart';
-import '../screens/customer_flow.dart' show CartScreen;
-import '../screens/customer_settings_screen.dart';
-import '../screens/customer_services_screen.dart';
 
-class _CustomerNavItem {
-  const _CustomerNavItem(this.id, this.originalIndex, this.destination);
-  final String id;
-  final int originalIndex;
-  final NavigationDestination destination;
-}
-
+/// Customer navigation is intentionally consolidated into the Services screen.
+/// Settings is opened from the Services app bar; retired Home and Cart tabs are
+/// not exposed to customers.
 class CustomerBottomNavigationBar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
@@ -21,64 +14,5 @@ class CustomerBottomNavigationBar extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final hi = Localizations.localeOf(context).languageCode != 'en';
-    const allItems = <_CustomerNavItem>[
-      _CustomerNavItem('home', 0, NavigationDestination(
-        icon: Icon(Icons.home_outlined),
-        selectedIcon: Icon(Icons.home_rounded),
-        label: 'होम',
-      )),
-      _CustomerNavItem('cart', 2, NavigationDestination(
-        icon: Icon(Icons.shopping_bag_outlined),
-        selectedIcon: Icon(Icons.shopping_bag_rounded),
-        label: 'कार्ट',
-      )),
-      _CustomerNavItem('services', 4, NavigationDestination(
-        icon: Icon(Icons.grid_view_outlined),
-        selectedIcon: Icon(Icons.grid_view_rounded),
-        label: 'सर्विसेज',
-      )),
-      _CustomerNavItem('settings', 5, NavigationDestination(
-        icon: Icon(Icons.settings_outlined),
-        selectedIcon: Icon(Icons.settings_rounded),
-        label: 'सेटिंग्स',
-      )),
-    ];
-
-    final localizedItems = allItems.map((item) {
-      final label = switch (item.id) {
-        'home' => hi ? 'होम' : 'Home',
-        'cart' => hi ? 'कार्ट' : 'Cart',
-        'settings' => hi ? 'सेटिंग्स' : 'Settings',
-        _ => hi ? 'सर्विसेज' : 'Services',
-      };
-      return _CustomerNavItem(item.id, item.originalIndex, NavigationDestination(
-        icon: item.destination.icon,
-        selectedIcon: item.destination.selectedIcon,
-        label: label,
-      ));
-    }).toList();
-
-    var visibleSelectedIndex = localizedItems.indexWhere((item) => item.originalIndex == selectedIndex);
-    if (visibleSelectedIndex < 0) visibleSelectedIndex = 0;
-    return NavigationBar(
-      elevation: 5,
-      height: 70,
-      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-      selectedIndex: visibleSelectedIndex,
-      onDestinationSelected: (visibleIndex) {
-        final originalIndex = localizedItems[visibleIndex].originalIndex;
-        if (originalIndex == selectedIndex) return;
-        if (originalIndex == 2 || originalIndex == 4 || originalIndex == 5) {
-          final Widget page = originalIndex == 2 ? CartScreen()
-            : originalIndex == 4 ? const CustomerServicesScreen() : CustomerSettingsScreen();
-          Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
-          return;
-        }
-        onDestinationSelected(originalIndex);
-      },
-      destinations: localizedItems.map((item) => item.destination).toList(),
-    );
-  }
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }

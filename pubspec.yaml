@@ -1,5 +1,5 @@
 name: swad_ka_jadu
-description: Swad Ka Jadu App
+description: Seva Sangam
 publish_to: 'none'
 version: 1.0.1+2
 environment:
@@ -41,26 +41,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/payment_qr.png
-    - assets/images/01_drinks_chai_pani_thanda.jpg
-    - assets/images/02_chinese_fast_food.jpg
-    - assets/images/03_south_indian_food.jpg
-    - assets/images/04_indian_khana.jpg
-    - assets/images/05_indian_nashta.jpg
-    - assets/images/06_snacks.jpg
-    - assets/images/07_chaat.jpg
-    - assets/images/08_mithai.jpg
     - assets/images/09_vehicle_booking.jpg
     - assets/images/10_hotel_room_booking.jpg
-    - assets/images/11_chinese_food.jpg
-    - assets/images/12_fast_food.jpg
-    - assets/images/13_paratha_kulcha.jpg
-    - assets/images/14_rice_biryani.jpg
-    - assets/images/15_thali_meals.jpg
-    - assets/images/16_tiffin_service.jpg
-    - assets/images/17_bulk_order.jpg
-    - assets/images/18_custom_thali.jpg
-    - assets/images/19_custom_breakfast.jpg
-    - assets/images/20_bhandara_langar.jpg
-    - assets/images/21_event_catering.jpg
     - assets/images/22_main_services.jpg
-    - assets/images/dishes/

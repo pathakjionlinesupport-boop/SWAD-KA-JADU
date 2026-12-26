@@ -56,16 +56,16 @@ class AppAboutScreen extends StatelessWidget {
             child: Column(children: [
               BrandEmblem(size: 62),
               const SizedBox(height: 10),
-              const Text('SWAD KA JADU', textAlign: TextAlign.center,
+              const Text('SEVA SANGAM', textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900, letterSpacing: .7)),
               const SizedBox(height: 5),
-              Text(hi ? 'स्वाद • सेवा • सुविधा • भरोसा' : 'FOOD • SERVICES • CONVENIENCE • COMMUNITY',
+              Text(hi ? 'सेवाएँ और परिचय' : 'SERVICES AND INTRODUCTIONS',
                 textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.gold, fontWeight: FontWeight.w800, fontSize: 12)),
               const SizedBox(height: 12),
               Text(
                 hi
-                  ? 'हरिद्वार से शुरू हुई एक ऐसी डिजिटल सेवा, जो भारत भर के लोगों को भोजन, खानपान, स्थानीय सेवाओं और उपयोगी परिचयों से जोड़ने का प्रयास करती है।'
-                  : 'A digital service that began in Haridwar, connecting people across India with food, catering, skilled services and meaningful introductions.',
+                  ? 'एक ऐसा डिजिटल मंच जो भारत भर में काम देने और पाने वालों, सेवा बुकिंग करने वालों और विवाह परिचय चाहने वाले परिवारों को जोड़ता है।'
+                  : 'A digital platform connecting people across India for work opportunities, service bookings and meaningful marriage introductions.',
                 textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, height: 1.5, fontSize: 13)),
             ]),
           ),
@@ -73,11 +73,6 @@ class AppAboutScreen extends StatelessWidget {
           Text(hi ? 'हम क्या-क्या उपलब्ध कराते हैं' : 'What you can find here',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
           const SizedBox(height: 10),
-          _section(context, icon: Icons.restaurant_menu_rounded,
-            title: hi ? 'शुद्ध शाकाहारी भोजन एवं उत्पाद' : 'Pure vegetarian food and products',
-            description: hi
-              ? 'नाश्ता, चाट एवं स्ट्रीट फूड, चाइनीज, फास्ट फूड, भारतीय भोजन, पराठा-कुलचा, स्नैक्स, साउथ इंडियन, मिठाई, पेय पदार्थ, चावल, थाली और उपलब्ध अन्य मेन्यू आइटम। ग्राहक फोटो, विवरण, कीमत और ऑफर देखकर कार्ट से ऑर्डर कर सकते हैं।'
-              : 'Breakfast, chaat and street food, Chinese, fast food, Indian meals, paratha and kulcha, snacks, South Indian dishes, sweets, beverages, rice, thalis and other listed menu items. Browse photos, descriptions, prices and offers, then order through the cart.'),
           _section(context, icon: Icons.room_service_rounded,
             title: hi ? 'कैटरिंग एवं सामूहिक भोजन' : 'Catering and group dining',
             description: hi
@@ -146,9 +141,6 @@ class AppAboutScreen extends StatelessWidget {
               : 'Service availability may vary by city, PIN code, category and local providers. Please check the current availability and details shown in the app.',
               style: TextStyle(fontSize: 12, height: 1.45, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
           ),
-          const SizedBox(height: 14),
-          Text(hi ? 'SWAD KA JADU • भारत भर में सेवाओं से जुड़ने का एक मंच' : 'SWAD KA JADU • A platform connecting services across India',
-            textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.muted))),
         ],
       ),
     );

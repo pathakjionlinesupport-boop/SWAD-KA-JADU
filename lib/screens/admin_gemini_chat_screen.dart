@@ -120,7 +120,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
           border: Border.all(color: isError ? Colors.red.shade200 : AppTheme.border),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(isUser ? 'आप' : (isError ? 'कनेक्शन समस्या' : 'स्वाद का जादू · स्मार्ट सहायक'),
+          Text(isUser ? 'आप' : (isError ? 'कनेक्शन समस्या' : 'SEVA SANGAM · स्मार्ट सहायक'),
             style: TextStyle(fontWeight: FontWeight.bold, color: isUser ? Colors.white : (isError ? Colors.red.shade700 : AppTheme.adaptiveTextColor(AppTheme.emerald)))),
           SizedBox(height: 6),
           SelectableText(content, style: TextStyle(color: isUser ? Colors.white : AppTheme.adaptiveTextColor(AppTheme.ink), height: 1.45)),
@@ -141,10 +141,10 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         if (_sending) SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
       ])))),
       Expanded(child: _messages.isEmpty
-        ? Center(child: Padding(padding: EdgeInsets.all(28), child: Text('Gemini से सवाल पूछें या कमांड के अंत में 271903 लिखकर Draft Box के लिए प्रस्ताव तैयार करें।', textAlign: TextAlign.center, style: TextStyle(height: 1.5))))
+        ? Center(child: Padding(padding: EdgeInsets.all(28), child: Text('SEVA SANGAM की सेवाओं पर सवाल पूछें या कमांड के अंत में 271903 लिखकर Draft Box के लिए प्रस्ताव तैयार करें।', textAlign: TextAlign.center, style: TextStyle(height: 1.5))))
         : ListView.builder(controller: _scroll, padding: const EdgeInsets.fromLTRB(14, 8, 14, 12), itemCount: _messages.length, itemBuilder: (context, index) => _bubble(_messages[index]))),
       SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Expanded(child: TextField(controller: _input, minLines: 4, maxLines: 9, textInputAction: TextInputAction.newline, decoration: InputDecoration(hintText: 'सामान्य सवाल पूछें या कमांड के अंत में 271903 लिखें...', border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), filled: true))),
+        Expanded(child: TextField(controller: _input, minLines: 4, maxLines: 9, textInputAction: TextInputAction.newline, decoration: InputDecoration(hintText: 'सेवाओं/बुकिंग के बारे में पूछें या प्रस्ताव के लिए 271903 लिखें...', border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), filled: true))),
         SizedBox(width: 8),
         IconButton.filled(onPressed: _sending || !_loaded ? null : _send, icon: Icon(Icons.send_rounded), style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white)),
       ]))),

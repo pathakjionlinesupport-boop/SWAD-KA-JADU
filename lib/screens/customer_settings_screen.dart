@@ -107,7 +107,7 @@ class CustomerSettingsScreen extends StatelessWidget {
         ])),
         Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 4), child: Text(hi ? 'सहायता' : 'Support', style: TextStyle(fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.muted)))),
         Card(child: Column(children: [
-          ListTile(leading: Icon(Icons.support_agent_rounded, color: AppTheme.emerald), title: Text(hi ? 'ग्राहक सहायता' : 'Customer support'), subtitle: Text('swadkajaaduindia@gmail.com'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerSupportScreen()))),
+          ListTile(leading: Icon(Icons.support_agent_rounded, color: AppTheme.emerald), title: Text(hi ? 'ग्राहक सहायता' : 'Customer support'), subtitle: Text(hi ? 'ऐप से सहायता प्राप्त करें' : 'Get help from within the app'), trailing: Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerSupportScreen()))),
         ])),
         Card(child: Column(children: [
           ListTile(

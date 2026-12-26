@@ -13,76 +13,13 @@ class GeminiLocalActionService {
 
   static const List<Map<String, dynamic>> declarations = [
     {
-      'name': 'get_menu_items',
-      'description': 'Read the current menu items stored on this device. This is read-only.',
-      'parameters': {
-        'type': 'OBJECT',
-        'properties': {},
-      },
-    },
-    {
-      'name': 'get_category_visibility',
-      'description': 'Read which fixed menu categories are currently visible. This is read-only.',
-      'parameters': {
-        'type': 'OBJECT',
-        'properties': {},
-      },
-    },
-    {
-      'name': 'update_menu_item_content',
-      'description': 'Update only an existing menu item name or description. Price, category, availability and deletion are not allowed by this action.',
-      'parameters': {
-        'type': 'OBJECT',
-        'properties': {
-          'itemId': {'type': 'STRING', 'description': 'Exact existing menu item ID from get_menu_items'},
-          'name': {'type': 'STRING', 'description': 'New item name, optional'},
-          'description': {'type': 'STRING', 'description': 'New description, optional'},
-        },
-        'required': ['itemId'],
-      },
-    },
-    {
-      'name': 'set_category_visibility',
-      'description': 'Show or hide one known menu category. At least one category must remain visible.',
-      'parameters': {
-        'type': 'OBJECT',
-        'properties': {
-          'categoryId': {'type': 'STRING', 'enum': ['breakfast', 'indian', 'fast_food', 'chinese', 'south_indian', 'snacks']},
-          'visible': {'type': 'BOOLEAN'},
-        },
-        'required': ['categoryId', 'visible'],
-      },
-    },
-    {
-      'name': 'create_daily_master_sheet',
-      'description': 'Create and save a factual daily operations report in Admin Draft Box using only local menu, category, draft and Gemini action-log records. Sales, stock, payment and customer feedback data must be marked unavailable because no connected source exists. This is on-demand only; it does not schedule a 10 PM task.',
-      'parameters': {
-        'type': 'OBJECT',
-        'properties': {},
-      },
-    },
-    {
-      'name': 'create_poster_draft',
-      'description': 'Create a polished 4:5 Haridwar-themed illustrated poster image and save it with its Hindi copy in Admin Draft Box. This is graphic poster artwork, not photorealistic AI photo generation.',
-      'parameters': {
-        'type': 'OBJECT',
-        'properties': {
-          'title': {'type': 'STRING', 'description': 'Short poster title'},
-          'headline': {'type': 'STRING', 'description': 'Main Hindi headline'},
-          'message': {'type': 'STRING', 'description': 'Supporting Hindi message'},
-          'theme': {'type': 'STRING', 'enum': ['ganga', 'temple', 'food', 'festival']},
-        },
-        'required': ['title', 'headline', 'message', 'theme'],
-      },
-    },
-    {
       'name': 'create_admin_draft',
-      'description': 'Save a proposal in the Admin Draft Box. This does not apply the proposal to live app data.',
+      'description': 'Save a SEVA SANGAM services, booking, operations, quality or product-improvement proposal in the existing Admin Draft Box. Proposal only: do not apply live changes, edit customer records, change bookings, verify payments, contact users, or delete data.',
       'parameters': {
         'type': 'OBJECT',
         'properties': {
           'title': {'type': 'STRING', 'description': 'Short proposal title'},
-          'details': {'type': 'STRING', 'description': 'Reason, evidence, suggested change, benefits and risks'},
+          'details': {'type': 'STRING', 'description': 'Purpose, evidence, suggested change, benefits, risks, affected module, verification and rollback plan'},
           'category': {'type': 'STRING', 'enum': ['ऐप सामग्री', 'डिजाइन', 'फीचर', 'AI सेवा', 'अन्य']},
           'cost': {'type': 'STRING', 'description': 'Estimated cost in rupees, or मूल्यांकन आवश्यक'},
           'costType': {'type': 'STRING', 'enum': ['मुफ्त', 'एक बार भुगतान', 'मासिक भुगतान', 'मूल्यांकन आवश्यक']},
