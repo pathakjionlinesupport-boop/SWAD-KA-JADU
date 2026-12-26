@@ -211,8 +211,8 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
           const Icon(Icons.workspace_premium_rounded, color: Color(0xFFFFD978), size: 30),
           const SizedBox(width: 9),
           const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('SWAD KA JADU', style: TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 17, letterSpacing: .7)),
-            Text('स्वाद • सेवा • विश्वास', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+            Text('SEVA SANGAM', style: TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 17, letterSpacing: .7)),
+            Text('काम • बुकिंग • रिश्ते', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
           ])),
           Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
             decoration: BoxDecoration(color: const Color(0xFFFFE7A8), borderRadius: BorderRadius.circular(20)),
