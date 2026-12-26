@@ -12,7 +12,7 @@ class CustomerProfileStore {
   // customer-specific prefix so they can never be confused with other records.
   // The underlying customerNumber remains unchanged for backward compatibility.
   String _formatCustomerId(int number) =>
-      'SKJ-CUS-${number.toString().padLeft(6, '0')}';
+      'SSG-CUS-${number.toString().padLeft(6, '0')}';
 
   Future<String> createOrGetProfile({
     required String uid,

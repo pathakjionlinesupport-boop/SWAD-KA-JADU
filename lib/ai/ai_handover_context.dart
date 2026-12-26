@@ -35,9 +35,11 @@ CURRENT AI CAPABILITIES
 - Older local data stores and helper code may still exist in the repository; do not assume that makes them part of the new customer product.
 
 CUSTOMER DATA AND PRIVACY
-- The owner has requested permanent removal of legacy customer data. This is a destructive production-data operation and must be handled only after the exact Firebase collections, Auth accounts, and preservation boundaries are identified and a verified backup/rollback plan is recorded.
+- The owner has explicitly authorized a one-time permanent reset of ALL existing customer-related data, including old customer Firebase Auth accounts, customer profiles, service and event bookings, worker/provider customer records, marriage profiles, matching drafts and confirmed customer matches, payment proofs, UTR/payment history, complaints, and customer chatbot/conversation records wherever stored. Every customer must register again from the beginning.
+- Preserve only the two approved owner Admin identities, Admin security/access, app/service/payment configuration, system settings needed to run the new app, and the existing Draft Box/updater. Reset the customer ID counter so new registrations begin from the first number.
+- This scope applies to existing historical data before the new launch; new customer data created after the reset is normal SEVA SANGAM data.
 - Never perform or claim deletion from the in-app AI. No verified Firebase administration/deletion tool is connected to this assistant.
-- Preserve new SEVA SANGAM service bookings, marriage profiles, admin/security records and payment evidence unless the owner explicitly includes a precise data category in the approved deletion scope.
+- Before execution, inventory every Firestore collection/subcollection, Firebase Auth user, Storage object, and customer-linked local/cloud chat store. Use a dry-run manifest, verify the project ID and approved Admin emails, and require an explicit execution confirmation. Never use a blanket database wipe or delete configuration/admin records.
 - Never reveal or export customer personal data in chat or drafts.
 
 MANDATORY HONESTY
