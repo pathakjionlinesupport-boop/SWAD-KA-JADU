@@ -59,7 +59,7 @@ class AppAboutScreen extends StatelessWidget {
               const Text('SEVA SANGAM', textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900, letterSpacing: .7)),
               const SizedBox(height: 5),
-              Text(hi ? 'काम • बुकिंग • रिश्ते • भरोसा' : 'WORK • BOOKINGS • RELATIONSHIPS • TRUST',
+              Text(hi ? 'सेवाएँ और परिचय' : 'SERVICES AND INTRODUCTIONS',
                 textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.gold, fontWeight: FontWeight.w800, fontSize: 12)),
               const SizedBox(height: 12),
               Text(
