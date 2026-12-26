@@ -141,9 +141,6 @@ class AppAboutScreen extends StatelessWidget {
               : 'Service availability may vary by city, PIN code, category and local providers. Please check the current availability and details shown in the app.',
               style: TextStyle(fontSize: 12, height: 1.45, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
           ),
-          const SizedBox(height: 14),
-          Text(hi ? 'SEVA SANGAM • काम, बुकिंग और रिश्तों का मंच' : 'SEVA SANGAM • Work, bookings and relationships',
-            textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.muted))),
         ],
       ),
     );
