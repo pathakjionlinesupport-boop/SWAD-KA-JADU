@@ -102,7 +102,28 @@ jobs:
               </style>
           </resources>
           """)
-          print("Premium SWAD KA JADU launcher icon and native launch screen generated.")
+          # The workflow regenerates Android resources on every build, so keep
+          # the Seva Sangam app label and launcher artwork in this source of truth.
+          write("drawable/swad_brand_icon.xml", """
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#0B4935" android:pathData="M0,0 L108,0 L108,108 L0,108 Z"/>
+              <path android:fillColor="#DDBB63" android:pathData="M54,7 A47,47 0,1 0,54 101 A47,47 0,1 0,54 7 Z"/>
+              <path android:fillColor="#FFF8E8" android:pathData="M54,13 A41,41 0,1 0,54 95 A41,41 0,1 0,54 13 Z"/>
+              <path android:fillColor="#0B4935" android:pathData="M54,22 A32,32 0,1 0,54 86 A32,32 0,1 0,54 22 Z"/>
+              <path android:fillColor="#DDBB63" android:pathData="M28,53 L43,39 L54,46 L65,39 L80,53 L69,66 L59,59 L54,66 L48,60 L39,67 Z"/>
+              <path android:fillColor="#FFF8E8" android:pathData="M38,31 A7,7 0,1 0,38 45 A7,7 0,1 0,38 31 Z M70,31 A7,7 0,1 0,70 45 A7,7 0,1 0,70 31 Z"/>
+              <path android:fillColor="#DDBB63" android:pathData="M28,73 Q39,61 49,70 L54,76 L59,70 Q69,61 80,73 L80,81 L28,81 Z"/>
+          </vector>
+          """)
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text(encoding="utf-8")
+          source = source.replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@drawable/swad_brand_icon"')
+          source = source.replace('android:label="swad_ka_jadu"', 'android:label="SEVA SANGAM"')
+          source = source.replace('android:label="SWAD KA JADU"', 'android:label="SEVA SANGAM"')
+          manifest.write_text(source, encoding="utf-8")
+          print("Seva Sangam launcher icon, app label and native launch screen generated.")
           PY
           python3 - <<'PY'
           from pathlib import Path
