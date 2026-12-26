@@ -56,16 +56,16 @@ class AppAboutScreen extends StatelessWidget {
             child: Column(children: [
               BrandEmblem(size: 62),
               const SizedBox(height: 10),
-              const Text('SWAD KA JADU', textAlign: TextAlign.center,
+              const Text('SEVA SANGAM', textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900, letterSpacing: .7)),
               const SizedBox(height: 5),
-              Text(hi ? 'स्वाद • सेवा • सुविधा • भरोसा' : 'FOOD • SERVICES • CONVENIENCE • COMMUNITY',
+              Text(hi ? 'काम • बुकिंग • रिश्ते • भरोसा' : 'WORK • BOOKINGS • RELATIONSHIPS • TRUST',
                 textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.gold, fontWeight: FontWeight.w800, fontSize: 12)),
               const SizedBox(height: 12),
               Text(
                 hi
-                  ? 'हरिद्वार से शुरू हुई एक ऐसी डिजिटल सेवा, जो भारत भर के लोगों को भोजन, खानपान, स्थानीय सेवाओं और उपयोगी परिचयों से जोड़ने का प्रयास करती है।'
-                  : 'A digital service that began in Haridwar, connecting people across India with food, catering, skilled services and meaningful introductions.',
+                  ? 'एक ऐसा डिजिटल मंच जो भारत भर में काम देने और पाने वालों, सेवा बुकिंग करने वालों और विवाह परिचय चाहने वाले परिवारों को जोड़ता है।'
+                  : 'A digital platform connecting people across India for work opportunities, service bookings and meaningful marriage introductions.',
                 textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, height: 1.5, fontSize: 13)),
             ]),
           ),
