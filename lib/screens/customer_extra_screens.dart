@@ -572,7 +572,7 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
       );
       return;
     }
-    final id = 'SKJ-${DateTime.now().millisecondsSinceEpoch}';
+    final id = 'SSG-${DateTime.now().millisecondsSinceEpoch}';
     final body = 'शिकायत आईडी: $id\n\nशिकायत का विवरण:\n$description\n\nकृपया इस शिकायत की जाँच करें।';
     final uri = Uri(
       scheme: 'mailto',
@@ -593,7 +593,7 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('शिकायत आईडी $id बनी है, लेकिन ईमेल ऐप नहीं खुला। कृपया swadkajaaduindia@gmail.com पर ईमेल करें।')),
+        SnackBar(content: Text('शिकायत आईडी $id बनी है, लेकिन ईमेल ऐप नहीं खुला। कृपया ऐप में उपलब्ध सहायता विकल्प से संपर्क करें।')),
       );
     }
   }
@@ -716,8 +716,8 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
                       ),
                       SizedBox(height: 8),
                       Text(
-                        hi ? 'मेन्यू, उपलब्ध व्यंजन, कार्ट, पता, भुगतान और कैटरिंग की जानकारी यहाँ मिलेगी। शिकायत दर्ज करने के लिए ऊपर शिकायत बटन दबाएँ।'
-                            : 'Ask about menu items, cart, address, payment and catering. Use the complaint button above to report an issue.',
+                        hi ? 'सेवाओं, काम के अवसरों, बुकिंग, कार्यक्रम, यात्रा, वाहन, कमरे और वैवाहिक परिचय से जुड़ी जानकारी यहाँ मिलेगी। शिकायत दर्ज करने के लिए ऊपर शिकायत बटन दबाएँ।'
+                            : 'Ask about services, work opportunities, bookings, events, travel, vehicles, rooms and marriage introductions. Use the complaint button above to report an issue.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), height: 1.5),
                       ),
