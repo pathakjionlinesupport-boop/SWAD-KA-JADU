@@ -31,6 +31,7 @@ class _AdminWorkRegistryScreenState extends State<AdminWorkRegistryScreen> {
   ];
 
   static const admin = <_WorkItem>[
+    _WorkItem('UPI / PayPal भुगतान जानकारी भरना', 'Admin मौजूदा Payment Settings में अपनी वास्तविक UPI, QR और PayPal account/link जानकारी भरता है।'),
     _WorkItem('भुगतान / UTR की जाँच', 'UPI/बैंक/PayPal भुगतान सही मिला या नहीं, Admin स्वयं जाँचता है।'),
     _WorkItem('Draft Accept / Reject / Another Option', 'हर प्रस्ताव पर अंतिम बटन Admin दबाता है; Accept के बाद ही अनुमत Action चलता है।'),
     _WorkItem('दोनों पक्षों की अलग सहमति और अंतिम Match', 'सहमति की पुष्टि, संपर्क साझा करना और Match पक्का करना Admin का निर्णय है।'),
