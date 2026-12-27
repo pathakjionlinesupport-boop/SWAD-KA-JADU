@@ -244,7 +244,7 @@ class _RestaurantPartnerScreenState extends State<RestaurantPartnerScreen> {
     if (user == null) return const Scaffold(body: Center(child: Text('पहले लॉगिन करें।')));
     final ref = FirebaseFirestore.instance.collection('restaurantPartners').doc(user.uid);
     return Scaffold(
-      appBar: AppBar(title: const Text('विक्रेता पैनल')),
+      appBar: AppBar(title: const Text('विक्रेता पैनल'), actions: const [CustomerChatAction()]),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: ref.snapshots(),
         builder: (context, snapshot) {
