@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/brand_identity.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../services/local_security_service.dart';
