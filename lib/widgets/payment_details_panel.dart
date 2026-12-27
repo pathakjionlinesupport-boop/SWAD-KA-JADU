@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
+import '../utils/service_localization.dart';
 
 /// One shared source and presentation for all customer payment destinations.
 class PaymentDetailsPanel extends StatelessWidget {
@@ -21,7 +22,7 @@ class PaymentDetailsPanel extends StatelessWidget {
           return const Center(child: CircularProgressIndicator());
         }
         if (snapshot.hasError) {
-          return const Center(child: Text('भुगतान जानकारी लोड नहीं हो सकी। इंटरनेट जाँचें।'));
+          return Center(child: Text(serviceText(context, 'भुगतान जानकारी लोड नहीं हो सकी। इंटरनेट जाँचें।')));
         }
         final data = snapshot.data?.data() ?? <String, dynamic>{};
         final qr = data['qrBase64'] is String ? data['qrBase64'] as String : '';
@@ -39,11 +40,11 @@ class PaymentDetailsPanel extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('SWAD KA JADU — एकीकृत भुगतान', textAlign: TextAlign.center,
+              Text(serviceText(context, 'SEVA SANGAM — एकीकृत भुगतान'), textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
               if (amount != null) ...[
                 const SizedBox(height: 6),
-                Text('भुगतान राशि: ₹${amount!.toStringAsFixed(2)}',
+                Text('${serviceText(context, 'भुगतान राशि:')} ₹${amount!.toStringAsFixed(2)}',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900,
                     color: AppTheme.adaptiveTextColor(AppTheme.emerald))),
@@ -54,14 +55,14 @@ class PaymentDetailsPanel extends StatelessWidget {
                   padding: const EdgeInsets.all(9),
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
                   child: Image.memory(qrBytes, width: 210, height: 210, fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => const Text('QR कोड पढ़ा नहीं जा सका।')),
+                    errorBuilder: (_, __, ___) => Text(serviceText(context, 'QR कोड पढ़ा नहीं जा सका।'))),
                 )),
                 const SizedBox(height: 6),
-                const Text('एक ही QR से भुगतान करें', textAlign: TextAlign.center),
+                Text(serviceText(context, 'एक ही QR से भुगतान करें'), textAlign: TextAlign.center),
               ],
               if (payee.isNotEmpty) ...[
                 const Divider(height: 20),
-                const Text('खाताधारक / प्राप्तकर्ता', style: TextStyle(fontWeight: FontWeight.w800)),
+                Text(serviceText(context, 'खाताधारक / प्राप्तकर्ता'), style: TextStyle(fontWeight: FontWeight.w800)),
                 SelectableText(payee, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
               ],
               if (upi.isNotEmpty) ...[
@@ -71,24 +72,24 @@ class PaymentDetailsPanel extends StatelessWidget {
                   color: AppTheme.adaptiveTextColor(AppTheme.emerald))),
                 Wrap(spacing: 8, children: [
                   TextButton.icon(onPressed: () => Clipboard.setData(ClipboardData(text: upi)),
-                    icon: const Icon(Icons.copy_rounded), label: const Text('UPI कॉपी करें')),
+                    icon: const Icon(Icons.copy_rounded), label: Text(serviceText(context, 'UPI कॉपी करें'))),
                   if (onPayWithUpi != null)
                     TextButton.icon(onPressed: onPayWithUpi,
-                      icon: const Icon(Icons.account_balance_wallet_outlined), label: const Text('UPI ऐप खोलें')),
+                      icon: const Icon(Icons.account_balance_wallet_outlined), label: Text(serviceText(context, 'UPI ऐप खोलें'))),
                 ]),
               ],
               if (hasPaypal) ...[
                 const Divider(height: 24),
-                const Text('विदेशी भुगतान — PayPal (Manual)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-                const Text('यह मैनुअल भुगतान विकल्प है। भुगतान की पुष्टि Admin करेगा; ऐप अपने-आप भुगतान सत्यापित नहीं करता।',
+                Text(serviceText(context, 'विदेशी भुगतान — PayPal (Manual)'), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                Text(serviceText(context, 'यह मैनुअल भुगतान विकल्प है। भुगतान की पुष्टि Admin करेगा; ऐप अपने-आप भुगतान सत्यापित नहीं करता.'),
                   style: TextStyle(fontSize: 12, height: 1.4)),
                 if (paypalAccount.isNotEmpty) ...[
                   const SizedBox(height: 8),
-                  const Text('PayPal account / email', style: TextStyle(fontWeight: FontWeight.w800)),
+                  Text(serviceText(context, 'PayPal account / email'), style: TextStyle(fontWeight: FontWeight.w800)),
                   SelectableText(paypalAccount, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
                   TextButton.icon(
                     onPressed: () => Clipboard.setData(ClipboardData(text: paypalAccount)),
-                    icon: const Icon(Icons.copy_rounded), label: const Text('PayPal जानकारी कॉपी करें')),
+                    icon: const Icon(Icons.copy_rounded), label: Text(serviceText(context, 'PayPal जानकारी कॉपी करें'))),
                 ],
                 if (hasPaypal && paypalLink.isNotEmpty) ...[
                   const SizedBox(height: 4),
@@ -100,7 +101,7 @@ class PaymentDetailsPanel extends StatelessWidget {
                       }
                     },
                     icon: const Icon(Icons.open_in_new_rounded),
-                    label: const Text('PayPal payment link खोलें'),
+                    label: Text(serviceText(context, 'PayPal payment link खोलें')),
                   ),
                 ],
               ],
