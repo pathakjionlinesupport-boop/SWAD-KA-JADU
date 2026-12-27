@@ -444,6 +444,30 @@ jobs:
       - name: Build Signed Release APK
         run: flutter build apk --release --build-number "${{ github.run_number }}"
 
+      # Keep the universal app-release.apk as the existing in-app updater target.
+      # Also create per-architecture APKs so users can install a much smaller
+      # package matching their phone's CPU architecture.
+      - name: Build smaller ABI-specific APKs (preserve universal updater APK)
+        run: |
+          set -euo pipefail
+          UNIVERSAL="/tmp/swad-ka-jadu-universal.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$UNIVERSAL"
+          flutter build apk --release --split-per-abi --build-number "${{ github.run_number }}"
+          mkdir -p build/app/outputs/abi-apks
+          cp build/app/outputs/flutter-apk/app-arm*-release.apk build/app/outputs/abi-apks/
+          cp "$UNIVERSAL" build/app/outputs/flutter-apk/app-release.apk
+          test -s build/app/outputs/flutter-apk/app-release.apk
+          test -s build/app/outputs/abi-apks/app-arm64-v8a-release.apk
+
+      - name: Verify ABI-specific APK signatures
+        run: |
+          set -euo pipefail
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          for APK in build/app/outputs/abi-apks/*.apk; do
+            "$APKSIGNER" verify --verbose "$APK"
+          done
+
       - name: Verify APK Signature
         run: |
           set -euo pipefail
@@ -526,7 +550,14 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
-          for path in [Path("build/app/outputs/flutter-apk/app-release.apk"), Path("build/app/outputs/bundle/release/app-release.aab")]:
+          packages = [
+              Path("build/app/outputs/flutter-apk/app-release.apk"),
+              Path("build/app/outputs/abi-apks/app-arm64-v8a-release.apk"),
+              Path("build/app/outputs/abi-apks/app-armeabi-v7a-release.apk"),
+              Path("build/app/outputs/abi-apks/app-x86_64-release.apk"),
+              Path("build/app/outputs/bundle/release/app-release.aab"),
+          ]
+          for path in packages:
               if not path.is_file():
                   raise SystemExit(f"Missing release package: {path}")
               print(f"{path.name}: {path.stat().st_size / 1048576:.2f} MiB")
@@ -543,6 +574,13 @@ jobs:
         with:
           name: SWAD-KA-JADU-SIGNED-APK
           path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+      - name: Upload smaller ABI-specific APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: SWAD-KA-JADU-ABI-SPLIT-APKS
+          path: build/app/outputs/abi-apks/*.apk
           if-no-files-found: error
 
       - name: Publish Latest Signed APK Release
