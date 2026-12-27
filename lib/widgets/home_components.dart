@@ -260,7 +260,7 @@ class CategoryCard extends StatelessWidget {
             ),
             SizedBox(height: 13),
             Text(
-              title,
+              title ?? '',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -271,7 +271,7 @@ class CategoryCard extends StatelessWidget {
             ),
             SizedBox(height: 4),
             Text(
-              subtitle,
+              subtitle ?? '',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -290,8 +290,8 @@ class CategoryCard extends StatelessWidget {
 
 /// A reusable Haridwar welcome poster for customer-facing screens.
 class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidget {
-  final String title;
-  final String subtitle;
+  final String? title;
+  final String? subtitle;
 
   HaridwarWelcomePoster({
     super.key,
