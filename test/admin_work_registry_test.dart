@@ -13,16 +13,16 @@ void main() {
     expect(find.text('अपने-आप चलता है'), findsOneWidget);
     expect(find.text('4 काम'), findsOneWidget);
 
+    await tester.scrollUntilVisible(find.text('नई गाड़ी / कमरा / Catering booking की matching'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(find.text('नई गाड़ी / कमरा / Catering booking की matching'), findsOneWidget);
+
     await tester.scrollUntilVisible(find.text('Admin के button से चलता है'), 300,
         scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     expect(find.text('Admin के button से चलता है'), findsOneWidget);
     expect(find.text('9 काम'), findsOneWidget);
-
-    await tester.scrollUntilVisible(find.text('नई गाड़ी / कमरा / Catering booking की matching'), 300,
-        scrollable: find.byType(Scrollable).first);
-    await tester.pumpAndSettle();
-    expect(find.text('नई गाड़ी / कमरा / Catering booking की matching'), findsOneWidget);
 
     await tester.scrollUntilVisible(find.text('Admin की मंजूरी चाहिए'), 300,
         scrollable: find.byType(Scrollable).first);
