@@ -388,7 +388,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
     try { final p = await DeviceLocationService.current(); if (mounted) setState(() => _location = p); }
     catch (e) { if (mounted) _message(e is StateError ? e.message : 'GPS स्थान नहीं मिला।'); }
   }
-  void _message(String value) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+  void _message(String value) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, value))));
   Future<void> _submit() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || user.emailVerified != true) { _message('सत्यापित ग्राहक लॉगिन जरूरी है।'); return; }
@@ -529,7 +529,7 @@ class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
     } catch (_) { if (mounted) _msg('पंजीकरण सेव नहीं हुआ। कृपया दोबारा प्रयास करें।'); }
     finally { if (mounted) setState(() => _saving = false); }
   }
-  void _msg(String s) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s)));
+  void _msg(String s) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, s))));
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(serviceText(context, 'कारीगर रजिस्ट्रेशन')), actions: const [CustomerChatAction()]),
     body: ListView(padding: const EdgeInsets.all(16), children: [
