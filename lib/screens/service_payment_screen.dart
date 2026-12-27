@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../widgets/payment_details_panel.dart';
 import 'service_receipt_screen.dart';
 import '../widgets/customer_chat_action.dart';
+import '../widgets/service_brand_poster.dart';
 
 /// Payment entry for a confirmed service booking.
 class ServicePaymentScreen extends StatefulWidget {
@@ -87,6 +88,7 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(serviceText(context, 'एकीकृत भुगतान')), actions: const [CustomerChatAction()]),
     body: SafeArea(child: Column(children: [
+      Padding(padding: const EdgeInsets.fromLTRB(14, 10, 14, 0), child: const ServiceBrandPoster(brand: 'seva', compact: true)),
       Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
