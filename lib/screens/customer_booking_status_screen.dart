@@ -39,7 +39,7 @@ class CustomerBookingStatusScreen extends StatelessWidget {
     );
   }
   bool collectionPaymentAvailable(String prefix, String status, Map<String, dynamic> data) =>
-      (prefix.isEmpty || prefix == 'CAT' || prefix == 'WORK') && status == 'confirmed' && data['paymentAmount'] is num &&
+      (prefix.isEmpty || prefix == 'CAT' || prefix == 'WORK' || prefix == 'VEH' || prefix == 'ROOM') && status == 'confirmed' && data['paymentAmount'] is num &&
       (data['paymentAmount'] as num) > 0 && data['paymentStatus'] != 'verified' &&
       data['paymentStatus'] != 'paid' && data['paymentStatus'] != 'pending_verification';
 
