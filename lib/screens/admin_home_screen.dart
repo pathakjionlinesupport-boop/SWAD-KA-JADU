@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../services/app_update_service.dart';
 import 'admin_draft_manager_screen.dart';
+import 'admin_orders_screen.dart';
 import 'admin_gemini_chat_screen.dart';
 import 'admin_gemini_settings_screen.dart';
 import 'admin_local_security_screen.dart';
