@@ -54,6 +54,9 @@ class DeviceLocationService {
       }
       position = cached;
     }
+    if (position.isMocked) {
+      throw StateError('खाने की सेवा के लिए वास्तविक GPS लोकेशन जरूरी है।');
+    }
     return fromCoordinates(position.latitude, position.longitude);
   }
 
