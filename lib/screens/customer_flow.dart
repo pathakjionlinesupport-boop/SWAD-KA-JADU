@@ -950,7 +950,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('UPI ऐप नहीं खुला। QR कोड स्कैन करके भुगतान करें।')),
+        SnackBar(content: Text(serviceText(context, 'UPI ऐप नहीं खुला। QR कोड स्कैन करके भुगतान करें।'))),
       );
     }
   }
@@ -962,11 +962,11 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
 
   void _submit() {
     if (!RegExp(r'^[A-Za-z0-9-]{8,40}$').hasMatch(utr.text.trim())) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('कृपया सही UPI UTR / PayPal Transaction Reference दर्ज करें।')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'कृपया सही UPI UTR / PayPal Transaction Reference दर्ज करें।'))));
       return;
     }
     if (screenshotPath == null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('भुगतान का स्क्रीनशॉट चुनना जरूरी है।')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'भुगतान का स्क्रीनशॉट चुनना जरूरी है।'))));
       return;
     }
     Navigator.push(context, MaterialPageRoute(builder: (_) =>
@@ -1029,7 +1029,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
                 child: Image.file(File(screenshotPath!), fit: BoxFit.contain))),
             ],
             const SizedBox(height: 8),
-            Text('भुगतान की पुष्टि UTR और बैंक रिकॉर्ड के मिलान के बाद ही होगी।',
+            Text(serviceText(context, 'भुगतान की पुष्टि UTR और बैंक रिकॉर्ड के मिलान के बाद ही होगी।'),
               textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11)),
           ]),
         )),
@@ -1106,7 +1106,7 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
                 style: const TextStyle(fontWeight: FontWeight.bold)),
             ],
           )),
-          const Text('भुगतान की पुष्टि एडमिन द्वारा होगी।', textAlign: TextAlign.center),
+          Text(serviceText(context, 'भुगतान की पुष्टि एडमिन द्वारा होगी।'), textAlign: TextAlign.center),
         ])),
         SafeArea(top: false, child: Padding(
           padding: const EdgeInsets.all(12),
@@ -1154,7 +1154,7 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
                   debugPrint('Order submission failed: $error');
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(error is StateError ? error.message : 'ऑर्डर जमा नहीं हुआ। आपका कार्ट सुरक्षित है; कृपया फिर प्रयास करें।')),
+                      SnackBar(content: Text(error is StateError ? error.message : serviceText(context, 'ऑर्डर जमा नहीं हुआ। आपका कार्ट सुरक्षित है; कृपया फिर प्रयास करें।'))),
                     );
                   }
                 } finally {
@@ -1162,7 +1162,7 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
                 }
               },
               icon: const Icon(Icons.check_circle_outline_rounded),
-              label: Text(_submitting ? 'ऑर्डर जमा हो रहा है…' : 'वास्तविक ऑर्डर जमा करें'),
+              label: Text(serviceText(context, _submitting ? 'ऑर्डर जमा हो रहा है…' : 'वास्तविक ऑर्डर जमा करें')),
             )),
           ]),
         )),
@@ -1176,14 +1176,14 @@ class OrderSubmittedScreen extends StatelessWidget {
   final String orderId;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('ऑर्डर जमा हुआ'), actions: const [CustomerChatAction()]),
+    appBar: AppBar(title: Text(serviceText(context, 'ऑर्डर जमा हुआ')), actions: const [CustomerChatAction()]),
     body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
       Icon(Icons.check_circle, size: 78, color: AppTheme.emerald),
-      Text('आपका ऑर्डर सफलतापूर्वक जमा हो गया है', textAlign: TextAlign.center, style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
+      Text(serviceText(context, 'आपका ऑर्डर सफलतापूर्वक जमा हो गया है'), textAlign: TextAlign.center, style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
       SizedBox(height: 10),
-      SelectableText('ऑर्डर आईडी: $orderId'),
+      SelectableText(serviceText(context, 'ऑर्डर आईडी: ') + orderId),
       SizedBox(height: 8),
-      Text('आपका UTR और भुगतान स्क्रीनशॉट सुरक्षित रूप से जमा हुआ है। भुगतान की पुष्टि एडमिन द्वारा की जाएगी।', textAlign: TextAlign.center),
+      Text(serviceText(context, 'आपका UTR और भुगतान स्क्रीनशॉट सुरक्षित रूप से जमा हुआ है। भुगतान की पुष्टि एडमिन द्वारा की जाएगी.'), textAlign: TextAlign.center),
       SizedBox(height: 18),
       ElevatedButton(onPressed: () => Navigator.popUntil(context, (route) => route.isFirst), child: Text(serviceText(context, 'मुख्य मेनू पर जाएँ'))),
     ]))),
@@ -1198,7 +1198,7 @@ class PreviewFinishedScreen extends StatelessWidget {
     body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
       Icon(Icons.check_circle, size: 78, color: AppTheme.emerald),
       Text(serviceText(context, 'स्क्रीन फ्लो पूरा हुआ!'), style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
-      Text('यह टेस्ट था। कोई वास्तविक ऑर्डर या भुगतान नहीं हुआ।', textAlign: TextAlign.center),
+      Text(serviceText(context, 'यह टेस्ट था। कोई वास्तविक ऑर्डर या भुगतान नहीं हुआ।'), textAlign: TextAlign.center),
       ElevatedButton(onPressed: () => Navigator.popUntil(context, (route) => route.isFirst), child: Text(serviceText(context, 'मुख्य मेनू पर जाएँ'))),
     ]))),
   );
