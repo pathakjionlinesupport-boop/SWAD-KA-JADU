@@ -26,8 +26,8 @@ class ServiceProviderJobsScreen extends StatelessWidget {
                     return (y is Timestamp ? y.millisecondsSinceEpoch : 0)
                         .compareTo(x is Timestamp ? x.millisecondsSinceEpoch : 0);
                   });
-                if (docs.isEmpty) return const Center(child: Padding(
-                  padding: EdgeInsets.all(24), child: Text(serviceText(context, 'अभी आपके नाम कोई काम असाइन नहीं हुआ है।'))));
+                if (docs.isEmpty) return Center(child: Padding(
+                  padding: const EdgeInsets.all(24), child: Text(serviceText(context, 'अभी आपके नाम कोई काम असाइन नहीं हुआ है।'))));
                 return ListView.builder(
                   padding: const EdgeInsets.fromLTRB(14, 14, 14, 24), itemCount: docs.length + 1,
                   itemBuilder: (context, index) {
