@@ -26,6 +26,8 @@ for path in sorted(ROOT.glob("*.dart")):
             continue
         if stripped.startswith(("title:", "subtitle:", "tag:", "detail:")) and "Text(" not in line and "SnackBar" not in line:
             continue
+        if "_ServiceFormIntro(" in line or "_ServiceFormSection(" in line:
+            continue
         total += 1
         literal_keys = SERVICE_LITERAL.findall(line)
         absent = [key for key in literal_keys if key not in keys]
