@@ -65,14 +65,14 @@ $command
 मौजूदा Firestore उत्पाद कैटलॉग (केवल exact IDs पर प्रस्ताव बनाएँ):
 ${catalogue.take(120).toList()}
 
-केवल यह सीमित Action अनुमत है:
-- मौजूदा उत्पाद का price, available, name, description या categoryId बदलना।
-- productId ऊपर दी गई सूची की exact id होनी चाहिए।
-- price 0 से अधिक, available boolean; नाम/विवरण/कैटेगरी सही और non-empty हो।
-- नया उत्पाद न बनाएँ, उत्पाद delete न करें, imageUrl न बदलें।
-- payment, payment verification, booking acceptance, matching, contact disclosure, security, customer deletion, poster publishing, app-wide settings या कोई अन्य action कभी न बनाएँ।
-- आदेश इस सीमा में न हो या जानकारी अधूरी हो तो {"type":"none"} लिखें।
-- अंत में एक पंक्ति अनिवार्य: ACTION_JSON: {"type":"update_product","productId":"exact-id","price":123,"available":true}
+सिर्फ नीचे के 4 Action प्रकार अनुमत हैं:
+1) update_product: केवल ऊपर की exact productId; fields price (>0), available (boolean), discountPercent (0..100 integer), name, description, categoryId (नीचे की 8 exact IDs में से)। नया उत्पाद/delete/imageUrl नहीं।
+2) set_category_visibility: categoryId इनमें से exact हो: breakfast, indian, fast_food, chinese, south_indian, snacks, chaat_street_food, paratha_kulcha; visible true/false।
+3) update_global_settings: केवल मौजूदा customer contact settings के title, message, phone, whatsapp, email, website, facebook, instagram, youtube, telegram, other और showPhone/showWhatsapp/showEmail/showWebsite/showFacebook/showInstagram/showYoutube/showTelegram/showOther fields। Admin निजी जानकारी, auth, payment या security settings नहीं।
+4) publish_poster: title, headline, message और theme (food/temple/festival/service) दें। यह मौजूदा offline vector poster generator से image बनाकर customer app के current poster स्थान पर प्रकाशित करेगा; 500 KB सीमा से बड़ी image सुरक्षित रूप से reject होगी।
+Payment/payment verification, booking acceptance, matching, contact disclosure, security, customer deletion या कोई अन्य Action कभी न बनाएँ।
+यदि कमांड इन सीमाओं में न हो या जानकारी अधूरी हो तो ACTION_JSON: {"type":"none"} लिखें।
+अंत में एक पंक्ति अनिवार्य: ACTION_JSON: {"type":"update_product","productId":"exact-id","price":123,"discountPercent":10,"available":true}
 - पहले आसान हिंदी में Draft दें: क्या, क्यों, Accept पर वास्तविक असर, जोखिम, जाँच और rollback।
 - अभी कोई live कार्रवाई न करें और सफलता का दावा न करें।
 ''');
@@ -113,21 +113,42 @@ ${catalogue.take(120).toList()}
   }
 
   Map<String, dynamic>? _extractActionPayload(String answer) {
-    final match = RegExp(r'ACTION_JSON:\s*(\{.*\})', dotAll: true).firstMatch(answer);
+    final match = RegExp(r'ACTION_JSON:\\s*(\\{.*\\})', dotAll: true).firstMatch(answer);
     if (match == null) return null;
     try {
       final decoded = jsonDecode(match.group(1)!);
       if (decoded is! Map) return null;
       final payload = Map<String, dynamic>.from(decoded);
-      if (payload['type'] != 'update_product') return null;
-      final id = payload['productId'];
-      if (id is! String || !id.startsWith('SKJ-PRD-')) return null;
-      const allowed = {'type', 'productId', 'price', 'available', 'name', 'description', 'categoryId'};
-      if (payload.keys.any((key) => !allowed.contains(key))) return null;
-      if (payload['price'] != null &&
-          (payload['price'] is! num || !(payload['price'] as num).isFinite || (payload['price'] as num) <= 0)) return null;
-      if (payload['available'] != null && payload['available'] is! bool) return null;
-      return payload;
+      switch (payload['type']) {
+        case 'update_product':
+          final id = payload['productId'];
+          const allowed = {'type','productId','price','available','discountPercent','name','description','categoryId'};
+          if (id is! String || !id.startsWith('SKJ-PRD-') || payload.keys.any((k) => !allowed.contains(k))) return null;
+          if (payload['price'] != null && (payload['price'] is! num || !(payload['price'] as num).isFinite || (payload['price'] as num) <= 0)) return null;
+          if (payload['available'] != null && payload['available'] is! bool) return null;
+          if (payload['discountPercent'] != null && (payload['discountPercent'] is! num || (payload['discountPercent'] as num) < 0 || (payload['discountPercent'] as num) > 100 || (payload['discountPercent'] as num) != (payload['discountPercent'] as num).round())) return null;
+          if (payload['categoryId'] != null && !AdminDraftActionService.categoryIds.contains(payload['categoryId'])) return null;
+          for (final key in ['name','description']) {
+            if (payload[key] != null && (payload[key] is! String || (payload[key] as String).trim().isEmpty)) return null;
+          }
+          return payload;
+        case 'set_category_visibility':
+          if (payload.keys.any((k) => !{'type','categoryId','visible'}.contains(k)) ||
+              !AdminDraftActionService.categoryIds.contains(payload['categoryId']) ||
+              payload['visible'] is! bool) return null;
+          return payload;
+        case 'update_global_settings':
+          const fields = {'type','title','message','phone','whatsapp','email','website','facebook','instagram','youtube','telegram','other','showPhone','showWhatsapp','showEmail','showWebsite','showFacebook','showInstagram','showYoutube','showTelegram','showOther'};
+          if (payload.keys.any((k) => !fields.contains(k)) || payload.length < 2) return null;
+          return payload;
+        case 'publish_poster':
+          if (payload.keys.any((k) => !{'type','title','headline','message','theme'}.contains(k))) return null;
+          if ([payload['title'],payload['headline'],payload['message']].any((v) => v is! String || v.trim().isEmpty)) return null;
+          if (!{'food','temple','festival','service'}.contains(payload['theme'])) return null;
+          return payload;
+        default:
+          return null;
+      }
     } catch (_) {
       return null;
     }
