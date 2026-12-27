@@ -7,7 +7,7 @@ ROOT = Path("lib/screens")
 DICT = Path("lib/utils/service_localization.dart")
 UI = re.compile(r"\bText\s*\(|\b(labelText|hintText|helperText|tooltip|title|subtitle|label)\s*:|SnackBar\s*\(")
 HINDI = re.compile(r"[\u0900-\u097F]")
-BILINGUAL = re.compile(r"serviceText\s*\(|AppText\.get\s*\(|\b(?:hi|hindi|english)\s*\?|Localizations\.localeOf|languageCode\s*==")
+BILINGUAL = re.compile(r"serviceText\s*\(|AppText\.get\s*\(|\b(?:hi|hindi|english)\s*\?|Localizations\.localeOf|languageCode\s*==|_language\s*==")
 SERVICE_LITERAL = re.compile(r"serviceText\s*\(\s*(?:context|dialogContext|ctx)\s*,\s*'((?:\\.|[^'])*)'")
 keys = set(re.findall(r"^\s*'((?:\\.|[^'])*)'\s*:\s*'", DICT.read_text(encoding="utf-8"), re.M))
 total = localized = unresolved = missing_keys = 0
