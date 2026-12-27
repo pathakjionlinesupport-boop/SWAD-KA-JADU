@@ -13,12 +13,12 @@ class ServiceBrand {
 
 const Map<String, ServiceBrand> serviceBrands = {
   'food': ServiceBrand('Swad Ka Jadu', 'शुद्ध स्वाद, हर निवाले में', 'Pure Taste In Every Bite', Icons.restaurant_rounded, Color(0xFF8B4DB8), Color(0xFF32164F)),
-  'ghar': ServiceBrand('Ghar Seva', 'भरोसे के कारीगर, आपके द्वार', 'Trusted Experts At Your Door', Icons.home_repair_service_rounded, Color(0xFF16845B), Color(0xFF073A2B)),
+  'ghar': ServiceBrand('Ghar Seva', 'भरोसे के कारीगर, आपके द्वार', 'Trusted Experts At Your Door', Icons.home_rounded, Color(0xFF16845B), Color(0xFF073A2B)),
   'sanskar': ServiceBrand('Sanskar Seva', 'हर संस्कार, सही विधि के साथ', 'Every Ritual, Done The Right Way', Icons.temple_hindu_rounded, Color(0xFFD19A32), Color(0xFF56300A)),
   'vivah': ServiceBrand('Vivah Sangam', 'जहाँ रिश्ते दिल से बनते हैं', 'Where Hearts Find Their Match', Icons.favorite_rounded, Color(0xFFC94D70), Color(0xFF57182F)),
-  'daawat': ServiceBrand('Daawat', 'आपका कार्यक्रम, हमारी शान', 'Your Celebration, Our Pride', Icons.dinner_dining_rounded, Color(0xFFE06A35), Color(0xFF76240F)),
+  'daawat': ServiceBrand('Daawat', 'आपका कार्यक्रम, हमारी शान', 'Your Celebration, Our Pride', Icons.room_service_rounded, Color(0xFFE06A35), Color(0xFF76240F)),
   'yatra': ServiceBrand('Haridwar Yatra', 'यात्रा आसान, दर्शन महान', 'Easy Journey, Divine Darshan', Icons.directions_car_filled_rounded, Color(0xFF3688C7), Color(0xFF102D59)),
-  'rozgar': ServiceBrand('Rozgar Sangam', 'हुनर को मिले सही अवसर', 'Skills Meet Opportunity', Icons.work_rounded, Color(0xFF8A68D6), Color(0xFF30205F)),
+  'rozgar': ServiceBrand('Rozgar Sangam', 'हुनर को मिले सही अवसर', 'Skills Meet Opportunity', Icons.work_rounded, Color(0xFF087E8B), Color(0xFF073B43)),
 };
 
 class ServiceAppIcon extends StatelessWidget {

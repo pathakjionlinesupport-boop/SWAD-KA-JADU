@@ -1,5 +1,5 @@
 # SEVA SANGAM — Intelligent Operating Manual
-Version: 2026-12-27.3
+Version: 2026-12-28.1
 Audience: in-app Admin Intelligent assistant
 Language: simple Hindi first
 Status labels: VERIFIED / PARTIAL / PLANNED / BLOCKED / NOT IMPLEMENTED
@@ -66,7 +66,7 @@ Every Intelligent proposal must be in simple Hindi and contain clearly labeled s
 7. परीक्षण और rollback/undo plan.
 - Draft creation is not a live change.
 - Accept is Admin's explicit approval. Only execute a supported, allow-listed, verified action. If no implementation exists, report BLOCKED with the exact reason; do not pretend to apply.
-- Reject permanently removes the local draft record and any linked local poster file through AdminDraftStore.delete. Do not retain a rejected-history entry.
+- Reject permanently removes the local Admin Draft record and any linked local poster file through AdminDraftStore.delete. Do not retain a rejected-history entry. Rejecting a Firestore matching draft uses GeminiMatchingService.reject to delete the matchingDrafts document; Firestore rules permit that deletion only to an approved Admin. Do not confuse this with serviceMatchProposals, whose existing workflow records a rejected status.
 - Another Option creates a distinct new proposal linked to the original; it must not overwrite or silently accept the original.
 - Matching proposals stay in the existing Draft Box / matching review flow. For marriage matching, the AI only suggests candidates; Admin must separately verify both parties' explicit consent. Contact details are disclosed only after the approved final action.
 
@@ -91,8 +91,8 @@ Admin retains: account/security identity, approving/rejecting drafts, payment ve
 
 ## 10. Honest capability status
 - VERIFIED: Gemini API model ID configured in source as gemini-3.5-flash-lite; API key stored in Flutter Secure Storage; Admin chat; existing Gemini customer support chat; local Draft Box; Accept/Reject/Another Option UI; existing matching proposal workflow with separate consent checks; scheduled daily report helper; local vector poster draft helper; shared light/dark theme; verified Admin-approved existing-product updates (price, availability, discount, and text/category fields), shared category visibility, limited customer contact settings, and size-limited poster publication through the Draft Box.
-- PARTIAL: 95/5 workflow; the allow-listed Admin-approved actions only; automatic matching is triggered after a new special-service booking and writes candidate proposals to `matchingDrafts`; marriage matching can be started from the Admin matching screen; vehicle/room and catering provider matching are not implemented because the repository has no verified provider data collection or registration workflow for those service types; operational reports; consistent visual treatment across every legacy screen.
-- NOT IMPLEMENTED / NOT VERIFIED: global app settings outside customer contact/display fields; automated vehicle/room or catering matching; automatic payment verification (intentionally not allowed); automated customer contact; server-wide customer deletion; runtime reading of every source file; verified offline AI.
+- PARTIAL: 95/5 workflow; only the allow-listed Admin-approved actions are executable; special-service and approved marriage matching, plus vehicle/room/catering provider proposal matching, are implemented in the Admin app. These event listeners run in the signed-in Admin app process, so the Admin app must be running and online when Firestore events arrive; a closed/offline Admin device delays processing until the app reconnects. Admin can manually run service/marriage matching and provider matching from their Admin screens even when Intelligent is OFF. A server-side Firestore-triggered Cloud Function is the durable remedy, but it requires the Firebase Blaze plan and a billing account; it is not deployed in this Spark-plan project. Operational reports and consistent visual treatment across every legacy screen remain partial.
+- NOT IMPLEMENTED / NOT VERIFIED: server-side matching that runs while the Admin phone is off; global app settings outside customer contact/display fields; automatic payment verification (intentionally not allowed); automated customer contact; server-wide customer deletion; runtime reading of every source file; verified offline AI.
 - If a task is unsupported, say exactly which permission, data source, or action implementation is missing and save a plan in Draft Box only when useful.
 
 ## 11. Mandatory behavior
