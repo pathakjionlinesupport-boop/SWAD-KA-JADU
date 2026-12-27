@@ -843,10 +843,10 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text('डिलीवरी लोकेशन'),
+      title: Text(serviceText(context, 'डिलीवरी लोकेशन')),
       actions: const [CustomerChatAction()],
       bottom: HaridwarWelcomePoster(
-        title: 'आपका भोजन, आपके वास्तविक ठिकाने तक',
+        title: serviceText(context, 'आपका भोजन, आपके वास्तविक ठिकाने तक'),
         subtitle: 'डिलीवरी का स्थान मोबाइल GPS से लिया जाएगा।',
       ),
     ),
@@ -855,7 +855,7 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
       children: [
         Icon(Icons.my_location_rounded, color: AppTheme.emerald, size: 44),
         SizedBox(height: 8),
-        Text('डिलीवरी की लोकेशन', textAlign: TextAlign.center,
+        Text(serviceText(context, 'डिलीवरी की लोकेशन'), textAlign: TextAlign.center,
           style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 18, fontWeight: FontWeight.w900)),
         SizedBox(height: 14),
         if (_profileLoading) LinearProgressIndicator(),
@@ -867,7 +867,7 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
             Row(children: [
               Icon(Icons.my_location_rounded, color: AppTheme.emerald),
               SizedBox(width: 8),
-              Expanded(child: Text('आपकी डिलीवरी लोकेशन', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w900))),
+              Expanded(child: Text(serviceText(context, 'आपकी डिलीवरी लोकेशन'), style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w900))),
             ]),
             SizedBox(height: 8),
             if (_locating) LinearProgressIndicator(),
@@ -875,9 +875,9 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
               style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
             SizedBox(height: 10),
             OutlinedButton.icon(onPressed: _locating ? null : _getGpsLocation,
-              icon: Icon(Icons.refresh_rounded), label: Text('GPS दोबारा प्राप्त करें')),
+              icon: Icon(Icons.refresh_rounded), label: Text(serviceText(context, 'GPS दोबारा प्राप्त करें'))),
             OutlinedButton.icon(onPressed: _chooseOnMap,
-              icon: Icon(Icons.map_outlined), label: Text('GPS लोकेशन नक्शे पर देखें')),
+              icon: Icon(Icons.map_outlined), label: Text(serviceText(context, 'GPS लोकेशन नक्शे पर देखें'))),
             Text('नाम और मोबाइल नंबर आपके साइन-अप अकाउंट से अपने-आप लिए जाएँगे। पता लिखने की जरूरत नहीं है।',
               textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11)),
           ]),
@@ -885,7 +885,7 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
         SizedBox(height: 18),
         ElevatedButton.icon(onPressed: _next,
           icon: Icon(Icons.account_balance_wallet_rounded),
-          label: Text('पेमेंट पर जाएँ'),
+          label: Text(serviceText(context, 'पेमेंट पर जाएँ')),
           style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(50))),
       ],
     )),
