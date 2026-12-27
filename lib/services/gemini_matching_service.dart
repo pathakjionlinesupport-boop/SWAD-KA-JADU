@@ -53,7 +53,118 @@ class GeminiMatchingService {
       if (!fresh.any((g) => g.id == id)) continue;
       await _save('marriage', bride.id, id!, result); count++;
     }
+    count += await runProviderBatch();
     return count;
+  }
+
+  /// Automatically proposes the best Admin-approved vehicle, room or catering
+  /// provider for each pending request. It never confirms a booking.
+  Future<int> runProviderBatch() async {
+    var created = 0;
+    final db = FirebaseFirestore.instance;
+    final providers = await db.collection('serviceProviders')
+        .where('status', isEqualTo: 'approved').limit(150).get();
+
+    String cityKey(String value) {
+      final v = value.trim().toLowerCase();
+      if (v == 'हरिद्वार' || v == 'hardwar' || v == 'haridwar') return 'haridwar';
+      return v.replaceAll(RegExp(r'\\s+'), ' ');
+    }
+
+    Future<void> matchRequests(
+      String collection,
+      List<QueryDocumentSnapshot<Map<String, dynamic>>> bookings,
+      String forcedType,
+    ) async {
+      for (final booking in bookings) {
+        final data = booking.data();
+        if ((data['bookingStatus'] ?? 'pending').toString() != 'pending') continue;
+        final type = forcedType.isEmpty
+            ? (data['bookingType'] ?? '').toString()
+            : forcedType;
+        if (!['vehicle', 'room', 'catering'].contains(type)) continue;
+
+        final previous = await db.collection('serviceMatchProposals')
+            .where('bookingId', isEqualTo: booking.id).get();
+        if (previous.docs.any((d) =>
+            ['pending_admin_review', 'approved'].contains(
+              (d.data()['proposalStatus'] ?? '').toString()))) {
+          continue;
+        }
+
+        final address = (data['eventAddress'] ??
+            data['pickupLocation'] ?? '').toString();
+        var requestedCity = (data['city'] ?? '').toString().trim();
+        if (requestedCity.isEmpty) {
+          final cityMatches = providers.docs
+              .map((p) => (p.data()['city'] ?? '').toString().trim())
+              .where((v) => v.isNotEmpty && address.toLowerCase().contains(v.toLowerCase()))
+              .toList();
+          requestedCity = cityMatches.isNotEmpty ? cityMatches.first : 'Haridwar';
+        }
+        final city = cityKey(requestedCity);
+        final eligible = providers.docs.where((p) {
+          final provider = p.data();
+          return provider['providerType'] == type &&
+              cityKey((provider['city'] ?? '').toString()) == city;
+        }).toList();
+        if (eligible.isEmpty) continue;
+
+        final requestFacts = <String, dynamic>{
+          'serviceType': type,
+          'city': requestedCity,
+          'vehicleType': data['vehicleType'] ?? '',
+          'roomType': data['roomType'] ?? '',
+          'pickupLocation': data['pickupLocation'] ?? '',
+          'dropLocation': data['dropLocation'] ?? '',
+          'travelDate': _date(data['startDate']),
+          'checkoutDate': _date(data['endDate']),
+          'peopleCount': data['peopleCount'] ?? 0,
+          'roomCount': data['roomCount'] ?? 0,
+          'eventType': data['eventType'] ?? data['serviceType'] ?? '',
+          'eventDate': _date(data['eventDate']),
+          'guestCount': data['guestCount'] ?? 0,
+          'needHalwai': data['needHalwai'] ?? false,
+          'menu': data['menu'] ?? {},
+          'eventAddress': data['eventAddress'] ?? '',
+          'notes': data['notes'] ?? '',
+        };
+        final candidates = eligible.map((p) {
+          final v = p.data();
+          return <String, dynamic>{
+            'id': p.id,
+            'city': v['city'] ?? '',
+            'serviceArea': v['serviceArea'] ?? '',
+            'serviceDetails': v['serviceDetails'] ?? '',
+            'expectedRate': v['expectedRate'] ?? '',
+          };
+        }).toList();
+        final choice = await _choose('provider_$type', requestFacts, candidates);
+        if (choice == null) continue;
+        final providerId = (choice['candidateId'] ?? '').toString();
+        if (!eligible.any((p) => p.id == providerId)) continue;
+
+        await db.collection('serviceMatchProposals').add({
+          'bookingCollection': collection,
+          'bookingId': booking.id,
+          'providerId': providerId,
+          'providerType': type,
+          'customerUid': (data['uid'] ?? '').toString(),
+          'proposalStatus': 'pending_admin_review',
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+        created++;
+      }
+    }
+
+    final travel = await db.collection('haridwarTravelBookings')
+        .where('bookingStatus', isEqualTo: 'pending').limit(80).get();
+    await matchRequests('haridwarTravelBookings', travel.docs, '');
+
+    final catering = await db.collection('cateringBookings')
+        .where('bookingStatus', isEqualTo: 'pending').limit(80).get();
+    await matchRequests('cateringBookings', catering.docs, 'catering');
+    return created;
   }
 
   String _date(dynamic v) => v is Timestamp ? v.toDate().toIso8601String() : '';
