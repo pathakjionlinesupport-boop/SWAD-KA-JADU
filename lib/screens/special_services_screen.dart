@@ -139,17 +139,17 @@ Future<String?> _pickWorkType(BuildContext context, String selected) async {
               TextField(
                 controller: search,
                 autofocus: true,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search_rounded),
-                  hintText: 'काम खोजें — जैसे धोबी, माली, मैकेनिक',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  hintText: serviceText(dialogContext, 'काम खोजें — जैसे धोबी, माली, मैकेनिक'),
+                  border: const OutlineInputBorder(),
                 ),
                 onChanged: (_) => setDialogState(() {}),
               ),
               const SizedBox(height: 8),
               Expanded(
                 child: filtered.isEmpty
-                    ? const Center(child: Text('इस नाम से कोई काम नहीं मिला।'))
+                    ? Center(child: Text(serviceText(dialogContext, 'इस नाम से कोई काम नहीं मिला।')))
                     : ListView.builder(
                         itemCount: filtered.length,
                         itemBuilder: (context, index) {
@@ -157,7 +157,7 @@ Future<String?> _pickWorkType(BuildContext context, String selected) async {
                           final isSelected = item == selected;
                           return ListTile(
                             dense: true,
-                            title: Text(item),
+                            title: Text(serviceText(dialogContext, item)),
                             trailing: isSelected ? const Icon(Icons.check_circle, color: Colors.green) : null,
                             selected: isSelected,
                             onTap: () => Navigator.pop(dialogContext, item),
@@ -167,7 +167,7 @@ Future<String?> _pickWorkType(BuildContext context, String selected) async {
               ),
               Align(
                 alignment: Alignment.centerLeft,
-                child: Text('${filtered.length} काम उपलब्ध', style: Theme.of(dialogContext).textTheme.bodySmall),
+                child: Text('${filtered.length} ${serviceText(dialogContext, 'काम उपलब्ध')}', style: Theme.of(dialogContext).textTheme.bodySmall),
               ),
             ]),
           ),
@@ -381,7 +381,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
 
   Future<void> _chooseMap() async {
     final picked = await Navigator.push<DeliveryLocation>(context, MaterialPageRoute(
-      builder: (_) => MapLocationPickerScreen(initialLocation: _location, title: 'काम की जगह चुनें')));
+      builder: (_) => MapLocationPickerScreen(initialLocation: _location, title: serviceText(context, 'काम की जगह चुनें'))));
     if (picked != null && mounted) setState(() => _location = picked);
   }
   Future<void> _gps() async {
@@ -432,7 +432,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
     body: ListView(padding: const EdgeInsets.all(16), children: [
       if (widget.panditOnly) const ServiceBrandPoster(brand: 'sanskar') else const ServiceBrandPoster(brand: 'ghar'),
       _ServiceFormIntro(icon: widget.panditOnly ? Icons.temple_hindu_rounded : Icons.handyman_rounded, title: widget.panditOnly ? 'धार्मिक सेवा बुकिंग' : 'अपनी जरूरत दर्ज करें', subtitle: 'जानकारी भरें, स्थान और तारीख चुनें। एडमिन अनुरोध की जाँच कर आगे संपर्क करेगा।'),
-      Container(margin: const EdgeInsets.only(bottom: 14), padding: const EdgeInsets.all(13), decoration: BoxDecoration(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF172B21) : const Color(0xFFEAF5ED), borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.emerald.withOpacity(.35))), child: const Row(children: [Icon(Icons.verified_user_rounded, color: AppTheme.emerald), SizedBox(width: 10), Expanded(child: Text('बुकिंग रिक्वेस्ट भेजना मुफ्त है। काम पूरा होने पर सक्रिय Classic कार्ड वाले ग्राहक से 0% और बिना सक्रिय Classic कार्ड वाले ग्राहक से 20% प्लेटफॉर्म शुल्क लिया जाएगा।', style: TextStyle(fontWeight: FontWeight.w800, height: 1.4)))])),
+      Container(margin: const EdgeInsets.only(bottom: 14), padding: const EdgeInsets.all(13), decoration: BoxDecoration(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF172B21) : const Color(0xFFEAF5ED), borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.emerald.withOpacity(.35))), child: Row(children: [const Icon(Icons.verified_user_rounded, color: AppTheme.emerald), const SizedBox(width: 10), Expanded(child: Text(serviceText(context, 'बुकिंग रिक्वेस्ट भेजना मुफ्त है। काम पूरा होने पर सक्रिय Classic कार्ड वाले ग्राहक से 0% और बिना सक्रिय Classic कार्ड वाले ग्राहक से 20% प्लेटफॉर्म शुल्क लिया जाएगा।'), style: const TextStyle(fontWeight: FontWeight.w800, height: 1.4)))])),
       if (!widget.panditOnly) InkWell(
         onTap: () async {
           final picked = await _pickWorkType(context, _category);
@@ -462,7 +462,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
             lastDate: DateTime(now.year + 2), initialDate: _date ?? now.add(const Duration(days: 2)));
           if (d != null && mounted) setState(() => _date = d);
         }, icon: const Icon(Icons.calendar_month), label: Text(serviceText(context, _date == null ? 'काम की तारीख चुनें' : 'तारीख') + (_date == null ? '' : ': ${_date!.day}/${_date!.month}/${_date!.year}'))),
-        Text(_location?.address ?? 'काम की जगह अभी नहीं चुनी गई।', style: const TextStyle(fontSize: 12)),
+        Text(_location?.address ?? serviceText(context, 'काम की जगह अभी नहीं चुनी गई।'), style: const TextStyle(fontSize: 12)),
         Wrap(spacing: 8, runSpacing: 8, children: [
           OutlinedButton.icon(onPressed: _gps, icon: const Icon(Icons.my_location), label: Text(serviceText(context, 'GPS से जगह लें'))),
           OutlinedButton.icon(onPressed: _chooseMap, icon: const Icon(Icons.map_outlined), label: Text(serviceText(context, 'नक्शे पर चुनें'))),
@@ -543,28 +543,28 @@ class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
           },
           child: InputDecorator(
             decoration: InputDecoration(labelText: serviceText(context, 'आपका मुख्य काम'), suffixIcon: const Icon(Icons.search_rounded)),
-            child: Text(_category, style: const TextStyle(fontWeight: FontWeight.w700)),
+            child: Text(serviceText(context, _category), style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
         ),
         const SizedBox(height: 10),
-        TextField(controller: _skills, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'कौन-कौन सा काम आता है?')),
+        TextField(controller: _skills, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: serviceText(context, 'कौन-कौन सा काम आता है?'))),
       ]),
       _ServiceFormSection(title: 'व्यक्तिगत और अनुभव विवरण', icon: Icons.badge_outlined, children: [
-        TextField(controller: _name, decoration: const InputDecoration(labelText: 'पूरा नाम')),
+        TextField(controller: _name, decoration: InputDecoration(labelText: serviceText(context, 'पूरा नाम'))),
         const SizedBox(height: 10),
-        TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'मोबाइल नंबर')),
+        TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: serviceText(context, 'मोबाइल नंबर'))),
         const SizedBox(height: 10),
-        TextField(controller: _experience, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'अनुभव (वर्ष)')),
+        TextField(controller: _experience, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: serviceText(context, 'अनुभव (वर्ष)'))),
         const SizedBox(height: 10),
-        TextField(controller: _area, decoration: const InputDecoration(labelText: 'किस इलाके में काम करेंगे?')),
+        TextField(controller: _area, decoration: InputDecoration(labelText: serviceText(context, 'किस इलाके में काम करेंगे?'))),
         const SizedBox(height: 10),
-        TextField(controller: _rate, decoration: const InputDecoration(labelText: 'मजदूरी / फीस (वैकल्पिक)')),
+        TextField(controller: _rate, decoration: InputDecoration(labelText: serviceText(context, 'मजदूरी / फीस (वैकल्पिक)'))),
       ]),
       _ServiceFormSection(title: 'मुफ्त पंजीकरण और सहमति', icon: Icons.verified_user_outlined, children: [
         Text(serviceText(context, 'पंजीकरण पूरी तरह मुफ्त है। स्वीकृति के बाद आपकी प्रोफाइल योग्य काम के लिए देखी जा सकेगी। काम, मजदूरी और समय की शर्तें ग्राहक से सीधे तय होंगी। SWAD KA JADU केवल संपर्क माध्यम है, नियोक्ता नहीं; काम या कमाई की गारंटी नहीं देता।'), style: TextStyle(fontSize: 12, height: 1.45)),
         CheckboxListTile(value: _termsAccepted, onChanged: (v) => setState(() => _termsAccepted = v ?? false), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, title: Text(serviceText(context, 'मैं स्वतंत्र सेवा प्रदाता के रूप में पंजीकरण और शर्तें स्वीकार करता/करती हूँ।'))),
       ]),
-      FilledButton(onPressed: _saving ? null : _submit, child: Text(_saving ? 'सेव हो रहा है…' : 'रजिस्ट्रेशन भेजें')),
+      FilledButton(onPressed: _saving ? null : _submit, child: Text(serviceText(context, _saving ? 'सेव हो रहा है…' : 'रजिस्ट्रेशन भेजें'))),
     ]),
   );
 }
@@ -614,7 +614,7 @@ class _MarriageProfileFormState extends State<_MarriageProfileForm> {
     body: ListView(padding: const EdgeInsets.all(16), children: [
       const ServiceBrandPoster(brand: 'vivah'),
       const _ServiceFormIntro(icon: Icons.favorite_rounded, title: 'निजी विवाह परिचय', subtitle: 'अपनी प्रोफाइल सावधानी से भरें। जानकारी निजी रहेगी और एडमिन की जाँच के बाद ही आगे की प्रक्रिया होगी।'),
-      Container(margin: const EdgeInsets.only(bottom: 14), padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF172B21) : const Color(0xFFEAF5ED), borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.emerald.withOpacity(.35))), child: const Row(children: [Icon(Icons.favorite_border_rounded, color: AppTheme.emerald), SizedBox(width: 10), Expanded(child: Text('विवाह परिचय बनाना और जमा करना अभी पूरी तरह मुफ्त है। कोई 20% शुल्क नहीं।', style: TextStyle(fontWeight: FontWeight.w800, height: 1.4)))])),
+      Container(margin: const EdgeInsets.only(bottom: 14), padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF172B21) : const Color(0xFFEAF5ED), borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.emerald.withOpacity(.35))), child: Row(children: [const Icon(Icons.favorite_border_rounded, color: AppTheme.emerald), const SizedBox(width: 10), Expanded(child: Text(serviceText(context, 'विवाह परिचय बनाना और जमा करना अभी पूरी तरह मुफ्त है। कोई 20% शुल्क नहीं।'), style: const TextStyle(fontWeight: FontWeight.w800, height: 1.4)))])),
       _ServiceFormSection(title: 'परिचय का प्रकार', icon: Icons.people_alt_outlined, children: [
         Text(serviceText(context, 'यह निजी परिचय है। आपकी व्यक्तिगत जानकारी दूसरे ग्राहकों को नहीं दिखाई जाएगी.'), style: TextStyle(fontSize: 12)),
         DropdownButtonFormField<String>(value: _gender, decoration: InputDecoration(labelText: serviceText(context, 'आप किसका परिचय दर्ज कर रहे हैं?')),
@@ -622,23 +622,23 @@ class _MarriageProfileFormState extends State<_MarriageProfileForm> {
           onChanged: (v) { if (v != null) setState(() => _gender = v); }),
       ]),
       _ServiceFormSection(title: 'व्यक्तिगत जानकारी', icon: Icons.person_outline_rounded, children: [
-        TextField(controller: _name, decoration: const InputDecoration(labelText: 'पूरा नाम')),
+        TextField(controller: _name, decoration: InputDecoration(labelText: serviceText(context, 'पूरा नाम'))),
         const SizedBox(height: 10),
-        TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'संपर्क मोबाइल')),
+        TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: serviceText(context, 'संपर्क मोबाइल'))),
         const SizedBox(height: 10),
-        TextField(controller: _age, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'आयु (18 वर्ष या अधिक)')),
+        TextField(controller: _age, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: serviceText(context, 'आयु (18 वर्ष या अधिक)'))),
       ]),
       _ServiceFormSection(title: 'शिक्षा, पेशा और निवास', icon: Icons.school_outlined, children: [
-        TextField(controller: _education, decoration: const InputDecoration(labelText: 'शिक्षा')),
+        TextField(controller: _education, decoration: InputDecoration(labelText: serviceText(context, 'शिक्षा'))),
         const SizedBox(height: 10),
-        TextField(controller: _profession, decoration: const InputDecoration(labelText: 'पेशा / कार्य')),
+        TextField(controller: _profession, decoration: InputDecoration(labelText: serviceText(context, 'पेशा / कार्य'))),
         const SizedBox(height: 10),
-        TextField(controller: _city, decoration: const InputDecoration(labelText: 'शहर / निवास क्षेत्र')),
+        TextField(controller: _city, decoration: InputDecoration(labelText: serviceText(context, 'शहर / निवास क्षेत्र'))),
         const SizedBox(height: 10),
-        TextField(controller: _about, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'परिवार / परिचय (वैकल्पिक)')),
+        TextField(controller: _about, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: serviceText(context, 'परिवार / परिचय (वैकल्पिक)'))),
       ]),
       const SizedBox(height: 14),
-      FilledButton(onPressed: _saving ? null : _submit, child: Text(_saving ? 'जमा हो रहा है…' : 'निजी परिचय जमा करें')),
+      FilledButton(onPressed: _saving ? null : _submit, child: Text(serviceText(context, _saving ? 'जमा हो रहा है…' : 'निजी परिचय जमा करें'))),
     ]),
   );
 }
