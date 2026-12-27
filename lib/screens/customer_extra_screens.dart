@@ -265,7 +265,7 @@ class CustomerProfileScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(hi ? 'मेरा प्रोफाइल' : 'My Profile'),
         actions: [IconButton(
-            tooltip: 'Customer Chat / ग्राहक सहायता',
+            tooltip: hi ? 'ग्राहक सहायता' : 'Customer support',
             icon: const Icon(Icons.chat_bubble_rounded),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CustomerSupportScreen())),
           ),],
@@ -1475,13 +1475,13 @@ class _MyShopScreenState extends State<MyShopScreen> {
       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!opened && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('यह शॉपिंग साइट अभी नहीं खुल सकी।')),
+          SnackBar(content: Text(serviceText(context, 'यह शॉपिंग साइट अभी नहीं खुल सकी।'))),
         );
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('इंटरनेट या ब्राउज़र उपलब्ध नहीं है।')),
+          SnackBar(content: Text(serviceText(context, 'इंटरनेट या ब्राउज़र उपलब्ध नहीं है।'))),
         );
       }
     }
@@ -1576,10 +1576,10 @@ class _MyShopScreenState extends State<MyShopScreen> {
                       const Icon(Icons.open_in_new_rounded, size: 15, color: AppTheme.muted),
                     ]),
                     const SizedBox(height: 7),
-                    Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    Text(serviceText(context, item.title), maxLines: 1, overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w900, fontSize: 13)),
                     const SizedBox(height: 2),
-                    Expanded(child: Text(item.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    Expanded(child: Text(serviceText(context, item.subtitle), maxLines: 2, overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 10, height: 1.2))),
                     SizedBox(
                       width: double.infinity, height: 29,
@@ -1594,7 +1594,7 @@ class _MyShopScreenState extends State<MyShopScreen> {
               },
             ),
             if (filtered.isEmpty)
-              const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('कोई कैटेगरी नहीं मिली'))),
+              Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(serviceText(context, 'कोई कैटेगरी नहीं मिली')))),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),
