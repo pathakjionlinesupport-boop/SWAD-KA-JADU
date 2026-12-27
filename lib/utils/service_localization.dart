@@ -846,4 +846,6 @@ const Map<String, String> _english = {
   'यह वैकल्पिक है। ग्राहक ईमेल लॉगिन और ऑर्डर पर कोई बदलाव नहीं होगा.': 'This is optional. Customer email sign-in and orders will not change.',
   'रिकवरी कोड बैकअप होंगे। फोन बदलने या ऐप डेटा मिटने पर स्थानीय सेटिंग खो सकती है.': 'Recovery codes are your backup. Local settings may be lost if you change phones or clear app data.',
 
+  'पहले अपना देश चुनें।': 'Choose your country first.',
+
 };
