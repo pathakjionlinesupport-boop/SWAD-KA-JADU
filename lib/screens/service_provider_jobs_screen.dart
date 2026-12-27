@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../widgets/customer_chat_action.dart';
 
 class ServiceProviderJobsScreen extends StatelessWidget {
   const ServiceProviderJobsScreen({super.key});
@@ -9,7 +10,7 @@ class ServiceProviderJobsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     return Scaffold(
-      appBar: AppBar(title: const Text('मेरे असाइन किए गए काम')),
+      appBar: AppBar(title: const Text('मेरे असाइन किए गए काम'), actions: const [CustomerChatAction()]),
       body: uid == null ? const Center(child: Text('पहले लॉगिन करें।'))
           : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: FirebaseFirestore.instance.collection('specialServiceBookings')
