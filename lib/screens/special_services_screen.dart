@@ -7,6 +7,7 @@ import '../services/device_location_service.dart';
 import '../theme/app_theme.dart';
 import '../services/gemini_matching_service.dart';
 import '../widgets/customer_chat_action.dart';
+import '../widgets/service_brand_poster.dart';
 import 'map_location_picker_screen.dart';
 
 const _workTypes = <String>[
@@ -263,6 +264,7 @@ class SpecialServicesScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('घर और दुकान की सेवाएँ'), actions: const [CustomerChatAction()]),
       body: CustomScrollView(
         slivers: [
+          SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(14, 14, 14, 2), child: const ServiceBrandPoster(brand: 'ghar'))),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
@@ -332,7 +334,7 @@ class PanditBookingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('पंडित / पुरोहित बुकिंग'), actions: const [CustomerChatAction()]),
-    body: const _WorkBookingForm(panditOnly: true),
+    body: ListView(padding: const EdgeInsets.all(16), children: [const ServiceBrandPoster(brand: 'sanskar'), const _WorkBookingForm(panditOnly: true)]),
   );
 }
 
@@ -341,7 +343,7 @@ class MarriageIntroductionScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('विवाह परिचय • वर-वधू पंजीकरण'), actions: const [CustomerChatAction()]),
-    body: const _MarriageProfileForm(),
+    body: ListView(padding: const EdgeInsets.all(16), children: [const ServiceBrandPoster(brand: 'vivah'), const _MarriageProfileForm()]),
   );
 }
 
