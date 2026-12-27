@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -33,11 +34,7 @@ class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
     if (selected == null || selected.trim().isEmpty) {
       try {
         final location = await DeviceLocationService.current();
-        final parts = location.address.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
-        // Prefer locality; do not silently infer a city from coordinates alone.
-        if (parts.isNotEmpty && parts.any((p) => p.toLowerCase().contains('haridwar'))) {
-          selected = 'Haridwar';
-        }
+        if (location.city.trim().isNotEmpty) selected = location.city.trim();
       } catch (_) {
         // GPS denial/offline: customer can choose the city manually.
       }
@@ -91,7 +88,10 @@ class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
         )),
       );
     }
-    final cityId = _city!.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
+    final normalizedCity = _city!.trim().toLowerCase();
+    final cityId = normalizedCity == 'haridwar' || normalizedCity == 'हरिद्वार'
+        ? 'haridwar'
+        : base64Url.encode(utf8.encode(normalizedCity)).replaceAll('=', '');
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance.doc('foodCityControls/' + cityId).snapshots(),
       builder: (context, snapshot) {
