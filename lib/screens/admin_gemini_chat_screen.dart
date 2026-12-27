@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/material.dart';
+import '../widgets/brand_identity.dart';
 import 'package:flutter/services.dart';
 import '../services/ai_command_orchestrator.dart';
 import '../services/gemini_api_service.dart';
@@ -215,7 +216,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
     ]);
     if (widget.embedded) return chatBody;
     return Scaffold(
-      appBar: AppBar(title: Text('SEVA SANGAM · INTELLIGENT')),
+      appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('SEVA SANGAM · INTELLIGENT', maxLines: 1, overflow: TextOverflow.ellipsis))])),
       body: chatBody,
     );
   }
