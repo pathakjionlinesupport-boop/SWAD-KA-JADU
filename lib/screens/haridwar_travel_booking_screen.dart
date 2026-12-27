@@ -5,6 +5,7 @@ import '../services/device_location_service.dart';
 import '../theme/app_theme.dart';
 import 'map_location_picker_screen.dart';
 import '../widgets/customer_chat_action.dart';
+import 'service_provider_registration_screen.dart';
 
 class HaridwarTravelBookingScreen extends StatefulWidget {
   const HaridwarTravelBookingScreen({super.key});
@@ -174,7 +175,7 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('हरिद्वार यात्रा सुविधा'), actions: const [CustomerChatAction()]),
+      appBar: AppBar(title: const Text('हरिद्वार यात्रा सुविधा'), actions: [const CustomerChatAction(), IconButton(tooltip: 'सेवा प्रदाता पंजीकरण', icon: const Icon(Icons.directions_car_filled_rounded), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ServiceProviderRegistrationScreen(initialType: 'vehicle'))))]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Container(
           padding: const EdgeInsets.all(16),

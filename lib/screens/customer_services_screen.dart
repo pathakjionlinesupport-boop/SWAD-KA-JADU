@@ -11,6 +11,7 @@ import 'special_services_screen.dart';
 import 'service_provider_jobs_screen.dart';
 import 'catering_services_screen.dart';
 import 'haridwar_travel_booking_screen.dart';
+import 'customer_booking_status_screen.dart';
 
 class CustomerServicesScreen extends StatefulWidget {
   const CustomerServicesScreen({super.key});
@@ -70,7 +71,21 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
     },
   );
 
-  void _open(BuildContext context, int index) {
+  Future<void> _open(BuildContext context, int index) async {
+    Map<String, dynamic> data = <String, dynamic>{};
+    try { data = (await FirebaseFirestore.instance.doc('serviceControls/current').get()).data() ?? <String, dynamic>{}; } catch (_) { try { data = (await FirebaseFirestore.instance.doc('serviceControls/current').get(const GetOptions(source: Source.cache))).data() ?? <String, dynamic>{}; } catch (_) { /* Keep local defaults if no cached control exists. */ } }
+    final keys = switch (index) {
+      0 => <String>['work'],
+      1 => <String>['pandit'],
+      2 => <String>['marriage'],
+      3 => <String>['catering'],
+      _ => <String>['vehicle', 'room'],
+    };
+    final available = keys.any((key) => data[key] != false);
+    if (!available) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('यह सेवा अभी Admin द्वारा बंद है।')));
+      return;
+    }
     final Widget page = switch (index) {
       0 => const SpecialServicesScreen(),
       1 => const PanditBookingScreen(),
@@ -78,7 +93,21 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
       3 => CateringServicesScreen(),
       _ => const HaridwarTravelBookingScreen(),
     };
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+    if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+  }
+
+  Future<void> _openControlledAction(BuildContext context, String key, Widget page) async {
+    Map<String, dynamic> data = <String, dynamic>{};
+    try {
+      data = (await FirebaseFirestore.instance.doc('serviceControls/current').get()).data() ?? <String, dynamic>{};
+    } catch (_) {
+      try { data = (await FirebaseFirestore.instance.doc('serviceControls/current').get(const GetOptions(source: Source.cache))).data() ?? <String, dynamic>{}; } catch (_) {}
+    }
+    if (data[key] == false) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('यह सेवा अभी Admin द्वारा बंद है।')));
+      return;
+    }
+    if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
   }
 
   @override
@@ -237,14 +266,22 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 26),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(hi ? 'काम और प्रोफाइल' : 'Work & profile', style: TextStyle(color: textColor, fontSize: 17, fontWeight: FontWeight.w900)),
+                Text(hi ? 'मेरी बुकिंग और काम' : 'My bookings & work', style: TextStyle(color: textColor, fontSize: 17, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 10),
+                _serviceActionCard(
+                  icon: Icons.receipt_long_rounded,
+                  title: hi ? 'मेरी बुकिंग / मेरी स्थिति' : 'My Bookings / Status',
+                  detail: hi ? 'खाना, काम, विवाह, कैटरिंग और यात्रा की स्थिति देखें।' : 'Track food, work, marriage, catering and travel requests.',
+                  dark: dark,
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerBookingStatusScreen())),
+                ),
                 const SizedBox(height: 10),
                 _serviceActionCard(
                   icon: Icons.engineering_rounded,
                   title: hi ? 'काम पाने के लिए पंजीकरण' : 'Register to Find Work',
                   detail: hi ? 'कारीगर और सेवा प्रदाता अपना हुनर, अनुभव और कार्यक्षेत्र दर्ज करें।' : 'Workers and service providers can register their skills, experience and service area.',
                   dark: dark,
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkerRegistrationScreen())),
+                  onTap: () => _openControlledAction(context, 'workerRegistration', const WorkerRegistrationScreen()),
                 ),
                 const SizedBox(height: 10),
                 _serviceActionCard(
@@ -252,7 +289,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                   title: hi ? 'मेरे असाइन किए गए काम' : 'My Assigned Jobs',
                   detail: hi ? 'एडमिन द्वारा दिए गए काम और उनकी स्थिति देखें।' : 'View jobs assigned by the admin and track their status.',
                   dark: dark,
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ServiceProviderJobsScreen())),
+                  onTap: () => _openControlledAction(context, 'work', const ServiceProviderJobsScreen()),
                 ),
               ]),
             ),

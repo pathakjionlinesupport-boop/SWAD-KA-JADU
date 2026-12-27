@@ -39,7 +39,7 @@ class CustomerBookingStatusScreen extends StatelessWidget {
     );
   }
   bool collectionPaymentAvailable(String prefix, String status, Map<String, dynamic> data) =>
-      (prefix.isEmpty || prefix == 'CAT') && status == 'confirmed' && data['paymentAmount'] is num &&
+      (prefix.isEmpty || prefix == 'CAT' || prefix == 'WORK' || prefix == 'VEH' || prefix == 'ROOM') && status == 'confirmed' && data['paymentAmount'] is num &&
       (data['paymentAmount'] as num) > 0 && data['paymentStatus'] != 'verified' &&
       data['paymentStatus'] != 'paid' && data['paymentStatus'] != 'pending_verification';
 
@@ -67,7 +67,7 @@ class CustomerBookingStatusScreen extends StatelessWidget {
     final status=raw=='accepted'||raw=='confirmed'?'कन्फर्म':raw=='approved'?'स्वीकृत':raw=='rejected'?'रिजेक्ट / रद्द':raw=='completed'?'पूरा हो गया':raw=='contacted'?'संपर्क किया गया':raw=='paused'?'रोक दिया गया':'प्रतीक्षा में';
     return Card(child:ListTile(leading:Icon(p=='ROOM'?Icons.home:p=='VEH'?Icons.local_taxi:icon),
       title:Text(serviceText(context, status),style:const TextStyle(fontWeight:FontWeight.bold)),
-      subtitle:Text(serviceText(context, 'पर्ची ID: ')+p+'-'+doc.id+'\nभुगतान: '+serviceText(context, _paymentLabel(d['paymentStatus']))+_dateLabel(context, d['createdAt'])),
+      subtitle:Text(serviceText(context, 'पर्ची ID: ')+p+'-'+doc.id+'\nभुगतान: '+serviceText(context, _paymentLabel(d['paymentStatus']))+_dateLabel(context, d['createdAt']) + (d['assignedProviderName'] is String ? '\nसेवा प्रदाता: ' + d['assignedProviderName'].toString() + (d['assignedProviderPhone'] is String ? ' • ' + d['assignedProviderPhone'].toString() : '') : '')),
       trailing: Wrap(spacing: 2, children: [
         if (prefix == 'WORK' && raw == 'confirmed' && d['customerConfirmed'] != true)
           TextButton(onPressed: () async {

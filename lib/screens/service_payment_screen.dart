@@ -21,23 +21,43 @@ class ServicePaymentScreen extends StatefulWidget {
 class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
   final _utr = TextEditingController();
   bool _saving = false;
+  String? _country;
   @override
   void dispose() { _utr.dispose(); super.dispose(); }
 
   Future<void> _pay() async {
+    if (_country == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('पहले अपना देश चुनें।')));
+      return;
+    }
     try {
       final snap = await FirebaseFirestore.instance.doc('paymentSettings/current').get();
       final data = snap.data();
-      final upi = data?['upiId'];
-      final name = data?['payeeName'];
-      if (upi is! String || upi.trim().isEmpty) throw StateError('UPI unavailable');
-      final uri = Uri(scheme: 'upi', host: 'pay', queryParameters: {
-        'pa': upi.trim(), 'pn': name is String ? name : 'SWAD KA JADU',
-        'am': widget.amount.toStringAsFixed(2), 'cu': 'INR',
-      });
-      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) throw StateError('UPI unavailable');
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'UPI ऐप नहीं खुला। उपलब्ध QR या बैंक विवरण का उपयोग करें।'))));
+      if (_country == 'India') {
+        final upi = data?['upiId'];
+        final name = data?['payeeName'];
+        if (upi is! String || upi.trim().isEmpty) throw StateError('UPI unavailable');
+        final uri = Uri(scheme: 'upi', host: 'pay', queryParameters: {
+          'pa': upi.trim(), 'pn': name is String ? name : 'SEVA SANGAM',
+          'am': widget.amount.toStringAsFixed(2), 'cu': 'INR',
+        });
+        if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) throw StateError('UPI unavailable');
+      } else {
+        var link = (data?['paypalPaymentLink'] as String? ?? '').trim();
+        if (link.isEmpty) throw StateError('PayPal payment link Admin ने सेट नहीं किया है।');
+        link = link.replaceAll('{amount}', widget.amount.toStringAsFixed(2)).replaceAll('{currency}', 'INR');
+        var uri = Uri.tryParse(link);
+        if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) throw StateError('PayPal link सही नहीं है।');
+        if (uri.host.toLowerCase() == 'paypal.me') {
+          final segments = uri.pathSegments.where((segment) => segment.isNotEmpty).toList();
+          if (segments.length == 1) {
+            uri = uri.replace(path: '/' + segments.first + '/' + widget.amount.toStringAsFixed(2) + 'INR');
+          }
+        }
+        if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) throw StateError('PayPal नहीं खुला।');
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is StateError ? e.message : 'भुगतान विकल्प नहीं खुला। Admin से भुगतान सेटिंग जाँचें।')));
     }
   }
 
@@ -67,13 +87,53 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(serviceText(context, 'एकीकृत भुगतान')), actions: const [CustomerChatAction()]),
     body: SafeArea(child: Column(children: [
-      Expanded(child: PaymentDetailsPanel(amount: widget.amount, onPayWithUpi: _pay)),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('भुगतान देश चुनें', style: const TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          DropdownButtonFormField<String>(
+            value: _country,
+            decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'देश चुनें'),
+            items: const [
+              DropdownMenuItem(value: 'India', child: Text('भारत — UPI')),
+              DropdownMenuItem(value: 'United States', child: Text('United States')),
+              DropdownMenuItem(value: 'United Kingdom', child: Text('United Kingdom')),
+              DropdownMenuItem(value: 'United Arab Emirates', child: Text('United Arab Emirates')),
+              DropdownMenuItem(value: 'Canada', child: Text('Canada')),
+              DropdownMenuItem(value: 'Australia', child: Text('Australia')),
+              DropdownMenuItem(value: 'Other', child: Text('अन्य देश')),
+
+            ],
+            onChanged: _saving ? null : (value) => setState(() => _country = value),
+          ),
+          const SizedBox(height: 8),
+          Text('कुल राशि: ₹' + widget.amount.toStringAsFixed(2), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+        ]),
+      ),
+      Expanded(child: _country == 'India'
+          ? PaymentDetailsPanel(amount: widget.amount, onPayWithUpi: _pay)
+          : Center(child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(_country != null && _country != 'India'
+                ? 'विदेश से भुगतान PayPal के माध्यम से करें। PayPal लिंक Admin की भुगतान सेटिंग से लिया जाएगा।'
+                : 'भुगतान शुरू करने से पहले देश चुनें.',
+                textAlign: TextAlign.center, style: const TextStyle(fontSize: 15)),
+            ))),
       Padding(padding: const EdgeInsets.all(12), child: Column(children: [
+        if (_country != null && _country != 'India')
+          SizedBox(width: double.infinity, child: OutlinedButton.icon(
+            onPressed: _saving ? null : _pay,
+            icon: const Icon(Icons.open_in_new_rounded), label: const Text('PayPal खोलें'),
+          )),
         TextField(controller: _utr, keyboardType: TextInputType.text, textCapitalization: TextCapitalization.characters,
           inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9-]'))],
-          decoration: InputDecoration(labelText: serviceText(context, 'UPI UTR / PayPal Transaction Reference'))),
+          decoration: InputDecoration(labelText: _country != null && _country != 'India' ? 'PayPal Transaction Reference' : 'UPI UTR / Transaction Reference')),
         const SizedBox(height: 8),
-        FilledButton(onPressed: _saving ? null : _submit, child: Text(serviceText(context, 'UTR जमा करें'))),
+        SizedBox(width: double.infinity, child: FilledButton(
+          onPressed: _saving || _country == null ? null : _submit,
+          child: Text(_saving ? 'जमा हो रहा है…' : 'भुगतान संदर्भ जमा करें'),
+        )),
       ])),
     ])),
   );

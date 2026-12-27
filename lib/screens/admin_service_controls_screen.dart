@@ -1,0 +1,49 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+
+class AdminServiceControlsScreen extends StatelessWidget {
+  const AdminServiceControlsScreen({super.key});
+  static const controls = <String, String>{
+    'food': 'खाना / रेस्टोरेंट',
+    'work': 'घर और दुकान के काम',
+    'pandit': 'पंडित एवं धार्मिक सेवाएँ',
+    'marriage': 'विवाह परिचय',
+    'catering': 'Catering और टिफिन',
+    'vehicle': 'गाड़ी / वाहन',
+    'room': 'कमरा / ठहराव',
+    'workerRegistration': 'Worker पंजीकरण',
+    'restaurantMarketplace': 'Restaurant Marketplace',
+    'shop': 'My Shop',
+  };
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('सभी सेवाएँ चालू / बंद')),
+    body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.doc('serviceControls/current').snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) return const Center(child: Text('सेवा नियंत्रण नहीं खुला। इंटरनेट जाँचें।'));
+        final data = snapshot.data?.data() ?? <String, dynamic>{};
+        return ListView(padding: const EdgeInsets.all(14), children: [
+          const Text('ये नियंत्रण सीधे Firestore से चलते हैं; Gemini/Intelligent server की जरूरत नहीं। बंद सेवा ग्राहक के लिए अनुरोध स्वीकार नहीं करेगी।'),
+          const SizedBox(height: 12),
+          for (final entry in controls.entries)
+            Card(child: SwitchListTile(
+              title: Text(entry.value, style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text(data[entry.key] == false ? 'बंद' : 'चालू'),
+              value: data[entry.key] != false,
+              onChanged: (enabled) async {
+                try {
+                  await FirebaseFirestore.instance.doc('serviceControls/current').set({
+                    entry.key: enabled, 'updatedAt': FieldValue.serverTimestamp(),
+                  }, SetOptions(merge: true));
+                } catch (e) {
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('सेटिंग सेव नहीं हुई: ' + e.toString())));
+                }
+              },
+            )),
+        ]);
+      },
+    ),
+  );
+}

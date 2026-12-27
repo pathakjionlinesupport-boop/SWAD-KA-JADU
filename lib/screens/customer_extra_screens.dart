@@ -1499,7 +1499,8 @@ class _MyShopScreenState extends State<MyShopScreen> {
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CustomerSupportScreen())),
           ),],
       ),
-      body: SafeArea(
+      body: Stack(children: [
+        SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 22),
           children: [
@@ -1607,6 +1608,20 @@ class _MyShopScreenState extends State<MyShopScreen> {
           ],
         ),
       ),
+        StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance.doc('serviceControls/current').snapshots(),
+          builder: (context, snapshot) {
+            if (snapshot.data?.data()?['shop'] != false) return const SizedBox.shrink();
+            return Positioned.fill(child: Container(
+              color: Theme.of(context).scaffoldBackgroundColor.withOpacity(.97),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.all(28),
+              child: const Text('My Shop अभी Admin द्वारा बंद है। कृपया बाद में प्रयास करें।',
+                textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            ));
+          },
+        ),
+      ]),
       bottomNavigationBar: CustomerBottomNavigationBar(
         selectedIndex: 3,
         onDestinationSelected: (index) {

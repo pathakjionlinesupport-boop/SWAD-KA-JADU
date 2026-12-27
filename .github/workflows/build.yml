@@ -12,7 +12,9 @@ permissions:
 
 # Prevent overlapping builds from publishing releases out of order.
 concurrency:
-  group: swad-ka-jadu-release-${{ github.ref }}
+  # Isolate PR commits so a stale/hung runner cannot block validation of the latest head.
+  # Keep main releases serialized to avoid publishing out of order.
+  group: swad-ka-jadu-release-${{ github.ref }}-${{ github.event_name == 'pull_request' && github.sha || 'main' }}
   cancel-in-progress: false
 
 jobs:
@@ -444,6 +446,30 @@ jobs:
       - name: Build Signed Release APK
         run: flutter build apk --release --build-number "${{ github.run_number }}"
 
+      # Keep the universal app-release.apk as the existing in-app updater target.
+      # Also create per-architecture APKs so users can install a much smaller
+      # package matching their phone's CPU architecture.
+      - name: Build smaller ABI-specific APKs (preserve universal updater APK)
+        run: |
+          set -euo pipefail
+          UNIVERSAL="/tmp/swad-ka-jadu-universal.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$UNIVERSAL"
+          flutter build apk --release --split-per-abi --build-number "${{ github.run_number }}"
+          mkdir -p build/app/outputs/abi-apks
+          cp build/app/outputs/flutter-apk/app-*-release.apk build/app/outputs/abi-apks/
+          cp "$UNIVERSAL" build/app/outputs/flutter-apk/app-release.apk
+          test -s build/app/outputs/flutter-apk/app-release.apk
+          test -s build/app/outputs/abi-apks/app-arm64-v8a-release.apk
+
+      - name: Verify ABI-specific APK signatures
+        run: |
+          set -euo pipefail
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          for APK in build/app/outputs/abi-apks/*.apk; do
+            "$APKSIGNER" verify --verbose "$APK"
+          done
+
       - name: Verify APK Signature
         run: |
           set -euo pipefail
@@ -526,7 +552,14 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
-          for path in [Path("build/app/outputs/flutter-apk/app-release.apk"), Path("build/app/outputs/bundle/release/app-release.aab")]:
+          packages = [
+              Path("build/app/outputs/flutter-apk/app-release.apk"),
+              Path("build/app/outputs/abi-apks/app-arm64-v8a-release.apk"),
+              Path("build/app/outputs/abi-apks/app-armeabi-v7a-release.apk"),
+              Path("build/app/outputs/abi-apks/app-x86_64-release.apk"),
+              Path("build/app/outputs/bundle/release/app-release.aab"),
+          ]
+          for path in packages:
               if not path.is_file():
                   raise SystemExit(f"Missing release package: {path}")
               print(f"{path.name}: {path.stat().st_size / 1048576:.2f} MiB")
@@ -545,6 +578,13 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
+      - name: Upload smaller ABI-specific APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: SWAD-KA-JADU-ABI-SPLIT-APKS
+          path: build/app/outputs/abi-apks/*.apk
+          if-no-files-found: error
+
       - name: Publish Latest Signed APK Release
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
@@ -555,4 +595,52 @@ jobs:
           generate_release_notes: true
           files: |
             build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/abi-apks/app-arm64-v8a-release.apk
             build/app/outputs/bundle/release/app-release.aab
+
+  deploy-firestore-rules:
+    name: Deploy Firestore Rules
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Configure Firebase service account
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64
+          import json
+          import os
+          from pathlib import Path
+
+          raw = os.environ.get("FIREBASE_SERVICE_ACCOUNT", "").strip()
+          if not raw:
+              raise SystemExit("Missing GitHub secret FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU")
+          try:
+              account = json.loads(raw)
+          except json.JSONDecodeError:
+              account = json.loads(base64.b64decode(raw).decode("utf-8"))
+          if account.get("project_id") != "swad-ka-jadu":
+              raise SystemExit("Firebase service account project_id does not match swad-ka-jadu")
+          path = Path(os.environ["RUNNER_TEMP"]) / "firebase-service-account.json"
+          path.write_text(json.dumps(account), encoding="utf-8")
+          os.chmod(path, 0o600)
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              env.write(f"GOOGLE_APPLICATION_CREDENTIALS={path}\n")
+          print("Firebase service account validated for swad-ka-jadu.")
+          PY
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+
+      - name: Deploy Firestore Rules
+        run: firebase deploy --only firestore:rules --project swad-ka-jadu --non-interactive

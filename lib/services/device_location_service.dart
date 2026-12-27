@@ -8,11 +8,13 @@ class DeliveryLocation {
     required this.latitude,
     required this.longitude,
     required this.address,
+    this.city = '',
   });
 
   final double latitude;
   final double longitude;
   final String address;
+  final String city;
 }
 
 class DeviceLocationService {
@@ -62,12 +64,14 @@ class DeviceLocationService {
       throw StateError('SWAD KA JADU की सेवाएँ केवल भारत के भीतर उपलब्ध हैं। कृपया भारत का स्थान चुनें।');
     }
     var address = 'GPS लोकेशन: ${latitude.toStringAsFixed(6)}, ${longitude.toStringAsFixed(6)}';
+    var city = '';
     try {
       final marks = await placemarkFromCoordinates(latitude, longitude)
           .timeout(const Duration(seconds: 8));
       if (marks.isNotEmpty) {
         final p = marks.first;
         final countryCode = p.isoCountryCode?.trim().toUpperCase();
+        city = (p.locality ?? p.subAdministrativeArea ?? p.administrativeArea ?? '').trim();
         if (countryCode != null && countryCode.isNotEmpty && countryCode != 'IN') {
           throw StateError('SWAD KA JADU केवल भारत में काम करता है। विदेश का स्थान स्वीकार नहीं किया जाएगा।');
         }
@@ -82,6 +86,6 @@ class DeviceLocationService {
     } catch (_) {
       // Coordinates remain usable within the India-only geographic bounds when reverse geocoding is offline.
     }
-    return DeliveryLocation(latitude: latitude, longitude: longitude, address: address);
+    return DeliveryLocation(latitude: latitude, longitude: longitude, address: address, city: city);
   }
 }

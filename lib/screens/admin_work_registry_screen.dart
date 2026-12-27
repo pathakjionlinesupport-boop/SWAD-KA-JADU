@@ -24,6 +24,7 @@ class _AdminWorkRegistryScreenState extends State<AdminWorkRegistryScreen> {
     _WorkItem('Draft का दूसरा विकल्प बनाना', 'Admin के अनुरोध पर Gemini अलग विकल्प Draft में जोड़ता है।'),
     _WorkItem('विशेष सेवा के लिए उम्मीदवार मिलान', 'नई special-service booking के बाद Gemini serviceWorkers में उपयुक्त उम्मीदवार खोजकर matchingDrafts में प्रस्ताव रखता है।'),
     _WorkItem('विवाह परिचय उम्मीदवार मिलान', 'मौजूदा approved marriageProfiles से उम्मीदवार प्रस्ताव बनते हैं; अंतिम निर्णय Admin का है।'),
+    _WorkItem('गाड़ी / कमरा / Catering provider matching', 'Admin dashboard खुलते ही और उसके खुले रहने पर हर 10 मिनट Gemini pending requests के लिए केवल approved और city-matched providers में से एक प्रस्ताव बनाता है; Admin का Accept/Reject अंतिम रहता है.'),
     _WorkItem('स्वीकृत उत्पाद बदलाव लागू करना', 'Admin Accept के बाद सुरक्षित सूची में मौजूद उत्पाद की कीमत, उपलब्धता, नाम, विवरण, categoryId या discount बदलकर दोबारा पढ़कर जाँचा जाता है।'),
     _WorkItem('Category ग्राहक फोन पर दिखाना / छिपाना', 'Admin Accept के बाद Firestore की साझा सूची बदलती है; MenuItemStore ग्राहक उपकरणों पर live settings सुनकर छिपी Category के उत्पाद हटाता है।'),
     _WorkItem('केंद्रीय ग्राहक संपर्क सेटिंग बदलना', 'Admin Accept के बाद अनुमत contactSettings fields Firestore में लिखकर दोबारा पढ़े जाते हैं।'),

@@ -331,7 +331,7 @@ class PanditBookingScreen extends StatelessWidget {
   const PanditBookingScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('पंडित / पुरोहित बुकिंग')),
+    appBar: AppBar(title: const Text('पंडित / पुरोहित बुकिंग'), actions: const [CustomerChatAction()]),
     body: const _WorkBookingForm(panditOnly: true),
   );
 }
@@ -340,7 +340,7 @@ class MarriageIntroductionScreen extends StatelessWidget {
   const MarriageIntroductionScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('विवाह परिचय • वर-वधू पंजीकरण')),
+    appBar: AppBar(title: const Text('विवाह परिचय • वर-वधू पंजीकरण'), actions: const [CustomerChatAction()]),
     body: const _MarriageProfileForm(),
   );
 }
@@ -425,7 +425,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
     finally { if (mounted) setState(() => _saving = false); }
   }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.panditOnly ? 'पंडित बुकिंग' : (widget.initialCategory ?? 'सेवा बुकिंग'))),
+    appBar: AppBar(title: Text(widget.panditOnly ? 'पंडित बुकिंग' : (widget.initialCategory ?? 'सेवा बुकिंग')), actions: const [CustomerChatAction()]),
     body: ListView(padding: const EdgeInsets.all(16), children: [
       _ServiceFormIntro(icon: widget.panditOnly ? Icons.temple_hindu_rounded : Icons.handyman_rounded, title: widget.panditOnly ? 'धार्मिक सेवा बुकिंग' : 'अपनी जरूरत दर्ज करें', subtitle: 'जानकारी भरें, स्थान और तारीख चुनें। एडमिन अनुरोध की जाँच कर आगे संपर्क करेगा।'),
       Container(margin: const EdgeInsets.only(bottom: 14), padding: const EdgeInsets.all(13), decoration: BoxDecoration(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF172B21) : const Color(0xFFEAF5ED), borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.emerald.withOpacity(.35))), child: const Row(children: [Icon(Icons.verified_user_rounded, color: AppTheme.emerald), SizedBox(width: 10), Expanded(child: Text('बुकिंग रिक्वेस्ट भेजना मुफ्त है। काम पूरा होने पर सक्रिय Classic कार्ड वाले ग्राहक से 0% और बिना सक्रिय Classic कार्ड वाले ग्राहक से 20% प्लेटफॉर्म शुल्क लिया जाएगा।', style: TextStyle(fontWeight: FontWeight.w800, height: 1.4)))])),
@@ -527,7 +527,7 @@ class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
   }
   void _msg(String s) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s)));
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('कारीगर रजिस्ट्रेशन')),
+    appBar: AppBar(title: const Text('कारीगर रजिस्ट्रेशन'), actions: const [CustomerChatAction()]),
     body: ListView(padding: const EdgeInsets.all(16), children: [
       const _ServiceFormIntro(icon: Icons.engineering_rounded, title: 'सेवा प्रदाता प्रोफाइल', subtitle: 'अपना मुख्य हुनर, अनुभव और कार्यक्षेत्र दर्ज करें। स्वीकृति के बाद योग्य काम आपके निजी स्क्रीन पर दिखेंगे।'),
       _ServiceFormSection(title: 'मुख्य सेवा और कौशल', icon: Icons.handyman_outlined, children: [

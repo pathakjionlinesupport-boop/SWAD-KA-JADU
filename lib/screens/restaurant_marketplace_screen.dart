@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
 import '../widgets/customer_chat_action.dart';
+import '../widgets/food_city_access_gate.dart';
 
 class RestaurantMarketplaceScreen extends StatelessWidget {
   const RestaurantMarketplaceScreen({super.key});
@@ -11,7 +12,7 @@ class RestaurantMarketplaceScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
-    return Scaffold(
+    return FoodCityAccessGate(child: Scaffold(
       appBar: AppBar(
         title: Text(hi ? 'रेस्टोरेंट और होटल' : 'Restaurants & Hotels'),
         centerTitle: true,
@@ -64,7 +65,11 @@ class RestaurantMarketplaceScreen extends StatelessWidget {
                 child: Text(hi ? 'प्रोडक्ट सूची अभी नहीं खुल सकी।' : 'Products could not be loaded.'),
               ));
               if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-              final docs = snapshot.data!.docs.where((d) => d.data()['available'] == true).toList();
+              final selectedCity = (FoodCityScope.maybeOf(context) ?? 'Haridwar').trim().toLowerCase();
+              final docs = snapshot.data!.docs.where((d) =>
+                d.data()['available'] == true &&
+                ((d.data()['city'] ?? 'Haridwar').toString().trim().toLowerCase() == selectedCity)
+              ).toList();
               if (docs.isEmpty) return Center(child: Padding(
                 padding: const EdgeInsets.all(28),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -107,7 +112,7 @@ class RestaurantMarketplaceScreen extends StatelessWidget {
           ),
         ),
       ]),
-    );
+    ));
   }
 }
 
@@ -244,7 +249,7 @@ class _RestaurantPartnerScreenState extends State<RestaurantPartnerScreen> {
     if (user == null) return const Scaffold(body: Center(child: Text('पहले लॉगिन करें।')));
     final ref = FirebaseFirestore.instance.collection('restaurantPartners').doc(user.uid);
     return Scaffold(
-      appBar: AppBar(title: const Text('विक्रेता पैनल')),
+      appBar: AppBar(title: const Text('विक्रेता पैनल'), actions: const [CustomerChatAction()]),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: ref.snapshots(),
         builder: (context, snapshot) {

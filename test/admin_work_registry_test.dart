@@ -8,10 +8,10 @@ void main() {
     expect(find.text('कुल काम'), findsOneWidget);
     expect(find.text('Automatic'), findsOneWidget);
     expect(find.text('Admin'), findsOneWidget);
-    expect(find.text('Automatic अनुपात: 60.0%'), findsOneWidget);
+    expect(find.text('Automatic अनुपात: 62.5%'), findsOneWidget);
     expect(find.text('Admin करेगा'), findsOneWidget);
-    expect(find.text('15'), findsOneWidget);
-    expect(find.text('9'), findsOneWidget);
+    expect(find.text('16'), findsOneWidget);
+    expect(find.text('10'), findsOneWidget);
     expect(find.text('6'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Automatic होगा'), 400, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
