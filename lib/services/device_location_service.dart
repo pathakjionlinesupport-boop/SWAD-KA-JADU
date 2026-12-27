@@ -18,7 +18,7 @@ class DeliveryLocation {
 }
 
 class DeviceLocationService {
-  static Future<DeliveryLocation> current() async {
+  static Future<DeliveryLocation> current({bool allowCached = true}) async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       throw StateError('मोबाइल की Location/GPS सेटिंग चालू करें।');
     }
@@ -43,7 +43,8 @@ class DeviceLocationService {
         ),
       );
     } on TimeoutException {
-      // A recent cached GPS fix can help customers on slow GPS devices.
+      if (!allowCached) throw StateError('ताजा GPS लोकेशन नहीं मिली।');
+      // A recent cached GPS fix can help non-food service forms on slow GPS devices.
       final cached = await Geolocator.getLastKnownPosition();
       final age = cached == null
           ? null
