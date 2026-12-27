@@ -129,10 +129,19 @@ class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
                 body: const Center(child: Text('खाने की सेवा अभी Admin द्वारा बंद है।')),
               );
             }
-            return widget.child;
+            return FoodCityScope(city: _city!, child: widget.child);
           },
         );
       },
     );
   }
+}
+
+class FoodCityScope extends InheritedWidget {
+  const FoodCityScope({super.key, required this.city, required super.child});
+  final String city;
+  static String? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<FoodCityScope>()?.city;
+  @override
+  bool updateShouldNotify(FoodCityScope oldWidget) => city != oldWidget.city;
 }
