@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
 import '../services/device_location_service.dart';
 import 'map_location_picker_screen.dart';
+import '../widgets/customer_chat_action.dart';
 
 class CateringBookingScreen extends StatefulWidget {
   final String serviceType;
@@ -498,6 +499,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(serviceText(context, widget.serviceType)),
+        actions: const [CustomerChatAction()],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(58),
           child: Padding(
