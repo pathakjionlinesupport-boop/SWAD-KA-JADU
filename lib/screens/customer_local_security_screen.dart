@@ -100,33 +100,33 @@ class _CustomerLocalSecurityScreenState extends State<CustomerLocalSecurityScree
     backgroundColor:AppTheme.adaptiveSurfaceColor,appBar:AppBar(title:Text(serviceText(context,'ग्राहक सुरक्षा सेटिंग'))),
     body:SafeArea(child:ListView(padding:const EdgeInsets.all(20),children:[
       Icon(Icons.shield_rounded,size:54,color:AppTheme.emerald),
-      Text('अपनी सुविधा से सुरक्षा चुनें',textAlign:TextAlign.center,style:TextStyle(fontSize:21,fontWeight:FontWeight.bold,color:AppTheme.adaptiveTextColor(AppTheme.forest))),
-      Text('यह वैकल्पिक है। ग्राहक ईमेल लॉगिन और ऑर्डर पर कोई बदलाव नहीं होगा।',textAlign:TextAlign.center),
+      Text(serviceText(context,'अपनी सुविधा से सुरक्षा चुनें'),textAlign:TextAlign.center,style:TextStyle(fontSize:21,fontWeight:FontWeight.bold,color:AppTheme.adaptiveTextColor(AppTheme.forest))),
+      Text(serviceText(context,'यह वैकल्पिक है। ग्राहक ईमेल लॉगिन और ऑर्डर पर कोई बदलाव नहीं होगा.'),textAlign:TextAlign.center),
       SwitchListTile(value:bio,onChanged:bioAvailable?(v)=>setState(()=>bio=v):null,title:Text(serviceText(context,'फिंगरप्रिंट / फेस लॉक')),subtitle:Text(serviceText(context,bioAvailable?'इस फोन में उपलब्ध':'इस फोन में उपलब्ध नहीं'))),
       SwitchListTile(value:totp,onChanged:(v)=>setState(() { totp=v; secret=v?(secret??security.newSecret()):secret; }),title:Text('Google Authenticator')),
       if(totp&&secret!=null)...[
         Center(child:QrImageView(data:security.qrUri(secret!,email),size:180)),
-        Text('Authenticator ऐप से QR स्कैन करें। मैनुअल Key:',textAlign:TextAlign.center),
+        Text(serviceText(context,'Authenticator ऐप से QR स्कैन करें। मैनुअल Key:'),textAlign:TextAlign.center),
         SelectableText(secret!,textAlign:TextAlign.center),
         TextField(controller:otp,keyboardType:TextInputType.number,maxLength:6,decoration:InputDecoration(labelText:serviceText(context,'6 अंकों का कोड'))),
       ],
       if(error!=null)Text(error!,style:TextStyle(color:Colors.red)),
       ElevatedButton(onPressed:busy?null:_save,child:Text(serviceText(context,busy?'सेव हो रहा है…':'सुरक्षा चालू करें'))),
-      Text('रिकवरी कोड बैकअप होंगे। फोन बदलने या ऐप डेटा मिटने पर स्थानीय सेटिंग खो सकती है।',textAlign:TextAlign.center,style:TextStyle(fontSize:12,color:AppTheme.adaptiveTextColor(AppTheme.muted))),
+      Text(serviceText(context,'रिकवरी कोड बैकअप होंगे। फोन बदलने या ऐप डेटा मिटने पर स्थानीय सेटिंग खो सकती है.'),textAlign:TextAlign.center,style:TextStyle(fontSize:12,color:AppTheme.adaptiveTextColor(AppTheme.muted))),
     ])));
   Widget _verifyScreen()=>Scaffold(
     backgroundColor:AppTheme.adaptiveSurfaceColor,appBar:AppBar(title:Text(serviceText(context,'ग्राहक सुरक्षा जाँच'))),
     body:SafeArea(child:ListView(padding:const EdgeInsets.all(22),children:[
       Icon(Icons.verified_user_rounded,size:54,color:AppTheme.emerald),
-      Text('किसी एक तरीके से प्रवेश करें',textAlign:TextAlign.center,style:TextStyle(fontSize:21,fontWeight:FontWeight.bold,color:AppTheme.adaptiveTextColor(AppTheme.forest))),
+      Text(serviceText(context,'किसी एक तरीके से प्रवेश करें'),textAlign:TextAlign.center,style:TextStyle(fontSize:21,fontWeight:FontWeight.bold,color:AppTheme.adaptiveTextColor(AppTheme.forest))),
       if(bio)ElevatedButton.icon(onPressed:busy?null:_verifyBio,icon:Icon(Icons.fingerprint),label:Text(serviceText(context,'फिंगरप्रिंट / फेस लॉक'))),
       if(totp)...[
-        TextField(controller:otp,keyboardType:TextInputType.number,maxLength:6,decoration:InputDecoration(labelText:'Google Authenticator कोड')),
+        TextField(controller:otp,keyboardType:TextInputType.number,maxLength:6,decoration:InputDecoration(labelText:serviceText(context,'Google Authenticator कोड'))),
         OutlinedButton(onPressed:busy?null:_verifyOtp,child:Text(serviceText(context,'Authenticator से प्रवेश'))),
       ],
       TextButton(onPressed:()=>setState(()=>recoveryMode=!recoveryMode),child:Text(serviceText(context,'बैकअप कोड इस्तेमाल करें'))),
       if(recoveryMode)...[
-        TextField(controller:recovery,textCapitalization:TextCapitalization.characters,decoration:InputDecoration(labelText:'एक बार इस्तेमाल होने वाला बैकअप कोड')),
+        TextField(controller:recovery,textCapitalization:TextCapitalization.characters,decoration:InputDecoration(labelText:serviceText(context,'एक बार इस्तेमाल होने वाला बैकअप कोड'))),
         OutlinedButton(onPressed:busy?null:_verifyRecovery,child:Text(serviceText(context,'बैकअप कोड से प्रवेश'))),
       ],
       if(!widget.asGate)TextButton(onPressed:_disable,child:Text(serviceText(context,'ग्राहक सुरक्षा बंद करें'))),
