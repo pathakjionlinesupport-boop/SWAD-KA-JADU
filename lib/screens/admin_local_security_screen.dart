@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/brand_identity.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../services/local_security_service.dart';
@@ -66,7 +67,7 @@ class _AdminLocalSecurityScreenState extends State<AdminLocalSecurityScreen> {
     return configured?_verifyScreen():_setupScreen();
   }
   Widget _setupScreen()=>Scaffold(
-    backgroundColor:AppTheme.adaptiveSurfaceColor,appBar:AppBar(title:Text('एडमिन अतिरिक्त सुरक्षा')),
+    backgroundColor:AppTheme.adaptiveSurfaceColor,appBar:AppBar(title:Row(children:[BrandEmblem(size:30),const SizedBox(width:9),const Expanded(child:Text('एडमिन अतिरिक्त सुरक्षा',maxLines:1,overflow:TextOverflow.ellipsis))])),
     body:SafeArea(child:ListView(padding:const EdgeInsets.all(20),children:[
       Icon(Icons.shield_rounded,size:58,color:AppTheme.emerald),
       SizedBox(height:10),
@@ -85,7 +86,7 @@ class _AdminLocalSecurityScreenState extends State<AdminLocalSecurityScreen> {
       Text('फोन बदलने या ऐप डेटा मिटने पर स्थानीय सुरक्षा सेटिंग खो सकती है।',textAlign:TextAlign.center,style:TextStyle(fontSize:12,color:AppTheme.adaptiveTextColor(AppTheme.muted))),
     ])));
   Widget _verifyScreen()=>Scaffold(
-    backgroundColor:AppTheme.adaptiveSurfaceColor,appBar:AppBar(title:Text('एडमिन सुरक्षा जाँच')),
+    backgroundColor:AppTheme.adaptiveSurfaceColor,appBar:AppBar(title:Row(children:[BrandEmblem(size:30),const SizedBox(width:9),const Expanded(child:Text('एडमिन सुरक्षा जाँच',maxLines:1,overflow:TextOverflow.ellipsis))])),
     body:SafeArea(child:ListView(padding:const EdgeInsets.all(22),children:[
       Icon(Icons.verified_user_rounded,size:58,color:AppTheme.emerald),
       SizedBox(height:12),

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../widgets/brand_identity.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
 import 'service_receipt_screen.dart';
@@ -175,7 +176,7 @@ class AdminOrdersScreen extends StatelessWidget {
       },
     );
     if (embedded) return inbox;
-    return Scaffold(appBar: AppBar(title: const Text('सभी ऑर्डर और बुकिंग')), body: inbox);
+    return Scaffold(appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('सभी ऑर्डर और बुकिंग', maxLines: 1, overflow: TextOverflow.ellipsis))])), body: inbox);
   }
   static Widget _error(String label,Object? error)=>Center(child:Padding(padding:const EdgeInsets.all(16),child:Text('$label लोड नहीं हुआ।\n$error',textAlign:TextAlign.center)));
 }
@@ -221,7 +222,7 @@ class AdminOrderDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final orderRef = FirebaseFirestore.instance.collection('orders').doc(orderId);
     return Scaffold(
-      appBar: AppBar(title: Text('ऑर्डर विवरण')),
+      appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('ऑर्डर विवरण', maxLines: 1, overflow: TextOverflow.ellipsis))])),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: orderRef.snapshots(),
         builder: (context, snapshot) {
@@ -373,7 +374,7 @@ class CateringBookingsAdminScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('कैटरिंग अनुरोध')),
+    appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('कैटरिंग अनुरोध', maxLines: 1, overflow: TextOverflow.ellipsis))])),
     body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance.collection('cateringBookings')
         .orderBy('createdAt', descending: true).snapshots(),

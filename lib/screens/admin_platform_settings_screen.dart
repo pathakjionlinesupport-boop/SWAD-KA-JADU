@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import '../widgets/brand_identity.dart';
 import '../theme/app_theme.dart';
 
 class AdminPlatformSettingsScreen extends StatefulWidget {
@@ -134,7 +135,7 @@ class _AdminPlatformSettingsScreenState extends State<AdminPlatformSettingsScree
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('केंद्रीय ऐप सेटिंग')),
+    appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('केंद्रीय ऐप सेटिंग', maxLines: 1, overflow: TextOverflow.ellipsis))])),
     body: _loading ? const Center(child: CircularProgressIndicator()) : Form(
       key: _formKey,
       child: ListView(padding: const EdgeInsets.all(14), children: [

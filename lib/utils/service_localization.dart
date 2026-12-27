@@ -8,6 +8,8 @@ String serviceText(BuildContext context, String hindi) {
 }
 
 const Map<String, String> _english = {
+  'हमसे संपर्क करें': 'Contact Us',
+  'हम आपकी सहायता के लिए उपलब्ध हैं।': 'We are here to help you.',
   'घर और दुकान की सेवाएँ': 'Home & Shop Services',
   'घर और दुकान के काम': 'Home & Shop Services',
   'घर और दुकान के लिए भरोसेमंद सेवाएँ': 'Trusted Services for Your Home & Shop',

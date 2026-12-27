@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import '../widgets/brand_identity.dart';
 import '../services/gemini_matching_service.dart';
 
 class AdminServiceMatchingScreen extends StatelessWidget {
@@ -145,7 +146,7 @@ class AdminServiceMatchingScreen extends StatelessWidget {
   Widget build(BuildContext context) => DefaultTabController(
     length: 3,
     child: Scaffold(
-      appBar: AppBar(title: const Text('गाड़ी / कमरा / Catering Match'), bottom: const TabBar(tabs: [
+      appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), const Expanded(child: Text('गाड़ी / कमरा / Catering Match', maxLines: 1, overflow: TextOverflow.ellipsis))]), bottom: const TabBar(tabs: [
         Tab(text: 'यात्रा अनुरोध'), Tab(text: 'Catering अनुरोध'), Tab(text: 'Admin प्रस्ताव'),
       ])),
       body: TabBarView(children: [

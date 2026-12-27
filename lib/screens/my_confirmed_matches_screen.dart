@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../widgets/service_brand_poster.dart';
 
 class MyConfirmedMatchesScreen extends StatelessWidget {
   const MyConfirmedMatchesScreen({super.key});
@@ -67,6 +68,7 @@ class MyConfirmedMatchesScreen extends StatelessWidget {
               return Card(child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  ServiceBrandPoster(brand: d['serviceType'] == 'marriage' ? 'vivah' : 'rozgar', compact: true),
                   Text(
                     d['serviceType'] == 'marriage'
                       ? (hi ? 'विवाह परिचय' : 'Marriage match')

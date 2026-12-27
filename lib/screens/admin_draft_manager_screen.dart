@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import '../widgets/brand_identity.dart';
 import 'package:flutter/services.dart';
 import '../services/admin_draft_store.dart';
 import '../services/ai_command_orchestrator.dart';
@@ -169,7 +170,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
     final pending = _drafts.where((d) => d.status == 'pending').length;
     final applied = _drafts.where((d) => d.status == 'applied').length;
     return Scaffold(
-      appBar: AppBar(title: Text('DRAFT BOX · इतिहास')),
+      appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('DRAFT BOX · इतिहास', maxLines: 1, overflow: TextOverflow.ellipsis))])),
       floatingActionButton: FloatingActionButton.extended(onPressed: _create, icon: Icon(Icons.add), label: Text('नया Draft')),
       body: _loading ? Center(child: CircularProgressIndicator()) : RefreshIndicator(
         onRefresh: _load,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/brand_identity.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../theme/app_theme.dart';
@@ -134,7 +135,7 @@ class _AdminGateScreenState extends State<AdminGateScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppTheme.adaptiveSurfaceColor,
-    appBar: AppBar(title: Text('एडमिन Google सुरक्षा')),
+    appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('एडमिन Google सुरक्षा', maxLines: 1, overflow: TextOverflow.ellipsis))])),
     body: Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),

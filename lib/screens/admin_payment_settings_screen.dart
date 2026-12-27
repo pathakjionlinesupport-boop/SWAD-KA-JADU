@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import '../widgets/brand_identity.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -135,7 +136,7 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('पेमेंट सेटिंग')),
+    appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('पेमेंट सेटिंग', maxLines: 1, overflow: TextOverflow.ellipsis))])),
     body: ListView(padding: const EdgeInsets.all(16), children: [
       const Text('एकीकृत पेमेंट सेटिंग', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
       const Text('यही UPI और बैंक जानकारी सभी सेवाओं के भुगतान निर्देशों के लिए केंद्रीय रिकॉर्ड रहेगी।', style: TextStyle(fontSize: 12)),

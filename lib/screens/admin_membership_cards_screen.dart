@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../widgets/brand_identity.dart';
 import '../theme/app_theme.dart';
 
 class AdminMembershipCardsScreen extends StatefulWidget {
@@ -101,7 +102,7 @@ class _AdminMembershipCardsScreenState extends State<AdminMembershipCardsScreen>
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('सदस्यता कार्ड स्टूडियो')),
+    appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('सदस्यता कार्ड स्टूडियो', maxLines: 1, overflow: TextOverflow.ellipsis))])),
     body: _loading ? const Center(child: CircularProgressIndicator()) : ListView(
       padding: const EdgeInsets.all(16),
       children: [

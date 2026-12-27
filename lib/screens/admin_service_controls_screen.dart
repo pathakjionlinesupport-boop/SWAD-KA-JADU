@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import '../widgets/brand_identity.dart';
 
 class AdminServiceControlsScreen extends StatelessWidget {
   const AdminServiceControlsScreen({super.key});
@@ -18,7 +19,7 @@ class AdminServiceControlsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('सभी सेवाएँ चालू / बंद')),
+    appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('सभी सेवाएँ चालू / बंद', maxLines: 1, overflow: TextOverflow.ellipsis))])),
     body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance.doc('serviceControls/current').snapshots(),
       builder: (context, snapshot) {

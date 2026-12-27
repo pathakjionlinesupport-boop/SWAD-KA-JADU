@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../widgets/brand_identity.dart';
 import '../theme/app_theme.dart';
 
 /// Read-only customer directory for the two verified owner accounts.
@@ -88,7 +89,7 @@ class _AdminCustomerDirectoryScreenState
   Widget build(BuildContext context) {
     if (!_isApprovedAdmin) {
       return Scaffold(
-        appBar: AppBar(title: const Text('ग्राहक सूची')),
+        appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('ग्राहक सूची', maxLines: 1, overflow: TextOverflow.ellipsis))])),
         body: const Center(
           child: Padding(
             padding: EdgeInsets.all(24),

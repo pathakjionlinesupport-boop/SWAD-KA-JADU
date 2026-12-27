@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import '../widgets/brand_identity.dart';
 import 'package:flutter/services.dart';
 import '../services/gemini_matching_service.dart';
 import '../theme/app_theme.dart';
@@ -78,7 +79,7 @@ class _AdminGeminiMatchingScreenState extends State<AdminGeminiMatchingScreen>{
     ]);
   }
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('DRAFT BOX • मिलान समीक्षा')),
+    appBar:AppBar(title:Row(children:[BrandEmblem(size:30),const SizedBox(width:9),const Expanded(child:Text('DRAFT BOX • मिलान समीक्षा',maxLines:1,overflow:TextOverflow.ellipsis))])),
     body:Column(children:[
       Padding(padding:const EdgeInsets.all(12),child:Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         const Text('विवाह और सेवा मिलान प्रस्ताव',style:TextStyle(fontWeight:FontWeight.w900,fontSize:18)),
