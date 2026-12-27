@@ -86,6 +86,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
         createdAt: existing?.createdAt ?? DateTime.now(),
         status: existing?.status ?? 'pending',
         imagePath: existing?.imagePath,
+        actionPayload: existing?.actionPayload,
       );
       if (existing == null) {
         await AdminDraftStore.instance.add(updated);
