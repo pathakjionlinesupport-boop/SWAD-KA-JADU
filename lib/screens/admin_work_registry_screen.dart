@@ -24,7 +24,10 @@ class _AdminWorkRegistryScreenState extends State<AdminWorkRegistryScreen> {
     _WorkItem('Draft का दूसरा विकल्प बनाना', 'Admin के अनुरोध पर Gemini अलग विकल्प Draft में जोड़ता है।'),
     _WorkItem('विशेष सेवा के लिए उम्मीदवार मिलान', 'नई special-service booking के बाद Gemini serviceWorkers में उपयुक्त उम्मीदवार खोजकर matchingDrafts में प्रस्ताव रखता है।'),
     _WorkItem('विवाह परिचय उम्मीदवार मिलान', 'मौजूदा approved marriageProfiles से उम्मीदवार प्रस्ताव बनते हैं; अंतिम निर्णय Admin का है।'),
-    _WorkItem('स्वीकृत उत्पाद बदलाव लागू करना', 'Admin Accept के बाद सुरक्षित सूची में मौजूद उत्पाद की कीमत, उपलब्धता, नाम, विवरण या categoryId बदलकर दोबारा पढ़कर जाँचा जाता है।'),
+    _WorkItem('स्वीकृत उत्पाद बदलाव लागू करना', 'Admin Accept के बाद सुरक्षित सूची में मौजूद उत्पाद की कीमत, उपलब्धता, नाम, विवरण, categoryId या discount बदलकर दोबारा पढ़कर जाँचा जाता है।'),
+    _WorkItem('Category ग्राहक फोन पर दिखाना / छिपाना', 'Admin Accept के बाद Firestore की साझा सूची बदलती है; MenuItemStore ग्राहक उपकरणों पर live settings सुनकर छिपी Category के उत्पाद हटाता है।'),
+    _WorkItem('केंद्रीय ग्राहक संपर्क सेटिंग बदलना', 'Admin Accept के बाद अनुमत contactSettings fields Firestore में लिखकर दोबारा पढ़े जाते हैं।'),
+    _WorkItem('Poster प्रकाशित करना', 'Admin Accept के बाद मौजूदा vector poster generator चित्र बनाता है; आकार-सीमा के भीतर Firestore पर प्रकाशित करके दोबारा जाँचता है।'),
   ];
 
   static const admin = <_WorkItem>[
@@ -99,7 +102,7 @@ class _AdminWorkRegistryScreenState extends State<AdminWorkRegistryScreen> {
         _panel('Automatic होगा', Icons.auto_awesome_rounded, automatic, AppTheme.emerald),
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-          child: Text('सूची केंद्रीय code registry से बनती है। नया workflow चालू होने पर उसकी verified entry इसी registry में जोड़नी होगी; केवल स्क्रीन पर नाम जोड़ना पर्याप्त नहीं है.',
+          child: Text('सूची केंद्रीय code registry से बनती है। नया workflow चालू होने पर उसकी verified entry इसी registry में जोड़नी होगी; केवल स्क्रीन पर नाम जोड़ना पर्याप्त नहीं है। इस समय वाहन/कमरा/Catering provider match का कोई verified provider-data workflow नहीं मिला, इसलिए उसे चालू काम में नहीं गिना गया।',
             style: TextStyle(fontSize: 11, height: 1.45)),
         ),
       ],
