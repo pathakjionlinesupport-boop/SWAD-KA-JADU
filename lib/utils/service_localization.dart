@@ -836,4 +836,7 @@ const Map<String, String> _english = {
   'नक्शे पर चुनें': 'Choose on map',
   'आपका मुख्य काम': 'Your main skill',
   'यह निजी परिचय है। आपकी व्यक्तिगत जानकारी दूसरे ग्राहकों को नहीं दिखाई जाएगी.': 'This is a private introduction. Your personal information will not be shown to other customers.',
+  'हर व्यंजन में सादगी और स्वाद': 'Simplicity and flavour in every dish',
+  'साफ-सुथरा, शुद्ध शाकाहारी भोजन चुनें।': 'Choose clean, pure vegetarian food.',
+
 };
