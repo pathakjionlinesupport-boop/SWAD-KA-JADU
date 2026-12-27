@@ -43,10 +43,17 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
         });
         if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) throw StateError('UPI unavailable');
       } else {
-        final link = (data?['paypalPaymentLink'] as String? ?? '').trim();
+        var link = (data?['paypalPaymentLink'] as String? ?? '').trim();
         if (link.isEmpty) throw StateError('PayPal payment link Admin ने सेट नहीं किया है।');
-        final uri = Uri.tryParse(link);
+        link = link.replaceAll('{amount}', widget.amount.toStringAsFixed(2)).replaceAll('{currency}', 'INR');
+        var uri = Uri.tryParse(link);
         if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) throw StateError('PayPal link सही नहीं है।');
+        if (uri.host.toLowerCase() == 'paypal.me' && !link.contains('{amount}')) {
+          final segments = uri.pathSegments.where((segment) => segment.isNotEmpty).toList();
+          if (segments.length == 1) {
+            uri = uri.replace(path: '/' + segments.first + '/' + widget.amount.toStringAsFixed(2) + 'INR');
+          }
+        }
         if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) throw StateError('PayPal नहीं खुला।');
       }
     } catch (e) {
@@ -90,7 +97,13 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
             decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'देश चुनें'),
             items: const [
               DropdownMenuItem(value: 'India', child: Text('भारत — UPI')),
-              DropdownMenuItem(value: 'International', child: Text('भारत के बाहर — PayPal')),
+              DropdownMenuItem(value: 'United States', child: Text('United States')),
+              DropdownMenuItem(value: 'United Kingdom', child: Text('United Kingdom')),
+              DropdownMenuItem(value: 'United Arab Emirates', child: Text('United Arab Emirates')),
+              DropdownMenuItem(value: 'Canada', child: Text('Canada')),
+              DropdownMenuItem(value: 'Australia', child: Text('Australia')),
+              DropdownMenuItem(value: 'Other', child: Text('अन्य देश')),
+
             ],
             onChanged: _saving ? null : (value) => setState(() => _country = value),
           ),
@@ -115,7 +128,7 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
           )),
         TextField(controller: _utr, keyboardType: TextInputType.text, textCapitalization: TextCapitalization.characters,
           inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9-]'))],
-          decoration: InputDecoration(labelText: _country == 'International' ? 'PayPal Transaction Reference' : 'UPI UTR / Transaction Reference')),
+          decoration: InputDecoration(labelText: _country != null && _country != 'India' ? 'PayPal Transaction Reference' : 'UPI UTR / Transaction Reference')),
         const SizedBox(height: 8),
         SizedBox(width: double.infinity, child: FilledButton(
           onPressed: _saving || _country == null ? null : _submit,
