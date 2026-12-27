@@ -37,8 +37,8 @@ class CustomerContactScreen extends StatelessWidget {
       builder: (context,snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) return const Center(child:CircularProgressIndicator());
         final d = snapshot.data?.data() ?? <String,dynamic>{};
-        final title = (d['title'] ?? 'हमसे संपर्क करें').toString();
-        final message = (d['message'] ?? 'हम आपकी सहायता के लिए उपलब्ध हैं।').toString();
+        final title = serviceText(context, (d['title'] ?? 'हमसे संपर्क करें').toString());
+        final message = serviceText(context, (d['message'] ?? 'हम आपकी सहायता के लिए उपलब्ध हैं।').toString());
         final items = <Widget>[];
         void add(String key,String label,IconData icon,String scheme) {
           final value = (d[key] ?? '').toString().trim();
