@@ -97,7 +97,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
       2 => const MarriageIntroductionScreen(),
       3 => CateringServicesScreen(),
       4 => const HaridwarTravelBookingScreen(),
-      5 => CustomerMenuScreen(),
+      5 => FoodCityAccessGate(child: CustomerMenuScreen()),
       _ => const WorkerRegistrationScreen(),
     };
     if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
