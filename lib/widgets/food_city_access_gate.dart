@@ -62,15 +62,24 @@ class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
     if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     if (!_insideHaridwar) return _blocked();
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance.doc('serviceControls/current').snapshots(),
-      builder: (context, snapshot) {
-        final data = snapshot.data?.data();
-        if (snapshot.hasError || data?['food'] == false ||
-            data?['restaurantMarketplace'] == false) {
+      stream: FirebaseFirestore.instance.doc('foodCityControls/haridwar').snapshots(),
+      builder: (context, citySnapshot) {
+        if (citySnapshot.hasError || citySnapshot.data?.data()?['enabled'] == false) {
           return Scaffold(appBar: AppBar(title: Text(serviceText(context, 'खाने की सेवा'))),
-            body: Center(child: Text(serviceText(context, 'खाने की सेवा अभी Admin द्वारा बंद है।'))));
+            body: Center(child: Text(serviceText(context, 'खाने की सेवा अभी अस्थायी रूप से बंद है। कृपया बाद में प्रयास करें।'))));
         }
-        return FoodCityScope(city: 'Haridwar', child: widget.child);
+        return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance.doc('serviceControls/current').snapshots(),
+          builder: (context, snapshot) {
+            final data = snapshot.data?.data();
+            if (snapshot.hasError || data?['food'] == false ||
+                data?['restaurantMarketplace'] == false) {
+              return Scaffold(appBar: AppBar(title: Text(serviceText(context, 'खाने की सेवा'))),
+                body: Center(child: Text(serviceText(context, 'खाने की सेवा अभी Admin द्वारा बंद है।'))));
+            }
+            return FoodCityScope(city: 'Haridwar', child: widget.child);
+          },
+        );
       },
     );
   }
