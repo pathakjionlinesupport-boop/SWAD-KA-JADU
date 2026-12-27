@@ -652,4 +652,20 @@ const Map<String, String> _english = {
   'स्क्रीनशॉट नहीं खुला। कृपया भुगतान स्क्रीन पर वापस जाकर फिर चुनें।': 'Screenshot could not be opened. Return to the payment screen and choose it again.',
   'पेमेंट': 'Payment',
 
+
+  'आपकी भोजन यात्रा का रिकॉर्ड': 'Your food journey history',
+  'अपने पिछले ऑर्डर यहाँ देखें।': 'View your previous orders here.',
+  'हरिद्वार की पावन नगरी में आपका स्वागत है': 'Welcome to the sacred city of Haridwar',
+  'आपकी यात्रा मंगलमय हो — यात्री देवो भवः।': 'May your journey be blessed — every traveller is honoured.',
+  'खाता हटाने का अनुरोध': 'Account deletion request',
+  'आपकी जानकारी सुरक्षित रहे': 'Your information matters',
+  'खाता हटाने के अनुरोध की जाँच मालिक द्वारा की जाएगी।': 'The account deletion request will be reviewed by the owner.',
+  'कृपया सभी जरूरी जानकारी और खाता हटाने का कारण भरें। यह अनुरोध है, तत्काल खाता हटाने की सुविधा नहीं।': 'Please provide the required details and a reason for requesting account deletion. This is a request for review, not an immediate account deletion.',
+  'प्रीव्यू पूरा': 'Preview complete',
+  'हरिद्वार में आपका स्वागत बना रहे': 'May you always feel welcome in Haridwar',
+  'स्वाद, सेवा और स्नेह के लिए धन्यवाद।': 'Thank you for choosing taste, service and care.',
+  'स्क्रीन फ्लो पूरा हुआ!': 'The screen flow is complete!',
+  'यह टेस्ट था। कोई वास्तविक ऑर्डर या भुगतान नहीं हुआ।': 'This was a test. No real order or payment was made.',
+  'मुख्य मेनू पर जाएँ': 'Go to main menu',
+
 };
