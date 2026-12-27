@@ -18,7 +18,7 @@ class AdminDraft {
   final String? imagePath;
   final Map<String, dynamic>? actionPayload;
 
-  AdminDraft copyWith({String? status}) => AdminDraft(id: id, title: title, details: details, category: category, cost: cost, costType: costType, createdAt: createdAt, status: status ?? this.status, sourceCommandId: sourceCommandId, agentName: agentName, variantOfDraftId: variantOfDraftId, imagePath: imagePath);
+  AdminDraft copyWith({String? status}) => AdminDraft(id: id, title: title, details: details, category: category, cost: cost, costType: costType, createdAt: createdAt, status: status ?? this.status, sourceCommandId: sourceCommandId, agentName: agentName, variantOfDraftId: variantOfDraftId, imagePath: imagePath, actionPayload: actionPayload);
   Map<String, dynamic> toJson() => {'id': id, 'title': title, 'details': details, 'category': category, 'cost': cost, 'costType': costType, 'createdAt': createdAt.toIso8601String(), 'status': status, 'sourceCommandId': sourceCommandId, 'agentName': agentName, 'variantOfDraftId': variantOfDraftId, 'imagePath': imagePath, 'actionPayload': actionPayload};
   factory AdminDraft.fromJson(Map<String, dynamic> json) => AdminDraft(
     id: json['id'] as String,
