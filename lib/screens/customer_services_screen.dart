@@ -158,7 +158,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                   Row(
                     children: [
                       Expanded(child: Text(hi ? 'आपके लिए सेवाएँ' : 'Explore services', style: TextStyle(color: textColor, fontSize: 19, fontWeight: FontWeight.w900))),
-                      Text(hi ? '05 सेवाएँ' : '05 SERVICES', style: TextStyle(color: dark ? AppTheme.gold : AppTheme.muted, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .8)),
+                      Text(hi ? '07 सेवाएँ' : '07 SERVICES', style: TextStyle(color: dark ? AppTheme.gold : AppTheme.muted, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .8)),
                     ],
                   ),
                   const SizedBox(height: 4),
