@@ -152,11 +152,11 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
     if (_name.text.trim().isEmpty ||
         !RegExp(r'^[6-9][0-9]{9}$').hasMatch(phone) ||
         guests < 1 || _eventLocation == null || _eventDate == null) {
-      _showError('कृपया सभी जरूरी जानकारी पूरी करें।');
+      _showError(serviceText(context, 'कृपया सभी जरूरी जानकारी पूरी करें।'));
       return;
     }
     if (_quantities.values.every((q) => q == 0) && !_needHalwai) {
-      _showError('मेन्यू में आइटम चुनें या हलवाई सेवा चुनें।');
+      _showError(serviceText(context, 'मेन्यू में आइटम चुनें या हलवाई सेवा चुनें।'));
       return;
     }
     setState(() => _submitting = true);
@@ -188,7 +188,10 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
         'createdAt': FieldValue.serverTimestamp(),
       });
       final menuText = selectedMenu.entries.map((e) => '${e.key}: ${e.value}').join(', ');
-      final message = 'नमस्ते, मेरा कैटरिंग अनुरोध ऐप में सेव हो गया है। अनुरोध आईडी: ${bookingRef.id} | नाम: ${_name.text.trim()} | मोबाइल: $phone | कार्यक्रम: $_eventType | तारीख: ${_eventDate!.day}/${_eventDate!.month}/${_eventDate!.year} | मेहमान: $guests | हलवाई: ${_needHalwai ? 'हाँ' : 'नहीं'} | मेन्यू: $menuText | कार्यक्रम स्थान: ${_eventLocation!.address} | अक्षांश: ${_eventLocation!.latitude} | देशांतर: ${_eventLocation!.longitude} | निर्देश: ${_notes.text.trim()} | भुगतान: कोटेशन और पुष्टि के बाद ऐप में करें।';
+      final english = Localizations.localeOf(context).languageCode == 'en';
+      final message = english
+          ? 'Hello, my catering request has been saved in the app. Request ID: ${bookingRef.id} | Name: ${_name.text.trim()} | Mobile: $phone | Event: $_eventType | Date: ${_eventDate!.day}/${_eventDate!.month}/${_eventDate!.year} | Guests: $guests | Cooking team: ${_needHalwai ? 'Yes' : 'No'} | Menu: $menuText | Event location: ${_eventLocation!.address} | Latitude: ${_eventLocation!.latitude} | Longitude: ${_eventLocation!.longitude} | Notes: ${_notes.text.trim()} | Payment: complete in the app after quotation and confirmation.'
+          : 'नमस्ते, मेरा कैटरिंग अनुरोध ऐप में सेव हो गया है। अनुरोध आईडी: ${bookingRef.id} | नाम: ${_name.text.trim()} | मोबाइल: $phone | कार्यक्रम: $_eventType | तारीख: ${_eventDate!.day}/${_eventDate!.month}/${_eventDate!.year} | मेहमान: $guests | हलवाई: ${_needHalwai ? 'हाँ' : 'नहीं'} | मेन्यू: $menuText | कार्यक्रम स्थान: ${_eventLocation!.address} | अक्षांश: ${_eventLocation!.latitude} | देशांतर: ${_eventLocation!.longitude} | निर्देश: ${_notes.text.trim()} | भुगतान: कोटेशन और पुष्टि के बाद ऐप में करें।';
       // Clipboard is only a convenience. It must never turn a successful
       // Firestore save into a false "request failed" message.
       try {
@@ -208,10 +211,10 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
     } on FirebaseException catch (error) {
       debugPrint('Catering request Firebase failure: ${error.code}: ${error.message}');
       final message = switch (error.code) {
-        'permission-denied' => 'कैटरिंग अनुरोध सेव करने की Firebase अनुमति में समस्या है। कृपया एडमिन से सेटिंग जाँच करवाएँ।',
-        'unavailable' || 'deadline-exceeded' => 'Firebase सर्वर से संपर्क नहीं हो पाया। आपकी भरी जानकारी इसी स्क्रीन पर सुरक्षित है; नेटवर्क ठीक होने पर फिर प्रयास करें।',
-        'unauthenticated' => 'ग्राहक लॉगिन सत्र समाप्त हो गया है। दोबारा लॉगिन करें।',
-        _ => 'कैटरिंग अनुरोध सेव नहीं हुआ (Firebase: ${error.code})। जानकारी इसी स्क्रीन पर है; फिर प्रयास करें।',
+        'permission-denied' => serviceText(context, 'कैटरिंग अनुरोध सेव करने की Firebase अनुमति में समस्या है। कृपया एडमिन से सेटिंग जाँच करवाएँ।'),
+        'unavailable' || 'deadline-exceeded' => serviceText(context, 'Firebase सर्वर से संपर्क नहीं हो पाया। आपकी भरी जानकारी इसी स्क्रीन पर सुरक्षित है; नेटवर्क ठीक होने पर फिर प्रयास करें।'),
+        'unauthenticated' => serviceText(context, 'ग्राहक लॉगिन सत्र समाप्त हो गया है। दोबारा लॉगिन करें।'),
+        _ => serviceText(context, 'कैटरिंग अनुरोध सेव नहीं हुआ (Firebase: ') + error.code + serviceText(context, ')। जानकारी इसी स्क्रीन पर है; फिर प्रयास करें।'),
       };
       _showError(message);
     } catch (error) {
