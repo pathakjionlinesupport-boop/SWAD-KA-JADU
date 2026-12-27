@@ -1,0 +1,129 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../services/device_location_service.dart';
+
+class FoodCityAccessGate extends StatefulWidget {
+  const FoodCityAccessGate({super.key, required this.child});
+  final Widget child;
+  @override
+  State<FoodCityAccessGate> createState() => _FoodCityAccessGateState();
+}
+
+class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
+  static const _storage = FlutterSecureStorage();
+  String? _city;
+  bool _loading = true;
+  final _cityController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _resolveCity();
+  }
+
+  @override
+  void dispose() {
+    _cityController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _resolveCity() async {
+    String? selected = await _storage.read(key: 'seva_food_city_v1');
+    if (selected == null || selected.trim().isEmpty) {
+      try {
+        final location = await DeviceLocationService.current();
+        final parts = location.address.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+        // Prefer locality; do not silently infer a city from coordinates alone.
+        if (parts.isNotEmpty && parts.any((p) => p.toLowerCase().contains('haridwar'))) {
+          selected = 'Haridwar';
+        }
+      } catch (_) {
+        // GPS denial/offline: customer can choose the city manually.
+      }
+    }
+    if (!mounted) return;
+    setState(() { _city = selected; _loading = false; });
+    if (selected == null || selected.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _chooseCity());
+    }
+  }
+
+  Future<void> _chooseCity() async {
+    _cityController.text = _city ?? '';
+    final value = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('अपना शहर चुनें'),
+        content: TextField(
+          controller: _cityController,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(labelText: 'शहर का नाम', hintText: 'जैसे हरिद्वार'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('बाद में')),
+          FilledButton(onPressed: () {
+            final city = _cityController.text.trim();
+            if (city.isNotEmpty) Navigator.pop(context, city);
+          }, child: const Text('शहर सेव करें')),
+        ],
+      ),
+    );
+    if (value == null || value.trim().isEmpty) return;
+    await _storage.write(key: 'seva_food_city_v1', value: value.trim());
+    if (mounted) setState(() => _city = value.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (_city == null || _city!.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('खाने की सेवा')),
+        body: Center(child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('खाने की सेवा देखने के लिए अपना शहर चुनें।', textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: _chooseCity, child: const Text('शहर चुनें')),
+          ]),
+        )),
+      );
+    }
+    final isHaridwar = _city!.trim().toLowerCase() == 'haridwar' || _city!.trim() == 'हरिद्वार';
+    if (!isHaridwar) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('खाने की सेवा')),
+        body: Center(child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.location_city_rounded, size: 48),
+            const SizedBox(height: 14),
+            const Text('यह सेवा कुछ समय में आपके स्थान पर चालू होगी', textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            Text('चुना गया शहर: $_city', textAlign: TextAlign.center),
+            TextButton(onPressed: _chooseCity, child: const Text('शहर बदलें')),
+          ]),
+        )),
+      );
+    }
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.doc('foodCityControls/haridwar').snapshots(),
+      builder: (context, snapshot) {
+        final enabled = snapshot.data?.data()?['enabled'] != false;
+        if (snapshot.hasError || !enabled) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('खाने की सेवा')),
+            body: const Center(child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text('खाने की सेवा अभी अस्थायी रूप से बंद है। कृपया बाद में प्रयास करें।', textAlign: TextAlign.center),
+            )),
+          );
+        }
+        return widget.child;
+      },
+    );
+  }
+}
