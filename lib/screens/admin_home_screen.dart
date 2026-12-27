@@ -6,7 +6,6 @@ import 'admin_draft_manager_screen.dart';
 import 'admin_gemini_chat_screen.dart';
 import 'admin_gemini_settings_screen.dart';
 import 'admin_local_security_screen.dart';
-import 'admin_orders_screen.dart';
 import 'admin_customer_directory_screen.dart';
 import 'admin_membership_cards_screen.dart';
 import 'admin_payment_settings_screen.dart';
@@ -97,11 +96,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           tooltip: 'ऑर्डर और ड्राफ्ट',
           icon: const Icon(Icons.receipt_long_rounded),
           onSelected: (value) {
-            if (value == 'orders') _open(AdminOrdersScreen());
             if (value == 'drafts') _open(AdminDraftManagerScreen());
           },
           itemBuilder: (context) => const [
-            PopupMenuItem(value: 'orders', child: Text('सभी ऑर्डर और बुकिंग')),
             PopupMenuItem(value: 'drafts', child: Text('ड्राफ्ट बॉक्स')),
           ],
         ),
