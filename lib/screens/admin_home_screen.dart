@@ -13,6 +13,7 @@ import 'admin_work_registry_screen.dart';
 import 'admin_platform_settings_screen.dart';
 import 'admin_food_city_controls_screen.dart';
 import 'admin_provider_approval_screen.dart';
+import 'admin_service_matching_screen.dart';
 import '../widgets/brand_identity.dart';
 
 class AdminHomeScreen extends StatefulWidget {
@@ -64,6 +65,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       case 'platform': _open(const AdminPlatformSettingsScreen()); break;
       case 'food_cities': _open(const AdminFoodCityControlsScreen()); break;
       case 'provider_approvals': _open(const AdminProviderApprovalScreen()); break;
+      case 'service_matching': _open(const AdminServiceMatchingScreen()); break;
       case 'payment': _open(const AdminPaymentSettingsScreen()); break;
       case 'customers': _open(AdminCustomerDirectoryScreen()); break;
       case 'membership': _open(const AdminMembershipCardsScreen()); break;
@@ -88,6 +90,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             PopupMenuItem(value: 'platform', child: Text('केंद्रीय ऐप और संपर्क सेटिंग')),
             PopupMenuItem(value: 'food_cities', child: Text('खाना: शहर चालू / बंद')),
             PopupMenuItem(value: 'provider_approvals', child: Text('Worker / Restaurant / Product मंजूरी')),
+            PopupMenuItem(value: 'service_matching', child: Text('गाड़ी / कमरा / Catering Match')),
             PopupMenuItem(value: 'payment', child: Text('पेमेंट और QR सेटिंग')),
             PopupMenuItem(value: 'customers', child: Text('पंजीकृत ग्राहक जानकारी')),
             PopupMenuItem(value: 'membership', child: Text('सदस्यता कार्ड सेटिंग')),
