@@ -246,9 +246,9 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
             ),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 18, fontWeight: FontWeight.w900)),
+              Text(serviceText(context, title), style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 18, fontWeight: FontWeight.w900)),
               const SizedBox(height: 3),
-              Text(subtitle, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11, height: 1.35)),
+              Text(serviceText(context, subtitle), style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11, height: 1.35)),
             ])),
           ]),
           const SizedBox(height: 17),
@@ -304,7 +304,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
           decoration: BoxDecoration(color: AppTheme.adaptiveSurfaceColor, borderRadius: BorderRadius.circular(11)),
           child: Row(
             children: [
-              Expanded(child: Text(item, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.forest)))),
+              Expanded(child: Text(serviceText(context, item), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.forest)))),
               IconButton(
                 visualDensity: VisualDensity.compact,
                 onPressed: qty == 0 ? null : () => setState(() => _quantities[item] = qty - 1),
