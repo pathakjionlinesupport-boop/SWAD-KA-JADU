@@ -500,7 +500,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
       allow update: if isApprovedAdmin()
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['bookingStatus', 'paymentStatus', 'paymentAmount', 'adminNotes', 'updatedAt'])
+          .hasOnly(['bookingStatus', 'paymentStatus', 'paymentAmount', 'adminNotes', 'updatedAt', 'assignedProviderId', 'assignedProviderName', 'assignedProviderPhone', 'assignedProviderRate'])
         && request.resource.data.bookingStatus in ['pending', 'contacted', 'confirmed', 'rejected', 'completed']
         && request.resource.data.paymentStatus in ['unpaid', 'pending_verification', 'verified', 'rejected']
         && (!request.resource.data.keys().hasAny(['paymentAmount']) ||
@@ -508,6 +508,10 @@ service cloud.firestore {
             && request.resource.data.paymentAmount > 0
             && request.resource.data.paymentAmount <= 1000000))
         && (!request.resource.data.keys().hasAny(['adminNotes']) || request.resource.data.adminNotes is string)
+        && (!request.resource.data.keys().hasAny(['assignedProviderId']) || (request.resource.data.assignedProviderId is string && request.resource.data.assignedProviderId.size() <= 128))
+        && (!request.resource.data.keys().hasAny(['assignedProviderName']) || (request.resource.data.assignedProviderName is string && request.resource.data.assignedProviderName.size() <= 120))
+        && (!request.resource.data.keys().hasAny(['assignedProviderPhone']) || (request.resource.data.assignedProviderPhone is string && request.resource.data.assignedProviderPhone.matches('^[6-9][0-9]{9}$')))
+        && (!request.resource.data.keys().hasAny(['assignedProviderRate']) || (request.resource.data.assignedProviderRate is string && request.resource.data.assignedProviderRate.size() <= 100))
         && request.resource.data.updatedAt == request.time;
       allow update: if signedIn()
         && resource.data.uid == request.auth.uid
@@ -594,7 +598,7 @@ service cloud.firestore {
             && request.resource.data.endDate > request.resource.data.startDate));
       allow update: if isApprovedAdmin()
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['bookingStatus', 'adminNote', 'updatedAt', 'paymentAmount', 'paymentStatus'])
+          .hasOnly(['bookingStatus', 'adminNote', 'updatedAt', 'paymentAmount', 'paymentStatus', 'assignedProviderId', 'assignedProviderName', 'assignedProviderPhone', 'assignedProviderRate'])
         && request.resource.data.bookingStatus in ['pending', 'contacted', 'confirmed', 'rejected', 'completed']
         && request.resource.data.adminNote is string
         && request.resource.data.adminNote.size() <= 1000
@@ -602,6 +606,10 @@ service cloud.firestore {
           (request.resource.data.paymentAmount is number && request.resource.data.paymentAmount > 0 && request.resource.data.paymentAmount <= 1000000))
         && (!request.resource.data.keys().hasAny(['paymentStatus']) ||
           request.resource.data.paymentStatus in ['unpaid', 'pending_verification', 'verified', 'rejected'])
+        && (!request.resource.data.keys().hasAny(['assignedProviderId']) || (request.resource.data.assignedProviderId is string && request.resource.data.assignedProviderId.size() <= 128))
+        && (!request.resource.data.keys().hasAny(['assignedProviderName']) || (request.resource.data.assignedProviderName is string && request.resource.data.assignedProviderName.size() <= 120))
+        && (!request.resource.data.keys().hasAny(['assignedProviderPhone']) || (request.resource.data.assignedProviderPhone is string && request.resource.data.assignedProviderPhone.matches('^[6-9][0-9]{9}$')))
+        && (!request.resource.data.keys().hasAny(['assignedProviderRate']) || (request.resource.data.assignedProviderRate is string && request.resource.data.assignedProviderRate.size() <= 100))
         && request.resource.data.updatedAt == request.time;
       allow update: if signedIn()
         && resource.data.uid == request.auth.uid
