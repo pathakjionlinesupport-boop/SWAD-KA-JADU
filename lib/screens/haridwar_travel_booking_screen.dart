@@ -81,7 +81,7 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
       }
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(error is StateError ? error.message : 'GPS लोकेशन नहीं मिल सकी। Location चालू करके दोबारा प्रयास करें।'),
+        content: Text(error is StateError ? error.message : serviceText(context, 'GPS लोकेशन नहीं मिल सकी। Location चालू करके दोबारा प्रयास करें।')),
         action: SnackBarAction(label: serviceText(context, 'फिर प्रयास'), onPressed: () => _pickLocation(pickup: pickup)),
       ));
     } finally { if (mounted) setState(() => _locating = false); }
@@ -125,16 +125,16 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
   Future<void> _submit() async {
     if (_saving || !_formKey.currentState!.validate()) return;
     if (_kind == 'vehicle' && (_pickup == null || _drop == null)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('मैप पर पिकअप और ड्रॉप दोनों स्थान चुनना जरूरी है।')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'मैप पर पिकअप और ड्रॉप दोनों स्थान चुनना जरूरी है।'))));
       return;
     }
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || user.emailVerified != true) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('बुकिंग के लिए सत्यापित ग्राहक खाते से लॉगिन करें।')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'बुकिंग के लिए सत्यापित ग्राहक खाते से लॉगिन करें।'))));
       return;
     }
     if (_kind == 'room' && !_end.isAfter(_start)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('चेक-आउट तारीख चेक-इन के बाद रखें।'))); return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'चेक-आउट तारीख चेक-इन के बाद रखें।')))); return;
     }
     setState(() => _saving = true);
     try {
@@ -165,7 +165,7 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
       Navigator.of(context).pop();
     } catch (e) {
       debugPrint('Haridwar booking save failed: $e');
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('अनुरोध सेव नहीं हुआ। इंटरनेट जाँचकर दोबारा प्रयास करें।')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'अनुरोध सेव नहीं हुआ। इंटरनेट जाँचकर दोबारा प्रयास करें।'))));
     } finally { if (mounted) setState(() => _saving = false); }
   }
 
