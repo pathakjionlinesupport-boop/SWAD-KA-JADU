@@ -12,14 +12,13 @@ class ServiceBrand {
 }
 
 const Map<String, ServiceBrand> serviceBrands = {
-  'food': ServiceBrand('Swad Ka Jadu', 'शुद्ध स्वाद, हर निवाले में', 'Pure Taste In Every Bite', Icons.restaurant_menu_rounded, Color(0xFF8B4DB8), Color(0xFF4E286E)),
-  'ghar': ServiceBrand('Ghar Seva', 'भरोसे के कारीगर, आपके द्वार', 'Trusted Experts At Your Door', Icons.handyman_rounded, Color(0xFF16845B), Color(0xFF104B39)),
-  'sanskar': ServiceBrand('Sanskar Seva', 'हर संस्कार, सही विधि के साथ', 'Every Ritual, Done The Right Way', Icons.temple_hindu_rounded, Color(0xFFB77919), Color(0xFF70450E)),
-  'vivah': ServiceBrand('Vivah Sangam', 'जहाँ रिश्ते दिल से बनते हैं', 'Where Hearts Find Their Match', Icons.favorite_rounded, Color(0xFFB64A61), Color(0xFF702C40)),
-  'daawat': ServiceBrand('Daawat', 'आपका कार्यक्रम, हमारी शान', 'Your Celebration, Our Pride', Icons.celebration_rounded, Color(0xFFB34E20), Color(0xFF713015)),
-  'yatra': ServiceBrand('Haridwar Yatra', 'यात्रा आसान, दर्शन महान', 'Easy Journey, Divine Darshan', Icons.temple_buddhist_rounded, Color(0xFF2876A5), Color(0xFF173F60)),
-  'rozgar': ServiceBrand('Rozgar Sangam', 'हुनर को मिले सही अवसर', 'Skills Meet Opportunity', Icons.work_rounded, Color(0xFFCE6A24), Color(0xFF783D16)),
-  'seva': ServiceBrand('SEVA SANGAM', 'हर सेवा, एक ही जगह', 'Every Service, One Destination', Icons.auto_awesome_rounded, AppTheme.forest, Color(0xFF09271F)),
+  'food': ServiceBrand('Swad Ka Jadu', 'शुद्ध स्वाद, हर निवाले में', 'Pure Taste In Every Bite', Icons.restaurant_rounded, Color(0xFF8B4DB8), Color(0xFF32164F)),
+  'ghar': ServiceBrand('Ghar Seva', 'भरोसे के कारीगर, आपके द्वार', 'Trusted Experts At Your Door', Icons.home_repair_service_rounded, Color(0xFF16845B), Color(0xFF073A2B)),
+  'sanskar': ServiceBrand('Sanskar Seva', 'हर संस्कार, सही विधि के साथ', 'Every Ritual, Done The Right Way', Icons.temple_hindu_rounded, Color(0xFFD19A32), Color(0xFF56300A)),
+  'vivah': ServiceBrand('Vivah Sangam', 'जहाँ रिश्ते दिल से बनते हैं', 'Where Hearts Find Their Match', Icons.favorite_rounded, Color(0xFFC94D70), Color(0xFF57182F)),
+  'daawat': ServiceBrand('Daawat', 'आपका कार्यक्रम, हमारी शान', 'Your Celebration, Our Pride', Icons.dinner_dining_rounded, Color(0xFFE06A35), Color(0xFF76240F)),
+  'yatra': ServiceBrand('Haridwar Yatra', 'यात्रा आसान, दर्शन महान', 'Easy Journey, Divine Darshan', Icons.directions_car_filled_rounded, Color(0xFF3688C7), Color(0xFF102D59)),
+  'rozgar': ServiceBrand('Rozgar Sangam', 'हुनर को मिले सही अवसर', 'Skills Meet Opportunity', Icons.work_rounded, Color(0xFF8A68D6), Color(0xFF30205F)),
 };
 
 class ServiceAppIcon extends StatelessWidget {
@@ -29,25 +28,25 @@ class ServiceAppIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final item = serviceBrands[brand] ?? serviceBrands['seva']!;
+    final item = serviceBrands[brand] ?? serviceBrands['food']!;
     return Container(
       width: size,
       height: size,
-      padding: EdgeInsets.all(size * .13),
+      padding: EdgeInsets.all(size * .10),
       decoration: BoxDecoration(
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
           colors: [item.color.withOpacity(.98), item.dark]),
-        borderRadius: BorderRadius.circular(size * .27),
+        borderRadius: BorderRadius.circular(size * .24),
         border: Border.all(color: AppTheme.gold.withOpacity(.85), width: 1),
-        boxShadow: [BoxShadow(color: item.dark.withOpacity(.2), blurRadius: 10, offset: const Offset(0, 4))],
+        boxShadow: [BoxShadow(color: item.dark.withOpacity(.42), blurRadius: 16, spreadRadius: 1, offset: const Offset(0, 6)), BoxShadow(color: item.color.withOpacity(.22), blurRadius: 5, offset: const Offset(0, -1))],
       ),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(.13),
-          borderRadius: BorderRadius.circular(size * .18),
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white.withOpacity(.24), Colors.white.withOpacity(.045)]),
+          borderRadius: BorderRadius.circular(size * .17),
           border: Border.all(color: Colors.white.withOpacity(.24)),
         ),
-        child: Icon(item.icon, color: Colors.white, size: size * .48),
+        child: Icon(item.icon, color: Colors.white, size: size * .57),
       ),
     );
   }
@@ -60,7 +59,7 @@ class ServiceBrandPoster extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final item = serviceBrands[brand] ?? serviceBrands['seva']!;
+    final item = serviceBrands[brand] ?? serviceBrands['food']!;
     final english = Localizations.localeOf(context).languageCode == 'en';
     return Semantics(
       label: '${item.name}. ${english ? item.english : item.hindi}',
@@ -90,8 +89,7 @@ class ServiceBrandPoster extends StatelessWidget {
                 style: TextStyle(color: Colors.white, fontSize: compact ? 12 : 14,
                   fontWeight: FontWeight.w800, height: 1.35)),
               SizedBox(height: 6),
-              Text('SEVA SANGAM', style: TextStyle(color: Colors.white.withOpacity(.76),
-                fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.6)),
+
             ])),
           ]),
         ]),
