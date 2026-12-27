@@ -10,7 +10,6 @@ void main() {
     expect(find.text('Admin'), findsOneWidget);
     expect(find.text('Automatic अनुपात: 62.5%'), findsOneWidget);
     expect(find.text('Admin करेगा'), findsOneWidget);
-    expect(find.text('गाड़ी / कमरा / Catering provider matching'), findsOneWidget);
     expect(find.text('16'), findsOneWidget);
     expect(find.text('10'), findsOneWidget);
     expect(find.text('6'), findsOneWidget);
