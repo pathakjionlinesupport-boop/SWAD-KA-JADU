@@ -11,7 +11,7 @@ class CustomerContactScreen extends StatelessWidget {
     if (uri == null) return;
     try {
       final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!ok && context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('लिंक अभी नहीं खुल सका।')));
+      if (!ok && context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'लिंक अभी नहीं खुल सका।'))));
     } catch (_) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('लिंक अभी नहीं खुल सका।')));
     }
@@ -29,7 +29,7 @@ class CustomerContactScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('संपर्क एवं सोशल मीडिया')),
+    appBar: AppBar(title: Text(serviceText(context, 'संपर्क एवं सोशल मीडिया'))),
     body: StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(
       stream: FirebaseFirestore.instance.doc('contactSettings/current').snapshots(),
       builder: (context,snapshot) {
@@ -69,7 +69,7 @@ class CustomerContactScreen extends StatelessWidget {
               Text(message,textAlign:TextAlign.center,style:const TextStyle(color:Colors.white70,height:1.4)),
             ])),
           const SizedBox(height:14),
-          if (items.isEmpty) const Padding(padding:EdgeInsets.all(24),child:Text('संपर्क जानकारी जल्द उपलब्ध होगी।',textAlign:TextAlign.center)),
+          if (items.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(serviceText(context, 'संपर्क जानकारी जल्द उपलब्ध होगी।'), textAlign: TextAlign.center)),
           ...items,
         ]);
       },
