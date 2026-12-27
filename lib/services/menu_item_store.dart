@@ -102,6 +102,7 @@ class MenuItemStore {
   bool _localLoaded = false;
   String? cloudError;
   String? migrationWarning;
+  bool isCategoryVisible(String categoryId) => _visibleCategoryIds.contains(categoryId);
 
   static const List<MenuItem> _starterMenu = [
     MenuItem(id: 'starter_breakfast_01', name: 'आलू पराठा', description: 'दही और अचार के साथ गरमागरम पराठा', categoryId: 'breakfast', price: 60),
