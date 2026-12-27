@@ -603,7 +603,7 @@ class CartScreen extends StatelessWidget {
         ),
       ],
     
-      bottom: HaridwarWelcomePoster(title: 'यात्रा की थकान मिटाएँ', subtitle: 'आपकी पसंद का शुद्ध शाकाहारी भोजन।')),
+      bottom: HaridwarWelcomePoster(title: serviceText(context, 'यात्रा की थकान मिटाएँ'), subtitle: serviceText(context, 'आपकी पसंद का शुद्ध शाकाहारी भोजन।'))),
     body: ValueListenableBuilder<Map<String, CartLine>>(
       valueListenable: PreviewCart.instance.items,
       builder: (context, lines, _) {
@@ -976,7 +976,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
     final amount = PreviewCart.instance.total;
     return Scaffold(
       appBar: AppBar(title: Text(serviceText(context, 'UPI भुगतान')), actions: const [CustomerChatAction()],
-        bottom: HaridwarWelcomePoster(title: 'सहज भुगतान का अनुभव', subtitle: 'भुगतान के चरण पूरे करें।')),
+        bottom: HaridwarWelcomePoster(title: serviceText(context, 'सहज भुगतान का अनुभव'), subtitle: serviceText(context, 'भुगतान के चरण पूरे करें।'))),
       body: SafeArea(child: Column(children: [
         Expanded(child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
@@ -1015,7 +1015,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
             const SizedBox(height: 16),
             TextField(controller: utr, keyboardType: TextInputType.text, textCapitalization: TextCapitalization.characters, maxLength: 40,
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9-]'))],
-              decoration: const InputDecoration(labelText: 'UPI UTR / PayPal Transaction Reference',
+              decoration: InputDecoration(labelText: 'UPI UTR / PayPal Transaction Reference',
                 prefixIcon: Icon(Icons.receipt_long_rounded),
                 helperText: serviceText(context, 'भुगतान पूरा होने के बाद UTR दर्ज करें।'), counterText: '')),
             const SizedBox(height: 10),
@@ -1093,14 +1093,14 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
                 errorBuilder: (_, __, ___) => Text(serviceText(context, 'स्क्रीनशॉट नहीं खुला। कृपया भुगतान स्क्रीन पर वापस जाकर फिर चुनें।'))),
             ],
           ])),
-          section('आपका ऑर्डर • $itemCount आइटम', Column(
+          section(serviceText(context, 'आपका ऑर्डर') + ' • $itemCount ' + serviceText(context, 'आइटम'), Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final line in items)
                 Padding(padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Text('${line.item.name} × ${line.quantity}  •  ₹${line.total.toStringAsFixed(2)}')),
               const Divider(),
-              Text('कुल राशि ₹${total.toStringAsFixed(2)}',
+              Text(serviceText(context, 'कुल राशि') + ' ₹${total.toStringAsFixed(2)}',
                 style: const TextStyle(fontWeight: FontWeight.bold)),
             ],
           )),
