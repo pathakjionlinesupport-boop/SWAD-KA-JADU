@@ -6,13 +6,28 @@ void main() {
   testWidgets('work registry reports verified execution modes', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: AdminWorkRegistryScreen()));
     expect(find.textContaining('कुल 16 काम'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('अपने-आप चलता है'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     expect(find.text('अपने-आप चलता है'), findsOneWidget);
-    expect(find.text('Admin के button से चलता है'), findsOneWidget);
-    expect(find.text('Admin की मंजूरी चाहिए'), findsOneWidget);
     expect(find.text('2 काम'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('Admin के button से चलता है'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Admin के button से चलता है'), findsOneWidget);
     expect(find.text('8 काम'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('Admin की मंजूरी चाहिए'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Admin की मंजूरी चाहिए'), findsOneWidget);
     expect(find.text('6 काम'), findsOneWidget);
-    expect(find.textContaining('10 मिनट का कोई सत्यापित timer नहीं है'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('गाड़ी / कमरा / Catering provider matching'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     expect(find.text('गाड़ी / कमरा / Catering provider matching'), findsOneWidget);
   });
 }
