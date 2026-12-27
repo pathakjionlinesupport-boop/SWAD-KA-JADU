@@ -6,6 +6,7 @@ import 'welcome_screen.dart';
 import '../services/app_settings.dart';
 import '../services/app_update_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/customer_chat_action.dart';
 import '../widgets/brand_identity.dart';
 import 'customer_local_security_screen.dart';
 import 'customer_extra_screens.dart';
@@ -81,7 +82,7 @@ class CustomerSettingsScreen extends StatelessWidget {
       ]),
     );
     return Scaffold(
-      appBar: AppBar(title: Text(hi ? 'सेटिंग्स' : 'Settings')),
+      appBar: AppBar(title: Text(hi ? 'सेटिंग्स' : 'Settings'), actions: const [CustomerChatAction()]),
       body: ListView(
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
