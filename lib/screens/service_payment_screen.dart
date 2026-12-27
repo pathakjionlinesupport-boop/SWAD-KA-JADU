@@ -48,7 +48,7 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
         link = link.replaceAll('{amount}', widget.amount.toStringAsFixed(2)).replaceAll('{currency}', 'INR');
         var uri = Uri.tryParse(link);
         if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) throw StateError('PayPal link सही नहीं है।');
-        if (uri.host.toLowerCase() == 'paypal.me' && !link.contains('{amount}')) {
+        if (uri.host.toLowerCase() == 'paypal.me') {
           final segments = uri.pathSegments.where((segment) => segment.isNotEmpty).toList();
           if (segments.length == 1) {
             uri = uri.replace(path: '/' + segments.first + '/' + widget.amount.toStringAsFixed(2) + 'INR');
@@ -115,13 +115,13 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
           ? PaymentDetailsPanel(amount: widget.amount, onPayWithUpi: _pay)
           : Center(child: Padding(
               padding: const EdgeInsets.all(24),
-              child: Text(_country == 'International'
+              child: Text(_country != null && _country != 'India'
                 ? 'विदेश से भुगतान PayPal के माध्यम से करें। PayPal लिंक Admin की भुगतान सेटिंग से लिया जाएगा।'
-                : 'भुगतान शुरू करने से पहले देश चुनें।',
+                : 'भुगतान शुरू करने से पहले देश चुनें.',
                 textAlign: TextAlign.center, style: const TextStyle(fontSize: 15)),
             ))),
       Padding(padding: const EdgeInsets.all(12), child: Column(children: [
-        if (_country == 'International')
+        if (_country != null && _country != 'India')
           SizedBox(width: double.infinity, child: OutlinedButton.icon(
             onPressed: _saving ? null : _pay,
             icon: const Icon(Icons.open_in_new_rounded), label: const Text('PayPal खोलें'),
