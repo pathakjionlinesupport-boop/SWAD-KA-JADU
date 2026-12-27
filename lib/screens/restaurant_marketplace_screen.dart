@@ -65,7 +65,11 @@ class RestaurantMarketplaceScreen extends StatelessWidget {
                 child: Text(hi ? 'प्रोडक्ट सूची अभी नहीं खुल सकी।' : 'Products could not be loaded.'),
               ));
               if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-              final docs = snapshot.data!.docs.where((d) => d.data()['available'] == true).toList();
+              final selectedCity = (FoodCityScope.maybeOf(context) ?? 'Haridwar').trim().toLowerCase();
+              final docs = snapshot.data!.docs.where((d) =>
+                d.data()['available'] == true &&
+                ((d.data()['city'] ?? 'Haridwar').toString().trim().toLowerCase() == selectedCity)
+              ).toList();
               if (docs.isEmpty) return Center(child: Padding(
                 padding: const EdgeInsets.all(28),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
