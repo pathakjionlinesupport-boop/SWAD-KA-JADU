@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import '../widgets/brand_identity.dart';
 
 class AdminProviderApprovalScreen extends StatelessWidget {
   const AdminProviderApprovalScreen({super.key});
@@ -59,7 +60,7 @@ class AdminProviderApprovalScreen extends StatelessWidget {
   Widget build(BuildContext context) => DefaultTabController(
     length: 4,
     child: Scaffold(
-      appBar: AppBar(title: const Text('Provider और Product मंजूरी')),
+      appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('Provider और Product मंजूरी', maxLines: 1, overflow: TextOverflow.ellipsis))])),
       body: Column(children: [
         const TabBar(isScrollable: true, tabs: [
           Tab(text: 'Worker'), Tab(text: 'Restaurant Partner'), Tab(text: 'Products'), Tab(text: 'Vehicle / Room / Catering'),
