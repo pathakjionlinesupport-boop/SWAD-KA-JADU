@@ -106,8 +106,8 @@ class PaymentDetailsPanel extends StatelessWidget {
                 ],
               ],
               if (!hasDetails)
-                const Padding(padding: EdgeInsets.all(12),
-                  child: Text('एडमिन ने अभी भुगतान विवरण उपलब्ध नहीं कराए हैं। भुगतान न करें।',
+                Padding(padding: const EdgeInsets.all(12),
+                  child: Text(serviceText(context, 'एडमिन ने अभी भुगतान विवरण उपलब्ध नहीं कराए हैं। भुगतान न करें.'),
                     textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700))),
             ],
           ),
