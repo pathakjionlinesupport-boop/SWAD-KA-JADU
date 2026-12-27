@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
+import '../utils/service_localization.dart';
 
 /// Checks GitHub Releases and resumes interrupted APK downloads.
 class AppUpdateService with WidgetsBindingObserver {
@@ -139,21 +140,21 @@ class AppUpdateService with WidgetsBindingObserver {
         context: context,
         barrierDismissible: false,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('नया अपडेट उपलब्ध है'),
+          title: Text(serviceText(context, 'नया अपडेट उपलब्ध है')),
           content: Text(
-            'SWAD KA JADU का नया संस्करण उपलब्ध है।\n'
-            'मौजूदा बिल्ड: $currentBuild\n'
-            'नया बिल्ड: $latestBuild\n\n'
-            'अपडेट डाउनलोड करके इंस्टॉल करें। आपका मौजूदा ऐप और डेटा बना रहेगा।',
+            'SEVA SANGAM का नया संस्करण उपलब्ध है।\n'
+            '${serviceText(context, 'मौजूदा बिल्ड:')} $currentBuild\n'
+            '${serviceText(context, 'नया बिल्ड:')} $latestBuild\n\n'
+            '${serviceText(context, 'अपडेट डाउनलोड करके इंस्टॉल करें। आपका मौजूदा ऐप और डेटा बना रहेगा।')}',
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('अभी नहीं'),
+              child: Text(serviceText(context, 'अभी नहीं')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('अपडेट करें'),
+              child: Text(serviceText(context, 'अपडेट करें')),
             ),
           ],
         ),
@@ -196,7 +197,7 @@ class AppUpdateService with WidgetsBindingObserver {
       builder: (_) => PopScope(
         canPop: false,
         child: AlertDialog(
-          title: const Text('अपडेट डाउनलोड हो रहा है'),
+          title: Text(serviceText(context, 'अपडेट डाउनलोड हो रहा है')),
           content: ValueListenableBuilder<int>(
             valueListenable: progressBytes,
             builder: (context, received, _) {
@@ -219,7 +220,7 @@ class AppUpdateService with WidgetsBindingObserver {
                   const SizedBox(height: 12),
                   Text('$receivedMb MB / $totalMb MB$percent'),
                   const SizedBox(height: 6),
-                  const Text('नेट बंद होने पर डाउनलोड सुरक्षित रहेगा और दोबारा यहीं से शुरू होगा।'),
+                  Text(serviceText(context, 'नेट बंद होने पर डाउनलोड सुरक्षित रहेगा और दोबारा यहीं से शुरू होगा।')),
                 ],
               );
             },
@@ -267,7 +268,7 @@ class AppUpdateService with WidgetsBindingObserver {
           expectedBytes = response.contentLength ?? 0;
           await file.writeAsBytes(const <int>[], flush: true);
         } else {
-          throw HttpException('डाउनलोड सर्वर अभी उपलब्ध नहीं है।');
+          throw HttpException('Download server is currently unavailable.');
         }
 
         final sink = file.openWrite(mode: FileMode.append);
@@ -309,7 +310,7 @@ class AppUpdateService with WidgetsBindingObserver {
       );
       if (result.type != ResultType.done) {
         _showMessage(
-          'डाउनलोड पूरा है, लेकिन Android इंस्टॉलर नहीं खुला। फोन की अनुमति जाँचें।',
+          'The download is complete, but the Android installer did not open. Check the phone permissions.',
         );
       }
     } catch (_) {
@@ -321,7 +322,7 @@ class AppUpdateService with WidgetsBindingObserver {
         }
       }
       _showMessage(
-        'इंटरनेट या सर्वर में रुकावट आई। डाउनलोड सुरक्षित है; इंटरनेट लौटने पर दोबारा जारी होगा।',
+        'A network or server interruption occurred. The download is saved and can resume when the connection returns.',
       );
     } finally {
       progressBytes.dispose();
@@ -333,7 +334,7 @@ class AppUpdateService with WidgetsBindingObserver {
     final context = navigatorKey.currentContext;
     if (context == null || !context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), duration: const Duration(seconds: 6)),
+      SnackBar(content: Text(serviceText(context, message)), duration: const Duration(seconds: 6)),
     );
   }
 
