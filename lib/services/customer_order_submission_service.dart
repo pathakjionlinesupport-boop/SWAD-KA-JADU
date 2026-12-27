@@ -35,9 +35,9 @@ class CustomerOrderSubmissionService {
     }
     if (cleanAddress.isEmpty || cleanAddress.length > 500 ||
         !deliveryLatitude.isFinite || !deliveryLongitude.isFinite ||
-        deliveryLatitude < 6.0 || deliveryLatitude > 38.0 ||
-        deliveryLongitude < 68.0 || deliveryLongitude > 98.0) {
-      throw StateError('भारत के भीतर सही GPS डिलीवरी लोकेशन जरूरी है।');
+        deliveryLatitude < 29.82 || deliveryLatitude > 30.00 ||
+        deliveryLongitude < 77.95 || deliveryLongitude > 78.25) {
+      throw StateError('खाने की डिलीवरी के लिए हरिद्वार के भीतर सही GPS लोकेशन जरूरी है।');
     }
     if (!RegExp(r'^[0-9]{8,20}$').hasMatch(cleanUtr)) {
       throw StateError('कृपया 8 से 20 अंकों का सही UTR दर्ज करें।');
