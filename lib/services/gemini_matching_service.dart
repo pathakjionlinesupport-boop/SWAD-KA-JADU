@@ -151,6 +151,10 @@ class GeminiMatchingService {
           'providerType': type,
           'customerUid': (data['uid'] ?? '').toString(),
           'proposalStatus': 'pending_admin_review',
+          'aiReason': (choice['reason'] ?? '').toString(),
+          'matchedCriteria': choice['matchedCriteria'] is List ? choice['matchedCriteria'] : <String>[],
+          'gaps': choice['gaps'] is List ? choice['gaps'] : <String>[],
+          'confidence': (choice['confidence'] ?? 'medium').toString(),
           'createdAt': FieldValue.serverTimestamp(),
         });
         created++;
