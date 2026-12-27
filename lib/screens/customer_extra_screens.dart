@@ -370,7 +370,7 @@ class CustomerProfileScreen extends StatelessWidget {
               final user = FirebaseAuth.instance.currentUser;
               if (user == null) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(serviceText(context, 'घर का स्थान सेव करने के लिए ग्राहक लॉगिन जरूरी है।')))));
+                  SnackBar(content: Text(serviceText(context, 'घर का स्थान सेव करने के लिए ग्राहक लॉगिन जरूरी है।'))));
                 return;
               }
               DeliveryLocation? initial;
@@ -399,11 +399,11 @@ class CustomerProfileScreen extends StatelessWidget {
                   'homeLongitude': selected.longitude,
                 });
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(serviceText(context, 'प्रोफाइल का घर का स्थान सुरक्षित हो गया।')))));
+                  SnackBar(content: Text(serviceText(context, 'प्रोफाइल का घर का स्थान सुरक्षित हो गया।'))));
               } catch (error) {
                 debugPrint('Profile home location save failed: $error');
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(serviceText(context, 'स्थान सेव नहीं हुआ। इंटरनेट और प्रोफाइल सेटिंग जाँचें।')))));
+                  SnackBar(content: Text(serviceText(context, 'स्थान सेव नहीं हुआ। इंटरनेट और प्रोफाइल सेटिंग जाँचें।'))));
               }
             },
           )),
@@ -580,7 +580,7 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
     final description = _complaintController.text.trim();
     if (description.length < 10) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(serviceText(context, 'कृपया शिकायत थोड़ी विस्तार से लिखें।')))),
+        SnackBar(content: Text(serviceText(context, 'कृपया शिकायत थोड़ी विस्तार से लिखें।'))),
       );
       return;
     }
