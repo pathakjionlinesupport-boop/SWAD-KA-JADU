@@ -156,7 +156,7 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Row(children: [
             Container(width: 48, height: 48, decoration: BoxDecoration(color: AppTheme.gold.withOpacity(.18), borderRadius: BorderRadius.circular(15)), child: const Icon(Icons.restaurant_menu_rounded, color: Color(0xFFFFD978), size: 27)),
             const SizedBox(width: 13),
-            const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Swad Ka Jadu', style: TextStyle(color: Color(0xFFFFD978), fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: .3)),
               SizedBox(height: 4),
               Text(hi ? 'स्वाद जो दिल को छू जाए' : 'Taste That Touches The Heart', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)),
