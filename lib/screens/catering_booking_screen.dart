@@ -201,7 +201,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
         context: context,
         builder: (context) => AlertDialog(
           title: Text(serviceText(context, 'कैटरिंग अनुरोध सेव हो गया')),
-          content: Text(serviceText(context, 'आपका अनुरोध सुरक्षित रूप से ऐप में सेव हो गया है। अनुरोध ID: ${bookingRef.id}। एडमिन उपलब्धता और कोटेशन की पुष्टि करेगा। उसके बाद “मेरे ऑर्डर और स्थिति” में जाकर उसी एकीकृत भुगतान स्क्रीन से भुगतान करें। UTR जमा करने के बाद भुगतान सत्यापन बाकी रहेगा।')),
+          content: Text(serviceText(context, 'आपका अनुरोध सुरक्षित रूप से ऐप में सेव हो गया है। अनुरोध ID: ') + bookingRef.id + serviceText(context, '। एडमिन उपलब्धता और कोटेशन की पुष्टि करेगा। उसके बाद “मेरे ऑर्डर और स्थिति” में जाकर उसी एकीकृत भुगतान स्क्रीन से भुगतान करें। UTR जमा करने के बाद भुगतान सत्यापन बाकी रहेगा।')),
           actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(serviceText(context, 'ठीक है')))],
         ),
       );
