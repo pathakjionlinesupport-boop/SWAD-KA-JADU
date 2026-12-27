@@ -1183,7 +1183,7 @@ class OrderSubmittedScreen extends StatelessWidget {
       SizedBox(height: 8),
       Text('आपका UTR और भुगतान स्क्रीनशॉट सुरक्षित रूप से जमा हुआ है। भुगतान की पुष्टि एडमिन द्वारा की जाएगी।', textAlign: TextAlign.center),
       SizedBox(height: 18),
-      ElevatedButton(onPressed: () => Navigator.popUntil(context, (route) => route.isFirst), child: Text('मुख्य मेनू पर जाएँ')),
+      ElevatedButton(onPressed: () => Navigator.popUntil(context, (route) => route.isFirst), child: Text(serviceText(context, 'मुख्य मेनू पर जाएँ'))),
     ]))),
   );
 }
@@ -1191,11 +1191,11 @@ class OrderSubmittedScreen extends StatelessWidget {
 class PreviewFinishedScreen extends StatelessWidget {
   PreviewFinishedScreen({super.key});
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text('प्रीव्यू पूरा'),
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text(serviceText(context, 'प्रीव्यू पूरा'),
       bottom: HaridwarWelcomePoster(title: 'हरिद्वार में आपका स्वागत बना रहे', subtitle: 'स्वाद, सेवा और स्नेह के लिए धन्यवाद।')),
     body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
       Icon(Icons.check_circle, size: 78, color: AppTheme.emerald),
-      Text('स्क्रीन फ्लो पूरा हुआ!', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
+      Text(serviceText(context, 'स्क्रीन फ्लो पूरा हुआ!'), style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
       Text('यह टेस्ट था। कोई वास्तविक ऑर्डर या भुगतान नहीं हुआ।', textAlign: TextAlign.center),
       ElevatedButton(onPressed: () => Navigator.popUntil(context, (route) => route.isFirst), child: Text('मुख्य मेनू पर जाएँ')),
     ]))),
