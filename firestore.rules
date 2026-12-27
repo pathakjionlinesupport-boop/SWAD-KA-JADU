@@ -1,3 +1,4 @@
+// Branding release deploy marker: rules behavior intentionally unchanged; deployment re-applies the approved rules.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
