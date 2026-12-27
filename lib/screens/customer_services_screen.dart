@@ -96,6 +96,20 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
     if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
   }
 
+  Future<void> _openControlledAction(BuildContext context, String key, Widget page) async {
+    Map<String, dynamic> data = <String, dynamic>{};
+    try {
+      data = (await FirebaseFirestore.instance.doc('serviceControls/current').get()).data() ?? <String, dynamic>{};
+    } catch (_) {
+      try { data = (await FirebaseFirestore.instance.doc('serviceControls/current').get(const GetOptions(source: Source.cache))).data() ?? <String, dynamic>{}; } catch (_) {}
+    }
+    if (data[key] == false) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('यह सेवा अभी Admin द्वारा बंद है।')));
+      return;
+    }
+    if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+  }
+
   @override
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
@@ -267,7 +281,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                   title: hi ? 'काम पाने के लिए पंजीकरण' : 'Register to Find Work',
                   detail: hi ? 'कारीगर और सेवा प्रदाता अपना हुनर, अनुभव और कार्यक्षेत्र दर्ज करें।' : 'Workers and service providers can register their skills, experience and service area.',
                   dark: dark,
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorkerRegistrationScreen())),
+                  onTap: () => _openControlledAction(context, 'workerRegistration', const WorkerRegistrationScreen()),
                 ),
                 const SizedBox(height: 10),
                 _serviceActionCard(
@@ -275,7 +289,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                   title: hi ? 'मेरे असाइन किए गए काम' : 'My Assigned Jobs',
                   detail: hi ? 'एडमिन द्वारा दिए गए काम और उनकी स्थिति देखें।' : 'View jobs assigned by the admin and track their status.',
                   dark: dark,
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ServiceProviderJobsScreen())),
+                  onTap: () => _openControlledAction(context, 'work', const ServiceProviderJobsScreen()),
                 ),
               ]),
             ),
