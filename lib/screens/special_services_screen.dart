@@ -8,6 +8,7 @@ import '../theme/app_theme.dart';
 import '../services/gemini_matching_service.dart';
 import '../widgets/customer_chat_action.dart';
 import '../widgets/service_brand_poster.dart';
+import '../utils/service_localization.dart';
 import 'map_location_picker_screen.dart';
 
 const _workTypes = <String>[
@@ -213,9 +214,9 @@ class _ServiceFormIntro extends StatelessWidget {
           child: Icon(icon, color: const Color(0xFFFFD978), size: 27)),
         const SizedBox(width: 13),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+          Text(serviceText(context, title), style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
           const SizedBox(height: 5),
-          Text(subtitle, style: const TextStyle(color: Color(0xFFE7F2EB), fontSize: 12, height: 1.45)),
+          Text(serviceText(context, subtitle), style: const TextStyle(color: Color(0xFFE7F2EB), fontSize: 12, height: 1.45)),
           const SizedBox(height: 9),
           const Row(children: [
             Icon(Icons.verified_user_rounded, color: Color(0xFFFFD978), size: 14),
@@ -261,14 +262,14 @@ class SpecialServicesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      appBar: AppBar(title: const Text('घर और दुकान की सेवाएँ'), actions: const [CustomerChatAction()]),
+      appBar: AppBar(title: Text(serviceText(context, 'घर और दुकान की सेवाएँ')), actions: const [CustomerChatAction()]),
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(14, 14, 14, 2), child: const ServiceBrandPoster(brand: 'ghar'))),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-              child: Text('घर की जरूरी सेवाएँ', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900,
+              child: Text(serviceText(context, 'घर की जरूरी सेवाएँ'), style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900,
                 color: dark ? Colors.white : AppTheme.forest)),
             ),
           ),
@@ -298,12 +299,12 @@ class SpecialServicesScreen extends StatelessWidget {
                             decoration: BoxDecoration(color: service.color.withOpacity(dark ? .25 : .13), borderRadius: BorderRadius.circular(13)),
                             child: Icon(service.icon, color: dark ? Colors.white : service.color, size: 26)),
                           const SizedBox(height: 7),
-                          Text(service.title, maxLines: 2, overflow: TextOverflow.ellipsis,
+                          Text(serviceText(context, service.title), maxLines: 2, overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: 15, height: 1.15, fontWeight: FontWeight.w900, color: dark ? Colors.white : AppTheme.forest)),
                           const SizedBox(height: 7),
                           Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                             decoration: BoxDecoration(color: dark ? const Color(0xFF244B39) : const Color(0xFFE7F3EA), borderRadius: BorderRadius.circular(20)),
-                            child: Text('बुकिंग करें  ›', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900,
+                            child: Text(serviceText(context, 'बुकिंग करें  ›'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900,
                               color: dark ? AppTheme.gold : AppTheme.emerald))),
                         ]),
                       ),
@@ -333,7 +334,7 @@ class PanditBookingScreen extends StatelessWidget {
   const PanditBookingScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('पंडित / पुरोहित बुकिंग'), actions: const [CustomerChatAction()]),
+    appBar: AppBar(title: Text(serviceText(context, 'पंडित / पुरोहित बुकिंग')), actions: const [CustomerChatAction()]),
     body: const _WorkBookingForm(panditOnly: true),
   );
 }
@@ -342,7 +343,7 @@ class MarriageIntroductionScreen extends StatelessWidget {
   const MarriageIntroductionScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('विवाह परिचय • वर-वधू पंजीकरण'), actions: const [CustomerChatAction()]),
+    appBar: AppBar(title: Text(serviceText(context, 'विवाह परिचय • वर-वधू पंजीकरण')), actions: const [CustomerChatAction()]),
     body: const _MarriageProfileForm(),
   );
 }
@@ -427,7 +428,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
     finally { if (mounted) setState(() => _saving = false); }
   }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.panditOnly ? 'पंडित बुकिंग' : (widget.initialCategory ?? 'सेवा बुकिंग')), actions: const [CustomerChatAction()]),
+    appBar: AppBar(title: Text(serviceText(context, widget.panditOnly ? 'पंडित बुकिंग' : (widget.initialCategory ?? 'सेवा बुकिंग'))), actions: const [CustomerChatAction()]),
     body: ListView(padding: const EdgeInsets.all(16), children: [
       if (widget.panditOnly) const ServiceBrandPoster(brand: 'sanskar') else const ServiceBrandPoster(brand: 'ghar'),
       _ServiceFormIntro(icon: widget.panditOnly ? Icons.temple_hindu_rounded : Icons.handyman_rounded, title: widget.panditOnly ? 'धार्मिक सेवा बुकिंग' : 'अपनी जरूरत दर्ज करें', subtitle: 'जानकारी भरें, स्थान और तारीख चुनें। एडमिन अनुरोध की जाँच कर आगे संपर्क करेगा।'),
@@ -438,21 +439,21 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
           if (picked != null && mounted) setState(() => _category = picked);
         },
         child: InputDecorator(
-          decoration: const InputDecoration(labelText: 'किस प्रकार का काम चाहिए?', suffixIcon: Icon(Icons.search_rounded)),
-          child: Text(_category, style: const TextStyle(fontWeight: FontWeight.w700)),
+          decoration: InputDecoration(labelText: serviceText(context, 'किस प्रकार का काम चाहिए?'), suffixIcon: const Icon(Icons.search_rounded)),
+          child: Text(serviceText(context, _category), style: const TextStyle(fontWeight: FontWeight.w700)),
         ),
       ),
       if (widget.panditOnly) DropdownButtonFormField<String>(value: _work, isExpanded: true,
-        decoration: const InputDecoration(labelText: 'कौन-सा संस्कार / कार्यक्रम?'),
-        items: _panditWork.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+        decoration: InputDecoration(labelText: serviceText(context, 'कौन-सा संस्कार / कार्यक्रम?')),
+        items: _panditWork.map((v) => DropdownMenuItem(value: v, child: Text(serviceText(context, v)))).toList(),
         onChanged: (v) { if (v != null) setState(() => _work = v); }),
       _ServiceFormSection(title: 'आपकी संपर्क जानकारी', icon: Icons.person_outline_rounded, children: [
-        TextField(controller: _name, decoration: const InputDecoration(labelText: 'आपका नाम')),
+        TextField(controller: _name, decoration: InputDecoration(labelText: serviceText(context, 'आपका नाम'))),
         const SizedBox(height: 10),
-        TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'मोबाइल नंबर')),
+        TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: serviceText(context, 'मोबाइल नंबर'))),
       ]),
       _ServiceFormSection(title: 'काम का विवरण', icon: Icons.assignment_outlined, children: [
-        TextField(controller: _details, minLines: 3, maxLines: 5, decoration: const InputDecoration(labelText: 'काम का पूरा विवरण / जरूरत')),
+        TextField(controller: _details, minLines: 3, maxLines: 5, decoration: InputDecoration(labelText: serviceText(context, 'काम का पूरा विवरण / जरूरत'))),
       ]),
       _ServiceFormSection(title: 'तारीख और सेवा स्थान', icon: Icons.location_on_outlined, children: [
         OutlinedButton.icon(onPressed: () async {
@@ -460,11 +461,11 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
           final d = await showDatePicker(context: context, firstDate: DateTime(now.year, now.month, now.day),
             lastDate: DateTime(now.year + 2), initialDate: _date ?? now.add(const Duration(days: 2)));
           if (d != null && mounted) setState(() => _date = d);
-        }, icon: const Icon(Icons.calendar_month), label: Text(_date == null ? 'काम की तारीख चुनें' : 'तारीख: ${_date!.day}/${_date!.month}/${_date!.year}')),
+        }, icon: const Icon(Icons.calendar_month), label: Text(serviceText(context, _date == null ? 'काम की तारीख चुनें' : 'तारीख') + (_date == null ? '' : ': ${_date!.day}/${_date!.month}/${_date!.year}'))),
         Text(_location?.address ?? 'काम की जगह अभी नहीं चुनी गई।', style: const TextStyle(fontSize: 12)),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          OutlinedButton.icon(onPressed: _gps, icon: const Icon(Icons.my_location), label: const Text('GPS से जगह लें')),
-          OutlinedButton.icon(onPressed: _chooseMap, icon: const Icon(Icons.map_outlined), label: const Text('नक्शे पर चुनें')),
+          OutlinedButton.icon(onPressed: _gps, icon: const Icon(Icons.my_location), label: Text(serviceText(context, 'GPS से जगह लें'))),
+          OutlinedButton.icon(onPressed: _chooseMap, icon: const Icon(Icons.map_outlined), label: Text(serviceText(context, 'नक्शे पर चुनें'))),
         ]),
       ]),
       _ServiceFormSection(title: 'सेवा की शर्तें', icon: Icons.info_outline_rounded, children: [
@@ -475,7 +476,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
         CheckboxListTile(value: _termsAccepted, onChanged: (v) => setState(() => _termsAccepted = v ?? false), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, title: const Text('मैंने शर्तें पढ़ ली हैं और स्वीकार करता/करती हूँ।')),
       ]),
       FilledButton.icon(onPressed: _saving ? null : _submit, icon: const Icon(Icons.send_rounded),
-        label: Text(_saving ? 'भेज रहे हैं…' : 'बुकिंग रिक्वेस्ट भेजें')),
+        label: Text(serviceText(context, _saving ? 'भेज रहे हैं…' : 'बुकिंग रिक्वेस्ट भेजें'))),
     ]),
   );
 }
@@ -530,7 +531,7 @@ class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
   }
   void _msg(String s) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s)));
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('कारीगर रजिस्ट्रेशन'), actions: const [CustomerChatAction()]),
+    appBar: AppBar(title: Text(serviceText(context, 'कारीगर रजिस्ट्रेशन')), actions: const [CustomerChatAction()]),
     body: ListView(padding: const EdgeInsets.all(16), children: [
       const ServiceBrandPoster(brand: 'rozgar'),
       const _ServiceFormIntro(icon: Icons.engineering_rounded, title: 'सेवा प्रदाता प्रोफाइल', subtitle: 'अपना मुख्य हुनर, अनुभव और कार्यक्षेत्र दर्ज करें। स्वीकृति के बाद योग्य काम आपके निजी स्क्रीन पर दिखेंगे।'),
@@ -541,7 +542,7 @@ class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
             if (picked != null && mounted) setState(() => _category = picked);
           },
           child: InputDecorator(
-            decoration: const InputDecoration(labelText: 'आपका मुख्य काम', suffixIcon: Icon(Icons.search_rounded)),
+            decoration: const InputDecoration(labelText: serviceText(context, 'आपका मुख्य काम'), suffixIcon: Icon(Icons.search_rounded)),
             child: Text(_category, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
         ),
@@ -609,15 +610,15 @@ class _MarriageProfileFormState extends State<_MarriageProfileForm> {
   }
   void _msg(String s) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s)));
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('विवाह परिचय पंजीकरण')),
+    appBar: AppBar(title: Text(serviceText(context, 'विवाह परिचय पंजीकरण')),
     body: ListView(padding: const EdgeInsets.all(16), children: [
       const ServiceBrandPoster(brand: 'vivah'),
       const _ServiceFormIntro(icon: Icons.favorite_rounded, title: 'निजी विवाह परिचय', subtitle: 'अपनी प्रोफाइल सावधानी से भरें। जानकारी निजी रहेगी और एडमिन की जाँच के बाद ही आगे की प्रक्रिया होगी।'),
       Container(margin: const EdgeInsets.only(bottom: 14), padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF172B21) : const Color(0xFFEAF5ED), borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.emerald.withOpacity(.35))), child: const Row(children: [Icon(Icons.favorite_border_rounded, color: AppTheme.emerald), SizedBox(width: 10), Expanded(child: Text('विवाह परिचय बनाना और जमा करना अभी पूरी तरह मुफ्त है। कोई 20% शुल्क नहीं।', style: TextStyle(fontWeight: FontWeight.w800, height: 1.4)))])),
       _ServiceFormSection(title: 'परिचय का प्रकार', icon: Icons.people_alt_outlined, children: [
         const Text('यह निजी परिचय है। आपकी व्यक्तिगत जानकारी दूसरे ग्राहकों को नहीं दिखाई जाएगी।', style: TextStyle(fontSize: 12)),
-        DropdownButtonFormField<String>(value: _gender, decoration: const InputDecoration(labelText: 'आप किसका परिचय दर्ज कर रहे हैं?'),
-          items: const [DropdownMenuItem(value: 'वर', child: Text('वर / Groom')), DropdownMenuItem(value: 'वधू', child: Text('वधू / Bride'))],
+        DropdownButtonFormField<String>(value: _gender, decoration: InputDecoration(labelText: serviceText(context, 'आप किसका परिचय दर्ज कर रहे हैं?')),
+          items: [DropdownMenuItem(value: 'वर', child: Text(serviceText(context, 'वर / Groom'))), DropdownMenuItem(value: 'वधू', child: Text(serviceText(context, 'वधू / Bride')))],
           onChanged: (v) { if (v != null) setState(() => _gender = v); }),
       ]),
       _ServiceFormSection(title: 'व्यक्तिगत जानकारी', icon: Icons.person_outline_rounded, children: [
@@ -659,7 +660,7 @@ class _ServiceFormSection extends StatelessWidget {
         Row(children: [
           Icon(icon, color: dark ? AppTheme.gold : AppTheme.emerald, size: 20),
           const SizedBox(width: 9),
-          Expanded(child: Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900,
+          Expanded(child: Text(serviceText(context, title), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900,
             color: dark ? Colors.white : AppTheme.forest))),
         ]),
         const SizedBox(height: 13),
