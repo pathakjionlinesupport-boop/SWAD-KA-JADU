@@ -21,6 +21,8 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
   final _accountName = TextEditingController();
   final _accountNumber = TextEditingController();
   final _ifsc = TextEditingController();
+  final _paypalAccount = TextEditingController();
+  final _paypalLink = TextEditingController();
   Uint8List? _qr;
   bool _busy = true;
 
@@ -46,6 +48,8 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
         _accountName.text = data?['accountName'] as String? ?? '';
         _accountNumber.text = data?['accountNumber'] as String? ?? '';
         _ifsc.text = data?['ifsc'] as String? ?? '';
+        _paypalAccount.text = data?['paypalAccountEmail'] as String? ?? '';
+        _paypalLink.text = data?['paypalPaymentLink'] as String? ?? '';
       });
     } catch (_) {
       if (mounted) _message('सेटिंग पढ़ी नहीं जा सकी।');
@@ -75,6 +79,8 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
         'accountName': _accountName.text.trim(),
         'accountNumber': _accountNumber.text.trim(),
         'ifsc': _ifsc.text.trim(),
+        'paypalAccountEmail': _paypalAccount.text.trim(),
+        'paypalPaymentLink': _paypalLink.text.trim(),
       });
       if (!mounted) return;
       setState(() => _qr = bytes);
@@ -120,6 +126,8 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
     _accountName.dispose();
     _accountNumber.dispose();
     _ifsc.dispose();
+    _paypalAccount.dispose();
+    _paypalLink.dispose();
     super.dispose();
   }
 
@@ -157,6 +165,18 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
       const SizedBox(height: 8),
       ElevatedButton(onPressed: _busy ? null : _saveUpi, child: const Text('सभी पेमेंट सेटिंग सेव करें')),
       const SizedBox(height: 16),
+      const Divider(height: 28),
+      const Text('विदेशी ग्राहक — PayPal (Manual)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      const Text('यहाँ अपनी वास्तविक PayPal जानकारी स्वयं भरें। कोई जानकारी भरी न होने पर ग्राहक को PayPal विकल्प नहीं दिखेगा। भुगतान की जाँच Admin ही करेगा।', style: TextStyle(fontSize: 12)),
+      const SizedBox(height: 8),
+      TextField(controller: _paypalAccount, enabled: !_busy, keyboardType: TextInputType.emailAddress,
+        decoration: const InputDecoration(labelText: 'PayPal account / email (वैकल्पिक)')),
+      const SizedBox(height: 8),
+      TextField(controller: _paypalLink, enabled: !_busy, keyboardType: TextInputType.url,
+        decoration: const InputDecoration(labelText: 'PayPal payment link (वैकल्पिक)', hintText: 'अपना वास्तविक https:// लिंक')),
+      const SizedBox(height: 8),
+      ElevatedButton(onPressed: _busy ? null : _saveUpi, child: const Text('UPI और PayPal सेटिंग सेव करें')),
+      const SizedBox(height: 12),
       const Text('QR और UPI ID का प्राप्तकर्ता अलग फोन से स्कैन करके जाँचें। सेव करने पर सेटिंग ग्राहक के फोन पर भी उपलब्ध होगी।'),
     ]),
   );
