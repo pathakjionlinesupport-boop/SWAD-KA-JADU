@@ -68,7 +68,7 @@ class GeminiMatchingService {
     String cityKey(String value) {
       final v = value.trim().toLowerCase();
       if (v == 'हरिद्वार' || v == 'hardwar' || v == 'haridwar') return 'haridwar';
-      return v.replaceAll(RegExp(r'\\s+'), ' ');
+      return v.replaceAll(RegExp(r'\s+'), ' ');
     }
 
     Future<void> matchRequests(
