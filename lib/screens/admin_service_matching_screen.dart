@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import '../services/gemini_matching_service.dart';
 
 class AdminServiceMatchingScreen extends StatelessWidget {
   const AdminServiceMatchingScreen({super.key});
@@ -70,7 +71,14 @@ class AdminServiceMatchingScreen extends StatelessWidget {
               trailing: IconButton(
                 tooltip: 'मंजूर प्रदाता से प्रस्ताव',
                 icon: const Icon(Icons.person_search_rounded),
-                onPressed: () => _propose(context, collection, d, actualType),
+                onPressed: () async {
+                try {
+                  final count = await GeminiMatchingService.instance.runProviderBatch();
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(count == 0 ? 'कोई नया उपयुक्त AI प्रस्ताव नहीं मिला।' : '$count AI प्रस्ताव Admin समीक्षा में आए।')));
+                } catch (error) {
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('AI मिलान नहीं हो सका: $error')));
+                }
+              },
               ),
             ));
           },
@@ -89,8 +97,20 @@ class AdminServiceMatchingScreen extends StatelessWidget {
         final d = docs[i], data = d.data();
         final status = (data['proposalStatus'] ?? '').toString();
         return Card(child: ListTile(
-          title: Text('प्रदाता: ' + (data['providerId'] ?? '').toString()),
-          subtitle: Text('बुकिंग: ' + (data['bookingId'] ?? '').toString() + ' • ' + status),
+          title: FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+            future: FirebaseFirestore.instance.collection('serviceProviders').doc((data['providerId'] ?? '').toString()).get(),
+            builder: (context, providerSnap) {
+              final provider = providerSnap.data?.data() ?? {};
+              return Text((provider['name'] ?? 'AI चयनित प्रदाता').toString());
+            },
+          ),
+          subtitle: FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+            future: FirebaseFirestore.instance.collection('serviceProviders').doc((data['providerId'] ?? '').toString()).get(),
+            builder: (context, providerSnap) {
+              final provider = providerSnap.data?.data() ?? {};
+              return Text('बुकिंग: ' + (data['bookingId'] ?? '').toString() + ' • ' + (provider['serviceArea'] ?? '').toString() + ' • ' + (provider['expectedRate'] ?? '').toString() + ' • ' + status);
+            },
+          ),
           trailing: status == 'pending_admin_review' ? PopupMenuButton<String>(
             onSelected: (v) => d.reference.update({'proposalStatus': v, 'updatedAt': FieldValue.serverTimestamp()}),
             itemBuilder: (_) => const [
