@@ -28,7 +28,7 @@ class AiCommandOrchestrator {
     if (payload == null || payload.isEmpty) {
       return const AiDraftApplyResult(
         success: false,
-        message: 'BLOCKED: इस प्रस्ताव में कोई सत्यापित समर्थित Action नहीं है। कोई बदलाव लागू नहीं हुआ। अभी केवल मौजूदा कैटलॉग उत्पाद का विवरण/कीमत/उपलब्धता/छूट बदलने वाला Action समर्थित है।',
+        message: 'BLOCKED: इस प्रस्ताव में कोई सत्यापित समर्थित Action नहीं है। कोई बदलाव लागू नहीं हुआ। समर्थित Actions: मौजूदा उत्पाद बदलाव, Category visibility, ग्राहक contact settings और आकार-सीमा के भीतर poster publish।',
       );
     }
     try {
@@ -66,7 +66,7 @@ $command
 ${catalogue.take(120).toList()}
 
 सिर्फ नीचे के 4 Action प्रकार अनुमत हैं:
-1) update_product: केवल ऊपर की exact productId; fields price (>0), available (boolean), discountPercent (0..100 integer), name, description, categoryId (नीचे की 8 exact IDs में से)। नया उत्पाद/delete/imageUrl नहीं।
+1) update_product: केवल ऊपर की exact productId; fields price (>0), available (boolean), discountPercent (0..100 integer), name, description, categoryId इनमें से exact हो: breakfast, indian, fast_food, chinese, south_indian, snacks, chaat_street_food, paratha_kulcha। नया उत्पाद/delete/imageUrl नहीं।
 2) set_category_visibility: categoryId इनमें से exact हो: breakfast, indian, fast_food, chinese, south_indian, snacks, chaat_street_food, paratha_kulcha; visible true/false।
 3) update_global_settings: केवल मौजूदा customer contact settings के title, message, phone, whatsapp, email, website, facebook, instagram, youtube, telegram, other और showPhone/showWhatsapp/showEmail/showWebsite/showFacebook/showInstagram/showYoutube/showTelegram/showOther fields। Admin निजी जानकारी, auth, payment या security settings नहीं।
 4) publish_poster: title, headline, message और theme (food/temple/festival/service) दें। यह मौजूदा offline vector poster generator से image बनाकर customer app के current poster स्थान पर प्रकाशित करेगा; 500 KB सीमा से बड़ी image सुरक्षित रूप से reject होगी।
@@ -113,7 +113,7 @@ Payment/payment verification, booking acceptance, matching, contact disclosure, 
   }
 
   Map<String, dynamic>? _extractActionPayload(String answer) {
-    final match = RegExp(r'ACTION_JSON:\\s*(\\{.*\\})', dotAll: true).firstMatch(answer);
+    final match = RegExp(r'ACTION_JSON:\s*(\{.*\})', dotAll: true).firstMatch(answer);
     if (match == null) return null;
     try {
       final decoded = jsonDecode(match.group(1)!);
