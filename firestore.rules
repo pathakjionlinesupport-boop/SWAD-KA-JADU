@@ -595,7 +595,7 @@ service cloud.firestore {
       allow update: if isApprovedAdmin()
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['bookingStatus', 'adminNote', 'updatedAt', 'paymentAmount', 'paymentStatus'])
-        && request.resource.data.bookingStatus in ['pending', 'confirmed', 'rejected']
+        && request.resource.data.bookingStatus in ['pending', 'contacted', 'confirmed', 'rejected', 'completed']
         && request.resource.data.adminNote is string
         && request.resource.data.adminNote.size() <= 1000
         && (!request.resource.data.keys().hasAny(['paymentAmount']) ||
