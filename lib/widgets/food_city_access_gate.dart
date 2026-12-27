@@ -25,7 +25,7 @@ class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
   Future<void> _checkGps() async {
     var allowed = false;
     try {
-      final location = await DeviceLocationService.current();
+      final location = await DeviceLocationService.current(allowCached: false);
       final lat = location.latitude;
       final lon = location.longitude;
       // Conservative Haridwar municipal-area boundary. The server applies
