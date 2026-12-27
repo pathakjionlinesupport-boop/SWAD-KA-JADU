@@ -6,6 +6,7 @@ import 'customer_flow.dart';
 import 'customer_dish_detail_screen.dart';
 import '../widgets/restaurant_product_feed.dart';
 import '../widgets/customer_chat_action.dart';
+import '../widgets/service_brand_poster.dart';
 
 class CategoryScreen extends StatefulWidget {
   final String categoryId;
@@ -108,6 +109,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
             children: [
+              ServiceBrandPoster(brand: 'food', compact: true),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
