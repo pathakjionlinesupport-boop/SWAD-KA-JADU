@@ -13,6 +13,7 @@ import 'service_provider_jobs_screen.dart';
 import 'catering_services_screen.dart';
 import 'haridwar_travel_booking_screen.dart';
 import 'customer_booking_status_screen.dart';
+import 'restaurant_marketplace_screen.dart';
 
 class CustomerServicesScreen extends StatefulWidget {
   const CustomerServicesScreen({super.key});
@@ -97,7 +98,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
       2 => const MarriageIntroductionScreen(),
       3 => CateringServicesScreen(),
       4 => const HaridwarTravelBookingScreen(),
-      5 => CustomerMenuScreen(),
+      5 => const RestaurantMarketplaceScreen(),
       _ => const WorkerRegistrationScreen(),
     };
     if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
