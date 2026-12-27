@@ -6,7 +6,7 @@ class AppTheme {
   static Color adaptiveTextColor(Color lightModeColor) => isDarkMode ? Colors.white : lightModeColor;
   static Color get adaptiveSurfaceColor => isDarkMode ? const Color(0xFF14211B) : cream;
 
-  // A warm, premium Indian-food palette used consistently across the app.
+  // SEVA SANGAM's shared premium forest, emerald, gold and cream brand palette.
   static const Color forest = Color(0xFF123D32);
   static const Color emerald = Color(0xFF16815E);
   static const Color crimson = Color(0xFFC62828);

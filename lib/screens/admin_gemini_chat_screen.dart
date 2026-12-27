@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../services/ai_command_orchestrator.dart';
 import '../services/gemini_api_service.dart';
 import '../ai/ai_provider_defaults.dart';
+import '../ai/ai_handover_context.dart';
 import '../theme/app_theme.dart';
 
 class AdminGeminiChatScreen extends StatefulWidget {
@@ -19,6 +21,10 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   final List<Map<String, String>> _messages = [];
   bool _sending = false;
   bool _loaded = false;
+  bool _intelligentReady = false;
+  bool _checkingReadiness = false;
+  String? _readinessError;
+  String get _readyKey => 'seva_sangam_intelligent_ready_${AiHandoverContext.version}';
   static const _storage = FlutterSecureStorage();
   static const _historyKey = 'swad_admin_chat_history_v1';
   Future<void> _writes = Future<void>.value();
@@ -26,7 +32,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   @override
   void initState() {
     super.initState();
-    _loadHistory();
+    _loadHistory().then((_) => _initializeIntelligent());
   }
 
   Future<void> _loadHistory() async {
@@ -41,8 +47,57 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
       _scrollToBottom();
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('चैट इतिहास लोड नहीं हुआ।')));
+        setState(() => _loaded = true);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('चैट इतिहास लोड नहीं हुआ। नया चैट सत्र शुरू किया जा रहा है।')));
       }
+    }
+  }
+
+  Future<void> _initializeIntelligent() async {
+    if (!mounted || _checkingReadiness) return;
+    setState(() { _checkingReadiness = true; _readinessError = null; });
+    try {
+      if (!await GeminiApiService.instance.hasApiKey()) {
+        throw StateError('Gemini API Key इस डिवाइस के सुरक्षित स्टोरेज में उपलब्ध नहीं है। पहले Admin Gemini Settings में key सेव करें।');
+      }
+      final saved = await _storage.read(key: _readyKey);
+      if (saved == 'yes') {
+        if (mounted) {
+          setState(() { _intelligentReady = true; _readinessError = null; });
+          if (!_messages.any((m) => m['text'] == 'I AM READY')) {
+            _messages.add({'role': 'model', 'text': 'I AM READY'});
+            _saveHistory();
+          }
+        }
+        return;
+      }
+      _messages.removeWhere((m) => m['text'] == 'I AM READY');
+      _saveHistory();
+      final manual = await rootBundle.loadString('assets/knowledge/SEVA_SANGAM_INTELLIGENT_MANUAL.md');
+      if (manual.trim().length < 3000) {
+        throw StateError('स्थायी Intelligent जानकारी अधूरी या पढ़ने योग्य नहीं है।');
+      }
+      final answer = await GeminiApiService.instance.sendTextOnlyMessage(
+        'आपका नया Intelligent onboarding है। नीचे दिया गया पूरा SEVA SANGAM operating manual शुरू से अंत तक पढ़ें। ऐप के उद्देश्य, सभी मॉड्यूल, वास्तविक सीमाएँ, डेटा कहाँ सेव/डिलीट होता है, Draft Box नियम और Admin के सुरक्षित 5% काम को समझें। अभी कोई आदेश न चलाएँ, कोई Draft न बनाएँ और कोई कार्रवाई न करें। पूरा manual पढ़ने और समझने के बाद केवल ठीक यही उत्तर दें, बिना किसी अन्य शब्द के: I AM READY\n\nपूरा स्थायी मैनुअल:\n$manual',
+        maxOutputTokens: 80,
+      );
+      if (answer.trim() != 'I AM READY') {
+        throw StateError('Intelligent ने readiness की पुष्टि ठीक निर्धारित रूप में नहीं की। मिला जवाब: $answer');
+      }
+      await _storage.write(key: _readyKey, value: 'yes');
+      if (!mounted) return;
+      setState(() { _intelligentReady = true; _readinessError = null; });
+      _messages.add({'role': 'model', 'text': 'I AM READY'});
+      _saveHistory();
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _intelligentReady = false;
+          _readinessError = error.toString().replaceFirst('Bad state: ', '');
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _checkingReadiness = false);
     }
   }
 
@@ -55,14 +110,14 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
 
   Future<void> _send() async {
     final prompt = _input.text.trim();
-    if (prompt.isEmpty || _sending || !_loaded) return;
+    if (prompt.isEmpty || _sending || !_loaded || !_intelligentReady || _checkingReadiness) return;
     _input.clear();
     setState(() { _messages.add({'role': 'user', 'text': prompt}); _sending = true; });
     _saveHistory();
     _scrollToBottom();
     try {
       if (!prompt.endsWith('271903')) {
-        final answer = await GeminiApiService.instance.sendMessage(prompt);
+        final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
         if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
         return;
       }
@@ -135,23 +190,32 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   @override
   Widget build(BuildContext context) {
     final chatBody = Column(children: [
-      Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 8), child: Card(child: Padding(padding: const EdgeInsets.all(12), child: Row(children: [
-        Icon(Icons.verified_user_outlined, color: AppTheme.emerald), SizedBox(width: 8),
-        Expanded(child: Text('मॉडल: ${AiProviderDefaults.requestedDefaultModelId}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
-        if (_sending) SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+      Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 8), child: Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_intelligentReady ? Icons.verified_rounded : Icons.lock_clock_rounded, color: _intelligentReady ? AppTheme.emerald : AppTheme.gold), SizedBox(width: 8),
+          Expanded(child: Text('मॉडल: ${AiProviderDefaults.requestedDefaultModelId}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+          if (_checkingReadiness || _sending) SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+        ]),
+        SizedBox(height: 6),
+        Text(_intelligentReady ? 'I AM READY · आदेश की प्रतीक्षा में' : (_checkingReadiness ? 'स्थायी जानकारी पढ़ी जा रही है…' : 'तैयारी पूरी नहीं हुई'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _intelligentReady ? AppTheme.emerald : AppTheme.adaptiveTextColor(AppTheme.ink))),
+        if (_readinessError != null) ...[
+          SizedBox(height: 6),
+          Text(_readinessError!, style: TextStyle(fontSize: 12, color: Colors.red)),
+          Align(alignment: Alignment.centerRight, child: TextButton(onPressed: _checkingReadiness ? null : _initializeIntelligent, child: Text('दोबारा जाँचें'))),
+        ],
       ])))),
       Expanded(child: _messages.isEmpty
         ? Center(child: Padding(padding: EdgeInsets.all(28), child: Text('SEVA SANGAM की सेवाओं पर सवाल पूछें या कमांड के अंत में 271903 लिखकर Draft Box के लिए प्रस्ताव तैयार करें।', textAlign: TextAlign.center, style: TextStyle(height: 1.5))))
         : ListView.builder(controller: _scroll, padding: const EdgeInsets.fromLTRB(14, 8, 14, 12), itemCount: _messages.length, itemBuilder: (context, index) => _bubble(_messages[index]))),
       SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Expanded(child: TextField(controller: _input, minLines: 4, maxLines: 9, textInputAction: TextInputAction.newline, decoration: InputDecoration(hintText: 'सेवाओं/बुकिंग के बारे में पूछें या प्रस्ताव के लिए 271903 लिखें...', border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), filled: true))),
+        Expanded(child: TextField(controller: _input, enabled: _intelligentReady && !_checkingReadiness, minLines: 4, maxLines: 9, textInputAction: TextInputAction.newline, decoration: InputDecoration(hintText: _intelligentReady ? 'Admin आदेश लिखें; Draft के लिए अंत में 271903 लिखें…' : 'I AM READY के बाद ही आदेश दे सकेंगे…', border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), filled: true))),
         SizedBox(width: 8),
-        IconButton.filled(onPressed: _sending || !_loaded ? null : _send, icon: Icon(Icons.send_rounded), style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white)),
+        IconButton.filled(onPressed: _sending || !_loaded || !_intelligentReady || _checkingReadiness ? null : _send, icon: Icon(Icons.send_rounded), style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white)),
       ]))),
     ]);
     if (widget.embedded) return chatBody;
     return Scaffold(
-      appBar: AppBar(title: Text('GEMINI COMMAND')),
+      appBar: AppBar(title: Text('SEVA SANGAM · INTELLIGENT')),
       body: chatBody,
     );
   }

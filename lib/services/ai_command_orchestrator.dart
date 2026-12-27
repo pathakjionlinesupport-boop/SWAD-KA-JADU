@@ -1,6 +1,5 @@
 import '../services/admin_draft_store.dart';
 import 'gemini_api_service.dart';
-import 'gemini_action_audit_store.dart';
 
 class AiAgentRunResult {
   const AiAgentRunResult({required this.agentName, required this.success, this.draftId, this.error, this.summary});
@@ -26,51 +25,15 @@ class AiCommandOrchestrator {
     if ((draft.agentName ?? '').startsWith('ऑफलाइन इंटेलिजेंट')) {
       return const AiDraftApplyResult(
         success: false,
-        message: 'ऑफलाइन ड्राफ्ट अभी केवल स्थानीय स्थिति/योजना है। फोन में वास्तविक ऑन-डिवाइस AI मॉडल उपलब्ध और सत्यापित होने तक इसे लागू नहीं किया जा सकता। कोई बदलाव नहीं किया गया।',
+        message: 'BLOCKED: यह ऑफलाइन प्रस्ताव केवल स्थानीय योजना है। कोई सत्यापित ऑन-डिवाइस AI action उपलब्ध नहीं है; इसलिए कोई बदलाव लागू नहीं हुआ।',
       );
     }
-    final startedAt = DateTime.now();
-    try {
-      final prompt = '''
-मालिक ने अभी इस प्रस्ताव को Accept करके सुरक्षित स्थानीय कार्रवाई की स्पष्ट अनुमति दी है।
-प्रस्ताव शीर्षक: ${draft.title}
-विभाग: ${draft.category}
-प्रस्ताव:
-${draft.details}
-
-केवल निम्न सीमित कार्य ही लागू कर सकते हैं:
-- मौजूदा मेन्यू आइटम का नाम/विवरण अपडेट करना, यदि प्रस्ताव स्पष्ट रूप से यही कहता है।
-- किसी ज्ञात मेन्यू कैटेगरी को दिखाना/छिपाना, यदि प्रस्ताव स्पष्ट रूप से यही कहता है।
-पहले वास्तविक रिकॉर्ड पढ़ें; ID का अनुमान न लगाएँ। केवल स्पष्ट रूप से माँगा गया बदलाव करें।
-कीमत, भुगतान, स्टॉक, ग्राहक डेटा, पासवर्ड, API key, फाइल/कोड, स्क्रीन/नेविगेशन, bulk बदलाव या delete न करें।
-यदि प्रस्ताव इन सीमित actions से लागू नहीं हो सकता (जैसे नया UI/design/code/feature), कोई action न चलाएँ और साफ बताएं कि इस बटन से इसे लागू करने का साधन उपलब्ध नहीं है।
-हिंदी में वास्तविक परिणाम बताएं; केवल execute और सफल action को पूरा कहें।
-''';
-      final response = await GeminiApiService.instance.sendMessage(
-        prompt,
-        allowedActionNames: const {
-          'get_menu_items',
-          'get_category_visibility',
-          'update_menu_item_content',
-          'set_category_visibility',
-        },
-      );
-      final audit = await GeminiActionAuditStore.instance.load();
-      final applied = audit.where((entry) {
-        final timestamp = DateTime.tryParse(entry['timestamp']?.toString() ?? '');
-        final action = entry['action']?.toString() ?? '';
-        return timestamp != null &&
-            !timestamp.isBefore(startedAt.subtract(const Duration(seconds: 1))) &&
-            entry['success'] == true &&
-            (action == 'update_menu_item_content' || action == 'set_category_visibility');
-      }).map((entry) => entry['action'].toString()).toSet().toList();
-      if (applied.isEmpty) {
-        return AiDraftApplyResult(success: false, message: 'अभी लागू नहीं हुआ: $response');
-      }
-      return AiDraftApplyResult(success: true, message: response, appliedActions: applied);
-    } catch (error) {
-      return AiDraftApplyResult(success: false, message: 'लागू नहीं हो सका: $error');
-    }
+    // No current-product mutation action is exposed to the in-app assistant.
+    // An approval must never be presented as a successful live change.
+    return const AiDraftApplyResult(
+      success: false,
+      message: 'BLOCKED: इस प्रस्ताव को लागू करने के लिए संबंधित SEVA SANGAM डेटा/सेटिंग का सुरक्षित, सत्यापित action अभी उपलब्ध नहीं है। Accept को लाइव बदलाव नहीं माना गया; कोई डेटा या सेटिंग नहीं बदली। पहले स्पष्ट allow-listed implementation और उसका परीक्षण जोड़ना होगा।',
+    );
   }
 
   Future<List<AiAgentRunResult>> dispatch({required String commandId, required String command}) async {
@@ -83,15 +46,15 @@ ${draft.details}
   Future<AiAgentRunResult> _createOnlineDraft({required String commandId, required String command}) async {
     const agentName = 'Gemini';
     try {
-      final answer = await GeminiApiService.instance.sendMessage('''
-आप SWAD KA JADU के Gemini सहायक हैं। मालिक का यह आदेश 271903 कोड के साथ आया है।
+      final answer = await GeminiApiService.instance.sendTextOnlyMessage('''
+आप SEVA SANGAM के Admin Intelligent सहायक हैं। मालिक का यह आदेश 271903 कोड के साथ आया है।
 आपका काम केवल स्वतंत्र, विस्तृत प्रस्ताव बनाना है। कोई ऐप बदलाव, डेटा बदलाव, कोड कमिट या लाइव कार्रवाई न करें।
 मूल आदेश:
 $command
 
 मौजूदा सुविधाएँ, भुगतान, ग्राहक डेटा, सुरक्षा और नेविगेशन सुरक्षित रखें।
 मुफ्त/open-source समाधान को प्राथमिकता दें; कोई अनिवार्य भुगतान सेवा न सुझाएँ।
-हिंदी में अलग और पूर्ण ड्राफ्ट दें: शीर्षक, उद्देश्य, प्रस्तावित बदलाव, प्रभावित स्क्रीन/फाइलें (यदि ज्ञात हों), चरण, जोखिम, परीक्षण और सफलता मानदंड।
+हिंदी में स्पष्ट Draft दें। अनिवार्य खंड: क्या बनाया/बदला जा रहा है; क्यों जरूरी है और उपलब्ध प्रमाण; Accept करने पर वास्तव में क्या होगा; प्रभावित स्क्रीन/डेटा/सेटिंग; जोखिम व privacy; क्या इस काम को लागू करने का वास्तविक app action मौजूद है; यदि नहीं तो exact BLOCKED कारण; परीक्षण और rollback योजना। कोई सुविधा या सफलता न गढ़ें।
 जहाँ वास्तविक क्षमता या जानकारी उपलब्ध नहीं है, उसे साफ लिखें।
 ''');
       final id = '${commandId}_online';
@@ -130,7 +93,7 @@ $command
 - मौजूदा ऐप की स्क्रीन/फीचर हटाना नहीं; मुफ्त और open-source नीति का पालन करो।
 हिंदी में स्वतंत्र, लागू करने योग्य नया Draft दो। शीर्षक, मुख्य विचार, पूरा प्रस्ताव, लाभ, जोखिम और जाँच योजना शामिल करो।
 ''';
-      final answer = await GeminiApiService.instance.sendMessage(prompt);
+      final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
       final id = DateTime.now().microsecondsSinceEpoch.toString();
       await AdminDraftStore.instance.add(AdminDraft(
         id: id,

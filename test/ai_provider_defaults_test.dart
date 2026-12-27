@@ -22,6 +22,11 @@ void main() {
     expect(AiProviderDefaults.existingGeminiAllowedOnlyAtZeroCost, isTrue);
   });
 
+  test('95 percent remains a target and routine changes stay Draft-first', () {
+    expect(AiProviderDefaults.routineAutonomyTargetPercent, 95);
+    expect(AiProviderDefaults.routineChangesMayProceedWithoutApproval, isFalse);
+  });
+
   test('owner approval is permanently required by app defaults', () {
     expect(AiProviderDefaults.ownerApprovalRequired, isTrue);
   });
