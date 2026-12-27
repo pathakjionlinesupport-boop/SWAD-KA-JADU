@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../services/device_location_service.dart';
 import '../theme/app_theme.dart';
 import '../services/gemini_matching_service.dart';
+import '../widgets/customer_chat_action.dart';
 import 'map_location_picker_screen.dart';
 
 const _workTypes = <String>[
@@ -259,7 +260,7 @@ class SpecialServicesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      appBar: AppBar(title: const Text('घर और दुकान की सेवाएँ')),
+      appBar: AppBar(title: const Text('घर और दुकान की सेवाएँ'), actions: const [CustomerChatAction()]),
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
