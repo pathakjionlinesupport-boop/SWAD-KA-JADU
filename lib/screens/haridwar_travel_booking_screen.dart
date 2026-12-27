@@ -172,7 +172,7 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
   Widget _field(String label, TextEditingController controller, {TextInputType? keyboard, String? Function(String?)? validator, int lines = 1, String? hint}) =>
     Padding(padding: const EdgeInsets.only(bottom: 12), child: TextFormField(
       controller: controller, keyboardType: keyboard, maxLines: lines,
-      decoration: InputDecoration(labelText: label, hintText: hint), validator: validator));
+      decoration: InputDecoration(labelText: serviceText(context, label), hintText: hint == null ? null : serviceText(context, hint)), validator: validator));
 
   @override
   Widget build(BuildContext context) {
@@ -198,7 +198,7 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
             _locationCard(title: 'ड्रॉप कहाँ तक?', subtitle: serviceText(context, 'मैप पर गंतव्य का पिन चुनें'), icon: Icons.location_on_rounded, location: _drop, isPickup: false, onTap: () => _pickLocation(pickup: false)),
             if (_locating) const Padding(padding: EdgeInsets.only(bottom: 10), child: LinearProgressIndicator()),
             DropdownButtonFormField<String>(value: _vehicle, decoration: InputDecoration(labelText: serviceText(context, 'गाड़ी का प्रकार')),
-              items: const ['ई-रिक्शा', 'ऑटो', 'कार / टैक्सी', 'बड़ी गाड़ी'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+              items: const ['ई-रिक्शा', 'ऑटो', 'कार / टैक्सी', 'बड़ी गाड़ी'].map((v) => DropdownMenuItem(value: v, child: Text(serviceText(context, v)))).toList(),
               onChanged: (v) => setState(() => _vehicle = v ?? _vehicle)),
             const SizedBox(height: 12),
             OutlinedButton.icon(onPressed: () async { final t = await showTimePicker(context: context, initialTime: _time); if (t != null && mounted) setState(() => _time = t); }, icon: const Icon(Icons.schedule), label: Text(serviceText(context, 'समय: ') + _time.format(context))),
@@ -230,7 +230,7 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
   Widget _counter(String label, int value, ValueChanged<int> change, int min, int max) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 8),
     child: Row(children: [
-      Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700))),
+      Expanded(child: Text(serviceText(context, label), style: const TextStyle(fontWeight: FontWeight.w700))),
       IconButton(onPressed: value <= min ? null : () => change(value - 1), icon: const Icon(Icons.remove_circle_outline)),
       Text('$value', style: const TextStyle(fontWeight: FontWeight.w900)),
       IconButton(onPressed: value >= max ? null : () => change(value + 1), icon: const Icon(Icons.add_circle_outline)),
