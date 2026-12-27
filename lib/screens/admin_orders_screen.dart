@@ -53,6 +53,17 @@ class AdminOrdersScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _setServiceWorkflow(BuildContext context, _ReceiptEntry entry, Map<String, dynamic> changes) async {
+    try {
+      await FirebaseFirestore.instance.collection(entry.collection).doc(entry.id).update({
+        ...changes, 'updatedAt': FieldValue.serverTimestamp(),
+      });
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('सेवा स्थिति अपडेट हुई।')));
+    } catch (e) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('स्थिति अपडेट नहीं हुई: ' + e.toString())));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final inbox = StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
@@ -117,16 +128,25 @@ class AdminOrdersScreen extends StatelessWidget {
                             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ServiceReceiptScreen(collection: entry.collection, id: entry.id, prefix: entry.prefix))),
                           ),
                           if (entry.prefix != 'FOOD')
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: Padding(
-                                padding: const EdgeInsets.only(right: 10, bottom: 8),
-                                child: TextButton.icon(
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+                              child: Wrap(spacing: 6, runSpacing: 4, alignment: WrapAlignment.end, children: [
+                                TextButton.icon(
                                   onPressed: () => _setQuote(context, entry),
                                   icon: const Icon(Icons.currency_rupee_rounded, size: 18),
                                   label: Text(data['paymentAmount'] is num ? 'राशि बदलें' : 'राशि तय करें'),
                                 ),
-                              ),
+                                if (status != 'confirmed' && status != 'completed' && status != 'rejected')
+                                  OutlinedButton(
+                                    onPressed: () => _setServiceWorkflow(context, entry, {entry.prefix == 'FOOD' ? 'orderStatus' : 'bookingStatus': 'confirmed'}),
+                                    child: const Text('बुकिंग कन्फर्म'),
+                                  ),
+                                if (data['paymentStatus'] == 'pending_verification')
+                                  OutlinedButton(
+                                    onPressed: () => _setServiceWorkflow(context, entry, {'paymentStatus': 'verified'}),
+                                    child: const Text('भुगतान सत्यापित'),
+                                  ),
+                              ]),
                             ),
                         ]));
                       },
