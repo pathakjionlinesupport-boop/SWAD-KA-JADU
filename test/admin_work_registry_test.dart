@@ -10,7 +10,8 @@ void main() {
     expect(find.text('Admin के button से चलता है'), findsOneWidget);
     expect(find.text('Admin की मंजूरी चाहिए'), findsOneWidget);
     expect(find.text('2 काम'), findsOneWidget);
-    expect(find.text('7 काम'), findsNWidgets(2));
+    expect(find.text('8 काम'), findsOneWidget);
+    expect(find.text('6 काम'), findsOneWidget);
     expect(find.textContaining('10 मिनट का कोई सत्यापित timer नहीं है'), findsOneWidget);
     expect(find.text('गाड़ी / कमरा / Catering provider matching'), findsOneWidget);
   });
