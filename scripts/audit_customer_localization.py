@@ -3,7 +3,7 @@
 from pathlib import Path
 import re
 
-ROOTS = [Path("lib/screens"), Path("lib/widgets")]
+ROOTS = [Path("lib/screens"), Path("lib/widgets"), Path("lib/services")]
 DICT = Path("lib/utils/service_localization.dart")
 UI = re.compile(r"\bText\s*\(|\b(labelText|hintText|helperText|tooltip|title|subtitle|label)\s*:|SnackBar\s*\(")
 HINDI = re.compile(r"[\u0900-\u097F]")
