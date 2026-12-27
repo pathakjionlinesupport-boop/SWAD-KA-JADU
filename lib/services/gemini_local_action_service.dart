@@ -19,7 +19,7 @@ class GeminiLocalActionService {
         'type': 'OBJECT',
         'properties': {
           'title': {'type': 'STRING', 'description': 'Short proposal title'},
-          'details': {'type': 'STRING', 'description': 'Purpose, evidence, suggested change, benefits, risks, affected module, verification and rollback plan'},
+          'details': {'type': 'STRING', 'description': 'Simple Hindi proposal with required sections: what is created/changed; why with evidence; what Accept will actually do; affected screens/data/settings; risks/privacy; whether a real supported action exists or exact BLOCKED reason; tests and rollback plan'},
           'category': {'type': 'STRING', 'enum': ['ऐप सामग्री', 'डिजाइन', 'फीचर', 'AI सेवा', 'अन्य']},
           'cost': {'type': 'STRING', 'description': 'Estimated cost in rupees, or मूल्यांकन आवश्यक'},
           'costType': {'type': 'STRING', 'enum': ['मुफ्त', 'एक बार भुगतान', 'मासिक भुगतान', 'मूल्यांकन आवश्यक']},
