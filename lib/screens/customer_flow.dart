@@ -1183,7 +1183,7 @@ class OrderSubmittedScreen extends StatelessWidget {
       SizedBox(height: 10),
       SelectableText(serviceText(context, 'ऑर्डर आईडी: ') + orderId),
       SizedBox(height: 8),
-      Text(serviceText(context, 'आपका UTR और भुगतान स्क्रीनशॉट सुरक्षित रूप से जमा हुआ है। भुगतान की पुष्टि एडमिन द्वारा की जाएगी.'), textAlign: TextAlign.center),
+      Text(serviceText(context, 'आपका UTR और भुगतान स्क्रीनशॉट सुरक्षित रूप से जमा हुआ है। भुगतान की पुष्टि एडमिन द्वारा की जाएगी।'), textAlign: TextAlign.center),
       SizedBox(height: 18),
       ElevatedButton(onPressed: () => Navigator.popUntil(context, (route) => route.isFirst), child: Text(serviceText(context, 'मुख्य मेनू पर जाएँ'))),
     ]))),
