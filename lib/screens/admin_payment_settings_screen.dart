@@ -109,6 +109,8 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
         'accountName': _accountName.text.trim(),
         'accountNumber': _accountNumber.text.trim(),
         'ifsc': _ifsc.text.trim(),
+        'paypalAccountEmail': _paypalAccount.text.trim(),
+        'paypalPaymentLink': _paypalLink.text.trim(),
       });
       if (mounted) _message('UPI ID सर्वर पर सेव हुई।');
     } catch (_) {
