@@ -7,6 +7,7 @@ import '../services/device_location_service.dart';
 import '../theme/app_theme.dart';
 import 'customer_settings_screen.dart';
 import 'customer_extra_screens.dart';
+import '../widgets/customer_chat_action.dart';
 import 'special_services_screen.dart';
 import 'service_provider_jobs_screen.dart';
 import 'catering_services_screen.dart';
@@ -92,13 +93,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
         title: Text(hi ? 'सर्विसेज' : 'Services'),
         centerTitle: false,
         actions: [
-          IconButton(
-            tooltip: hi ? 'ग्राहक चैट' : 'Customer chat',
-            icon: const Icon(Icons.chat_bubble_rounded),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => CustomerSupportScreen()),
-            ),
-          ),
+          const CustomerChatAction(),
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: IconButton(
