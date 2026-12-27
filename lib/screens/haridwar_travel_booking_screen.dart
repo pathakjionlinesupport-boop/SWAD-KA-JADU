@@ -5,6 +5,7 @@ import '../services/device_location_service.dart';
 import '../theme/app_theme.dart';
 import 'map_location_picker_screen.dart';
 import '../widgets/customer_chat_action.dart';
+import '../widgets/service_brand_poster.dart';
 import 'service_provider_registration_screen.dart';
 
 class HaridwarTravelBookingScreen extends StatefulWidget {
@@ -177,14 +178,7 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
     return Scaffold(
       appBar: AppBar(title: const Text('हरिद्वार यात्रा सुविधा'), actions: [const CustomerChatAction(), IconButton(tooltip: 'सेवा प्रदाता पंजीकरण', icon: const Icon(Icons.directions_car_filled_rounded), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ServiceProviderRegistrationScreen(initialType: 'vehicle'))))]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(gradient: const LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]), borderRadius: BorderRadius.circular(18)),
-          child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('हरिद्वार में यात्रा और ठहरने की सुविधा', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
-            SizedBox(height: 5),
-            Text('अपनी यात्रा के लिए गाड़ी चुनें या कमरे का अनुरोध भेजें।', style: TextStyle(color: Colors.white, height: 1.4)),
-          ])),
+        const ServiceBrandPoster(brand: 'yatra'),
         const SizedBox(height: 14),
         SegmentedButton<String>(
           segments: const [ButtonSegment(value: 'vehicle', icon: Icon(Icons.local_taxi_rounded), label: Text('लोकल गाड़ी')), ButtonSegment(value: 'room', icon: Icon(Icons.hotel_rounded), label: Text('कमरा'))],
