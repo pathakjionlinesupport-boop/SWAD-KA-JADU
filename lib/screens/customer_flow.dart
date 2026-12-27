@@ -639,6 +639,7 @@ class CartScreen extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
               children: [
+                const ServiceBrandPoster(brand: 'food', compact: true),
                 Container(
                   padding: const EdgeInsets.all(17),
                   decoration: BoxDecoration(
@@ -981,6 +982,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const ServiceBrandPoster(brand: 'food', compact: true),
             // Show the actual catalogue discount before payment. The UPI amount
             // remains the same cart total used by the order review.
             Card(child: Padding(
@@ -1077,6 +1079,7 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
       appBar: AppBar(title: const Text('ऑर्डर की समीक्षा'), actions: const [CustomerChatAction()]),
       body: SafeArea(child: Column(children: [
         Expanded(child: ListView(padding: const EdgeInsets.all(12), children: [
+          const ServiceBrandPoster(brand: 'food', compact: true),
           section('डिलीवरी की जानकारी', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(widget.customerName), Text(widget.customerPhone), Text(widget.address),
           ])),
