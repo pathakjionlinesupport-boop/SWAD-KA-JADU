@@ -122,7 +122,6 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final surface = dark ? const Color(0xFF14211B) : Colors.white;
     final textColor = dark ? Colors.white : AppTheme.forest;
     return Scaffold(
       appBar: AppBar(
