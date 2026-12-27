@@ -650,6 +650,7 @@ jobs:
 
   configure-firebase-auth-email:
     name: Configure Firebase Auth email verification template
+    needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
