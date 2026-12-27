@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
 import '../widgets/customer_chat_action.dart';
+import '../widgets/food_city_access_gate.dart';
 
 class RestaurantMarketplaceScreen extends StatelessWidget {
   const RestaurantMarketplaceScreen({super.key});
@@ -11,7 +12,7 @@ class RestaurantMarketplaceScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
-    return Scaffold(
+    return FoodCityAccessGate(child: Scaffold(
       appBar: AppBar(
         title: Text(hi ? 'रेस्टोरेंट और होटल' : 'Restaurants & Hotels'),
         centerTitle: true,
@@ -107,7 +108,7 @@ class RestaurantMarketplaceScreen extends StatelessWidget {
           ),
         ),
       ]),
-    );
+    ));
   }
 }
 
