@@ -8,6 +8,8 @@ String serviceText(BuildContext context, String hindi) {
 }
 
 const Map<String, String> _english = {
+  'हर सेवा, एक ही जगह': 'Every Service, All In One Place',
+  'SEVA SANGAM • मुहर': 'SEVA SANGAM • Seal',
   'हमसे संपर्क करें': 'Contact Us',
   'हम आपकी सहायता के लिए उपलब्ध हैं।': 'We are here to help you.',
   'घर और दुकान की सेवाएँ': 'Home & Shop Services',
