@@ -15,7 +15,6 @@ class FoodCityAccessGate extends StatefulWidget {
 class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
   bool _loading = true;
   bool _insideHaridwar = false;
-  static const _message = 'यह सेवा कुछ समय में आपके स्थान पर चालू होगी';
 
   @override
   void initState() {
@@ -46,7 +45,7 @@ class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         const Icon(Icons.location_off_rounded, size: 48, color: Colors.orange),
         const SizedBox(height: 14),
-        Text(serviceText(context, _message), textAlign: TextAlign.center,
+        Text(serviceText(context, 'यह सेवा कुछ समय में आपके स्थान पर चालू होगी'), textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
         const SizedBox(height: 12),
         OutlinedButton.icon(onPressed: () {
