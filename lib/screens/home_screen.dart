@@ -140,6 +140,27 @@ class _HomeScreenState extends State<HomeScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
       children: [
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.fromLTRB(18, 17, 18, 17),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF8F241D), Color(0xFFB9472D), Color(0xFF5B1D22)]),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: AppTheme.gold, width: 1.2),
+            boxShadow: [BoxShadow(color: Color(0xFF8F241D).withOpacity(.16), blurRadius: 16, offset: Offset(0, 6))],
+          ),
+          child: Row(children: [
+            Container(width: 48, height: 48, decoration: BoxDecoration(color: AppTheme.gold.withOpacity(.18), borderRadius: BorderRadius.circular(15)), child: const Icon(Icons.restaurant_menu_rounded, color: Color(0xFFFFD978), size: 27)),
+            const SizedBox(width: 13),
+            const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Swad Ka Jadu', style: TextStyle(color: Color(0xFFFFD978), fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: .3)),
+              SizedBox(height: 4),
+              Text('स्वाद जो दिल को छू जाए', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)),
+              Text('Taste That Touches The Heart', style: TextStyle(color: Color(0xFFFFE9D8), fontSize: 10, fontWeight: FontWeight.w600)),
+            ])),
+          ]),
+        ),
         TextField(
           controller: _searchController,
           onChanged: (value) => setState(() => _searchQuery = value),
