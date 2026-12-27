@@ -10,11 +10,11 @@ void main() {
     expect(find.text('Admin'), findsOneWidget);
     expect(find.text('Automatic अनुपात: 60.0%'), findsOneWidget);
     expect(find.text('Admin करेगा'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Automatic होगा'), 400, scrollable: find.byType(Scrollable).first);
-    await tester.pumpAndSettle();
-    expect(find.text('Automatic होगा'), findsOneWidget);
     expect(find.text('15'), findsOneWidget);
     expect(find.text('9'), findsOneWidget);
     expect(find.text('6'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Automatic होगा'), 400, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Automatic होगा'), findsOneWidget);
   });
 }
