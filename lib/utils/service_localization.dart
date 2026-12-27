@@ -1008,4 +1008,22 @@ const Map<String, String> _english = {
   'PayPal payment link खोलें': 'Open PayPal payment link',
   'एडमिन ने अभी भुगतान विवरण उपलब्ध नहीं कराए हैं। भुगतान न करें.': 'The admin has not provided payment details yet. Do not pay.',
 
+  'Play Store से ऐप अपडेट करें।': 'Update the app from the Play Store.',
+  'अपडेट की जाँच या डाउनलोड पहले से चल रहा है।': 'An update check or download is already in progress.',
+  'अपडेट की जाँच अभी उपलब्ध नहीं है। बाद में प्रयास करें।': 'Update checking is temporarily unavailable. Please try again later.',
+  'नए संस्करण की जानकारी नहीं मिली।': 'No version information was found.',
+  'कोई नया अपडेट उपलब्ध नहीं है।': 'No new update is available.',
+  'नए अपडेट की APK अभी उपलब्ध नहीं है।': 'The new update APK is not available yet.',
+  'नया अपडेट उपलब्ध है': 'A new update is available',
+  'मौजूदा बिल्ड:': 'Current build:',
+  'नया बिल्ड:': 'New build:',
+  'अपडेट डाउनलोड करके इंस्टॉल करें। आपका मौजूदा ऐप और डेटा बना रहेगा।': 'Download and install the update. Your existing app and data will remain intact.',
+  'अभी नहीं': 'Not now',
+  'अपडेट करें': 'Update',
+  'अपडेट की जाँच असफल हुई। इंटरनेट जाँचकर दोबारा प्रयास करें।': 'The update check failed. Check your internet connection and try again.',
+  'अपडेट डाउनलोड हो रहा है': 'Downloading update',
+  'नेट बंद होने पर डाउनलोड सुरक्षित रहेगा और दोबारा यहीं से शुरू होगा।': 'If the connection drops, the download will be saved and can resume from where it stopped.',
+  'डाउनलोड पूरा है, लेकिन Android इंस्टॉलर नहीं खुला। फोन की अनुमति जाँचें।': 'The download is complete, but the Android installer did not open. Check the phone permissions.',
+  'इंटरनेट या सर्वर में रुकावट आई। डाउनलोड सुरक्षित है; इंटरनेट लौटने पर दोबारा जारी होगा।': 'A network or server interruption occurred. The download is saved and can resume when the connection returns.',
+
 };
