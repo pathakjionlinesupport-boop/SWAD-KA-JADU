@@ -5,49 +5,67 @@ import '../services/gemini_matching_service.dart';
 class AdminServiceMatchingScreen extends StatelessWidget {
   const AdminServiceMatchingScreen({super.key});
 
-  Future<void> _propose(BuildContext context, String collection, QueryDocumentSnapshot<Map<String, dynamic>> booking, String type) async {
+  Future<void> _decideProposal(
+    BuildContext context,
+    QueryDocumentSnapshot<Map<String, dynamic>> proposal,
+    String decision,
+  ) async {
     try {
-      final city = (booking.data()['city'] ?? 'Haridwar').toString().toLowerCase();
-      final providers = await FirebaseFirestore.instance.collection('serviceProviders')
-          .where('status', isEqualTo: 'approved').get();
-      String normalizeCity(String value) {
-        final normalized = value.trim().toLowerCase();
-        return normalized == 'हरिद्वार' ? 'haridwar' : normalized;
+      final data = proposal.data();
+      if (decision == 'rejected') {
+        await proposal.reference.update({
+          'proposalStatus': 'rejected',
+          'adminDecisionNote': 'Admin ने प्रस्ताव अस्वीकार किया।',
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      } else {
+        final db = FirebaseFirestore.instance;
+        final providerRef = db.collection('serviceProviders').doc((data['providerId'] ?? '').toString());
+        final bookingRef = db.collection((data['bookingCollection'] ?? '').toString()).doc((data['bookingId'] ?? '').toString());
+        final providerSnap = await providerRef.get();
+        final bookingSnap = await bookingRef.get();
+        if (!providerSnap.exists || !bookingSnap.exists) {
+          throw Exception('प्रदाता या बुकिंग रिकॉर्ड उपलब्ध नहीं है।');
+        }
+        final provider = providerSnap.data() ?? <String, dynamic>{};
+        final booking = bookingSnap.data() ?? <String, dynamic>{};
+        if (provider['status'] != 'approved' || provider['providerType'] != data['providerType']) {
+          throw Exception('यह प्रदाता अब मंजूर स्थिति में नहीं है।');
+        }
+        if (booking['bookingStatus'] != 'pending') {
+          throw Exception('बुकिंग अब लंबित नहीं है; पहले उसकी वर्तमान स्थिति जाँचें।');
+        }
+        final phone = (provider['phone'] ?? '').toString();
+        if (!RegExp(r'^[6-9][0-9]{9}$').hasMatch(phone)) {
+          throw Exception('प्रदाता का मोबाइल नंबर सत्यापित नहीं है।');
+        }
+        final batch = db.batch();
+        batch.update(bookingRef, {
+          'bookingStatus': 'confirmed',
+          'assignedProviderId': providerRef.id,
+          'assignedProviderName': (provider['name'] ?? '').toString(),
+          'assignedProviderPhone': phone,
+          'assignedProviderRate': (provider['expectedRate'] ?? '').toString(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+        batch.update(proposal.reference, {
+          'proposalStatus': 'approved',
+          'adminDecisionNote': 'Admin ने प्रदाता मिलान और बुकिंग की पुष्टि की।',
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+        await batch.commit();
       }
-      final eligible = providers.docs.where((p) =>
-        p.data()['providerType'] == type &&
-        normalizeCity((p.data()['city'] ?? '').toString()) == normalizeCity(city)).toList();
-      if (!context.mounted) return;
-      if (eligible.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('इस शहर और सेवा के लिए कोई मंजूर प्रदाता उपलब्ध नहीं है।')));
-        return;
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(decision == 'approved'
+              ? 'Admin की मंजूरी के बाद प्रदाता बुकिंग से जोड़ दिया गया।'
+              : 'AI प्रस्ताव अस्वीकार कर दिया गया।'),
+        ));
       }
-      final selected = await showModalBottomSheet<QueryDocumentSnapshot<Map<String, dynamic>>>(
-        context: context, isScrollControlled: true,
-        builder: (ctx) => SafeArea(child: ListView(
-          shrinkWrap: true, padding: const EdgeInsets.all(16),
-          children: [
-            const Text('मंजूर प्रदाता चुनें', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-            for (final p in eligible) ListTile(
-              title: Text((p.data()['name'] ?? '').toString()),
-              subtitle: Text((p.data()['serviceArea'] ?? '').toString() + ' • ' + (p.data()['expectedRate'] ?? '').toString()),
-              trailing: const Icon(Icons.send_rounded),
-              onTap: () => Navigator.pop(ctx, p),
-            ),
-          ],
-        )),
-      );
-      if (selected == null) return;
-      await FirebaseFirestore.instance.collection('serviceMatchProposals').add({
-        'bookingCollection': collection, 'bookingId': booking.id,
-        'providerId': selected.id, 'providerType': type,
-        'customerUid': (booking.data()['uid'] ?? '').toString(),
-        'proposalStatus': 'pending_admin_review',
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('प्रस्ताव Admin review सूची में भेज दिया गया। कोई बुकिंग अपने-आप confirm नहीं हुई।')));
-    } catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('प्रस्ताव नहीं बन सका: ' + e.toString())));
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('निर्णय लागू नहीं हुआ: $error')));
+      }
     }
   }
 
@@ -108,11 +126,11 @@ class AdminServiceMatchingScreen extends StatelessWidget {
             future: FirebaseFirestore.instance.collection('serviceProviders').doc((data['providerId'] ?? '').toString()).get(),
             builder: (context, providerSnap) {
               final provider = providerSnap.data?.data() ?? {};
-              return Text('बुकिंग: ' + (data['bookingId'] ?? '').toString() + ' • ' + (provider['serviceArea'] ?? '').toString() + ' • ' + (provider['expectedRate'] ?? '').toString() + ' • ' + status);
+              return Text('बुकिंग: ' + (data['bookingId'] ?? '').toString() + ' • ' + (provider['serviceArea'] ?? '').toString() + ' • ' + (provider['phone'] ?? '').toString() + ' • ' + (provider['expectedRate'] ?? '').toString() + ' • ' + status);
             },
           ),
           trailing: status == 'pending_admin_review' ? PopupMenuButton<String>(
-            onSelected: (v) => d.reference.update({'proposalStatus': v, 'updatedAt': FieldValue.serverTimestamp()}),
+            onSelected: (v) => _decideProposal(context, d, v),
             itemBuilder: (_) => const [
               PopupMenuItem(value: 'approved', child: Text('प्रस्ताव मंजूर')),
               PopupMenuItem(value: 'rejected', child: Text('प्रस्ताव अस्वीकार')),
