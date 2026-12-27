@@ -591,21 +591,9 @@ jobs:
           path: build/app/outputs/abi-apks/*.apk
           if-no-files-found: error
 
-      - name: Publish Latest Signed APK Release
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: app-build-${{ github.run_number }}
-          name: SWAD KA JADU build ${{ github.run_number }}
-          make_latest: true
-          generate_release_notes: true
-          files: |
-            build/app/outputs/flutter-apk/app-release.apk
-            build/app/outputs/abi-apks/app-arm64-v8a-release.apk
-            build/app/outputs/bundle/release/app-release.aab
-
   deploy-firestore-rules:
     name: Deploy Firestore Rules
+    needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
@@ -651,8 +639,8 @@ jobs:
       - name: Deploy Firestore Rules
         run: firebase deploy --only firestore:rules --project swad-ka-jadu --non-interactive
 
-  configure-firebase-auth-email:
-    name: Configure Firebase Auth email verification template
+  verify-firebase-auth-email-sender:
+    name: Verify Firebase Auth email sender configuration (read-only)
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -668,7 +656,54 @@ jobs:
       - name: Install Google authentication client
         run: python -m pip install --disable-pip-version-check google-auth requests
 
-      - name: Update and verify Firebase Auth email template
+      - name: Verify current Firebase Auth email sender (no unsupported update)
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
         run: python scripts/configure_firebase_auth_email.py
+
+  publish-release:
+    name: Publish customer update only after every required job passes
+    needs: [build, deploy-firestore-rules, verify-firebase-auth-email-sender]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Download signed universal APK
+        uses: actions/download-artifact@v4
+        with:
+          name: SWAD-KA-JADU-SIGNED-APK
+          path: release/apk
+
+      - name: Download ABI-specific APKs
+        uses: actions/download-artifact@v4
+        with:
+          name: SWAD-KA-JADU-ABI-SPLIT-APKS
+          path: release/abi
+
+      - name: Download Google Play AAB
+        uses: actions/download-artifact@v4
+        with:
+          name: SWAD-KA-JADU-GOOGLE-PLAY-AAB
+          path: release/aab
+
+      - name: Verify all release packages exist
+        run: |
+          set -euo pipefail
+          test -s release/apk/app-release.apk
+          test -s release/abi/app-arm64-v8a-release.apk
+          test -s release/aab/app-release.aab
+          ls -lh release/apk/app-release.apk release/abi/app-arm64-v8a-release.apk release/aab/app-release.aab
+
+      - name: Publish Latest Signed APK Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-build-${{ github.run_number }}
+          name: SEVA SANGAM build ${{ github.run_number }}
+          make_latest: true
+          generate_release_notes: true
+          files: |
+            release/apk/app-release.apk
+            release/abi/app-arm64-v8a-release.apk
+            release/aab/app-release.aab
