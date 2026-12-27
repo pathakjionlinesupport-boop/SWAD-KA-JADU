@@ -1020,22 +1020,6 @@ service cloud.firestore {
     }
 
 
-}
-)
-        && request.resource.data.city is string && request.resource.data.city.size() > 0 && request.resource.data.city.size() <= 100
-        && request.resource.data.serviceArea is string && request.resource.data.serviceArea.size() >= 2 && request.resource.data.serviceArea.size() <= 300
-        && request.resource.data.serviceDetails is string && request.resource.data.serviceDetails.size() >= 5 && request.resource.data.serviceDetails.size() <= 2000
-        && request.resource.data.expectedRate is string && request.resource.data.expectedRate.size() > 0 && request.resource.data.expectedRate.size() <= 100
-        && request.resource.data.status == 'pending' && request.resource.data.adminNotes == ''
-        && request.resource.data.createdAt == request.time;
-      allow update: if isApprovedAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','adminNotes','updatedAt'])
-        && request.resource.data.status in ['pending','approved','rejected','paused']
-        && request.resource.data.adminNotes is string && request.resource.data.adminNotes.size() <= 1000
-        && request.resource.data.updatedAt == request.time;
-      allow delete: if false;
-    }
-
     // Match proposals are created by Admin only and never auto-confirm bookings.
     match /serviceMatchProposals/{proposalId} {
       allow get, list: if isApprovedAdmin()
