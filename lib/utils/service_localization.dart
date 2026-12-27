@@ -1026,4 +1026,6 @@ const Map<String, String> _english = {
   'डाउनलोड पूरा है, लेकिन Android इंस्टॉलर नहीं खुला। फोन की अनुमति जाँचें।': 'The download is complete, but the Android installer did not open. Check the phone permissions.',
   'इंटरनेट या सर्वर में रुकावट आई। डाउनलोड सुरक्षित है; इंटरनेट लौटने पर दोबारा जारी होगा।': 'A network or server interruption occurred. The download is saved and can resume when the connection returns.',
 
+  'SEVA SANGAM का नया संस्करण उपलब्ध है。': 'A new SEVA SANGAM version is available.',
+
 };
