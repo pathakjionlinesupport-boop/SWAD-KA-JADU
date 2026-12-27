@@ -27,10 +27,7 @@ class PaymentDetailsPanel extends StatelessWidget {
         final qr = data['qrBase64'] is String ? data['qrBase64'] as String : '';
         final upi = (data['upiId'] as String? ?? '').trim();
         final payee = (data['payeeName'] as String? ?? data['accountName'] as String? ?? '').trim();
-        final bank = (data['bankName'] as String? ?? '').trim();
         final accountName = (data['accountName'] as String? ?? '').trim();
-        final account = (data['accountNumber'] as String? ?? '').trim();
-        final ifsc = (data['ifsc'] as String? ?? '').trim();
         final paypalAccount = (data['paypalAccountEmail'] as String? ?? '').trim();
         final paypalLink = (data['paypalPaymentLink'] as String? ?? '').trim();
         final hasPaypal = paypalAccount.isNotEmpty || (Uri.tryParse(paypalLink)?.scheme == 'https' && Uri.tryParse(paypalLink)?.host.isNotEmpty == true);
@@ -38,7 +35,7 @@ class PaymentDetailsPanel extends StatelessWidget {
         if (qr.isNotEmpty) {
           try { qrBytes = base64Decode(qr); } catch (_) {}
         }
-        final hasDetails = qrBytes != null || upi.isNotEmpty || bank.isNotEmpty || account.isNotEmpty || hasPaypal;
+        final hasDetails = qrBytes != null || upi.isNotEmpty || hasPaypal;
         return SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -80,25 +77,6 @@ class PaymentDetailsPanel extends StatelessWidget {
                     TextButton.icon(onPressed: onPayWithUpi,
                       icon: const Icon(Icons.account_balance_wallet_outlined), label: const Text('UPI ऐप खोलें')),
                 ]),
-              ],
-              if (bank.isNotEmpty || accountName.isNotEmpty || account.isNotEmpty || ifsc.isNotEmpty) ...[
-                const Divider(height: 20),
-                const Text('बैंक खाते की जानकारी', style: TextStyle(fontWeight: FontWeight.w900)),
-                if (accountName.isNotEmpty) SelectableText('खाताधारक: $accountName'),
-                if (bank.isNotEmpty) SelectableText('बैंक: $bank'),
-                if (account.isNotEmpty) SelectableText('खाता संख्या: $account'),
-                if (ifsc.isNotEmpty) SelectableText('IFSC: $ifsc'),
-                TextButton.icon(
-                  onPressed: () {
-                    final details = [
-                      if (accountName.isNotEmpty) 'खाताधारक: $accountName',
-                      if (bank.isNotEmpty) 'बैंक: $bank',
-                      if (account.isNotEmpty) 'खाता संख्या: $account',
-                      if (ifsc.isNotEmpty) 'IFSC: $ifsc',
-                    ].join('\n');
-                    Clipboard.setData(ClipboardData(text: details));
-                  },
-                  icon: const Icon(Icons.copy_rounded), label: const Text('बैंक विवरण कॉपी करें')),
               ],
               if (hasPaypal) ...[
                 const Divider(height: 24),
