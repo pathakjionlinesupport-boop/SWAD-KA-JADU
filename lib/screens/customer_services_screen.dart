@@ -201,7 +201,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                   title: 'Rozgar Sangam',
                   detail: hi ? 'काम भी, काम करने वाले भी' : 'Jobs And People, Connected',
                   dark: dark,
-                  onTap: () => _openControlledAction(context, 'workerRegistration', const WorkerRegistrationScreen()),
+                  onTap: () => _open(context, 6),
                 ),
                 const SizedBox(height: 10),
 
