@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -28,6 +29,7 @@ class AdminHomeScreen extends StatefulWidget {
 
 class _AdminHomeScreenState extends State<AdminHomeScreen> {
   bool _locking = false;
+  Timer? _providerMatchingTimer;
 
   @override
   void initState() {
@@ -35,6 +37,15 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     // On Admin entry, automatically scan pending vehicle/room/catering requests.
     // Gemini only creates review proposals; it never confirms or contacts anyone.
     Future<void>.delayed(Duration.zero, _runAutomaticProviderMatching);
+    _providerMatchingTimer = Timer.periodic(const Duration(minutes: 10), (_) {
+      if (mounted && !_locking) _runAutomaticProviderMatching();
+    });
+  }
+
+  @override
+  void dispose() {
+    _providerMatchingTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _runAutomaticProviderMatching() async {
