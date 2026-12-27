@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import '../theme/app_theme.dart';
+import '../utils/service_localization.dart';
 
 class CustomerProfileAvatar extends StatefulWidget {
   final double size;
@@ -39,7 +40,7 @@ class _CustomerProfileAvatarState extends State<CustomerProfileAvatar> {
       await _storage.write(key: _storageKey, value: saved.path);
       if (mounted) setState(() => _photoPath = saved.path);
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कैमरा फोटो सेव नहीं हो सकी। कैमरा अनुमति जाँचें।')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'कैमरा फोटो सेव नहीं हो सकी। कैमरा अनुमति जाँचें।'))));
       debugPrint('Customer camera profile photo failed: $error');
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -50,7 +51,7 @@ class _CustomerProfileAvatarState extends State<CustomerProfileAvatar> {
     final hasPhoto = _photoPath != null && File(_photoPath!).existsSync();
     return Semantics(
       button: true,
-      label: 'कैमरे से प्रोफाइल फोटो लें',
+      label: serviceText(context, 'कैमरे से प्रोफाइल फोटो लें'),
       child: InkWell(
         onTap: _takePhoto,
         customBorder: const CircleBorder(),
