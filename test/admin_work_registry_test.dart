@@ -8,11 +8,11 @@ void main() {
     expect(find.text('कुल काम'), findsOneWidget);
     expect(find.text('Automatic'), findsOneWidget);
     expect(find.text('Admin'), findsOneWidget);
-    expect(find.text('Automatic अनुपात: 64.3%'), findsOneWidget);
+    expect(find.text('Automatic अनुपात: 60.0%'), findsOneWidget);
     expect(find.text('Admin करेगा'), findsOneWidget);
     expect(find.text('Automatic होगा'), findsOneWidget);
-    expect(find.text('14'), findsOneWidget);
+    expect(find.text('15'), findsOneWidget);
     expect(find.text('9'), findsOneWidget);
-    expect(find.text('5'), findsOneWidget);
+    expect(find.text('6'), findsOneWidget);
   });
 }
