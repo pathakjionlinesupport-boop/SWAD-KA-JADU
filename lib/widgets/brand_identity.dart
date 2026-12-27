@@ -56,6 +56,9 @@ class BrandWordmark extends StatelessWidget {
         style: TextStyle(color: light ? Colors.white : AppTheme.adaptiveTextColor(AppTheme.forest),
           fontSize: compact ? 16 : 19, fontWeight: FontWeight.w900,
           letterSpacing: compact ? .7 : 1.15)),
+      const SizedBox(height: 3),
+      Text(Localizations.localeOf(context).languageCode == 'en' ? 'Every Service, One Destination' : 'हर सेवा, एक ही जगह', maxLines: 1, overflow: TextOverflow.ellipsis,
+        style: TextStyle(color: light ? Colors.white70 : AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: compact ? 9 : 11, fontWeight: FontWeight.w600)),
     ],
   );
 }

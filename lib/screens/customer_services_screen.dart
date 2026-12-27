@@ -39,12 +39,12 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
     }
   }
 
-  static const _services = <({IconData icon, String title, String subtitle, String tag, Color accent})>[
-    (icon: Icons.handyman_rounded, title: 'घर और दुकान के काम', subtitle: 'बढ़ई, प्लंबर, इलेक्ट्रिशियन, पेंटर और अन्य कारीगर बुक करें।', tag: 'काम करवाएँ / काम पाएँ', accent: Color(0xFF16845B)),
-    (icon: Icons.temple_hindu_rounded, title: 'पंडित एवं धार्मिक सेवाएँ', subtitle: 'पूजा, हवन, विवाह संस्कार, कथा और अन्य धार्मिक आयोजन।', tag: 'धार्मिक सेवाएँ', accent: Color(0xFFB77919)),
-    (icon: Icons.favorite_rounded, title: 'विवाह परिचय', subtitle: 'वर-वधू का निजी परिचय पंजीकरण और सुरक्षित संपर्क प्रक्रिया।', tag: 'निजी परिचय', accent: Color(0xFFB64A61)),
-    (icon: Icons.celebration_rounded, title: 'कैटरिंग एवं कार्यक्रम', subtitle: 'टिफिन, भंडारा, लंगर, समारोह और बड़े आयोजनों की भोजन सेवा।', tag: 'भोजन एवं आयोजन', accent: Color(0xFFB77919)),
-    (icon: Icons.travel_explore_rounded, title: 'हरिद्वार यात्रा सुविधा', subtitle: 'लोकल गाड़ी, पिकअप-ड्रॉप और ठहरने के लिए अनुरोध भेजें।', tag: 'यात्रा एवं ठहराव', accent: Color(0xFF2876A5)),
+  static const _services = <({IconData icon, String title, String subtitle, String tag, String brand, String taglineHi, String taglineEn, Color accent})>[
+    (icon: Icons.handyman_rounded, title: 'घर और दुकान के काम', subtitle: 'बढ़ई, प्लंबर, इलेक्ट्रिशियन, पेंटर और अन्य कारीगर बुक करें।', tag: 'काम करवाएँ / काम पाएँ', brand: 'Ghar Seva', taglineHi: 'भरोसे के कारीगर, आपके द्वार', taglineEn: 'Trusted Experts At Your Door', accent: Color(0xFF16845B)),
+    (icon: Icons.temple_hindu_rounded, title: 'पंडित एवं धार्मिक सेवाएँ', subtitle: 'पूजा, हवन, विवाह संस्कार, कथा और अन्य धार्मिक आयोजन।', tag: 'धार्मिक सेवाएँ', brand: 'Sanskar Seva', taglineHi: 'हर संस्कार, सही विधि के साथ', taglineEn: 'Every Ritual, Done The Right Way', accent: Color(0xFFB77919)),
+    (icon: Icons.favorite_rounded, title: 'विवाह परिचय', subtitle: 'वर-वधू का निजी परिचय पंजीकरण और सुरक्षित संपर्क प्रक्रिया।', tag: 'निजी परिचय', brand: 'Vivah Sangam', taglineHi: 'जहाँ रिश्ते दिल से बनते हैं', taglineEn: 'Where Hearts Find Their Match', accent: Color(0xFFB64A61)),
+    (icon: Icons.celebration_rounded, title: 'कैटरिंग एवं कार्यक्रम', subtitle: 'टिफिन, भंडारा, लंगर, समारोह और बड़े आयोजनों की भोजन सेवा।', tag: 'भोजन एवं आयोजन', brand: 'Daawat', taglineHi: 'आपका कार्यक्रम, हमारी शान', taglineEn: 'Your Celebration, Our Pride', accent: Color(0xFFB77919)),
+    (icon: Icons.travel_explore_rounded, title: 'हरिद्वार यात्रा सुविधा', subtitle: 'लोकल गाड़ी, पिकअप-ड्रॉप और ठहरने के लिए अनुरोध भेजें।', tag: 'यात्रा एवं ठहराव', brand: 'Haridwar Yatra', taglineHi: 'यात्रा आसान, दर्शन महान', taglineEn: 'Easy Journey, Divine Darshan', accent: Color(0xFF2876A5)),
   ];
 
   Widget _publishedPoster() => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
@@ -174,12 +174,12 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                         ]),
                         const SizedBox(height: 16),
                         Text(
-                          hi ? 'आपकी हर ज़रूरत के लिए, एक भरोसेमंद जगह' : 'A trusted place for everyday needs',
+                          hi ? 'हर सेवा, एक ही जगह' : 'Every Service, One Destination',
                           style: const TextStyle(color: Colors.white, fontSize: 20, height: 1.28, fontWeight: FontWeight.w900),
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          hi ? 'सेवा चुनें और आसान तरीके से अनुरोध भेजें।' : 'Choose a service and send your request with ease.',
+                          hi ? 'SEVA SANGAM — आपकी हर जरूरत के लिए भरोसेमंद सेवा मंच।' : 'SEVA SANGAM — a trusted destination for everyday services.',
                           style: const TextStyle(color: Color(0xFFE1EEE6), fontSize: 12, height: 1.5),
                         ),
                       ],
@@ -237,7 +237,11 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                           Expanded(child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(hi ? service.title : _englishTitle(index), style: TextStyle(color: textColor, fontWeight: FontWeight.w900, fontSize: 15.5, height: 1.25)),
+                              Text(service.brand, style: TextStyle(color: service.accent, fontWeight: FontWeight.w900, fontSize: 16, letterSpacing: .25)),
+                              const SizedBox(height: 3),
+                              Text(hi ? service.taglineHi : service.taglineEn, style: TextStyle(color: textColor, fontWeight: FontWeight.w800, fontSize: 12, height: 1.25)),
+                              const SizedBox(height: 5),
+                              Text(hi ? service.title : _englishTitle(index), style: TextStyle(color: textColor.withOpacity(.86), fontWeight: FontWeight.w700, fontSize: 12, height: 1.25)),
                               const SizedBox(height: 5),
                               Text(hi ? service.subtitle : _englishSubtitle(index), style: TextStyle(color: dark ? Colors.white70 : const Color(0xFF66716A), fontSize: 11.5, height: 1.4)),
                               const SizedBox(height: 8),
@@ -278,8 +282,8 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                 const SizedBox(height: 10),
                 _serviceActionCard(
                   icon: Icons.engineering_rounded,
-                  title: hi ? 'काम पाने के लिए पंजीकरण' : 'Register to Find Work',
-                  detail: hi ? 'कारीगर और सेवा प्रदाता अपना हुनर, अनुभव और कार्यक्षेत्र दर्ज करें।' : 'Workers and service providers can register their skills, experience and service area.',
+                  title: 'Rozgar Sangam',
+                  detail: hi ? 'काम भी, काम करने वाले भी' : 'Jobs And People, Connected',
                   dark: dark,
                   onTap: () => _openControlledAction(context, 'workerRegistration', const WorkerRegistrationScreen()),
                 ),

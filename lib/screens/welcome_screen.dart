@@ -78,6 +78,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                           SizedBox(height: 8),
                           SizedBox(height: 12),
 
+                          Text(hindi ? 'हर सेवा, एक ही जगह' : 'Every Service, One Destination',
+                            style: TextStyle(color: Color(0xFFFFD978), fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: .25)),
+                          SizedBox(height: 8),
                           Text(hindi ? 'सेवाएँ • अवसर • परिचय' : 'SERVICES • OPPORTUNITIES • INTRODUCTIONS',
                             style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: .7)),
                           SizedBox(height: 5),
