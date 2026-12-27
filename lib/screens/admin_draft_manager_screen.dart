@@ -102,15 +102,15 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
     if (_busyDraftIds.contains(draft.id)) return;
     final ok = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
       title: Text('प्रस्ताव लागू करें?'),
-      content: Text('“${draft.title}” को Accept करके Gemini से सुरक्षित स्थानीय बदलाव लागू करवाएँ? केवल मौजूदा मेन्यू नाम/विवरण या कैटेगरी दृश्यता जैसे सीमित बदलाव संभव हैं। डिजाइन, नई स्क्रीन या कोड बदलाव इस बटन से सीधे लागू नहीं होंगे।'),
+      content: Text('“${draft.title}” को Admin की मंज़ूरी दें? मंज़ूरी के बाद ऐप केवल उपलब्ध और सत्यापित action ही चला सकता है। यदि इस काम का action मौजूद नहीं है, तो कोई लाइव बदलाव नहीं होगा और कारण साफ दिखेगा। डिजाइन, नई स्क्रीन या कोड बदलाव इस बटन से सीधे लागू नहीं होंगे।'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text('वापस')),
-        ElevatedButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text('Accept और लागू करें')),
+        ElevatedButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text('Accept / मंज़ूरी दें')),
       ],
     ));
     if (ok != true || !mounted) return;
     setState(() => _busyDraftIds.add(draft.id));
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gemini सुरक्षित बदलाव लागू करने की कोशिश कर रहा है…')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('मंज़ूरी के बाद उपलब्ध action की जाँच हो रही है…')));
     try {
       final result = await AiCommandOrchestrator.instance.applyApprovedDraft(draft);
       if (!mounted) return;
