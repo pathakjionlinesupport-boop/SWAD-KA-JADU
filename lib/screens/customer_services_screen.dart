@@ -11,6 +11,7 @@ import 'special_services_screen.dart';
 import 'service_provider_jobs_screen.dart';
 import 'catering_services_screen.dart';
 import 'haridwar_travel_booking_screen.dart';
+import 'customer_booking_status_screen.dart';
 
 class CustomerServicesScreen extends StatefulWidget {
   const CustomerServicesScreen({super.key});
@@ -237,7 +238,15 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 26),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(hi ? 'काम और प्रोफाइल' : 'Work & profile', style: TextStyle(color: textColor, fontSize: 17, fontWeight: FontWeight.w900)),
+                Text(hi ? 'मेरी बुकिंग और काम' : 'My bookings & work', style: TextStyle(color: textColor, fontSize: 17, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 10),
+                _serviceActionCard(
+                  icon: Icons.receipt_long_rounded,
+                  title: hi ? 'मेरी बुकिंग / मेरी स्थिति' : 'My Bookings / Status',
+                  detail: hi ? 'खाना, काम, विवाह, कैटरिंग और यात्रा की स्थिति देखें।' : 'Track food, work, marriage, catering and travel requests.',
+                  dark: dark,
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerBookingStatusScreen())),
+                ),
                 const SizedBox(height: 10),
                 _serviceActionCard(
                   icon: Icons.engineering_rounded,
