@@ -8,9 +8,14 @@ class AdminServiceMatchingScreen extends StatelessWidget {
     try {
       final city = (booking.data()['city'] ?? 'Haridwar').toString().toLowerCase();
       final providers = await FirebaseFirestore.instance.collection('serviceProviders')
-          .where('status', isEqualTo: 'approved').where('providerType', isEqualTo: type).get();
+          .where('status', isEqualTo: 'approved').get();
+      String normalizeCity(String value) {
+        final normalized = value.trim().toLowerCase();
+        return normalized == 'हरिद्वार' ? 'haridwar' : normalized;
+      }
       final eligible = providers.docs.where((p) =>
-        (p.data()['city'] ?? '').toString().toLowerCase() == city).toList();
+        p.data()['providerType'] == type &&
+        normalizeCity((p.data()['city'] ?? '').toString()) == normalizeCity(city)).toList();
       if (!context.mounted) return;
       if (eligible.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('इस शहर और सेवा के लिए कोई मंजूर प्रदाता उपलब्ध नहीं है।')));
