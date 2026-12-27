@@ -69,7 +69,7 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
     body: SafeArea(child: Column(children: [
       Expanded(child: PaymentDetailsPanel(amount: widget.amount, onPayWithUpi: _pay)),
       Padding(padding: const EdgeInsets.all(12), child: Column(children: [
-        TextField(controller: _utr, keyboardType: TextInputType.number,
+        TextField(controller: _utr, keyboardType: TextInputType.text, textCapitalization: TextCapitalization.characters,
           inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9-]'))],
           decoration: InputDecoration(labelText: serviceText(context, 'UPI UTR / PayPal Transaction Reference'))),
         const SizedBox(height: 8),
