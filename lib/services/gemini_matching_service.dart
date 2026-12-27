@@ -9,7 +9,17 @@ class GeminiMatchingService {
   static final instance = GeminiMatchingService._();
   final _db = FirebaseFirestore.instance;
 
-  Future<int> runBatch() async {
+  Future<bool> isIntelligentEnabled() async {
+    try {
+      final settings = await _db.doc('serviceControls/current').get();
+      return settings.data()?['intelligentEnabled'] != false;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  Future<int> runBatch({bool force = false}) async {
+    if (!force && !await isIntelligentEnabled()) return 0;
     var count = 0;
     final requests = await _db.collection('specialServiceBookings').where('bookingStatus', isEqualTo: 'pending').limit(60).get();
     final workers = await _db.collection('serviceWorkers').where('status', isEqualTo: 'approved').limit(120).get();
@@ -53,13 +63,13 @@ class GeminiMatchingService {
       if (!fresh.any((g) => g.id == id)) continue;
       await _save('marriage', bride.id, id!, result); count++;
     }
-    count += await runProviderBatch();
     return count;
   }
 
   /// Automatically proposes the best Admin-approved vehicle, room or catering
   /// provider for each pending request. It never confirms a booking.
-  Future<int> runProviderBatch() async {
+  Future<int> runProviderBatch({bool force = false}) async {
+    if (!force && !await isIntelligentEnabled()) return 0;
     var created = 0;
     final db = FirebaseFirestore.instance;
     final providers = await db.collection('serviceProviders')
@@ -79,6 +89,7 @@ class GeminiMatchingService {
       for (final booking in bookings) {
         final data = booking.data();
         if ((data['bookingStatus'] ?? 'pending').toString() != 'pending') continue;
+        if ((data['assignedProviderId'] ?? '').toString().isNotEmpty) continue;
         final type = forcedType.isEmpty
             ? (data['bookingType'] ?? '').toString()
             : forcedType;
@@ -228,7 +239,7 @@ class GeminiMatchingService {
     if(!a.exists||!b.exists) throw Exception('एक पक्ष का रिकॉर्ड उपलब्ध नहीं है।');
     return {'a':a.data()!,'b':b.data()!};
   }
-  Future<void> reject(String id) => _db.collection('matchingDrafts').doc(id).update({'status':'rejected','updatedAt':FieldValue.serverTimestamp()});
+  Future<void> reject(String id) => _db.collection('matchingDrafts').doc(id).delete();
   Future<void> accept(String id,Map<String,dynamic> d,Map<String,dynamic> parties) async {
     final a=parties['a'] as Map<String,dynamic>, b=parties['b'] as Map<String,dynamic>;
     final auid=(a['uid']??'').toString(), buid=(b['uid']??'').toString();

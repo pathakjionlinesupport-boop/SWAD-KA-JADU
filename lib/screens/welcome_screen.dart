@@ -73,7 +73,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             ),
                             child: BrandEmblem(size: 70)),
                           SizedBox(height: 15),
-                          Text('SEVA SANGAM', textAlign: TextAlign.center,
+                          Text(hindi ? 'सेवा संगम' : 'SEVA SANGAM', textAlign: TextAlign.center,
                             style: TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: 1.25)),
                           SizedBox(height: 8),
                           SizedBox(height: 12),
@@ -125,7 +125,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         ),
                         items: [
                           DropdownMenuItem(value: 'hi', child: Text(_language == 'en' ? 'Hindi' : 'हिन्दी')),
-                          const DropdownMenuItem(value: 'en', child: Text('English')),
+                          DropdownMenuItem(value: 'en', child: Text(_language == 'hi' ? 'अंग्रेज़ी' : 'English')),
                         ],
                         onChanged: (value) => setState(() => _language = value ?? 'hi'),
                       ),

@@ -70,41 +70,6 @@ class AdminServiceMatchingScreen extends StatelessWidget {
     }
   }
 
-  Widget _bookings(BuildContext context, String collection, String type) =>
-    StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance.collection(collection).orderBy('createdAt', descending: true).snapshots(),
-      builder: (context, snapshot) {
-        if (snapshot.hasError) return Center(child: Text('बुकिंग नहीं खुलीं: ' + snapshot.error.toString()));
-        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-        final docs = snapshot.data!.docs;
-        if (docs.isEmpty) return const Center(child: Text('कोई अनुरोध नहीं है।'));
-        return ListView.builder(
-          padding: const EdgeInsets.all(12), itemCount: docs.length,
-          itemBuilder: (context, i) {
-            final d = docs[i]; final data = d.data();
-            final actualType = type == 'travel' ? (data['bookingType'] ?? 'vehicle').toString() : 'catering';
-            return Card(child: ListTile(
-              title: Text(type == 'travel' ? actualType + ' • ' + (data['customerName'] ?? '').toString() : (data['serviceType'] ?? 'Catering').toString()),
-              subtitle: Text((data['city'] ?? 'Haridwar').toString() + ' • ' + (data['bookingStatus'] ?? 'pending').toString()),
-              isThreeLine: false,
-              trailing: IconButton(
-                tooltip: 'मंजूर प्रदाता से प्रस्ताव',
-                icon: const Icon(Icons.person_search_rounded),
-                onPressed: () async {
-                try {
-                  final count = await GeminiMatchingService.instance.runProviderBatch();
-                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(count == 0 ? 'कोई नया उपयुक्त AI प्रस्ताव नहीं मिला।' : '$count AI प्रस्ताव Admin समीक्षा में आए।')));
-                } catch (error) {
-                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('AI मिलान नहीं हो सका: $error')));
-                }
-              },
-              ),
-            ));
-          },
-        );
-      },
-    );
-
   Widget _proposals(BuildContext context) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
     stream: FirebaseFirestore.instance.collection('serviceMatchProposals').orderBy('createdAt', descending: true).snapshots(),
     builder: (context, snapshot) {
@@ -143,17 +108,38 @@ class AdminServiceMatchingScreen extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) => DefaultTabController(
-    length: 3,
-    child: Scaffold(
-      appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), const Expanded(child: Text('गाड़ी / कमरा / Catering Match', maxLines: 1, overflow: TextOverflow.ellipsis))]), bottom: const TabBar(tabs: [
-        Tab(text: 'यात्रा अनुरोध'), Tab(text: 'Catering अनुरोध'), Tab(text: 'Admin प्रस्ताव'),
-      ])),
-      body: TabBarView(children: [
-        _bookings(context, 'haridwarTravelBookings', 'travel'),
-        _bookings(context, 'cateringBookings', 'catering'),
-        _proposals(context),
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: Row(children: [
+        BrandEmblem(size: 30),
+        const SizedBox(width: 9),
+        const Expanded(child: Text('गाड़ी / कमरा / Catering प्रस्ताव', maxLines: 1, overflow: TextOverflow.ellipsis)),
       ]),
+      actions: [
+        IconButton(
+          tooltip: 'Admin के button से AI matching चलाएँ',
+          icon: const Icon(Icons.auto_awesome_rounded),
+          onPressed: () async {
+            try {
+              final count = await GeminiMatchingService.instance.runProviderBatch(force: true);
+              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text(count == 0 ? 'कोई नया उपयुक्त प्रस्ताव नहीं मिला।' : '$count प्रस्ताव Admin समीक्षा में आए।'),
+              ));
+            } catch (error) {
+              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('AI matching नहीं हो सकी: $error')),
+              );
+            }
+          },
+        ),
+      ],
     ),
+    body: Column(children: [
+      const Padding(
+        padding: EdgeInsets.fromLTRB(16, 10, 16, 4),
+        child: Text('बुकिंग और ग्राहक स्थिति केवल “सभी ऑर्डर और बुकिंग” में रखें। यहाँ केवल AI प्रस्तावों की Admin समीक्षा होगी।'),
+      ),
+      Expanded(child: _proposals(context)),
+    ]),
   );
 }

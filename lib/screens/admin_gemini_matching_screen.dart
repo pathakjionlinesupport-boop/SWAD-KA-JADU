@@ -15,7 +15,7 @@ class _AdminGeminiMatchingScreenState extends State<AdminGeminiMatchingScreen>{
   Future<void> _run() async {
     setState(()=>_running=true);
     try {
-      final n=await _service.runBatch();
+      final n=await _service.runBatch(force:true);
       if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(n==0?'अभी कोई नया उपयुक्त मिलान नहीं मिला।':'$n नए Gemini प्रस्ताव Draft Manager में आए।')));
     } catch(e) {
       if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('मिलान प्रक्रिया पूरी नहीं हुई: $e')));
@@ -49,7 +49,7 @@ class _AdminGeminiMatchingScreenState extends State<AdminGeminiMatchingScreen>{
         actions:[
           TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('वापस')),
           TextButton(onPressed:busy?null:()async{setDialog(()=>busy=true);try{await _service.reject(id);if(ctx.mounted)Navigator.pop(ctx);}catch(e){setDialog(()=>busy=false);if(ctx.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('$e')));}},child:const Text('Reject')),
-          OutlinedButton(onPressed:busy?null:()async{setDialog(()=>busy=true);try{await _service.reject(id);await _service.runBatch();if(ctx.mounted)Navigator.pop(ctx);}catch(e){setDialog(()=>busy=false);if(ctx.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('$e')));}},child:const Text('Another')),
+          OutlinedButton(onPressed:busy?null:()async{setDialog(()=>busy=true);try{await _service.reject(id);await _service.runBatch(force:true);if(ctx.mounted)Navigator.pop(ctx);}catch(e){setDialog(()=>busy=false);if(ctx.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('$e')));}},child:const Text('Another')),
           FilledButton(onPressed:busy||!consentA||!consentB?null:()async{setDialog(()=>busy=true);try{await _service.accept(id,d,p);if(ctx.mounted)Navigator.pop(ctx);if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('डील पक्की हुई। दोनों पक्षों के लिए संपर्क विवरण उपलब्ध करा दिए गए।')));}catch(e){setDialog(()=>busy=false);if(ctx.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('स्वीकृति नहीं हुई: $e')));}},child:Text(busy?'प्रतीक्षा…':'Accept • डील पक्की')),
         ],
       )));
