@@ -123,7 +123,7 @@ class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
         return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
           stream: FirebaseFirestore.instance.doc('serviceControls/current').snapshots(),
           builder: (context, serviceSnapshot) {
-            if (serviceSnapshot.data?.data()?['food'] == false) {
+            if (serviceSnapshot.data?.data()?['food'] == false || serviceSnapshot.data?.data()?['restaurantMarketplace'] == false) {
               return Scaffold(
                 appBar: AppBar(title: const Text('खाने की सेवा')),
                 body: const Center(child: Text('खाने की सेवा अभी Admin द्वारा बंद है।')),
