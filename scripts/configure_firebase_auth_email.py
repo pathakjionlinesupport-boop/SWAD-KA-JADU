@@ -35,7 +35,8 @@ if get.status_code == 403:
     raise SystemExit(
         "Firebase Auth config read denied (HTTP 403). Required IAM permission: "
         "firebaseauth.configs.get. Grant Firebase Authentication Admin (or a custom "
-        "role containing this permission) to the existing service account."
+        "role containing this permission) to the existing service account. "
+        f"API response: {get.text[:1000]}"
     )
 if get.status_code == 404:
     raise SystemExit(
@@ -62,7 +63,8 @@ if patch.status_code == 403:
     raise SystemExit(
         "Firebase Auth email-template update denied (HTTP 403). Required IAM permission: "
         "firebaseauth.configs.update. Grant Firebase Authentication Admin (or a custom "
-        "role containing this permission) to the existing service account."
+        "role containing this permission) to the existing service account. "
+        f"API response: {patch.text[:1000]}"
     )
 if patch.status_code in (400, 404):
     raise SystemExit(
