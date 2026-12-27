@@ -146,6 +146,21 @@ class AdminOrdersScreen extends StatelessWidget {
                                     onPressed: () => _setServiceWorkflow(context, entry, {'paymentStatus': 'verified'}),
                                     child: const Text('भुगतान सत्यापित'),
                                   ),
+                                if ((entry.prefix == 'VEH' || entry.prefix == 'ROOM') && status == 'pending')
+                                  OutlinedButton(
+                                    onPressed: () => _setServiceWorkflow(context, entry, {'bookingStatus': 'contacted'}),
+                                    child: const Text('संपर्क किया'),
+                                  ),
+                                if ((entry.prefix == 'VEH' || entry.prefix == 'ROOM') && status == 'confirmed')
+                                  OutlinedButton(
+                                    onPressed: () => _setServiceWorkflow(context, entry, {'bookingStatus': 'completed'}),
+                                    child: const Text('सेवा पूरी'),
+                                  ),
+                                if ((entry.prefix == 'VEH' || entry.prefix == 'ROOM') && status != 'rejected' && status != 'completed')
+                                  OutlinedButton(
+                                    onPressed: () => _setServiceWorkflow(context, entry, {'bookingStatus': 'rejected'}),
+                                    child: const Text('अस्वीकार'),
+                                  ),
                               ]),
                             ),
                         ]));
