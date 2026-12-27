@@ -17,9 +17,10 @@ class AiProviderDefaults {
   /// The API key itself remains in Android Secure Storage.
   static const bool providerConnectionConfigured = false;
 
-  /// Routine, reversible app maintenance is delegated to Gemini.
-  static const int routineAutonomyPercent = 95;
-  static const bool routineChangesMayProceedWithoutApproval = true;
+  /// Desired long-term operating target only; not a measured live percentage.
+  static const int routineAutonomyTargetPercent = 95;
+  /// Every change remains Draft-first until an explicitly supported action exists.
+  static const bool routineChangesMayProceedWithoutApproval = false;
 
   /// Owner approval is mandatory for high-impact or protected operations.
   static const bool highImpactApprovalRequired = true;
