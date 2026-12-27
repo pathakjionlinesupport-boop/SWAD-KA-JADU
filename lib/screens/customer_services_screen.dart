@@ -71,7 +71,21 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
     },
   );
 
-  void _open(BuildContext context, int index) {
+  Future<void> _open(BuildContext context, int index) async {
+    final controls = await FirebaseFirestore.instance.doc('serviceControls/current').get().catchError((_) => null);
+    final data = controls?.data() ?? <String, dynamic>{};
+    final keys = switch (index) {
+      0 => <String>['work'],
+      1 => <String>['pandit'],
+      2 => <String>['marriage'],
+      3 => <String>['catering'],
+      _ => <String>['vehicle', 'room'],
+    };
+    final available = keys.any((key) => data[key] != false);
+    if (!available) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('यह सेवा अभी Admin द्वारा बंद है।')));
+      return;
+    }
     final Widget page = switch (index) {
       0 => const SpecialServicesScreen(),
       1 => const PanditBookingScreen(),
@@ -79,7 +93,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
       3 => CateringServicesScreen(),
       _ => const HaridwarTravelBookingScreen(),
     };
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+    if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
   }
 
   @override
