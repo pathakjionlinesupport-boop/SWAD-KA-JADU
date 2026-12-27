@@ -57,6 +57,9 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
     if (!mounted || _checkingReadiness) return;
     setState(() { _checkingReadiness = true; _readinessError = null; });
     try {
+      if (!await GeminiApiService.instance.hasApiKey()) {
+        throw StateError('Gemini API Key इस डिवाइस के सुरक्षित स्टोरेज में उपलब्ध नहीं है। पहले Admin Gemini Settings में key सेव करें।');
+      }
       final saved = await _storage.read(key: _readyKey);
       if (saved == 'yes') {
         if (mounted) {
@@ -68,9 +71,8 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         }
         return;
       }
-      if (!await GeminiApiService.instance.hasApiKey()) {
-        throw StateError('Gemini API Key इस डिवाइस के सुरक्षित स्टोरेज में उपलब्ध नहीं है। पहले Admin Gemini Settings में key सेव करें।');
-      }
+      _messages.removeWhere((m) => m['text'] == 'I AM READY');
+      _saveHistory();
       final manual = await rootBundle.loadString('assets/knowledge/SEVA_SANGAM_INTELLIGENT_MANUAL.md');
       if (manual.trim().length < 3000) {
         throw StateError('स्थायी Intelligent जानकारी अधूरी या पढ़ने योग्य नहीं है।');
