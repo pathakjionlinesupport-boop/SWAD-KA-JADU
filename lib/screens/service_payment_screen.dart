@@ -50,7 +50,7 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
       if (mounted && _country == country) setState(() => _foreignAmount = converted);
     } catch (_) {
       if (mounted && _country == country) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('विदेशी मुद्रा दर अभी नहीं मिली। कृपया बाद में फिर प्रयास करें।')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'विदेशी मुद्रा दर अभी नहीं मिली। कृपया बाद में फिर प्रयास करें।'))));
       }
     } finally { if (mounted && _country == country) setState(() => _quoteLoading = false); }
   }
