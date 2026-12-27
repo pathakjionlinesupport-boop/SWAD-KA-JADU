@@ -1634,7 +1634,7 @@ class _MyShopScreenState extends State<MyShopScreen> {
             Navigator.of(context).popUntil((route) => route.isFirst);
             return;
           }
-          final page = index == 1 ? const FoodCityAccessGate(child: RestaurantMarketplaceScreen())
+          final page = index == 1 ? const RestaurantMarketplaceScreen()
             : index == 2 ? CustomerOrdersScreen() : FoodCityAccessGate(child: CartScreen());
           Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute(builder: (_) => page), (route) => route.isFirst);
