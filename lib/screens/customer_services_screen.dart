@@ -84,7 +84,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
     };
     final available = keys.any((key) => data[key] != false);
     if (!available) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(hi ? 'यह सेवा अभी Admin द्वारा बंद है।' : 'This service is currently unavailable.')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Localizations.localeOf(context).languageCode != 'en' ? 'यह सेवा अभी Admin द्वारा बंद है।' : 'This service is currently unavailable.')));
       return;
     }
     final Widget page = switch (index) {
