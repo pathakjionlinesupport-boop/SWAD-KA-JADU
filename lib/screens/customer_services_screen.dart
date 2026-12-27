@@ -282,7 +282,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                 const SizedBox(height: 10),
                 _serviceActionCard(
                   icon: Icons.engineering_rounded,
-                  title: hi ? 'काम पाने के लिए पंजीकरण' : 'Register to Find Work',
+                  title: 'Rozgar Sangam',
                   detail: hi ? 'काम भी, काम करने वाले भी' : 'Jobs And People, Connected',
                   dark: dark,
                   onTap: () => _openControlledAction(context, 'workerRegistration', const WorkerRegistrationScreen()),
