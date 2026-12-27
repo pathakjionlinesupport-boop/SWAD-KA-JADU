@@ -29,6 +29,7 @@ class AdminHomeScreen extends StatefulWidget {
 
 class _AdminHomeScreenState extends State<AdminHomeScreen> {
   bool _locking = false;
+  bool _providerMatchingRunning = false;
   Timer? _providerMatchingTimer;
 
   @override
@@ -49,10 +50,14 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   }
 
   Future<void> _runAutomaticProviderMatching() async {
+    if (_providerMatchingRunning) return;
+    _providerMatchingRunning = true;
     try {
       await GeminiMatchingService.instance.runProviderBatch();
     } catch (error) {
       debugPrint('Automatic provider matching deferred: $error');
+    } finally {
+      _providerMatchingRunning = false;
     }
   }
 
