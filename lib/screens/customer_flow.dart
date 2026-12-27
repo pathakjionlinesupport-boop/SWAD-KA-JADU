@@ -955,7 +955,246 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
   }
 
   void _submit() {
-    if (!RegExp(r'^[0-9]{8,20}$').hasMatch(utr.text.trim())) {
+    if (!RegExp(r'^[A-Za-z0-9-]{8,40}
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('कृपया सही UPI UTR / PayPal Transaction Reference दर्ज करें।')));
+      return;
+    }
+    if (screenshotPath == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('भुगतान का स्क्रीनशॉट चुनना जरूरी है।')));
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) =>
+      OrderReviewScreen(address: widget.address, latitude: widget.latitude, longitude: widget.longitude, customerName: widget.customerName, customerPhone: widget.customerPhone, utr: utr.text.trim(), method: 'UPI / PayPal • Transaction Ref: ${utr.text.trim()}', paymentScreenshotPath: screenshotPath)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final amount = PreviewCart.instance.total;
+    return Scaffold(
+      appBar: AppBar(title: Text('UPI भुगतान'),
+        bottom: HaridwarWelcomePoster(title: 'सहज भुगतान का अनुभव', subtitle: 'भुगतान के चरण पूरे करें।')),
+      body: SafeArea(child: Column(children: [
+        Expanded(child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // Show the actual catalogue discount before payment. The UPI amount
+            // remains the same cart total used by the order review.
+            Card(child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(Localizations.localeOf(context).languageCode == 'en'
+                    ? 'Order savings' : 'ऑर्डर की बचत',
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                for (final line in PreviewCart.instance.items.value.values)
+                  if (line.item.discountPercent > 0)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Text('${line.item.name} × ${line.quantity}: '
+                        '₹${(line.item.price * line.quantity).toStringAsFixed(2)} → '
+                        '₹${line.total.toStringAsFixed(2)} '
+                        '(${line.item.discountPercent}% off)'),
+                    ),
+                Text(Localizations.localeOf(context).languageCode == 'en'
+                    ? 'Total saved: ₹${PreviewCart.instance.items.value.values.fold<double>(0, (sum, line) => sum + (line.item.price * line.quantity - line.total)).toStringAsFixed(2)}'
+                    : 'कुल बचत: ₹${PreviewCart.instance.items.value.values.fold<double>(0, (sum, line) => sum + (line.item.price * line.quantity - line.total)).toStringAsFixed(2)}',
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text(Localizations.localeOf(context).languageCode == 'en'
+                    ? 'Total payable: ₹${amount.toStringAsFixed(2)}'
+                    : 'कुल भुगतान: ₹${amount.toStringAsFixed(2)}'),
+              ]),
+            )),
+            const SizedBox(height: 8),
+            PaymentDetailsPanel(amount: amount,
+              onPayWithUpi: upiId.isEmpty ? null : _openUpiApp),
+            const SizedBox(height: 16),
+            TextField(controller: utr, keyboardType: TextInputType.number, maxLength: 20,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: const InputDecoration(labelText: 'UTR / Transaction Number',
+                prefixIcon: Icon(Icons.receipt_long_rounded),
+                helperText: 'भुगतान पूरा होने के बाद UTR दर्ज करें।', counterText: '')),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(onPressed: _chooseScreenshot, icon: const Icon(Icons.upload_file_rounded),
+              label: Text(screenshotPath == null ? 'पेमेंट स्क्रीनशॉट चुनें' : 'स्क्रीनशॉट चुना गया')),
+            if (screenshotPath != null) ...[
+              const SizedBox(height: 8),
+              SizedBox(height: 150, child: ClipRRect(borderRadius: BorderRadius.circular(12),
+                child: Image.file(File(screenshotPath!), fit: BoxFit.contain))),
+            ],
+            const SizedBox(height: 8),
+            Text('भुगतान की पुष्टि UTR और बैंक रिकॉर्ड के मिलान के बाद ही होगी।',
+              textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11)),
+          ]),
+        )),
+        SafeArea(top: false, child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
+          child: SizedBox(width: double.infinity, child: ElevatedButton.icon(
+            onPressed: () { FocusScope.of(context).unfocus(); _submit(); },
+            icon: const Icon(Icons.check_circle_outline_rounded),
+            label: const Text('भुगतान विवरण जमा करें'))),
+        )),
+      ])),
+    );
+  }
+}
+
+class OrderReviewScreen extends StatefulWidget {
+  OrderReviewScreen({super.key, required this.address, required this.latitude, required this.longitude, required this.customerName, required this.customerPhone, required this.utr, required this.method, this.paymentScreenshotPath});
+  final String address;
+  final double latitude;
+  final double longitude;
+  final String customerName;
+  final String customerPhone;
+  final String utr;
+  final String method;
+  final String? paymentScreenshotPath;
+
+  @override
+  State<OrderReviewScreen> createState() => _OrderReviewScreenState();
+}
+
+class _OrderReviewScreenState extends State<OrderReviewScreen> {
+  bool _submitting = false;
+  late final String _submissionOrderId = FirebaseFirestore.instance.collection('orders').doc().id;
+  @override
+  Widget build(BuildContext context) {
+    final items = PreviewCart.instance.items.value.values.toList();
+    final total = PreviewCart.instance.total;
+    final itemCount = items.fold<int>(0, (sum, line) => sum + line.quantity);
+    Widget section(String title, Widget child) => Card(
+      child: Padding(padding: const EdgeInsets.all(14), child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8), child,
+        ],
+      )),
+    );
+    return Scaffold(
+      appBar: AppBar(title: const Text('ऑर्डर की समीक्षा')),
+      body: SafeArea(child: Column(children: [
+        Expanded(child: ListView(padding: const EdgeInsets.all(12), children: [
+          section('डिलीवरी की जानकारी', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(widget.customerName), Text(widget.customerPhone), Text(widget.address),
+          ])),
+          section('भुगतान विवरण', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(widget.method),
+            if (widget.paymentScreenshotPath != null) ...[
+              const SizedBox(height: 8),
+              const Text('भुगतान स्क्रीनशॉट संलग्न है'),
+              Image.file(File(widget.paymentScreenshotPath!), height: 120,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => const Text('स्क्रीनशॉट नहीं खुला। कृपया भुगतान स्क्रीन पर वापस जाकर फिर चुनें।')),
+            ],
+          ])),
+          section('आपका ऑर्डर • $itemCount आइटम', Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final line in items)
+                Padding(padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Text('${line.item.name} × ${line.quantity}  •  ₹${line.total.toStringAsFixed(2)}')),
+              const Divider(),
+              Text('कुल राशि ₹${total.toStringAsFixed(2)}',
+                style: const TextStyle(fontWeight: FontWeight.bold)),
+            ],
+          )),
+          const Text('भुगतान की पुष्टि एडमिन द्वारा होगी।', textAlign: TextAlign.center),
+        ])),
+        SafeArea(top: false, child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(children: [
+            Expanded(child: ElevatedButton.icon(
+              onPressed: _submitting ? null : () async {
+                if (_submitting) return;
+                setState(() => _submitting = true);
+                try {
+                  final orderId = await CustomerOrderSubmissionService.submit(
+                    customerName: widget.customerName,
+                    customerPhone: widget.customerPhone,
+                    deliveryAddress: widget.address,
+                    deliveryLatitude: widget.latitude,
+                    deliveryLongitude: widget.longitude,
+                    utr: widget.utr,
+                    items: items.map((line) => {
+                      'name': line.item.name,
+                      'price': line.item.salePrice,
+                      'quantity': line.quantity,
+                      'lineTotal': line.total,
+                    }).toList(),
+                    total: total,
+                    screenshotPath: widget.paymentScreenshotPath!,
+                    orderId: _submissionOrderId,
+                  );
+                  if (!context.mounted) return;
+                  PreviewCart.instance.clear();
+                  Navigator.pushAndRemoveUntil(context,
+                    MaterialPageRoute(builder: (_) => OrderSubmittedScreen(orderId: orderId)),
+                    (route) => route.isFirst);
+                } on FirebaseException catch (error) {
+                  debugPrint('Order submission Firebase failure: ${error.code}: ${error.message}');
+                  if (context.mounted) {
+                    final message = switch (error.code) {
+                      'permission-denied' => 'ऑर्डर सेव करने की Firebase अनुमति में समस्या है। कृपया एडमिन से सेटिंग जाँच करवाएँ।',
+                      'unavailable' || 'deadline-exceeded' => 'Firebase सर्वर से संपर्क नहीं हो पाया। आपका कार्ट सुरक्षित है; नेटवर्क ठीक होने पर फिर प्रयास करें।',
+                      'resource-exhausted' => 'भुगतान स्क्रीनशॉट या ऑर्डर डेटा सीमा से बड़ा है। छोटा स्क्रीनशॉट चुनकर फिर प्रयास करें।',
+                      'unauthenticated' => 'आपका लॉगिन सत्र समाप्त हो गया है। दोबारा लॉगिन करें।',
+                      _ => 'ऑर्डर सेव नहीं हुआ (Firebase: ${error.code})। आपका कार्ट सुरक्षित है; फिर प्रयास करें।',
+                    };
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+                  }
+                } catch (error) {
+                  debugPrint('Order submission failed: $error');
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(error is StateError ? error.message : 'ऑर्डर जमा नहीं हुआ। आपका कार्ट सुरक्षित है; कृपया फिर प्रयास करें।')),
+                    );
+                  }
+                } finally {
+                  if (mounted) setState(() => _submitting = false);
+                }
+              },
+              icon: const Icon(Icons.check_circle_outline_rounded),
+              label: Text(_submitting ? 'ऑर्डर जमा हो रहा है…' : 'वास्तविक ऑर्डर जमा करें'),
+            )),
+          ]),
+        )),
+      ])),
+    );
+  }
+}
+
+class OrderSubmittedScreen extends StatelessWidget {
+  OrderSubmittedScreen({super.key, required this.orderId});
+  final String orderId;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text('ऑर्डर जमा हुआ')),
+    body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
+      Icon(Icons.check_circle, size: 78, color: AppTheme.emerald),
+      Text('आपका ऑर्डर सफलतापूर्वक जमा हो गया है', textAlign: TextAlign.center, style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
+      SizedBox(height: 10),
+      SelectableText('ऑर्डर आईडी: $orderId'),
+      SizedBox(height: 8),
+      Text('आपका UTR और भुगतान स्क्रीनशॉट सुरक्षित रूप से जमा हुआ है। भुगतान की पुष्टि एडमिन द्वारा की जाएगी।', textAlign: TextAlign.center),
+      SizedBox(height: 18),
+      ElevatedButton(onPressed: () => Navigator.popUntil(context, (route) => route.isFirst), child: Text('मुख्य मेनू पर जाएँ')),
+    ]))),
+  );
+}
+
+class PreviewFinishedScreen extends StatelessWidget {
+  PreviewFinishedScreen({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text('प्रीव्यू पूरा'),
+      bottom: HaridwarWelcomePoster(title: 'हरिद्वार में आपका स्वागत बना रहे', subtitle: 'स्वाद, सेवा और स्नेह के लिए धन्यवाद।')),
+    body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
+      Icon(Icons.check_circle, size: 78, color: AppTheme.emerald),
+      Text('स्क्रीन फ्लो पूरा हुआ!', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
+      Text('यह टेस्ट था। कोई वास्तविक ऑर्डर या भुगतान नहीं हुआ।', textAlign: TextAlign.center),
+      ElevatedButton(onPressed: () => Navigator.popUntil(context, (route) => route.isFirst), child: Text('मुख्य मेनू पर जाएँ')),
+    ]))),
+  );
+}).hasMatch(utr.text.trim())) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('कृपया सही UTR / Transaction Number दर्ज करें।')));
       return;
     }
