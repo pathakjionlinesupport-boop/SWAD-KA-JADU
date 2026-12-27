@@ -15,6 +15,7 @@ import 'customer_flow.dart';
 import '../widgets/customer_bottom_navigation.dart';
 import '../widgets/customer_profile_avatar.dart';
 import '../widgets/service_brand_poster.dart';
+import '../utils/service_localization.dart';
 
 class CustomerMenuScreen extends StatelessWidget {
   CustomerMenuScreen({super.key, this.initialCategory});
@@ -32,11 +33,11 @@ class CustomerOrdersScreen extends StatelessWidget {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     return Scaffold(
       appBar: AppBar(actions: [IconButton(
-            tooltip: 'Customer Chat / ग्राहक सहायता',
+            tooltip: hi ? 'ग्राहक सहायता' : 'Customer support',
             icon: const Icon(Icons.chat_bubble_rounded),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CustomerSupportScreen())),
-          ), IconButton(tooltip: 'ऑर्डर की स्थिति', icon: const Icon(Icons.track_changes), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CustomerBookingStatusScreen())))], title: Text(hi ? 'मेरे ऑर्डर' : 'My Orders'),
-      bottom: HaridwarWelcomePoster(title: 'आपकी भोजन यात्रा का रिकॉर्ड', subtitle: 'अपने पिछले ऑर्डर यहाँ देखें।')),
+          ), IconButton(tooltip: serviceText(context, 'ऑर्डर की स्थिति'), icon: const Icon(Icons.track_changes), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CustomerBookingStatusScreen())))], title: Text(hi ? 'मेरे ऑर्डर' : 'My Orders'),
+      bottom: HaridwarWelcomePoster(title: serviceText(context, 'आपकी भोजन यात्रा का रिकॉर्ड'), subtitle: serviceText(context, 'अपने पिछले ऑर्डर यहाँ देखें।'))),
       body: FutureBuilder<List<CustomerPreviewOrder>>(
         future: CustomerOrderHistoryStore.instance.load(),
         builder: (context, snapshot) {
@@ -898,8 +899,8 @@ class HaridwarTravelGuideScreen extends StatelessWidget {
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CustomerSupportScreen())),
           ),],
         bottom: HaridwarWelcomePoster(
-          title: 'हरिद्वार की पावन नगरी में आपका स्वागत है',
-          subtitle: 'आपकी यात्रा मंगलमय हो — यात्री देवो भवः।',
+          title: serviceText(context, 'हरिद्वार की पावन नगरी में आपका स्वागत है'),
+          subtitle: serviceText(context, 'आपकी यात्रा मंगलमय हो — यात्री देवो भवः।'),
         ),
       ),
       body: ListView(
@@ -1258,19 +1259,19 @@ class _CustomerAccountDeletionRequestScreenState extends State<CustomerAccountDe
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('खाता हटाने का अनुरोध')),
+      appBar: AppBar(title: Text(serviceText(context, 'खाता हटाने का अनुरोध'))),
       body: Form(
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.all(18),
           children: [
             HaridwarWelcomePoster(
-              title: 'आपकी जानकारी सुरक्षित रहे',
-              subtitle: 'खाता हटाने के अनुरोध की जाँच मालिक द्वारा की जाएगी।',
+              title: serviceText(context, 'आपकी जानकारी सुरक्षित रहे'),
+              subtitle: serviceText(context, 'खाता हटाने के अनुरोध की जाँच मालिक द्वारा की जाएगी।'),
             ),
             SizedBox(height: 14),
             Text(
-              'कृपया सभी जरूरी जानकारी और खाता हटाने का कारण भरें। यह अनुरोध है, तत्काल खाता हटाने की सुविधा नहीं।',
+              serviceText(context, 'कृपया सभी जरूरी जानकारी और खाता हटाने का कारण भरें। यह अनुरोध है, तत्काल खाता हटाने की सुविधा नहीं.'),
               style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), height: 1.5),
             ),
             SizedBox(height: 16),
