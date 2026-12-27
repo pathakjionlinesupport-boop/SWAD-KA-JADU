@@ -115,7 +115,22 @@ class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
             )),
           );
         }
-        return widget.child;
+        if (snapshot.hasError || !enabled) return Scaffold(
+          appBar: AppBar(title: const Text('खाने की सेवा')),
+          body: const Center(child: Text('खाने की सेवा अभी अस्थायी रूप से बंद है। कृपया बाद में प्रयास करें।')),
+        );
+        return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance.doc('serviceControls/current').snapshots(),
+          builder: (context, serviceSnapshot) {
+            if (serviceSnapshot.data?.data()?['food'] == false) {
+              return Scaffold(
+                appBar: AppBar(title: const Text('खाने की सेवा')),
+                body: const Center(child: Text('खाने की सेवा अभी Admin द्वारा बंद है।')),
+              );
+            }
+            return widget.child;
+          },
+        );
       },
     );
   }
