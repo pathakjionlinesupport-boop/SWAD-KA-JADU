@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class AdminDraft {
-  const AdminDraft({required this.id, required this.title, required this.details, required this.category, required this.cost, required this.costType, required this.createdAt, this.status = 'pending', this.sourceCommandId, this.agentName, this.variantOfDraftId, this.imagePath});
+  const AdminDraft({required this.id, required this.title, required this.details, required this.category, required this.cost, required this.costType, required this.createdAt, this.status = 'pending', this.sourceCommandId, this.agentName, this.variantOfDraftId, this.imagePath, this.actionPayload});
   final String id;
   final String title;
   final String details;
@@ -16,9 +16,10 @@ class AdminDraft {
   final String? agentName;
   final String? variantOfDraftId;
   final String? imagePath;
+  final Map<String, dynamic>? actionPayload;
 
   AdminDraft copyWith({String? status}) => AdminDraft(id: id, title: title, details: details, category: category, cost: cost, costType: costType, createdAt: createdAt, status: status ?? this.status, sourceCommandId: sourceCommandId, agentName: agentName, variantOfDraftId: variantOfDraftId, imagePath: imagePath);
-  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'details': details, 'category': category, 'cost': cost, 'costType': costType, 'createdAt': createdAt.toIso8601String(), 'status': status, 'sourceCommandId': sourceCommandId, 'agentName': agentName, 'variantOfDraftId': variantOfDraftId, 'imagePath': imagePath};
+  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'details': details, 'category': category, 'cost': cost, 'costType': costType, 'createdAt': createdAt.toIso8601String(), 'status': status, 'sourceCommandId': sourceCommandId, 'agentName': agentName, 'variantOfDraftId': variantOfDraftId, 'imagePath': imagePath, 'actionPayload': actionPayload};
   factory AdminDraft.fromJson(Map<String, dynamic> json) => AdminDraft(
     id: json['id'] as String,
     title: json['title'] as String,
@@ -32,6 +33,7 @@ class AdminDraft {
     agentName: json['agentName'] as String?,
     variantOfDraftId: json['variantOfDraftId'] as String?,
     imagePath: json['imagePath'] as String?,
+    actionPayload: json['actionPayload'] is Map ? Map<String, dynamic>.from(json['actionPayload'] as Map) : null,
   );
 }
 
