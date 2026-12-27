@@ -214,7 +214,7 @@ service cloud.firestore {
     match /paymentSettings/current {
       allow read: if true;
       allow create, update: if isApprovedAdmin()
-        && request.resource.data.keys().hasOnly(['upiId', 'qrBase64', 'payeeName', 'bankName', 'accountName', 'accountNumber', 'ifsc'])
+        && request.resource.data.keys().hasOnly(['upiId', 'qrBase64', 'payeeName', 'bankName', 'accountName', 'accountNumber', 'ifsc', 'paypalAccountEmail', 'paypalPaymentLink'])
         && request.resource.data.upiId is string
         && request.resource.data.upiId.size() <= 150
         && request.resource.data.qrBase64 is string
@@ -229,7 +229,9 @@ service cloud.firestore {
         && request.resource.data.accountNumber is string
         && request.resource.data.accountNumber.size() <= 40
         && request.resource.data.ifsc is string
-        && request.resource.data.ifsc.size() <= 20;
+        && request.resource.data.ifsc.size() <= 20
+        && (!request.resource.data.keys().hasAny(['paypalAccountEmail']) || (request.resource.data.paypalAccountEmail is string && request.resource.data.paypalAccountEmail.size() <= 200))
+        && (!request.resource.data.keys().hasAny(['paypalPaymentLink']) || (request.resource.data.paypalPaymentLink is string && request.resource.data.paypalPaymentLink.size() <= 2000));
       allow delete: if false;
     }
 
