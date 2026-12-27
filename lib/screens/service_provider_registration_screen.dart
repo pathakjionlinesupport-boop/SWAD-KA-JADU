@@ -56,12 +56,12 @@ class _ServiceProviderRegistrationScreenState extends State<ServiceProviderRegis
     appBar: AppBar(title: Text(serviceText(context, 'सेवा प्रदाता पंजीकरण'))),
     body: ListView(padding: const EdgeInsets.all(16), children: [
       ServiceBrandPoster(brand: _type == 'catering' ? 'daawat' : 'yatra'),
-      Text('वाहन, कमरा या Catering सेवा देने वाले अपना विवरण जमा करें। सेवा केवल Admin की मंजूरी के बाद मैचिंग में शामिल होगी।'),
+      Text(serviceText(context, 'वाहन, कमरा या Catering सेवा देने वाले अपना विवरण जमा करें। सेवा केवल Admin की मंजूरी के बाद मैचिंग में शामिल होगी।')),
       const SizedBox(height: 16),
       DropdownButtonFormField<String>(
         value: _type,
         decoration: InputDecoration(labelText: serviceText(context, 'सेवा का प्रकार'), border: const OutlineInputBorder()),
-        items: const [
+        items: [
           DropdownMenuItem(value: 'vehicle', child: Text(serviceText(context, 'गाड़ी / वाहन'))),
           DropdownMenuItem(value: 'room', child: Text(serviceText(context, 'कमरा / ठहराव'))),
           DropdownMenuItem(value: 'catering', child: Text(serviceText(context, 'Catering / भोजन आयोजन'))),
