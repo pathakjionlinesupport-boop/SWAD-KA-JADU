@@ -4,11 +4,9 @@ import 'package:flutter/material.dart';
 import '../services/menu_item_store.dart';
 import '../services/catalogue_defaults.dart';
 import '../theme/app_theme.dart';
-import '../widgets/home_components.dart';
 import 'customer_flow.dart';
 import '../widgets/customer_chat_action.dart';
 import '../widgets/service_brand_poster.dart';
-import '../utils/service_localization.dart';
 
 class CustomerDishDetailScreen extends StatelessWidget {
   final MenuItem item;
