@@ -443,6 +443,9 @@ jobs:
       - name: Audit customer UI localization
         run: python3 scripts/audit_customer_localization.py
 
+      - name: Validate Firebase Auth email automation
+        run: python3 -m py_compile scripts/configure_firebase_auth_email.py
+
       - name: Run Widget Tests
         run: flutter test
 
