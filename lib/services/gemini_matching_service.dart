@@ -14,7 +14,9 @@ class GeminiMatchingService {
       final settings = await _db.doc('serviceControls/current').get();
       return settings.data()?['intelligentEnabled'] != false;
     } catch (_) {
-      return true;
+      // Fail closed: if the Admin-controlled switch cannot be read, do not run background matching.
+      // Admin can still explicitly start a manual batch with force: true.
+      return false;
     }
   }
 
