@@ -14,6 +14,8 @@ import '../widgets/home_components.dart';
 import 'customer_flow.dart';
 import '../widgets/customer_bottom_navigation.dart';
 import '../widgets/customer_profile_avatar.dart';
+import '../widgets/service_brand_poster.dart';
+import '../utils/service_localization.dart';
 
 class CustomerMenuScreen extends StatelessWidget {
   CustomerMenuScreen({super.key, this.initialCategory});
@@ -31,11 +33,11 @@ class CustomerOrdersScreen extends StatelessWidget {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     return Scaffold(
       appBar: AppBar(actions: [IconButton(
-            tooltip: 'Customer Chat / ग्राहक सहायता',
+            tooltip: hi ? 'ग्राहक सहायता' : 'Customer support',
             icon: const Icon(Icons.chat_bubble_rounded),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CustomerSupportScreen())),
-          ), IconButton(tooltip: 'ऑर्डर की स्थिति', icon: const Icon(Icons.track_changes), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CustomerBookingStatusScreen())))], title: Text(hi ? 'मेरे ऑर्डर' : 'My Orders'),
-      bottom: HaridwarWelcomePoster(title: 'आपकी भोजन यात्रा का रिकॉर्ड', subtitle: 'अपने पिछले ऑर्डर यहाँ देखें।')),
+          ), IconButton(tooltip: serviceText(context, 'ऑर्डर की स्थिति'), icon: const Icon(Icons.track_changes), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CustomerBookingStatusScreen())))], title: Text(hi ? 'मेरे ऑर्डर' : 'My Orders'),
+      bottom: HaridwarWelcomePoster(title: serviceText(context, 'आपकी भोजन यात्रा का रिकॉर्ड'), subtitle: serviceText(context, 'अपने पिछले ऑर्डर यहाँ देखें।'))),
       body: FutureBuilder<List<CustomerPreviewOrder>>(
         future: CustomerOrderHistoryStore.instance.load(),
         builder: (context, snapshot) {
@@ -263,7 +265,7 @@ class CustomerProfileScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(hi ? 'मेरा प्रोफाइल' : 'My Profile'),
         actions: [IconButton(
-            tooltip: 'Customer Chat / ग्राहक सहायता',
+            tooltip: hi ? 'ग्राहक सहायता' : 'Customer support',
             icon: const Icon(Icons.chat_bubble_rounded),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CustomerSupportScreen())),
           ),],
@@ -271,6 +273,7 @@ class CustomerProfileScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(18),
         children: [
+          const ServiceBrandPoster(brand: 'seva'),
           Container(
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
@@ -367,7 +370,7 @@ class CustomerProfileScreen extends StatelessWidget {
               final user = FirebaseAuth.instance.currentUser;
               if (user == null) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('घर का स्थान सेव करने के लिए ग्राहक लॉगिन जरूरी है।')));
+                  SnackBar(content: Text(serviceText(context, 'घर का स्थान सेव करने के लिए ग्राहक लॉगिन जरूरी है।'))));
                 return;
               }
               DeliveryLocation? initial;
@@ -386,7 +389,7 @@ class CustomerProfileScreen extends StatelessWidget {
               final selected = await Navigator.push<DeliveryLocation>(context,
                 MaterialPageRoute(builder: (_) => MapLocationPickerScreen(
                   initialLocation: initial,
-                  title: 'प्रोफाइल का घर का स्थान',
+                  title: serviceText(context, 'प्रोफाइल का घर का स्थान'),
                 )));
               if (selected == null || !context.mounted) return;
               try {
@@ -396,11 +399,11 @@ class CustomerProfileScreen extends StatelessWidget {
                   'homeLongitude': selected.longitude,
                 });
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('प्रोफाइल का घर का स्थान सुरक्षित हो गया।')));
+                  SnackBar(content: Text(serviceText(context, 'प्रोफाइल का घर का स्थान सुरक्षित हो गया।'))));
               } catch (error) {
                 debugPrint('Profile home location save failed: $error');
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('स्थान सेव नहीं हुआ। इंटरनेट और प्रोफाइल सेटिंग जाँचें।')));
+                  SnackBar(content: Text(serviceText(context, 'स्थान सेव नहीं हुआ। इंटरनेट और प्रोफाइल सेटिंग जाँचें।'))));
               }
             },
           )),
@@ -577,7 +580,7 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
     final description = _complaintController.text.trim();
     if (description.length < 10) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('कृपया शिकायत थोड़ी विस्तार से लिखें।')),
+        SnackBar(content: Text(serviceText(context, 'कृपया शिकायत थोड़ी विस्तार से लिखें।'))),
       );
       return;
     }
@@ -595,14 +598,14 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
       showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text('शिकायत ईमेल तैयार है'),
-          content: Text('आपकी शिकायत आईडी $id है। ईमेल ऐप में भेजें दबाने के बाद ही शिकायत हमें प्राप्त होगी।'),
-          actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text('ठीक है'))],
+          title: Text(serviceText(context, 'शिकायत ईमेल तैयार है')),
+          content: Text(serviceText(context, 'आपकी शिकायत आईडी ') + id + serviceText(context, ' है। ईमेल ऐप में भेजें दबाने के बाद ही शिकायत हमें प्राप्त होगी।')),
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(serviceText(context, 'ठीक है')))],
         ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('शिकायत आईडी $id बनी है, लेकिन ईमेल ऐप नहीं खुला। कृपया ऐप में उपलब्ध सहायता विकल्प से संपर्क करें।')),
+        SnackBar(content: Text(serviceText(context, 'शिकायत आईडी ') + id + serviceText(context, ' बनी है, लेकिन ईमेल ऐप नहीं खुला। कृपया ऐप में उपलब्ध सहायता विकल्प से संपर्क करें।'))),
       );
     }
   }
@@ -755,7 +758,7 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
             child: Row(children: [
               SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
               SizedBox(width: 9),
-              Text('जवाब तैयार हो रहा है…', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
+              Text(serviceText(context, 'जवाब तैयार हो रहा है…'), style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
             ]),
           ),
         SafeArea(
@@ -891,13 +894,13 @@ class HaridwarTravelGuideScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(hi ? 'हरिद्वार यात्रा साथी' : 'Haridwar Travel Companion'),
         actions: [IconButton(
-            tooltip: 'Customer Chat / ग्राहक सहायता',
+            tooltip: Localizations.localeOf(context).languageCode != 'en' ? 'ग्राहक सहायता' : 'Customer support',
             icon: const Icon(Icons.chat_bubble_rounded),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CustomerSupportScreen())),
           ),],
         bottom: HaridwarWelcomePoster(
-          title: 'हरिद्वार की पावन नगरी में आपका स्वागत है',
-          subtitle: 'आपकी यात्रा मंगलमय हो — यात्री देवो भवः।',
+          title: serviceText(context, 'हरिद्वार की पावन नगरी में आपका स्वागत है'),
+          subtitle: serviceText(context, 'आपकी यात्रा मंगलमय हो — यात्री देवो भवः।'),
         ),
       ),
       body: ListView(
@@ -1238,14 +1241,14 @@ class _CustomerAccountDeletionRequestScreenState extends State<CustomerAccountDe
         showDialog<void>(
           context: context,
           builder: (dialogContext) => AlertDialog(
-            title: Text('ईमेल तैयार है'),
-            content: Text('ईमेल ऐप में भेजें दबाने के बाद ही अनुरोध हमें मिलेगा। खाता इस फॉर्म से नहीं हटेगा; जाँच और निर्णय मालिक द्वारा अलग से किया जाएगा।'),
-            actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text('ठीक है'))],
+            title: Text(serviceText(dialogContext, 'ईमेल तैयार है')),
+            content: Text(serviceText(dialogContext, 'ईमेल ऐप में भेजें दबाने के बाद ही अनुरोध हमें मिलेगा। खाता इस फॉर्म से नहीं हटेगा; जाँच और निर्णय मालिक द्वारा अलग से किया जाएगा।')),
+            actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(serviceText(dialogContext, 'ठीक है')))],
           ),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('ईमेल ऐप नहीं खुला। कृपया swadkajaaduindia@gmail.com पर अनुरोध भेजें।')),
+          SnackBar(content: Text(serviceText(context, 'ईमेल ऐप नहीं खुला। कृपया swadkajaaduindia@gmail.com पर अनुरोध भेजें।'))),
         );
       }
     } finally {
@@ -1256,26 +1259,26 @@ class _CustomerAccountDeletionRequestScreenState extends State<CustomerAccountDe
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('खाता हटाने का अनुरोध')),
+      appBar: AppBar(title: Text(serviceText(context, 'खाता हटाने का अनुरोध'))),
       body: Form(
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.all(18),
           children: [
             HaridwarWelcomePoster(
-              title: 'आपकी जानकारी सुरक्षित रहे',
-              subtitle: 'खाता हटाने के अनुरोध की जाँच मालिक द्वारा की जाएगी।',
+              title: serviceText(context, 'आपकी जानकारी सुरक्षित रहे'),
+              subtitle: serviceText(context, 'खाता हटाने के अनुरोध की जाँच मालिक द्वारा की जाएगी।'),
             ),
             SizedBox(height: 14),
             Text(
-              'कृपया सभी जरूरी जानकारी और खाता हटाने का कारण भरें। यह अनुरोध है, तत्काल खाता हटाने की सुविधा नहीं।',
+              serviceText(context, 'कृपया सभी जरूरी जानकारी और खाता हटाने का कारण भरें। यह अनुरोध है, तत्काल खाता हटाने की सुविधा नहीं.'),
               style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), height: 1.5),
             ),
             SizedBox(height: 16),
             TextFormField(
               controller: _name,
               textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(labelText: 'पूरा नाम'),
+              decoration: InputDecoration(labelText: serviceText(context, 'पूरा नाम')),
               validator: (value) => value == null || value.trim().length < 2 ? 'अपना पूरा नाम भरें।' : null,
             ),
             SizedBox(height: 12),
@@ -1283,34 +1286,34 @@ class _CustomerAccountDeletionRequestScreenState extends State<CustomerAccountDe
               controller: _phone,
               keyboardType: TextInputType.phone,
               maxLength: 10,
-              decoration: InputDecoration(labelText: 'पंजीकृत मोबाइल नंबर', prefixText: '+91  ', counterText: ''),
+              decoration: InputDecoration(labelText: serviceText(context, 'पंजीकृत मोबाइल नंबर'), prefixText: '+91  ', counterText: ''),
               validator: (value) => value == null || !RegExp(r'^[6-9][0-9]{9}$').hasMatch(value.trim()) ? 'सही 10 अंकों का मोबाइल नंबर भरें।' : null,
             ),
             SizedBox(height: 12),
             TextFormField(
               controller: _email,
               keyboardType: TextInputType.emailAddress,
-              decoration: InputDecoration(labelText: 'संपर्क ईमेल'),
+              decoration: InputDecoration(labelText: serviceText(context, 'संपर्क ईमेल')),
               validator: (value) => value == null || !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value.trim()) ? 'सही ईमेल पता भरें।' : null,
             ),
             SizedBox(height: 12),
             TextFormField(
               controller: _customerId,
-              decoration: InputDecoration(labelText: 'ग्राहक आईडी (यदि मिली हो)'),
+              decoration: InputDecoration(labelText: serviceText(context, 'ग्राहक आईडी (यदि मिली हो)')),
             ),
             SizedBox(height: 12),
             TextFormField(
               controller: _reason,
               minLines: 3,
               maxLines: 6,
-              decoration: InputDecoration(labelText: 'खाता हटाने का कारण', hintText: 'कृपया कारण विस्तार से लिखें।'),
+              decoration: InputDecoration(labelText: serviceText(context, 'खाता हटाने का कारण'), hintText: 'कृपया कारण विस्तार से लिखें।'),
               validator: (value) => value == null || value.trim().length < 10 ? 'कम-से-कम 10 अक्षरों में कारण लिखें।' : null,
             ),
             SizedBox(height: 18),
             FilledButton.icon(
               onPressed: _openingEmail ? null : _prepareRequest,
               icon: _openingEmail ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(Icons.email_outlined),
-              label: Text('अनुरोध ईमेल तैयार करें'),
+              label: Text(serviceText(context, 'अनुरोध ईमेल तैयार करें')),
             ),
             SizedBox(height: 10),
             Text(
@@ -1472,13 +1475,13 @@ class _MyShopScreenState extends State<MyShopScreen> {
       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!opened && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('यह शॉपिंग साइट अभी नहीं खुल सकी।')),
+          SnackBar(content: Text(serviceText(context, 'यह शॉपिंग साइट अभी नहीं खुल सकी।'))),
         );
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('इंटरनेट या ब्राउज़र उपलब्ध नहीं है।')),
+          SnackBar(content: Text(serviceText(context, 'इंटरनेट या ब्राउज़र उपलब्ध नहीं है।'))),
         );
       }
     }
@@ -1494,7 +1497,7 @@ class _MyShopScreenState extends State<MyShopScreen> {
         title: Text(hi ? 'माय शॉप' : 'My Shop'),
         centerTitle: true,
         actions: [IconButton(
-            tooltip: 'Customer Chat / ग्राहक सहायता',
+            tooltip: Localizations.localeOf(context).languageCode != 'en' ? 'ग्राहक सहायता' : 'Customer support',
             icon: const Icon(Icons.chat_bubble_rounded),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CustomerSupportScreen())),
           ),],
@@ -1573,10 +1576,10 @@ class _MyShopScreenState extends State<MyShopScreen> {
                       const Icon(Icons.open_in_new_rounded, size: 15, color: AppTheme.muted),
                     ]),
                     const SizedBox(height: 7),
-                    Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    Text(serviceText(context, item.title), maxLines: 1, overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w900, fontSize: 13)),
                     const SizedBox(height: 2),
-                    Expanded(child: Text(item.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    Expanded(child: Text(serviceText(context, item.subtitle), maxLines: 2, overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 10, height: 1.2))),
                     SizedBox(
                       width: double.infinity, height: 29,
@@ -1591,7 +1594,7 @@ class _MyShopScreenState extends State<MyShopScreen> {
               },
             ),
             if (filtered.isEmpty)
-              const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('कोई कैटेगरी नहीं मिली'))),
+              Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(serviceText(context, 'कोई कैटेगरी नहीं मिली')))),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),
@@ -1616,7 +1619,7 @@ class _MyShopScreenState extends State<MyShopScreen> {
               color: Theme.of(context).scaffoldBackgroundColor.withOpacity(.97),
               alignment: Alignment.center,
               padding: const EdgeInsets.all(28),
-              child: const Text('My Shop अभी Admin द्वारा बंद है। कृपया बाद में प्रयास करें।',
+              child: Text(serviceText(context, 'My Shop अभी Admin द्वारा बंद है। कृपया बाद में प्रयास करें।'),
                 textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             ));
           },

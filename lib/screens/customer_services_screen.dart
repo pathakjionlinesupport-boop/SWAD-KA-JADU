@@ -7,6 +7,7 @@ import '../services/device_location_service.dart';
 import '../theme/app_theme.dart';
 import 'customer_settings_screen.dart';
 import '../widgets/customer_chat_action.dart';
+import '../widgets/service_brand_poster.dart';
 import 'special_services_screen.dart';
 import 'service_provider_jobs_screen.dart';
 import 'catering_services_screen.dart';
@@ -83,7 +84,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
     };
     final available = keys.any((key) => data[key] != false);
     if (!available) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('यह सेवा अभी Admin द्वारा बंद है।')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Localizations.localeOf(context).languageCode != 'en' ? 'यह सेवा अभी Admin द्वारा बंद है।' : 'This service is currently unavailable.')));
       return;
     }
     final Widget page = switch (index) {
@@ -104,7 +105,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
       try { data = (await FirebaseFirestore.instance.doc('serviceControls/current').get(const GetOptions(source: Source.cache))).data() ?? <String, dynamic>{}; } catch (_) {}
     }
     if (data[key] == false) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('यह सेवा अभी Admin द्वारा बंद है।')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Localizations.localeOf(context).languageCode != 'en' ? 'यह सेवा अभी Admin द्वारा बंद है।' : 'This service is currently unavailable.')));
       return;
     }
     if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
@@ -144,47 +145,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _publishedPoster(),
-              Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(20, 21, 20, 19),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: dark
-                            ? const [Color(0xFF1C5943), Color(0xFF102E25)]
-                            : const [Color(0xFF174D3C), Color(0xFF0D3329)],
-                      ),
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: AppTheme.gold.withOpacity(.85), width: 1.1),
-                      boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.18), blurRadius: 18, offset: const Offset(0, 7))],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(children: [
-                          Container(
-                            width: 42, height: 42,
-                            decoration: BoxDecoration(color: AppTheme.gold.withOpacity(.18), borderRadius: BorderRadius.circular(14)),
-                            child: const Icon(Icons.auto_awesome_rounded, color: Color(0xFFFFD978), size: 24),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(child: Text('SEVA SANGAM', style: const TextStyle(color: Color(0xFFFFD978), fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 1.1))),
-                          const Icon(Icons.verified_rounded, color: Color(0xFFFFD978), size: 21),
-                        ]),
-                        const SizedBox(height: 16),
-                        Text(
-                          hi ? 'हर सेवा, एक ही जगह' : 'Every Service, One Destination',
-                          style: const TextStyle(color: Colors.white, fontSize: 20, height: 1.28, fontWeight: FontWeight.w900),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          hi ? 'SEVA SANGAM — आपकी हर जरूरत के लिए भरोसेमंद सेवा मंच।' : 'SEVA SANGAM — a trusted destination for everyday services.',
-                          style: const TextStyle(color: Color(0xFFE1EEE6), fontSize: 12, height: 1.5),
-                        ),
-                      ],
-                    ),
-                  ),
+              const ServiceBrandPoster(brand: 'seva'),
                   const SizedBox(height: 14),
                   _classicCard(hi),
                   const SizedBox(height: 18),
@@ -205,6 +166,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
             sliver: SliverList(
               delegate: SliverChildBuilderDelegate((context, index) {
                 final service = _services[index];
+                final brandKey = const ['ghar', 'sanskar', 'vivah', 'daawat', 'yatra'][index];
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Material(
@@ -222,17 +184,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                           border: Border.all(color: dark ? const Color(0xFF3D5C4B) : const Color(0xFFE8E0D1), width: 1),
                         ),
                         child: Row(children: [
-                          Container(
-                            width: 58, height: 58,
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft, end: Alignment.bottomRight,
-                                colors: [service.accent.withOpacity(dark ? .34 : .16), service.accent.withOpacity(dark ? .16 : .07)],
-                              ),
-                              borderRadius: BorderRadius.circular(17),
-                            ),
-                            child: Icon(service.icon, color: service.accent, size: 27),
-                          ),
+                          ServiceAppIcon(brand: brandKey, size: 58),
                           const SizedBox(width: 13),
                           Expanded(child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,

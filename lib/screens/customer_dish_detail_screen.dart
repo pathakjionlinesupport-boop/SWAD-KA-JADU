@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../widgets/home_components.dart';
 import 'customer_flow.dart';
 import '../widgets/customer_chat_action.dart';
+import '../utils/service_localization.dart';
 
 class CustomerDishDetailScreen extends StatelessWidget {
   final MenuItem item;
@@ -31,7 +32,7 @@ class CustomerDishDetailScreen extends StatelessWidget {
           ),
         ],
       
-      bottom: HaridwarWelcomePoster(title: 'हर व्यंजन में सादगी और स्वाद', subtitle: 'साफ-सुथरा, शुद्ध शाकाहारी भोजन चुनें।')),
+      bottom: HaridwarWelcomePoster(title: serviceText(context, 'हर व्यंजन में सादगी और स्वाद'), subtitle: serviceText(context, 'साफ-सुथरा, शुद्ध शाकाहारी भोजन चुनें।'))),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final compact = constraints.maxHeight < 560;

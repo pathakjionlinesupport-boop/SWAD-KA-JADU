@@ -21,6 +21,8 @@ import '../services/customer_order_submission_service.dart';
 import '../services/device_location_service.dart';
 import '../widgets/payment_details_panel.dart';
 import '../widgets/customer_chat_action.dart';
+import '../widgets/service_brand_poster.dart';
+import '../utils/service_localization.dart';
 import 'map_location_picker_screen.dart';
 
 class CartLine {
@@ -501,39 +503,39 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
               ]),
             ),
             SizedBox(height: 18),
-            Text('ग्राहक पंजीकरण', textAlign: TextAlign.center,
+            Text(serviceText(context, 'ग्राहक पंजीकरण'), textAlign: TextAlign.center,
               style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 22, fontWeight: FontWeight.w900)),
             SizedBox(height: 6),
-            Text('अपनी जानकारी भरें और Gmail सत्यापन पूरा करें। सत्यापन लिंक ईमेल पर आएगी; मोबाइल OTP नहीं आएगा।',
+            Text(serviceText(context, 'अपनी जानकारी भरें और Gmail सत्यापन पूरा करें। सत्यापन लिंक ईमेल पर आएगी; मोबाइल OTP नहीं आएगा.'),
               textAlign: TextAlign.center,
               style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12.5, height: 1.45)),
             SizedBox(height: 24),
             TextField(controller: name, textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
-              decoration: InputDecoration(labelText: 'पूरा नाम', prefixIcon: Icon(Icons.person_outline_rounded))),
+              decoration: InputDecoration(labelText: serviceText(context, 'पूरा नाम'), prefixIcon: Icon(Icons.person_outline_rounded))),
             SizedBox(height: 14),
             TextField(controller: phone, keyboardType: TextInputType.phone, maxLength: 10,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly], textInputAction: TextInputAction.next,
-              decoration: InputDecoration(labelText: '10 अंकों का मोबाइल नंबर',
+              decoration: InputDecoration(labelText: serviceText(context, '10 अंकों का मोबाइल नंबर'),
                 prefixIcon: Icon(Icons.phone_iphone_rounded), prefixText: '+91  ', counterText: '')),
             SizedBox(height: 14),
             InkWell(
               onTap: _pickDateOfBirth,
               borderRadius: BorderRadius.circular(12),
               child: InputDecorator(
-                decoration: InputDecoration(labelText: 'जन्मतिथि', prefixIcon: Icon(Icons.calendar_month_outlined)),
-                child: Text(_dateOfBirth == null ? 'जन्मतिथि चुनें' : _formatDate(_dateOfBirth!)),
+                decoration: InputDecoration(labelText: serviceText(context, 'जन्मतिथि'), prefixIcon: Icon(Icons.calendar_month_outlined)),
+                child: Text(_dateOfBirth == null ? serviceText(context, 'जन्मतिथि चुनें') : _formatDate(_dateOfBirth!)),
               ),
             ),
             SizedBox(height: 14),
             DropdownButtonFormField<String>(
               value: _gender,
-              decoration: InputDecoration(labelText: 'जेंडर', prefixIcon: Icon(Icons.person_outline_rounded)),
+              decoration: InputDecoration(labelText: serviceText(context, 'जेंडर'), prefixIcon: Icon(Icons.person_outline_rounded)),
               items: [
-                DropdownMenuItem(value: 'महिला', child: Text('महिला')),
-                DropdownMenuItem(value: 'पुरुष', child: Text('पुरुष')),
-                DropdownMenuItem(value: 'अन्य', child: Text('अन्य')),
-                DropdownMenuItem(value: 'बताना नहीं चाहते', child: Text('बताना नहीं चाहते')),
+                DropdownMenuItem(value: 'महिला', child: Text(serviceText(context, 'महिला'))),
+                DropdownMenuItem(value: 'पुरुष', child: Text(serviceText(context, 'पुरुष'))),
+                DropdownMenuItem(value: 'अन्य', child: Text(serviceText(context, 'अन्य'))),
+                DropdownMenuItem(value: 'बताना नहीं चाहते', child: Text(serviceText(context, 'बताना नहीं चाहते'))),
               ],
               onChanged: (value) => setState(() => _gender = value),
             ),
@@ -541,23 +543,23 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
             TextField(controller: email, keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _sendEmailLink(),
-              decoration: InputDecoration(labelText: 'Gmail / ईमेल पता', prefixIcon: Icon(Icons.email_outlined))),
+              decoration: InputDecoration(labelText: serviceText(context, 'Gmail / ईमेल पता'), prefixIcon: Icon(Icons.email_outlined))),
             SizedBox(height: 14),
             TextField(controller: cashbackUpi, keyboardType: TextInputType.emailAddress,
-              decoration: InputDecoration(labelText: 'कैशबैक के लिए UPI ID (वैकल्पिक)',
-                helperText: 'आपके खाते में सुरक्षित रहेगी; एडमिन इसे केवल कैशबैक सत्यापन के लिए देख सकता है।',
+              decoration: InputDecoration(labelText: serviceText(context, 'कैशबैक के लिए UPI ID (वैकल्पिक)'),
+                helperText: serviceText(context, 'आपके खाते में सुरक्षित रहेगी; एडमिन इसे केवल कैशबैक सत्यापन के लिए देख सकता है।'),
                 prefixIcon: Icon(Icons.account_balance_wallet_outlined))),
             SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: _pickingCashbackQr ? null : _pickCashbackQr,
               icon: Icon(Icons.qr_code_rounded),
-              label: Text(_cashbackQrBase64 == null ? 'कैशबैक QR फोटो चुनें (वैकल्पिक)' : 'QR फोटो चुनी गई — बदलें'),
+              label: Text(serviceText(context, _cashbackQrBase64 == null ? 'कैशबैक QR फोटो चुनें (वैकल्पिक)' : 'QR फोटो चुनी गई — बदलें')),
             ),
             if (_cashbackQrBase64 != null)
-              TextButton(onPressed: () => setState(() => _cashbackQrBase64 = null), child: Text('QR फोटो हटाएँ')),
+              TextButton(onPressed: () => setState(() => _cashbackQrBase64 = null), child: Text(serviceText(context, 'QR फोटो हटाएँ'))),
             SizedBox(height: 8),
             if (_linkSent)
-              Text('लिंक भेज दी गई है। अपने ईमेल ऐप में वही लिंक खोलें; सत्यापन इसी डिवाइस पर पूरा होगा।',
+              Text(serviceText(context, 'लिंक भेज दी गई है। अपने ईमेल ऐप में वही लिंक खोलें; सत्यापन इसी डिवाइस पर पूरा होगा.'),
                 style: TextStyle(fontSize: 12, color: AppTheme.adaptiveTextColor(AppTheme.emerald), fontWeight: FontWeight.w700)),
             if (_checkingLink)
               Padding(padding: EdgeInsets.symmetric(vertical: 8),
@@ -567,16 +569,16 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
               OutlinedButton.icon(
                 onPressed: _checkingLink ? null : _retryCloudProfileSave,
                 icon: Icon(Icons.cloud_upload_outlined),
-                label: Text('ग्राहक प्रोफ़ाइल फिर से सुरक्षित करें'),
+                label: Text(serviceText(context, 'ग्राहक प्रोफ़ाइल फिर से सुरक्षित करें')),
               ),
             ],
             SizedBox(height: 16),
             ElevatedButton.icon(
               onPressed: _sendingLink || _checkingLink ? null : _sendEmailLink,
               icon: _sendingLink ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(Icons.mark_email_read_outlined),
-              label: Text(_sendingLink ? 'लिंक भेजी जा रही है…' : 'Gmail सत्यापन लिंक भेजें')),
+              label: Text(serviceText(context, _sendingLink ? 'लिंक भेजी जा रही है…' : 'Gmail सत्यापन लिंक भेजें'))),
             SizedBox(height: 8),
-            Text('अभी असली ग्राहक खाता बनाने के लिए Firebase Console में Email Link sign-in चालू होना आवश्यक है।',
+            Text(serviceText(context, 'अभी असली ग्राहक खाता बनाने के लिए Firebase Console में Email Link sign-in चालू होना आवश्यक है।'),
               textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: AppTheme.adaptiveTextColor(AppTheme.muted))),
           ]),
         ),
@@ -591,7 +593,7 @@ class CartScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text('आपका कार्ट'),
+      title: Text(serviceText(context, 'आपका कार्ट')),
       actions: [
         const CustomerChatAction(),
         ValueListenableBuilder<Map<String, CartLine>>(
@@ -599,11 +601,11 @@ class CartScreen extends StatelessWidget {
           builder: (context, lines, _) => lines.isEmpty
             ? const SizedBox.shrink()
             : TextButton.icon(onPressed: PreviewCart.instance.clear,
-                icon: Icon(Icons.delete_outline_rounded), label: Text('खाली करें')),
+                icon: Icon(Icons.delete_outline_rounded), label: Text(serviceText(context, 'खाली करें'))),
         ),
       ],
     
-      bottom: HaridwarWelcomePoster(title: 'यात्रा की थकान मिटाएँ', subtitle: 'आपकी पसंद का शुद्ध शाकाहारी भोजन।')),
+      bottom: HaridwarWelcomePoster(title: serviceText(context, 'यात्रा की थकान मिटाएँ'), subtitle: serviceText(context, 'आपकी पसंद का शुद्ध शाकाहारी भोजन।'))),
     body: ValueListenableBuilder<Map<String, CartLine>>(
       valueListenable: PreviewCart.instance.items,
       builder: (context, lines, _) {
@@ -617,14 +619,14 @@ class CartScreen extends StatelessWidget {
                     border: Border.all(color: AppTheme.gold.withOpacity(0.45))),
                   child: Icon(Icons.shopping_bag_outlined, size: 52, color: AppTheme.emerald)),
                 SizedBox(height: 22),
-                Text('आपका कार्ट अभी खाली है', textAlign: TextAlign.center,
+                Text(serviceText(context, 'आपका कार्ट अभी खाली है'), textAlign: TextAlign.center,
                   style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 21, fontWeight: FontWeight.w900)),
                 SizedBox(height: 8),
-                Text('मेन्यू से अपने पसंदीदा व्यंजन चुनें और यहाँ जोड़ें।',
+                Text(serviceText(context, 'मेन्यू से अपने पसंदीदा व्यंजन चुनें और यहाँ जोड़ें।'),
                   textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), height: 1.5)),
                 SizedBox(height: 22),
                 ElevatedButton.icon(onPressed: () => Navigator.pop(context),
-                  icon: Icon(Icons.restaurant_menu_rounded), label: Text('मेन्यू देखें')),
+                  icon: Icon(Icons.restaurant_menu_rounded), label: Text(serviceText(context, 'मेन्यू देखें'))),
               ]),
             ),
           );
@@ -639,6 +641,7 @@ class CartScreen extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
               children: [
+                const ServiceBrandPoster(brand: 'food', compact: true),
                 Container(
                   padding: const EdgeInsets.all(17),
                   decoration: BoxDecoration(
@@ -649,10 +652,10 @@ class CartScreen extends StatelessWidget {
                     Icon(Icons.shopping_bag_rounded, color: AppTheme.gold, size: 32),
                     SizedBox(width: 13),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('आपकी पसंद, एक जगह',
+                      Text(serviceText(context, 'आपकी पसंद, एक जगह'),
                         style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
                       SizedBox(height: 4),
-                      Text('$itemCount आइटम · ${entries.length} अलग व्यंजन',
+                      Text('$itemCount ${serviceText(context, 'आइटम')} · ${entries.length} ${serviceText(context, 'अलग व्यंजन')}',
                         style: TextStyle(color: Colors.white70, fontSize: 12)),
                     ])),
                   ]),
@@ -683,7 +686,7 @@ class CartScreen extends StatelessWidget {
                       Text(line.item.name, maxLines: 2, overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w800, fontSize: 14)),
                       SizedBox(height: 5),
-                      Text('₹${line.item.salePrice.toStringAsFixed(2)} प्रति आइटम',
+                      Text('₹${line.item.salePrice.toStringAsFixed(2)} ${serviceText(context, 'प्रति आइटम')}',
                         style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
                       SizedBox(height: 4),
                       Text('₹${line.total.toStringAsFixed(2)}',
@@ -712,7 +715,7 @@ class CartScreen extends StatelessWidget {
                   decoration: BoxDecoration(color: AppTheme.adaptiveSurfaceColor, borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: AppTheme.gold.withOpacity(0.38))),
                   child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                    Text('कुल राशि',
+                    Text(serviceText(context, 'कुल राशि'),
                       style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 16, fontWeight: FontWeight.w800)),
                     Text('₹${total.toStringAsFixed(2)}',
                       style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.emerald), fontSize: 22, fontWeight: FontWeight.w900)),
@@ -731,7 +734,7 @@ class CartScreen extends StatelessWidget {
                 onPressed: () => Navigator.push(context,
                   MaterialPageRoute(builder: (_) => DeliveryAddressScreen())),
                 icon: Icon(Icons.arrow_forward_rounded),
-                label: Text('GPS लोकेशन और पेमेंट आगे बढ़ाएँ')),
+                label: Text(serviceText(context, 'GPS लोकेशन और पेमेंट आगे बढ़ाएँ'))),
             ]),
           )),
         ]);
@@ -812,7 +815,7 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
       MaterialPageRoute(builder: (_) => MapLocationPickerScreen(
         initialLocation: _location,
         allowSelection: true,
-        title: 'डिलीवरी की GPS लोकेशन',
+        title: serviceText(context, 'डिलीवरी की GPS लोकेशन'),
       )),
     );
     if (point != null && mounted) setState(() => _location = point);
@@ -842,11 +845,11 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text('डिलीवरी लोकेशन'),
+      title: Text(serviceText(context, 'डिलीवरी लोकेशन')),
       actions: const [CustomerChatAction()],
       bottom: HaridwarWelcomePoster(
-        title: 'आपका भोजन, आपके वास्तविक ठिकाने तक',
-        subtitle: 'डिलीवरी का स्थान मोबाइल GPS से लिया जाएगा।',
+        title: serviceText(context, 'आपका भोजन, आपके वास्तविक ठिकाने तक'),
+        subtitle: serviceText(context, 'डिलीवरी का स्थान मोबाइल GPS से लिया जाएगा।'),
       ),
     ),
     body: SafeArea(child: ListView(
@@ -854,7 +857,7 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
       children: [
         Icon(Icons.my_location_rounded, color: AppTheme.emerald, size: 44),
         SizedBox(height: 8),
-        Text('डिलीवरी की लोकेशन', textAlign: TextAlign.center,
+        Text(serviceText(context, 'डिलीवरी की लोकेशन'), textAlign: TextAlign.center,
           style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 18, fontWeight: FontWeight.w900)),
         SizedBox(height: 14),
         if (_profileLoading) LinearProgressIndicator(),
@@ -866,25 +869,25 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
             Row(children: [
               Icon(Icons.my_location_rounded, color: AppTheme.emerald),
               SizedBox(width: 8),
-              Expanded(child: Text('आपकी डिलीवरी लोकेशन', style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w900))),
+              Expanded(child: Text(serviceText(context, 'आपकी डिलीवरी लोकेशन'), style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w900))),
             ]),
             SizedBox(height: 8),
             if (_locating) LinearProgressIndicator(),
-            Text(_location?.address ?? 'GPS लोकेशन प्राप्त की जा रही है। मोबाइल की Location चालू रखें।',
+            Text(_location?.address ?? serviceText(context, 'GPS लोकेशन प्राप्त की जा रही है। मोबाइल की Location चालू रखें।'),
               style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
             SizedBox(height: 10),
             OutlinedButton.icon(onPressed: _locating ? null : _getGpsLocation,
-              icon: Icon(Icons.refresh_rounded), label: Text('GPS दोबारा प्राप्त करें')),
+              icon: Icon(Icons.refresh_rounded), label: Text(serviceText(context, 'GPS दोबारा प्राप्त करें'))),
             OutlinedButton.icon(onPressed: _chooseOnMap,
-              icon: Icon(Icons.map_outlined), label: Text('GPS लोकेशन नक्शे पर देखें')),
-            Text('नाम और मोबाइल नंबर आपके साइन-अप अकाउंट से अपने-आप लिए जाएँगे। पता लिखने की जरूरत नहीं है।',
+              icon: Icon(Icons.map_outlined), label: Text(serviceText(context, 'GPS लोकेशन नक्शे पर देखें'))),
+            Text(serviceText(context, 'नाम और मोबाइल नंबर आपके साइन-अप अकाउंट से अपने-आप लिए जाएँगे। पता लिखने की जरूरत नहीं है.'),
               textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11)),
           ]),
         ),
         SizedBox(height: 18),
         ElevatedButton.icon(onPressed: _next,
           icon: Icon(Icons.account_balance_wallet_rounded),
-          label: Text('पेमेंट पर जाएँ'),
+          label: Text(serviceText(context, 'पेमेंट पर जाएँ')),
           style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(50))),
       ],
     )),
@@ -947,7 +950,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('UPI ऐप नहीं खुला। QR कोड स्कैन करके भुगतान करें।')),
+        SnackBar(content: Text(serviceText(context, 'UPI ऐप नहीं खुला। QR कोड स्कैन करके भुगतान करें।'))),
       );
     }
   }
@@ -959,11 +962,11 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
 
   void _submit() {
     if (!RegExp(r'^[A-Za-z0-9-]{8,40}$').hasMatch(utr.text.trim())) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('कृपया सही UPI UTR / PayPal Transaction Reference दर्ज करें।')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'कृपया सही UPI UTR / PayPal Transaction Reference दर्ज करें।'))));
       return;
     }
     if (screenshotPath == null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('भुगतान का स्क्रीनशॉट चुनना जरूरी है।')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'भुगतान का स्क्रीनशॉट चुनना जरूरी है।'))));
       return;
     }
     Navigator.push(context, MaterialPageRoute(builder: (_) =>
@@ -974,13 +977,14 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
   Widget build(BuildContext context) {
     final amount = PreviewCart.instance.total;
     return Scaffold(
-      appBar: AppBar(title: Text('UPI भुगतान'), actions: const [CustomerChatAction()],
-        bottom: HaridwarWelcomePoster(title: 'सहज भुगतान का अनुभव', subtitle: 'भुगतान के चरण पूरे करें।')),
+      appBar: AppBar(title: Text(serviceText(context, 'UPI भुगतान')), actions: const [CustomerChatAction()],
+        bottom: HaridwarWelcomePoster(title: serviceText(context, 'सहज भुगतान का अनुभव'), subtitle: serviceText(context, 'भुगतान के चरण पूरे करें।'))),
       body: SafeArea(child: Column(children: [
         Expanded(child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const ServiceBrandPoster(brand: 'food', compact: true),
             // Show the actual catalogue discount before payment. The UPI amount
             // remains the same cart total used by the order review.
             Card(child: Padding(
@@ -1013,19 +1017,19 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
             const SizedBox(height: 16),
             TextField(controller: utr, keyboardType: TextInputType.text, textCapitalization: TextCapitalization.characters, maxLength: 40,
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9-]'))],
-              decoration: const InputDecoration(labelText: 'UPI UTR / PayPal Transaction Reference',
+              decoration: InputDecoration(labelText: 'UPI UTR / PayPal Transaction Reference',
                 prefixIcon: Icon(Icons.receipt_long_rounded),
-                helperText: 'भुगतान पूरा होने के बाद UTR दर्ज करें।', counterText: '')),
+                helperText: serviceText(context, 'भुगतान पूरा होने के बाद UTR दर्ज करें।'), counterText: '')),
             const SizedBox(height: 10),
             OutlinedButton.icon(onPressed: _chooseScreenshot, icon: const Icon(Icons.upload_file_rounded),
-              label: Text(screenshotPath == null ? 'पेमेंट स्क्रीनशॉट चुनें' : 'स्क्रीनशॉट चुना गया')),
+              label: Text(serviceText(context, screenshotPath == null ? 'पेमेंट स्क्रीनशॉट चुनें' : 'स्क्रीनशॉट चुना गया'))),
             if (screenshotPath != null) ...[
               const SizedBox(height: 8),
               SizedBox(height: 150, child: ClipRRect(borderRadius: BorderRadius.circular(12),
                 child: Image.file(File(screenshotPath!), fit: BoxFit.contain))),
             ],
             const SizedBox(height: 8),
-            Text('भुगतान की पुष्टि UTR और बैंक रिकॉर्ड के मिलान के बाद ही होगी।',
+            Text(serviceText(context, 'भुगतान की पुष्टि UTR और बैंक रिकॉर्ड के मिलान के बाद ही होगी।'),
               textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11)),
           ]),
         )),
@@ -1034,7 +1038,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
           child: SizedBox(width: double.infinity, child: ElevatedButton.icon(
             onPressed: () { FocusScope.of(context).unfocus(); _submit(); },
             icon: const Icon(Icons.check_circle_outline_rounded),
-            label: const Text('भुगतान विवरण जमा करें'))),
+            label: Text(serviceText(context, 'भुगतान विवरण जमा करें')))),
         )),
       ])),
     );
@@ -1074,34 +1078,35 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
       )),
     );
     return Scaffold(
-      appBar: AppBar(title: const Text('ऑर्डर की समीक्षा'), actions: const [CustomerChatAction()]),
+      appBar: AppBar(title: Text(serviceText(context, 'ऑर्डर की समीक्षा')), actions: const [CustomerChatAction()]),
       body: SafeArea(child: Column(children: [
         Expanded(child: ListView(padding: const EdgeInsets.all(12), children: [
-          section('डिलीवरी की जानकारी', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const ServiceBrandPoster(brand: 'food', compact: true),
+          section(serviceText(context, 'डिलीवरी की जानकारी'), Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(widget.customerName), Text(widget.customerPhone), Text(widget.address),
           ])),
-          section('भुगतान विवरण', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          section(serviceText(context, 'भुगतान विवरण'), Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(widget.method),
             if (widget.paymentScreenshotPath != null) ...[
               const SizedBox(height: 8),
-              const Text('भुगतान स्क्रीनशॉट संलग्न है'),
+              Text(serviceText(context, 'भुगतान स्क्रीनशॉट संलग्न है')),
               Image.file(File(widget.paymentScreenshotPath!), height: 120,
                 fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => const Text('स्क्रीनशॉट नहीं खुला। कृपया भुगतान स्क्रीन पर वापस जाकर फिर चुनें।')),
+                errorBuilder: (_, __, ___) => Text(serviceText(context, 'स्क्रीनशॉट नहीं खुला। कृपया भुगतान स्क्रीन पर वापस जाकर फिर चुनें।'))),
             ],
           ])),
-          section('आपका ऑर्डर • $itemCount आइटम', Column(
+          section(serviceText(context, 'आपका ऑर्डर') + ' • $itemCount ' + serviceText(context, 'आइटम'), Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final line in items)
                 Padding(padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Text('${line.item.name} × ${line.quantity}  •  ₹${line.total.toStringAsFixed(2)}')),
               const Divider(),
-              Text('कुल राशि ₹${total.toStringAsFixed(2)}',
+              Text(serviceText(context, 'कुल राशि') + ' ₹${total.toStringAsFixed(2)}',
                 style: const TextStyle(fontWeight: FontWeight.bold)),
             ],
           )),
-          const Text('भुगतान की पुष्टि एडमिन द्वारा होगी।', textAlign: TextAlign.center),
+          Text(serviceText(context, 'भुगतान की पुष्टि एडमिन द्वारा होगी।'), textAlign: TextAlign.center),
         ])),
         SafeArea(top: false, child: Padding(
           padding: const EdgeInsets.all(12),
@@ -1149,7 +1154,7 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
                   debugPrint('Order submission failed: $error');
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(error is StateError ? error.message : 'ऑर्डर जमा नहीं हुआ। आपका कार्ट सुरक्षित है; कृपया फिर प्रयास करें।')),
+                      SnackBar(content: Text(error is StateError ? error.message : serviceText(context, 'ऑर्डर जमा नहीं हुआ। आपका कार्ट सुरक्षित है; कृपया फिर प्रयास करें।'))),
                     );
                   }
                 } finally {
@@ -1157,7 +1162,7 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
                 }
               },
               icon: const Icon(Icons.check_circle_outline_rounded),
-              label: Text(_submitting ? 'ऑर्डर जमा हो रहा है…' : 'वास्तविक ऑर्डर जमा करें'),
+              label: Text(serviceText(context, _submitting ? 'ऑर्डर जमा हो रहा है…' : 'वास्तविक ऑर्डर जमा करें')),
             )),
           ]),
         )),
@@ -1171,16 +1176,16 @@ class OrderSubmittedScreen extends StatelessWidget {
   final String orderId;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('ऑर्डर जमा हुआ'), actions: const [CustomerChatAction()]),
+    appBar: AppBar(title: Text(serviceText(context, 'ऑर्डर जमा हुआ')), actions: const [CustomerChatAction()]),
     body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
       Icon(Icons.check_circle, size: 78, color: AppTheme.emerald),
-      Text('आपका ऑर्डर सफलतापूर्वक जमा हो गया है', textAlign: TextAlign.center, style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
+      Text(serviceText(context, 'आपका ऑर्डर सफलतापूर्वक जमा हो गया है'), textAlign: TextAlign.center, style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
       SizedBox(height: 10),
-      SelectableText('ऑर्डर आईडी: $orderId'),
+      SelectableText(serviceText(context, 'ऑर्डर आईडी: ') + orderId),
       SizedBox(height: 8),
-      Text('आपका UTR और भुगतान स्क्रीनशॉट सुरक्षित रूप से जमा हुआ है। भुगतान की पुष्टि एडमिन द्वारा की जाएगी।', textAlign: TextAlign.center),
+      Text(serviceText(context, 'आपका UTR और भुगतान स्क्रीनशॉट सुरक्षित रूप से जमा हुआ है। भुगतान की पुष्टि एडमिन द्वारा की जाएगी।'), textAlign: TextAlign.center),
       SizedBox(height: 18),
-      ElevatedButton(onPressed: () => Navigator.popUntil(context, (route) => route.isFirst), child: Text('मुख्य मेनू पर जाएँ')),
+      ElevatedButton(onPressed: () => Navigator.popUntil(context, (route) => route.isFirst), child: Text(serviceText(context, 'मुख्य मेनू पर जाएँ'))),
     ]))),
   );
 }
@@ -1188,13 +1193,13 @@ class OrderSubmittedScreen extends StatelessWidget {
 class PreviewFinishedScreen extends StatelessWidget {
   PreviewFinishedScreen({super.key});
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text('प्रीव्यू पूरा'),
-      bottom: HaridwarWelcomePoster(title: 'हरिद्वार में आपका स्वागत बना रहे', subtitle: 'स्वाद, सेवा और स्नेह के लिए धन्यवाद।')),
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text(serviceText(context, 'प्रीव्यू पूरा')),
+      bottom: HaridwarWelcomePoster(title: serviceText(context, 'हरिद्वार में आपका स्वागत बना रहे'), subtitle: serviceText(context, 'स्वाद, सेवा और स्नेह के लिए धन्यवाद।'))),
     body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
       Icon(Icons.check_circle, size: 78, color: AppTheme.emerald),
-      Text('स्क्रीन फ्लो पूरा हुआ!', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
-      Text('यह टेस्ट था। कोई वास्तविक ऑर्डर या भुगतान नहीं हुआ।', textAlign: TextAlign.center),
-      ElevatedButton(onPressed: () => Navigator.popUntil(context, (route) => route.isFirst), child: Text('मुख्य मेनू पर जाएँ')),
+      Text(serviceText(context, 'स्क्रीन फ्लो पूरा हुआ!'), style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
+      Text(serviceText(context, 'यह टेस्ट था। कोई वास्तविक ऑर्डर या भुगतान नहीं हुआ।'), textAlign: TextAlign.center),
+      ElevatedButton(onPressed: () => Navigator.popUntil(context, (route) => route.isFirst), child: Text(serviceText(context, 'मुख्य मेनू पर जाएँ'))),
     ]))),
   );
 }

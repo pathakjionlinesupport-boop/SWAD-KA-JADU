@@ -125,7 +125,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                     Text(widget.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 10)),
                   ])),
-                  Text('${items.length} डिश', style: TextStyle(color: AppTheme.gold, fontSize: 11, fontWeight: FontWeight.w800)),
+                  Text(hi ? '${items.length} डिश' : '${items.length} dishes', style: TextStyle(color: AppTheme.gold, fontSize: 11, fontWeight: FontWeight.w800)),
                 ]),
               ),
               if (items.isEmpty) ...[

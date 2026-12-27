@@ -9,6 +9,7 @@ import '../theme/app_theme.dart';
 import '../services/device_location_service.dart';
 import 'map_location_picker_screen.dart';
 import '../widgets/customer_chat_action.dart';
+import '../widgets/service_brand_poster.dart';
 
 class CateringBookingScreen extends StatefulWidget {
   final String serviceType;
@@ -151,11 +152,11 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
     if (_name.text.trim().isEmpty ||
         !RegExp(r'^[6-9][0-9]{9}$').hasMatch(phone) ||
         guests < 1 || _eventLocation == null || _eventDate == null) {
-      _showError('कृपया सभी जरूरी जानकारी पूरी करें।');
+      _showError(serviceText(context, 'कृपया सभी जरूरी जानकारी पूरी करें।'));
       return;
     }
     if (_quantities.values.every((q) => q == 0) && !_needHalwai) {
-      _showError('मेन्यू में आइटम चुनें या हलवाई सेवा चुनें।');
+      _showError(serviceText(context, 'मेन्यू में आइटम चुनें या हलवाई सेवा चुनें।'));
       return;
     }
     setState(() => _submitting = true);
@@ -187,7 +188,10 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
         'createdAt': FieldValue.serverTimestamp(),
       });
       final menuText = selectedMenu.entries.map((e) => '${e.key}: ${e.value}').join(', ');
-      final message = 'नमस्ते, मेरा कैटरिंग अनुरोध ऐप में सेव हो गया है। अनुरोध आईडी: ${bookingRef.id} | नाम: ${_name.text.trim()} | मोबाइल: $phone | कार्यक्रम: $_eventType | तारीख: ${_eventDate!.day}/${_eventDate!.month}/${_eventDate!.year} | मेहमान: $guests | हलवाई: ${_needHalwai ? 'हाँ' : 'नहीं'} | मेन्यू: $menuText | कार्यक्रम स्थान: ${_eventLocation!.address} | अक्षांश: ${_eventLocation!.latitude} | देशांतर: ${_eventLocation!.longitude} | निर्देश: ${_notes.text.trim()} | भुगतान: कोटेशन और पुष्टि के बाद ऐप में करें।';
+      final english = Localizations.localeOf(context).languageCode == 'en';
+      final message = english
+          ? 'Hello, my catering request has been saved in the app. Request ID: ${bookingRef.id} | Name: ${_name.text.trim()} | Mobile: $phone | Event: $_eventType | Date: ${_eventDate!.day}/${_eventDate!.month}/${_eventDate!.year} | Guests: $guests | Cooking team: ${_needHalwai ? 'Yes' : 'No'} | Menu: $menuText | Event location: ${_eventLocation!.address} | Latitude: ${_eventLocation!.latitude} | Longitude: ${_eventLocation!.longitude} | Notes: ${_notes.text.trim()} | Payment: complete in the app after quotation and confirmation.'
+          : 'नमस्ते, मेरा कैटरिंग अनुरोध ऐप में सेव हो गया है। अनुरोध आईडी: ${bookingRef.id} | नाम: ${_name.text.trim()} | मोबाइल: $phone | कार्यक्रम: $_eventType | तारीख: ${_eventDate!.day}/${_eventDate!.month}/${_eventDate!.year} | मेहमान: $guests | हलवाई: ${_needHalwai ? 'हाँ' : 'नहीं'} | मेन्यू: $menuText | कार्यक्रम स्थान: ${_eventLocation!.address} | अक्षांश: ${_eventLocation!.latitude} | देशांतर: ${_eventLocation!.longitude} | निर्देश: ${_notes.text.trim()} | भुगतान: कोटेशन और पुष्टि के बाद ऐप में करें।';
       // Clipboard is only a convenience. It must never turn a successful
       // Firestore save into a false "request failed" message.
       try {
@@ -200,17 +204,17 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
         context: context,
         builder: (context) => AlertDialog(
           title: Text(serviceText(context, 'कैटरिंग अनुरोध सेव हो गया')),
-          content: Text(serviceText(context, 'आपका अनुरोध सुरक्षित रूप से ऐप में सेव हो गया है। अनुरोध ID: ${bookingRef.id}। एडमिन उपलब्धता और कोटेशन की पुष्टि करेगा। उसके बाद “मेरे ऑर्डर और स्थिति” में जाकर उसी एकीकृत भुगतान स्क्रीन से भुगतान करें। UTR जमा करने के बाद भुगतान सत्यापन बाकी रहेगा।')),
+          content: Text(serviceText(context, 'आपका अनुरोध सुरक्षित रूप से ऐप में सेव हो गया है। अनुरोध ID: ') + bookingRef.id + serviceText(context, '। एडमिन उपलब्धता और कोटेशन की पुष्टि करेगा। उसके बाद “मेरे ऑर्डर और स्थिति” में जाकर उसी एकीकृत भुगतान स्क्रीन से भुगतान करें। UTR जमा करने के बाद भुगतान सत्यापन बाकी रहेगा।')),
           actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(serviceText(context, 'ठीक है')))],
         ),
       );
     } on FirebaseException catch (error) {
       debugPrint('Catering request Firebase failure: ${error.code}: ${error.message}');
       final message = switch (error.code) {
-        'permission-denied' => 'कैटरिंग अनुरोध सेव करने की Firebase अनुमति में समस्या है। कृपया एडमिन से सेटिंग जाँच करवाएँ।',
-        'unavailable' || 'deadline-exceeded' => 'Firebase सर्वर से संपर्क नहीं हो पाया। आपकी भरी जानकारी इसी स्क्रीन पर सुरक्षित है; नेटवर्क ठीक होने पर फिर प्रयास करें।',
-        'unauthenticated' => 'ग्राहक लॉगिन सत्र समाप्त हो गया है। दोबारा लॉगिन करें।',
-        _ => 'कैटरिंग अनुरोध सेव नहीं हुआ (Firebase: ${error.code})। जानकारी इसी स्क्रीन पर है; फिर प्रयास करें।',
+        'permission-denied' => serviceText(context, 'कैटरिंग अनुरोध सेव करने की Firebase अनुमति में समस्या है। कृपया एडमिन से सेटिंग जाँच करवाएँ।'),
+        'unavailable' || 'deadline-exceeded' => serviceText(context, 'Firebase सर्वर से संपर्क नहीं हो पाया। आपकी भरी जानकारी इसी स्क्रीन पर सुरक्षित है; नेटवर्क ठीक होने पर फिर प्रयास करें।'),
+        'unauthenticated' => serviceText(context, 'ग्राहक लॉगिन सत्र समाप्त हो गया है। दोबारा लॉगिन करें।'),
+        _ => serviceText(context, 'कैटरिंग अनुरोध सेव नहीं हुआ (Firebase: ') + error.code + serviceText(context, ')। जानकारी इसी स्क्रीन पर है; फिर प्रयास करें।'),
       };
       _showError(message);
     } catch (error) {
@@ -245,9 +249,9 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
             ),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 18, fontWeight: FontWeight.w900)),
+              Text(serviceText(context, title), style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 18, fontWeight: FontWeight.w900)),
               const SizedBox(height: 3),
-              Text(subtitle, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11, height: 1.35)),
+              Text(serviceText(context, subtitle), style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11, height: 1.35)),
             ])),
           ]),
           const SizedBox(height: 17),
@@ -303,13 +307,13 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
           decoration: BoxDecoration(color: AppTheme.adaptiveSurfaceColor, borderRadius: BorderRadius.circular(11)),
           child: Row(
             children: [
-              Expanded(child: Text(item, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.forest)))),
+              Expanded(child: Text(serviceText(context, item), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.forest)))),
               IconButton(
                 visualDensity: VisualDensity.compact,
                 onPressed: qty == 0 ? null : () => setState(() => _quantities[item] = qty - 1),
                 icon: Icon(Icons.remove_circle_outline, size: 20),
               ),
-              SizedBox(width: 22, child: Text(serviceText(context, '$qty'), textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900))),
+              SizedBox(width: 22, child: Text('$qty', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900))),
               IconButton(
                 visualDensity: VisualDensity.compact,
                 onPressed: () => setState(() => _quantities[item] = qty + 1),
@@ -509,7 +513,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(serviceText(context, 'चरण ${_step + 1} / 8'), style: const TextStyle(color: Color(0xFFFFD978), fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: .4)),
+                    Text(serviceText(context, 'चरण ') + '${_step + 1} / 8', style: const TextStyle(color: Color(0xFFFFD978), fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: .4)),
                     Text(titles[_step], style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
                   ],
                 ),
@@ -535,10 +539,13 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
         child: SingleChildScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
-          child: AnimatedSwitcher(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const ServiceBrandPoster(brand: 'daawat'),
+            AnimatedSwitcher(
             duration: Duration(milliseconds: 220),
             child: KeyedSubtree(key: ValueKey<int>(_step), child: _currentStep()),
           ),
+          ]),
         ),
       ),
       bottomNavigationBar: Container(

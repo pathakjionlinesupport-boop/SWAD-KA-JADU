@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../widgets/payment_details_panel.dart';
 import 'service_receipt_screen.dart';
 import '../widgets/customer_chat_action.dart';
+import '../widgets/service_brand_poster.dart';
 
 /// Payment entry for a confirmed service booking.
 class ServicePaymentScreen extends StatefulWidget {
@@ -27,7 +28,7 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
 
   Future<void> _pay() async {
     if (_country == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('पहले अपना देश चुनें।')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'पहले अपना देश चुनें।'))));
       return;
     }
     try {
@@ -57,7 +58,7 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
         if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) throw StateError('PayPal नहीं खुला।');
       }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is StateError ? e.message : 'भुगतान विकल्प नहीं खुला। Admin से भुगतान सेटिंग जाँचें।')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is StateError ? e.message : serviceText(context, 'भुगतान विकल्प नहीं खुला। Admin से भुगतान सेटिंग जाँचें।'))));
     }
   }
 
@@ -87,28 +88,29 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(serviceText(context, 'एकीकृत भुगतान')), actions: const [CustomerChatAction()]),
     body: SafeArea(child: Column(children: [
+      Padding(padding: const EdgeInsets.fromLTRB(14, 10, 14, 0), child: const ServiceBrandPoster(brand: 'seva', compact: true)),
       Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('भुगतान देश चुनें', style: const TextStyle(fontWeight: FontWeight.w800)),
+          Text(serviceText(context, 'भुगतान देश चुनें'), style: const TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           DropdownButtonFormField<String>(
             value: _country,
-            decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'देश चुनें'),
-            items: const [
-              DropdownMenuItem(value: 'India', child: Text('भारत — UPI')),
+            decoration: InputDecoration(border: const OutlineInputBorder(), hintText: serviceText(context, 'देश चुनें')),
+            items: [
+              DropdownMenuItem(value: 'India', child: Text(serviceText(context, 'भारत — UPI'))),
               DropdownMenuItem(value: 'United States', child: Text('United States')),
               DropdownMenuItem(value: 'United Kingdom', child: Text('United Kingdom')),
               DropdownMenuItem(value: 'United Arab Emirates', child: Text('United Arab Emirates')),
               DropdownMenuItem(value: 'Canada', child: Text('Canada')),
               DropdownMenuItem(value: 'Australia', child: Text('Australia')),
-              DropdownMenuItem(value: 'Other', child: Text('अन्य देश')),
+              DropdownMenuItem(value: 'Other', child: Text(serviceText(context, 'अन्य देश'))),
 
             ],
             onChanged: _saving ? null : (value) => setState(() => _country = value),
           ),
           const SizedBox(height: 8),
-          Text('कुल राशि: ₹' + widget.amount.toStringAsFixed(2), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+          Text(serviceText(context, 'कुल राशि: ₹') + widget.amount.toStringAsFixed(2), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
         ]),
       ),
       Expanded(child: _country == 'India'
@@ -116,15 +118,15 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
           : Center(child: Padding(
               padding: const EdgeInsets.all(24),
               child: Text(_country != null && _country != 'India'
-                ? 'विदेश से भुगतान PayPal के माध्यम से करें। PayPal लिंक Admin की भुगतान सेटिंग से लिया जाएगा।'
-                : 'भुगतान शुरू करने से पहले देश चुनें.',
+                ? serviceText(context, 'विदेश से भुगतान PayPal के माध्यम से करें। PayPal लिंक Admin की भुगतान सेटिंग से लिया जाएगा।')
+                : serviceText(context, 'भुगतान शुरू करने से पहले देश चुनें.'),
                 textAlign: TextAlign.center, style: const TextStyle(fontSize: 15)),
             ))),
       Padding(padding: const EdgeInsets.all(12), child: Column(children: [
         if (_country != null && _country != 'India')
           SizedBox(width: double.infinity, child: OutlinedButton.icon(
             onPressed: _saving ? null : _pay,
-            icon: const Icon(Icons.open_in_new_rounded), label: const Text('PayPal खोलें'),
+            icon: const Icon(Icons.open_in_new_rounded), label: Text(serviceText(context, 'PayPal खोलें')),
           )),
         TextField(controller: _utr, keyboardType: TextInputType.text, textCapitalization: TextCapitalization.characters,
           inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9-]'))],
@@ -132,7 +134,7 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
         const SizedBox(height: 8),
         SizedBox(width: double.infinity, child: FilledButton(
           onPressed: _saving || _country == null ? null : _submit,
-          child: Text(_saving ? 'जमा हो रहा है…' : 'भुगतान संदर्भ जमा करें'),
+          child: Text(serviceText(context, _saving ? 'जमा हो रहा है…' : 'भुगतान संदर्भ जमा करें')),
         )),
       ])),
     ])),

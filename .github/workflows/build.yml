@@ -440,6 +440,12 @@ jobs:
       - name: Analyze Dart Code
         run: flutter analyze --no-fatal-infos
 
+      - name: Audit customer UI localization
+        run: python3 scripts/audit_customer_localization.py
+
+      - name: Validate Firebase Auth email automation
+        run: python3 -m py_compile scripts/configure_firebase_auth_email.py
+
       - name: Run Widget Tests
         run: flutter test
 
@@ -644,3 +650,25 @@ jobs:
 
       - name: Deploy Firestore Rules
         run: firebase deploy --only firestore:rules --project swad-ka-jadu --non-interactive
+
+  configure-firebase-auth-email:
+    name: Configure Firebase Auth email verification template
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Google authentication client
+        run: python -m pip install --disable-pip-version-check google-auth requests
+
+      - name: Update and verify Firebase Auth email template
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+        run: python scripts/configure_firebase_auth_email.py

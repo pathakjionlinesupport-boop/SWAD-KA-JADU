@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../widgets/customer_chat_action.dart';
+import '../widgets/service_brand_poster.dart';
 
 class CustomerBookingStatusScreen extends StatelessWidget {
   const CustomerBookingStatusScreen({super.key});
@@ -12,6 +13,7 @@ class CustomerBookingStatusScreen extends StatelessWidget {
     final uid=FirebaseAuth.instance.currentUser?.uid;
     return Scaffold(appBar:AppBar(title:Text(serviceText(context, 'मेरे ऑर्डर और स्थिति')), actions: const [CustomerChatAction()]),
       body:uid==null?Center(child:Text(serviceText(context, 'पहले लॉगिन करें।'))):ListView(children:[
+        const ServiceBrandPoster(brand: 'seva'),
         _section('खाना','orders','orderStatus','FOOD',Icons.restaurant,uid),
         _section('कैटरिंग','cateringBookings','bookingStatus','CAT',Icons.restaurant_menu,uid),
         _section('काम और सेवाएँ','specialServiceBookings','bookingStatus','WORK',Icons.handyman,uid),

@@ -7,7 +7,7 @@ import '../services/app_settings.dart';
 import '../services/app_update_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/customer_chat_action.dart';
-import '../widgets/brand_identity.dart';
+import '../widgets/service_brand_poster.dart';
 import 'customer_local_security_screen.dart';
 import 'customer_extra_screens.dart';
 import 'my_confirmed_matches_screen.dart';
@@ -87,28 +87,7 @@ class CustomerSettingsScreen extends StatelessWidget {
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         children: [
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft, end: Alignment.bottomRight,
-                colors: dark ? const [Color(0xFF1B4B39), Color(0xFF142A21)] : const [Color(0xFF174D3C), Color(0xFF0D3329)],
-              ),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: AppTheme.gold.withOpacity(.75)),
-              boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.16), blurRadius: 16, offset: const Offset(0, 6))],
-            ),
-            child: Row(children: [
-              Container(width: 48, height: 48, decoration: BoxDecoration(color: AppTheme.gold.withOpacity(.18), borderRadius: BorderRadius.circular(15)), child: BrandEmblem(size: 38)),
-              const SizedBox(width: 13),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('SEVA SANGAM', style: TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 16, letterSpacing: .9)),
-                const SizedBox(height: 4),
-                Text(hi ? 'आपका खाता और ऐप प्राथमिकताएँ' : 'Your account and app preferences', style: const TextStyle(color: Colors.white, fontSize: 12, height: 1.4)),
-              ])),
-              const Icon(Icons.verified_rounded, color: Color(0xFFFFD978), size: 22),
-            ]),
-          ),
+          const ServiceBrandPoster(brand: 'seva'),
           const SizedBox(height: 20),
           section(hi ? 'आपका खाता' : 'YOUR ACCOUNT', [
             ListTile(

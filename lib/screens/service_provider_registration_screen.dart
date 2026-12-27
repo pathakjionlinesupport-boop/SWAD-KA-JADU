@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../widgets/service_brand_poster.dart';
+import '../utils/service_localization.dart';
 
 class ServiceProviderRegistrationScreen extends StatefulWidget {
   const ServiceProviderRegistrationScreen({super.key, this.initialType = 'vehicle'});
@@ -22,11 +24,11 @@ class _ServiceProviderRegistrationScreenState extends State<ServiceProviderRegis
   Future<void> _submit() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || user.emailVerified != true) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('पहले सत्यापित ग्राहक खाते से लॉगिन करें।'))); return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'पहले सत्यापित ग्राहक खाते से लॉगिन करें।')))); return;
     }
     if (_name.text.trim().length < 2 || !RegExp(r'^[6-9][0-9]{9}$').hasMatch(_phone.text.trim()) ||
         _city.text.trim().isEmpty || _area.text.trim().length < 2 || _details.text.trim().length < 5 || _rate.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('सभी जानकारी सही भरें।'))); return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'सभी जानकारी सही भरें।')))); return;
     }
     setState(() => _saving = true);
     try {
@@ -38,30 +40,31 @@ class _ServiceProviderRegistrationScreenState extends State<ServiceProviderRegis
         'status': 'pending', 'adminNotes': '', 'createdAt': FieldValue.serverTimestamp(),
       });
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('पंजीकरण जमा हुआ। Admin मंजूरी के बाद ID: ' + ref.id)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'पंजीकरण जमा हुआ। Admin मंजूरी के बाद ID: ') + ref.id)));
       Navigator.pop(context);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('पंजीकरण जमा नहीं हुआ: ' + e.toString())));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'पंजीकरण जमा नहीं हुआ: ') + e.toString())));
     } finally { if (mounted) setState(() => _saving = false); }
   }
 
   Widget _field(String label, TextEditingController controller, {TextInputType? keyboard, int lines = 1}) =>
     Padding(padding: const EdgeInsets.only(bottom: 12), child: TextField(controller: controller, keyboardType: keyboard, maxLines: lines,
-      decoration: InputDecoration(labelText: label, border: const OutlineInputBorder())));
+      decoration: InputDecoration(labelText: serviceText(context, label), border: const OutlineInputBorder())));
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('सेवा प्रदाता पंजीकरण')),
+    appBar: AppBar(title: Text(serviceText(context, 'सेवा प्रदाता पंजीकरण'))),
     body: ListView(padding: const EdgeInsets.all(16), children: [
-      const Text('वाहन, कमरा या Catering सेवा देने वाले अपना विवरण जमा करें। सेवा केवल Admin की मंजूरी के बाद मैचिंग में शामिल होगी।'),
+      ServiceBrandPoster(brand: _type == 'catering' ? 'daawat' : 'yatra'),
+      Text(serviceText(context, 'वाहन, कमरा या Catering सेवा देने वाले अपना विवरण जमा करें। सेवा केवल Admin की मंजूरी के बाद मैचिंग में शामिल होगी।')),
       const SizedBox(height: 16),
       DropdownButtonFormField<String>(
         value: _type,
-        decoration: const InputDecoration(labelText: 'सेवा का प्रकार', border: OutlineInputBorder()),
-        items: const [
-          DropdownMenuItem(value: 'vehicle', child: Text('गाड़ी / वाहन')),
-          DropdownMenuItem(value: 'room', child: Text('कमरा / ठहराव')),
-          DropdownMenuItem(value: 'catering', child: Text('Catering / भोजन आयोजन')),
+        decoration: InputDecoration(labelText: serviceText(context, 'सेवा का प्रकार'), border: const OutlineInputBorder()),
+        items: [
+          DropdownMenuItem(value: 'vehicle', child: Text(serviceText(context, 'गाड़ी / वाहन'))),
+          DropdownMenuItem(value: 'room', child: Text(serviceText(context, 'कमरा / ठहराव'))),
+          DropdownMenuItem(value: 'catering', child: Text(serviceText(context, 'Catering / भोजन आयोजन'))),
         ],
         onChanged: (v) { if (v != null) setState(() => _type = v); },
       ),
@@ -75,7 +78,7 @@ class _ServiceProviderRegistrationScreenState extends State<ServiceProviderRegis
       SizedBox(height: 50, child: FilledButton.icon(
         onPressed: _saving ? null : _submit,
         icon: _saving ? const SizedBox(width: 18,height: 18,child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send_rounded),
-        label: Text(_saving ? 'जमा हो रहा है…' : 'पंजीकरण जमा करें'),
+        label: Text(serviceText(context, _saving ? 'जमा हो रहा है…' : 'पंजीकरण जमा करें')),
       )),
     ]),
   );

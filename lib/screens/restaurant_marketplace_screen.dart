@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
 import '../widgets/customer_chat_action.dart';
 import '../widgets/food_city_access_gate.dart';
+import '../widgets/service_brand_poster.dart';
+import '../utils/service_localization.dart';
 
 class RestaurantMarketplaceScreen extends StatelessWidget {
   const RestaurantMarketplaceScreen({super.key});
@@ -26,6 +28,7 @@ class RestaurantMarketplaceScreen extends StatelessWidget {
         ],
       ),
       body: Column(children: [
+        Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 0), child: const ServiceBrandPoster(brand: 'food', compact: true)),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
           child: Container(
@@ -189,39 +192,39 @@ class _RestaurantPartnerScreenState extends State<RestaurantPartnerScreen> {
     final form = GlobalKey<FormState>();
     final yes = await showDialog<bool>(context: context, builder: (dialogContext) =>
       StatefulBuilder(builder: (context, refresh) => AlertDialog(
-        title: const Text('अपना प्रोडक्ट जोड़ें'),
+        title: Text(serviceText(context, 'अपना प्रोडक्ट जोड़ें')),
         content: Form(key: form, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextFormField(controller: name, decoration: const InputDecoration(labelText: 'डिश/प्रोडक्ट का नाम'),
+          TextFormField(controller: name, decoration: InputDecoration(labelText: serviceText(context, 'डिश/प्रोडक्ट का नाम')),
             validator: (v) => v == null || v.trim().length < 2 ? 'नाम लिखें' : null),
-          TextFormField(controller: description, maxLines: 3, decoration: const InputDecoration(labelText: 'विवरण')),
+          TextFormField(controller: description, maxLines: 3, decoration: InputDecoration(labelText: serviceText(context, 'विवरण'))),
           TextFormField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'कीमत (₹)'),
+            decoration: InputDecoration(labelText: serviceText(context, 'कीमत (₹)')),
             validator: (v) { final n = double.tryParse(v ?? ''); return n == null || !n.isFinite || n <= 0 ? 'सही कीमत लिखें' : null; }),
           TextFormField(controller: image, keyboardType: TextInputType.url,
-            decoration: const InputDecoration(labelText: 'फोटो का HTTPS लिंक (वैकल्पिक)'),
+            decoration: InputDecoration(labelText: serviceText(context, 'फोटो का HTTPS लिंक (वैकल्पिक)')),
             validator: (v) { final t=(v??'').trim(); if(t.isEmpty) return null; final u=Uri.tryParse(t); return u!=null && u.scheme=='https' && u.host.isNotEmpty ? null : 'HTTPS लिंक दें'; }),
           DropdownButtonFormField<String>(
-            value: category, decoration: const InputDecoration(labelText: 'कैटेगरी'),
-            items: const [
-              DropdownMenuItem(value:'breakfast',child:Text('नाश्ता')),
-              DropdownMenuItem(value:'indian',child:Text('भारतीय भोजन')),
-              DropdownMenuItem(value:'fast_food',child:Text('फास्ट फूड')),
-              DropdownMenuItem(value:'chinese',child:Text('चाइनीज')),
-              DropdownMenuItem(value:'south_indian',child:Text('साउथ इंडियन')),
-              DropdownMenuItem(value:'snacks',child:Text('स्नैक्स')),
-              DropdownMenuItem(value:'chaat_street_food',child:Text('चाट')),
-              DropdownMenuItem(value:'paratha_kulcha',child:Text('पराठा/कुलचा')),
-              DropdownMenuItem(value:'other',child:Text('अन्य')),
+            value: category, decoration: InputDecoration(labelText: serviceText(context, 'कैटेगरी')),
+            items: [
+              DropdownMenuItem(value:'breakfast',child:Text(serviceText(context, 'नाश्ता'))),
+              DropdownMenuItem(value:'indian',child:Text(serviceText(context, 'भारतीय भोजन'))),
+              DropdownMenuItem(value:'fast_food',child:Text(serviceText(context, 'फास्ट फूड'))),
+              DropdownMenuItem(value:'chinese',child:Text(serviceText(context, 'चाइनीज'))),
+              DropdownMenuItem(value:'south_indian',child:Text(serviceText(context, 'साउथ इंडियन'))),
+              DropdownMenuItem(value:'snacks',child:Text(serviceText(context, 'स्नैक्स'))),
+              DropdownMenuItem(value:'chaat_street_food',child:Text(serviceText(context, 'चाट'))),
+              DropdownMenuItem(value:'paratha_kulcha',child:Text(serviceText(context, 'पराठा/कुलचा'))),
+              DropdownMenuItem(value:'other',child:Text(serviceText(context, 'अन्य'))),
             ],
             onChanged: (v) => refresh(() => category = v ?? category)),
           const SizedBox(height: 8),
-          const Text('केवल शाकाहारी प्रोडक्ट जोड़ें। हर नया प्रोडक्ट एडमिन की जाँच के बाद ही ग्राहकों को दिखेगा।',
+          Text(serviceText(context, 'केवल शाकाहारी प्रोडक्ट जोड़ें। हर नया प्रोडक्ट एडमिन की जाँच के बाद ही ग्राहकों को दिखेगा।'),
             style: TextStyle(fontSize: 12)),
         ]))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('रद्द करें')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(serviceText(context, 'रद्द करें'))),
           ElevatedButton(onPressed: () { if (form.currentState!.validate()) Navigator.pop(dialogContext, true); },
-            child: const Text('जाँच के लिए भेजें')),
+            child: Text(serviceText(context, 'जाँच के लिए भेजें'))),
         ],
       )));
     if (yes == true) {
@@ -246,36 +249,36 @@ class _RestaurantPartnerScreenState extends State<RestaurantPartnerScreen> {
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return const Scaffold(body: Center(child: Text('पहले लॉगिन करें।')));
+    if (user == null) return Scaffold(body: Center(child: Text(serviceText(context, 'पहले लॉगिन करें।'))));
     final ref = FirebaseFirestore.instance.collection('restaurantPartners').doc(user.uid);
     return Scaffold(
-      appBar: AppBar(title: const Text('विक्रेता पैनल'), actions: const [CustomerChatAction()]),
+      appBar: AppBar(title: Text(serviceText(context, 'विक्रेता पैनल')), actions: const [CustomerChatAction()]),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: ref.snapshots(),
         builder: (context, snapshot) {
-          if (snapshot.hasError) return const Center(child: Text('विक्रेता रिकॉर्ड नहीं खुला।'));
+          if (snapshot.hasError) return Center(child: Text(serviceText(context, 'विक्रेता रिकॉर्ड नहीं खुला।')));
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
           if (!snapshot.data!.exists) return ListView(padding: const EdgeInsets.all(16), children: [
-            const Text('रेस्टोरेंट/होटल पंजीकरण', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+            Text(serviceText(context, 'रेस्टोरेंट/होटल पंजीकरण'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
             const SizedBox(height: 6),
-            const Text('भारत में स्थित रेस्टोरेंट, होटल या फूड शॉप अपना अकाउंट आवेदन कर सकते हैं।'),
+            Text(serviceText(context, 'भारत में स्थित रेस्टोरेंट, होटल या फूड शॉप अपना अकाउंट आवेदन कर सकते हैं।')),
             const SizedBox(height: 12),
-            TextField(controller: _business, decoration: const InputDecoration(labelText: 'होटल/रेस्टोरेंट का नाम')),
-            TextField(controller: _owner, decoration: const InputDecoration(labelText: 'मालिक का नाम')),
-            TextField(controller: _phone, keyboardType: TextInputType.phone, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)], decoration: const InputDecoration(labelText: 'भारतीय मोबाइल नंबर')),
-            DropdownButtonFormField<String>(value: _type, decoration: const InputDecoration(labelText: 'व्यवसाय का प्रकार'),
-              items: const [
-                DropdownMenuItem(value:'restaurant',child:Text('रेस्टोरेंट')),
-                DropdownMenuItem(value:'hotel',child:Text('होटल')),
-                DropdownMenuItem(value:'cloud_kitchen',child:Text('क्लाउड किचन')),
-                DropdownMenuItem(value:'food_shop',child:Text('फूड शॉप')),
+            TextField(controller: _business, decoration: InputDecoration(labelText: serviceText(context, 'होटल/रेस्टोरेंट का नाम'))),
+            TextField(controller: _owner, decoration: InputDecoration(labelText: serviceText(context, 'मालिक का नाम'))),
+            TextField(controller: _phone, keyboardType: TextInputType.phone, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)], decoration: InputDecoration(labelText: serviceText(context, 'भारतीय मोबाइल नंबर'))),
+            DropdownButtonFormField<String>(value: _type, decoration: InputDecoration(labelText: serviceText(context, 'व्यवसाय का प्रकार')),
+              items: [
+                DropdownMenuItem(value:'restaurant',child:Text(serviceText(context, 'रेस्टोरेंट'))),
+                DropdownMenuItem(value:'hotel',child:Text(serviceText(context, 'होटल'))),
+                DropdownMenuItem(value:'cloud_kitchen',child:Text(serviceText(context, 'क्लाउड किचन'))),
+                DropdownMenuItem(value:'food_shop',child:Text(serviceText(context, 'फूड शॉप'))),
               ], onChanged: (v) => setState(() => _type = v ?? _type)),
-            TextField(controller: _state, decoration: const InputDecoration(labelText: 'राज्य')),
-            TextField(controller: _city, decoration: const InputDecoration(labelText: 'शहर/जिला')),
-            TextField(controller: _address, maxLines: 2, decoration: const InputDecoration(labelText: 'पूरा व्यावसायिक पता')),
-            TextField(controller: _fssai, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(14)], decoration: const InputDecoration(labelText: 'FSSAI लाइसेंस/रजिस्ट्रेशन नंबर')),
+            TextField(controller: _state, decoration: InputDecoration(labelText: serviceText(context, 'राज्य'))),
+            TextField(controller: _city, decoration: InputDecoration(labelText: serviceText(context, 'शहर/जिला'))),
+            TextField(controller: _address, maxLines: 2, decoration: InputDecoration(labelText: serviceText(context, 'पूरा व्यावसायिक पता'))),
+            TextField(controller: _fssai, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(14)], decoration: InputDecoration(labelText: serviceText(context, 'FSSAI लाइसेंस/रजिस्ट्रेशन नंबर'))),
             const SizedBox(height: 12),
-            ElevatedButton(onPressed: _saving ? null : _submit, child: Text(_saving ? 'जमा हो रहा है…' : 'पंजीकरण भेजें')),
+            ElevatedButton(onPressed: _saving ? null : _submit, child: Text(serviceText(context, _saving ? 'जमा हो रहा है…' : 'पंजीकरण भेजें'))),
           ]);
           final data = snapshot.data!.data()!;
           final status = data['status'] as String? ?? 'pending';
@@ -284,32 +287,32 @@ class _RestaurantPartnerScreenState extends State<RestaurantPartnerScreen> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Icon(status == 'rejected' ? Icons.cancel_outlined : Icons.hourglass_top_rounded, size: 52, color: AppTheme.emerald),
               const SizedBox(height: 12),
-              Text(status == 'rejected' ? 'आवेदन अस्वीकृत' : status == 'paused' ? 'अकाउंट अस्थायी रूप से रोका गया' : 'आवेदन एडमिन की जाँच में है',
+              Text(serviceText(context, status == 'rejected' ? 'आवेदन अस्वीकृत' : status == 'paused' ? 'अकाउंट अस्थायी रूप से रोका गया' : 'आवेदन एडमिन की जाँच में है'),
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-              Text((data['reviewNote'] as String?) ?? 'मंजूरी मिलने के बाद आप अपने प्रोडक्ट जोड़ सकेंगे।', textAlign: TextAlign.center),
+              Text((data['reviewNote'] as String?) ?? serviceText(context, 'मंजूरी मिलने के बाद आप अपने प्रोडक्ट जोड़ सकेंगे।'), textAlign: TextAlign.center),
             ]),
           ));
           return Column(children: [
             Card(margin: const EdgeInsets.all(12), child: ListTile(
               leading: const Icon(Icons.verified_user_rounded, color: AppTheme.emerald),
               title: Text(data['businessName'] as String? ?? ''),
-              subtitle: const Text('पार्टनर अकाउंट मंजूर है'),
+              subtitle: Text(serviceText(context, 'पार्टनर अकाउंट मंजूर है')),
               trailing: const Icon(Icons.verified_rounded, color: AppTheme.emerald),
             )),
             Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: SizedBox(width: double.infinity,
               child: ElevatedButton.icon(onPressed: () => _addProduct(data['businessName'] as String? ?? '', city: data['city'] as String? ?? '', state: data['state'] as String? ?? ''),
-                icon: const Icon(Icons.add), label: const Text('अपना प्रोडक्ट जोड़ें')))),
-            const Padding(padding: EdgeInsets.all(12), child: Align(alignment: Alignment.centerLeft,
-              child: Text('आपके प्रोडक्ट और उनकी जाँच की स्थिति', style: TextStyle(fontWeight: FontWeight.w900)))),
+                icon: const Icon(Icons.add), label: Text(serviceText(context, 'अपना प्रोडक्ट जोड़ें'))))),
+            Padding(padding: const EdgeInsets.all(12), child: Align(alignment: Alignment.centerLeft,
+              child: Text(serviceText(context, 'आपके प्रोडक्ट और उनकी जाँच की स्थिति'), style: TextStyle(fontWeight: FontWeight.w900)))),
             Expanded(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: FirebaseFirestore.instance.collection('restaurantProducts').where('ownerUid', isEqualTo: user.uid).snapshots(),
               builder: (context, products) {
                 if (!products.hasData) return const Center(child: CircularProgressIndicator());
-                if (products.data!.docs.isEmpty) return const Center(child: Text('अभी कोई प्रोडक्ट नहीं जोड़ा गया।'));
+                if (products.data!.docs.isEmpty) return Center(child: Text(serviceText(context, 'अभी कोई प्रोडक्ट नहीं जोड़ा गया।')));
                 return ListView(children: products.data!.docs.map((doc) {
                   final p=doc.data(); final st=p['status'] as String? ?? 'pending';
                   return ListTile(title: Text(p['name'] as String? ?? ''),
-                    subtitle: Text('₹${(p['price'] as num?)?.toStringAsFixed(2) ?? '0.00'} · ${st == 'approved' ? 'मंजूर' : st == 'rejected' ? 'अस्वीकृत' : 'जाँच में'}'),
+                    subtitle: Text('₹${(p['price'] as num?)?.toStringAsFixed(2) ?? '0.00'} · ${serviceText(context, st == 'approved' ? 'मंजूर' : st == 'rejected' ? 'अस्वीकृत' : 'जाँच में')}'),
                     trailing: Icon(st == 'approved' ? Icons.check_circle : st == 'rejected' ? Icons.cancel : Icons.hourglass_top,
                       color: st == 'approved' ? AppTheme.emerald : AppTheme.gold));
                 }).toList());

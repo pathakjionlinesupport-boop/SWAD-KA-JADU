@@ -6,6 +6,7 @@ import 'customer_extra_screens.dart';
 import 'customer_flow.dart';
 import 'catering_booking_screen.dart';
 import '../widgets/customer_chat_action.dart';
+import '../widgets/service_brand_poster.dart';
 import 'service_provider_registration_screen.dart';
 
 class CateringServicesScreen extends StatelessWidget {
@@ -106,38 +107,7 @@ class CateringServicesScreen extends StatelessWidget {
   }
 
   List<Widget> _content(BuildContext context) => [
-        Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF171B17) : const Color(0xFFFFFCF4),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppTheme.gold, width: 1.6),
-            boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.12), blurRadius: 15, offset: const Offset(0, 5))],
-          ),
-          padding: const EdgeInsets.all(5),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: AspectRatio(
-              aspectRatio: 1.55,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF242820) : const Color(0xFFFFF8E8),
-                  border: Border.all(color: AppTheme.gold, width: 1.1),
-                ),
-                child: Image.asset(
-                  'assets/images/22_main_services.jpg',
-                  width: double.infinity,
-                  fit: BoxFit.contain,
-                  alignment: Alignment.center,
-                  gaplessPlayback: true,
-                  errorBuilder: (_, __, ___) => Center(
-                    child: Icon(Icons.room_service_rounded, color: AppTheme.gold, size: 52),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+        const ServiceBrandPoster(brand: 'daawat'),
         SizedBox(height: 19),
         Container(
           width: double.infinity,
