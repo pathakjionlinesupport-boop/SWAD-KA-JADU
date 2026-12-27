@@ -76,9 +76,12 @@ class AdminOrdersScreen extends StatelessWidget {
     try {
       final city = (entry.data['city'] ?? 'Haridwar').toString().trim();
       String cityKey(String value) => value.trim().toLowerCase()
-          .replaceAll('हरिद्वार', 'haridwar').replaceAll('hardwar', 'haridwar');
-      final snapshot = await FirebaseFirestore.instance.collection('serviceProviders')
-          .where('status', isEqualTo: 'approved').get();
+          .replaceAll('हरिद्वार', 'haridwar')
+          .replaceAll('hardwar', 'haridwar');
+      final snapshot = await FirebaseFirestore.instance
+          .collection('serviceProviders')
+          .where('status', isEqualTo: 'approved')
+          .get();
       final providers = snapshot.docs.where((doc) {
         final data = doc.data();
         final phone = (data['phone'] ?? '').toString();
@@ -493,44 +496,55 @@ class CateringBookingsAdminScreen extends StatelessWidget {
 ).hasMatch(phone);
       }).toList();
       if (providers.isEmpty) {
-        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$city में मंजूर $providerType प्रदाता उपलब्ध नहीं है।')),
-        );
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(city + ' में मंजूर ' + providerType + ' प्रदाता उपलब्ध नहीं है।')),
+          );
+        }
         return;
       }
+
       String? selectedId = providers.first.id;
       final chosenId = await showDialog<String>(
         context: context,
-        builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setDialogState) =>
-          AlertDialog(
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
             title: const Text('मंजूर प्रदाता चुनें'),
             content: DropdownButtonFormField<String>(
               value: selectedId,
               isExpanded: true,
               items: providers.map((provider) {
                 final data = provider.data();
+                final label = (data['name'] ?? 'प्रदाता').toString() +
+                    ' • ' + (data['phone'] ?? '').toString() +
+                    '\n' + (data['expectedRate'] ?? '').toString();
                 return DropdownMenuItem<String>(
                   value: provider.id,
-                  child: Text(
-                    '${data['name'] ?? 'प्रदाता'} • ${data['phone'] ?? ''}\n${data['expectedRate'] ?? ''}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
                 );
               }).toList(),
               onChanged: (value) => setDialogState(() => selectedId = value),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('वापस')),
-              FilledButton(onPressed: selectedId == null ? null : () => Navigator.pop(dialogContext, selectedId),
-                child: const Text('प्रदाता चुनें')),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('वापस'),
+              ),
+              FilledButton(
+                onPressed: selectedId == null
+                    ? null
+                    : () => Navigator.pop(dialogContext, selectedId),
+                child: const Text('प्रदाता चुनें'),
+              ),
             ],
-          )),
+          ),
+        ),
       );
       if (chosenId == null || !context.mounted) return;
       final selected = providers.firstWhere((provider) => provider.id == chosenId);
       final provider = selected.data();
-      final bookingRef = FirebaseFirestore.instance.collection(entry.collection).doc(entry.id);
+      final bookingRef = FirebaseFirestore.instance
+          .collection(entry.collection).doc(entry.id);
       final booking = await bookingRef.get();
       if (booking.data()?['bookingStatus'] != 'pending') {
         throw StateError('बुकिंग अब लंबित नहीं है; पहले उसकी वर्तमान स्थिति जाँचें।');
@@ -542,13 +556,17 @@ class CateringBookingsAdminScreen extends StatelessWidget {
         'assignedProviderRate': (provider['expectedRate'] ?? '').toString(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('प्रदाता जोड़ दिया गया। बुकिंग की अंतिम पुष्टि Admin अलग से करेगा।')),
-      );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('प्रदाता जोड़ दिया गया। बुकिंग की अंतिम पुष्टि Admin अलग से करेगा।')),
+        );
+      }
     } catch (error) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('प्रदाता नहीं जोड़ा गया: $error')),
-      );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('प्रदाता नहीं जोड़ा गया: ' + error.toString())),
+        );
+      }
     }
   }
 
