@@ -126,7 +126,7 @@ class AdminServiceMatchingScreen extends StatelessWidget {
             future: FirebaseFirestore.instance.collection('serviceProviders').doc((data['providerId'] ?? '').toString()).get(),
             builder: (context, providerSnap) {
               final provider = providerSnap.data?.data() ?? {};
-              return Text('बुकिंग: ' + (data['bookingId'] ?? '').toString() + ' • ' + (provider['serviceArea'] ?? '').toString() + ' • ' + (provider['phone'] ?? '').toString() + ' • ' + (provider['expectedRate'] ?? '').toString() + '\\nAI: ' + (data['aiReason'] ?? '').toString() + ' • भरोसा: ' + (data['confidence'] ?? '').toString() + ' • ' + status);
+              return Text('बुकिंग: ' + (data['bookingId'] ?? '').toString() + ' • ' + (provider['serviceArea'] ?? '').toString() + ' • ' + (provider['phone'] ?? '').toString() + ' • ' + (provider['expectedRate'] ?? '').toString() + '\nAI: ' + (data['aiReason'] ?? '').toString() + ' • भरोसा: ' + (data['confidence'] ?? '').toString() + ' • ' + status);
             },
           ),
           trailing: status == 'pending_admin_review' ? PopupMenuButton<String>(
