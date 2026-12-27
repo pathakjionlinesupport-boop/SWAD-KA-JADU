@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../widgets/customer_chat_action.dart';
 import '../widgets/service_brand_poster.dart';
+import '../utils/service_localization.dart';
 
 class ServiceProviderJobsScreen extends StatelessWidget {
   const ServiceProviderJobsScreen({super.key});
@@ -11,13 +12,13 @@ class ServiceProviderJobsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     return Scaffold(
-      appBar: AppBar(title: const Text('मेरे असाइन किए गए काम'), actions: const [CustomerChatAction()]),
-      body: uid == null ? const Center(child: Text('पहले लॉगिन करें।'))
+      appBar: AppBar(title: Text(serviceText(context, 'मेरे असाइन किए गए काम')), actions: const [CustomerChatAction()]),
+      body: uid == null ? Center(child: Text(serviceText(context, 'पहले लॉगिन करें।')))
           : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: FirebaseFirestore.instance.collection('specialServiceBookings')
                   .where('workerUid', isEqualTo: uid).snapshots(),
               builder: (context, snapshot) {
-                if (snapshot.hasError) return const Center(child: Text('काम की सूची लोड नहीं हुई।'));
+                if (snapshot.hasError) return Center(child: Text(serviceText(context, 'काम की सूची लोड नहीं हुई।')));
                 if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
                 final docs = snapshot.data!.docs.toList()
                   ..sort((a, b) {
@@ -26,7 +27,7 @@ class ServiceProviderJobsScreen extends StatelessWidget {
                         .compareTo(x is Timestamp ? x.millisecondsSinceEpoch : 0);
                   });
                 if (docs.isEmpty) return const Center(child: Padding(
-                  padding: EdgeInsets.all(24), child: Text('अभी आपके नाम कोई काम असाइन नहीं हुआ है।')));
+                  padding: EdgeInsets.all(24), child: Text(serviceText(context, 'अभी आपके नाम कोई काम असाइन नहीं हुआ है।'))));
                 return ListView.builder(
                   padding: const EdgeInsets.fromLTRB(14, 14, 14, 24), itemCount: docs.length + 1,
                   itemBuilder: (context, index) {
@@ -48,10 +49,10 @@ class ServiceProviderJobsScreen extends StatelessWidget {
                         Text('${data['serviceCategory'] ?? ''} • ${data['workType'] ?? ''}',
                           style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                         const SizedBox(height: 6),
-                        Text('ग्राहक: ${data['customerName'] ?? ''}'),
-                        Text('मोबाइल: ${data['customerPhone'] ?? ''}'),
-                        Text('काम: ${data['description'] ?? ''}'),
-                        Text('स्थान: ${data['serviceAddress'] ?? ''}'),
+                        Text(serviceText(context, 'ग्राहक: ') + (data['customerName'] ?? '').toString()),
+                        Text(serviceText(context, 'मोबाइल: ') + (data['customerPhone'] ?? '').toString()),
+                        Text(serviceText(context, 'काम: ') + (data['description'] ?? '').toString()),
+                        Text(serviceText(context, 'स्थान: ') + (data['serviceAddress'] ?? '').toString()),
                         Container(
                           margin: const EdgeInsets.only(top: 8, bottom: 8),
                           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
@@ -59,10 +60,10 @@ class ServiceProviderJobsScreen extends StatelessWidget {
                             color: status == 'confirmed' ? const Color(0xFF1B7A50).withOpacity(.13) : const Color(0xFFD69A25).withOpacity(.14),
                             borderRadius: BorderRadius.circular(30),
                           ),
-                          child: Text('स्थिति: $status', style: TextStyle(fontWeight: FontWeight.w800, color: status == 'confirmed' ? const Color(0xFF299765) : const Color(0xFFC18A20))),
+                          child: Text(serviceText(context, 'स्थिति: ') + status, style: TextStyle(fontWeight: FontWeight.w800, color: status == 'confirmed' ? const Color(0xFF299765) : const Color(0xFFC18A20))),
                         ),
-                        Text('ग्राहक की पुष्टि: ${data['customerConfirmed'] == true ? 'हाँ' : 'बाकी'}'),
-                        Text('आपकी पुष्टि: ${confirmed ? 'हाँ' : 'बाकी'}'),
+                        Text(serviceText(context, 'ग्राहक की पुष्टि: ') + serviceText(context, data['customerConfirmed'] == true ? 'हाँ' : 'बाकी')),
+                        Text(serviceText(context, 'आपकी पुष्टि: ') + serviceText(context, confirmed ? 'हाँ' : 'बाकी')),
                         const SizedBox(height: 8),
                         if (status == 'confirmed' && !confirmed)
                           FilledButton.icon(
@@ -73,16 +74,16 @@ class ServiceProviderJobsScreen extends StatelessWidget {
                                   'workerConfirmed': true, 'updatedAt': FieldValue.serverTimestamp(),
                                 });
                                 if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('आपकी काम-पूर्ण पुष्टि दर्ज हो गई। एडमिन अंतिम हिसाब जाँचेगा।')));
+                                  SnackBar(content: Text(serviceText(context, 'आपकी काम-पूर्ण पुष्टि दर्ज हो गई। एडमिन अंतिम हिसाब जाँचेगा।'))));
                               } catch (_) {
                                 if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('पुष्टि दर्ज नहीं हुई। कृपया बाद में प्रयास करें।')));
+                                  SnackBar(content: Text(serviceText(context, 'पुष्टि दर्ज नहीं हुई। कृपया बाद में प्रयास करें।'))));
                               }
                             },
                             icon: const Icon(Icons.check_circle_outline),
-                            label: const Text('काम पूरा होने की पुष्टि करें'))
+                            label: Text(serviceText(context, 'काम पूरा होने की पुष्टि करें')))
                         else if (confirmed)
-                          const Text('आपकी पुष्टि दर्ज है। एडमिन अंतिम जाँच करेगा।'),
+                          Text(serviceText(context, 'आपकी पुष्टि दर्ज है। एडमिन अंतिम जाँच करेगा।')),
                       ]),
                     );
                   },
@@ -110,11 +111,11 @@ class ServiceProviderJobsScreen extends StatelessWidget {
           child: const Icon(Icons.assignment_turned_in_rounded, color: Color(0xFFFFD978), size: 27)),
         const SizedBox(width: 13),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('आपको सौंपे गए काम', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+          Text(serviceText(context, 'आपको सौंपे गए काम'), style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
           const SizedBox(height: 4),
-          const Text('यहाँ केवल वही काम दिखेंगे जो एडमिन ने आपके नाम दिए हैं।', style: TextStyle(color: Color(0xFFE7F2EB), fontSize: 11, height: 1.4)),
+          Text(serviceText(context, 'यहाँ केवल वही काम दिखेंगे जो एडमिन ने आपके नाम दिए हैं।'), style: const TextStyle(color: Color(0xFFE7F2EB), fontSize: 11, height: 1.4)),
           const SizedBox(height: 7),
-          Text('$count काम उपलब्ध', style: const TextStyle(color: Color(0xFFFFD978), fontSize: 11, fontWeight: FontWeight.w800)),
+          Text('$count ${serviceText(context, 'काम उपलब्ध')}', style: const TextStyle(color: Color(0xFFFFD978), fontSize: 11, fontWeight: FontWeight.w800)),
         ])),
       ]),
     );
