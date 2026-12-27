@@ -142,7 +142,6 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _publishedPoster(),
-              const ServiceBrandPoster(brand: 'seva'),
                   const SizedBox(height: 14),
                   _classicCard(hi),
                   const SizedBox(height: 18),
@@ -167,15 +166,12 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
               ),
               delegate: SliverChildBuilderDelegate((context, index) {
                 final service = _services[index];
-                final colors = const [Color(0xFF8B4DB8), Color(0xFF16845B), Color(0xFFB77919), Color(0xFFB64A61), Color(0xFFB34E20), Color(0xFF2876A5), Color(0xFFCE6A24)];
+                const brandKeys = ['food', 'ghar', 'sanskar', 'vivah', 'daawat', 'yatra', 'rozgar'];
                 return InkWell(
                   borderRadius: BorderRadius.circular(16),
                   onTap: () => _open(context, index),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Container(width: 58, height: 58,
-                      decoration: BoxDecoration(color: colors[index], shape: BoxShape.circle,
-                        boxShadow: [BoxShadow(color: colors[index].withOpacity(.22), blurRadius: 8, offset: const Offset(0, 3))]),
-                      child: Icon(service.icon, color: Colors.white, size: 29)),
+                    ServiceAppIcon(brand: brandKeys[index], size: 62),
                     const SizedBox(height: 6),
                     Text(service.brand, maxLines: 2, textAlign: TextAlign.center,
                       overflow: TextOverflow.ellipsis,
@@ -198,16 +194,6 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                   dark: dark,
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerBookingStatusScreen())),
                 ),
-                const SizedBox(height: 10),
-                _serviceActionCard(
-                  icon: Icons.engineering_rounded,
-                  title: 'Rozgar Sangam',
-                  detail: hi ? 'काम भी, काम करने वाले भी' : 'Jobs And People, Connected',
-                  dark: dark,
-                  onTap: () => _open(context, 6),
-                ),
-                const SizedBox(height: 10),
-
               ]),
             ),
           ),
