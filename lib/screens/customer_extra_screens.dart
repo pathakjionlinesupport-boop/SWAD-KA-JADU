@@ -14,6 +14,7 @@ import '../widgets/home_components.dart';
 import 'customer_flow.dart';
 import '../widgets/customer_bottom_navigation.dart';
 import '../widgets/customer_profile_avatar.dart';
+import '../widgets/service_brand_poster.dart';
 
 class CustomerMenuScreen extends StatelessWidget {
   CustomerMenuScreen({super.key, this.initialCategory});
@@ -271,6 +272,7 @@ class CustomerProfileScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(18),
         children: [
+          const ServiceBrandPoster(brand: 'seva'),
           Container(
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
