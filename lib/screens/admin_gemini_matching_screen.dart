@@ -147,10 +147,13 @@ class _AdminGeminiMatchingScreenState extends State<AdminGeminiMatchingScreen>{
       await showDialog<void>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialog)=>AlertDialog(
         title:Text(d['serviceType']=='marriage'?'विवाह मिलान • एडमिन समीक्षा':'सेवा मिलान • एडमिन समीक्षा'),
         content:SizedBox(width:double.maxFinite,child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('Gemini का सुझाव',style:Theme.of(ctx).textTheme.titleMedium),
+          Text(d['confidence'] == 'manual' ? 'Admin द्वारा हाथ से चुना गया प्रस्ताव' : 'Gemini का सुझाव',style:Theme.of(ctx).textTheme.titleMedium),
           Text((d['reason']??'').toString()),
           const SizedBox(height:4),
-          Text('Gemini confidence: ${(d['confidence']??'अज्ञात').toString()}',style:const TextStyle(fontWeight:FontWeight.w700)),
+          Text(d['confidence'] == 'manual'
+              ? 'चयन प्रकार: Admin manual'
+              : 'Gemini confidence: ${(d['confidence']??'अज्ञात').toString()}',
+              style:const TextStyle(fontWeight:FontWeight.w700)),
           const SizedBox(height:8),
           Text('मेल के बिंदु: ${(d['matchedCriteria'] as List? ?? []).join(' • ')}'),
           if((d['gaps'] as List? ?? []).isNotEmpty) Text('ध्यान देने योग्य: ${(d['gaps'] as List).join(' • ')}'),
