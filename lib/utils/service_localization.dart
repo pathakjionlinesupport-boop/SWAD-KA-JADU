@@ -969,4 +969,13 @@ const Map<String, String> _english = {
   'पूरा व्यावसायिक पता': 'Full business address',
   'Customer Chat / ग्राहक सहायता': 'Customer support',
 
+  'ग्राहक लॉगिन सत्र समाप्त हो गया है। दोबारा लॉगिन करें।': 'Your customer sign-in session has expired. Please sign in again.',
+  ')। जानकारी इसी स्क्रीन पर है; फिर प्रयास करें।': '). Your details remain on this screen; please try again.',
+  'कैटरिंग अनुरोध सेव नहीं हुआ। जानकारी इसी स्क्रीन पर सुरक्षित है; कृपया फिर प्रयास करें।': 'The catering request could not be saved. Your details remain on this screen; please try again.',
+  'अनुरोध भेजें': 'Send request',
+  'आगे बढ़ें': 'Continue',
+  'आगे बढ़ रहे हैं…': 'Continuing…',
+  'अनुरोध भेजने के लिए ग्राहक लॉगिन जरूरी है।': 'Customer sign-in is required to submit the request.',
+  'पहले ग्राहक लॉगिन करें या नक्शे पर कार्यक्रम का स्थान चुनें।': 'Sign in as a customer first or choose the event location on the map.',
+  'प्रोफाइल का स्थान प्राप्त नहीं हुआ। इंटरनेट जाँचें।': 'Could not retrieve the profile location. Check your internet connection.',
 };
