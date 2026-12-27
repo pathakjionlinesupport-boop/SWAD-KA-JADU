@@ -30,14 +30,15 @@ class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
   }
 
   Future<void> _resolveCity() async {
-    String? selected = await _storage.read(key: 'seva_food_city_v1');
+    String? selected;
+    try {
+      final location = await DeviceLocationService.current();
+      if (location.city.trim().isNotEmpty) selected = location.city.trim();
+    } catch (_) {
+      // GPS denial/offline: fall back to the customer's saved manual city.
+    }
     if (selected == null || selected.trim().isEmpty) {
-      try {
-        final location = await DeviceLocationService.current();
-        if (location.city.trim().isNotEmpty) selected = location.city.trim();
-      } catch (_) {
-        // GPS denial/offline: customer can choose the city manually.
-      }
+      selected = await _storage.read(key: 'seva_food_city_v1');
     }
     if (!mounted) return;
     setState(() { _city = selected; _loading = false; });
