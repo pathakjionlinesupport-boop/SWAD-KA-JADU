@@ -429,7 +429,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(widget.panditOnly ? 'पंडित बुकिंग' : (widget.initialCategory ?? 'सेवा बुकिंग')), actions: const [CustomerChatAction()]),
     body: ListView(padding: const EdgeInsets.all(16), children: [
-      if (widget.panditOnly) const ServiceBrandPoster(brand: 'sanskar'),
+      if (widget.panditOnly) const ServiceBrandPoster(brand: 'sanskar') else const ServiceBrandPoster(brand: 'ghar'),
       _ServiceFormIntro(icon: widget.panditOnly ? Icons.temple_hindu_rounded : Icons.handyman_rounded, title: widget.panditOnly ? 'धार्मिक सेवा बुकिंग' : 'अपनी जरूरत दर्ज करें', subtitle: 'जानकारी भरें, स्थान और तारीख चुनें। एडमिन अनुरोध की जाँच कर आगे संपर्क करेगा।'),
       Container(margin: const EdgeInsets.only(bottom: 14), padding: const EdgeInsets.all(13), decoration: BoxDecoration(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF172B21) : const Color(0xFFEAF5ED), borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.emerald.withOpacity(.35))), child: const Row(children: [Icon(Icons.verified_user_rounded, color: AppTheme.emerald), SizedBox(width: 10), Expanded(child: Text('बुकिंग रिक्वेस्ट भेजना मुफ्त है। काम पूरा होने पर सक्रिय Classic कार्ड वाले ग्राहक से 0% और बिना सक्रिय Classic कार्ड वाले ग्राहक से 20% प्लेटफॉर्म शुल्क लिया जाएगा।', style: TextStyle(fontWeight: FontWeight.w800, height: 1.4)))])),
       if (!widget.panditOnly) InkWell(
