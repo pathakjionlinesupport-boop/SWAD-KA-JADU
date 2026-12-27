@@ -9,6 +9,7 @@ import '../theme/app_theme.dart';
 import '../services/device_location_service.dart';
 import 'map_location_picker_screen.dart';
 import '../widgets/customer_chat_action.dart';
+import '../widgets/service_brand_poster.dart';
 
 class CateringBookingScreen extends StatefulWidget {
   final String serviceType;
@@ -535,10 +536,13 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
         child: SingleChildScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
-          child: AnimatedSwitcher(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const ServiceBrandPoster(brand: 'daawat'),
+            AnimatedSwitcher(
             duration: Duration(milliseconds: 220),
             child: KeyedSubtree(key: ValueKey<int>(_step), child: _currentStep()),
           ),
+          ]),
         ),
       ),
       bottomNavigationBar: Container(
