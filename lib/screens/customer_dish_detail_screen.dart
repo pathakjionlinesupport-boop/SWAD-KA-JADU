@@ -33,7 +33,10 @@ class CustomerDishDetailScreen extends StatelessWidget {
           ),
         ],
       
-      bottom: const ServiceBrandPoster(brand: 'food', compact: true)),
+      bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(86),
+          child: const ServiceBrandPoster(brand: 'food', compact: true),
+        )),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final compact = constraints.maxHeight < 560;
