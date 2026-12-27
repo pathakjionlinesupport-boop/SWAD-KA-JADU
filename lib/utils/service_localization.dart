@@ -839,4 +839,8 @@ const Map<String, String> _english = {
   'हर व्यंजन में सादगी और स्वाद': 'Simplicity and flavour in every dish',
   'साफ-सुथरा, शुद्ध शाकाहारी भोजन चुनें।': 'Choose clean, pure vegetarian food.',
 
+  'लिंक अभी नहीं खुल सका।': 'The link could not be opened right now.',
+  'संपर्क एवं सोशल मीडिया': 'Contact & Social Media',
+  'संपर्क जानकारी जल्द उपलब्ध होगी।': 'Contact information will be available soon.',
+
 };
