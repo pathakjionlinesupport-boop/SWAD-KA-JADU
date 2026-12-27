@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
@@ -10,7 +11,11 @@ class AdminFoodCityControlsScreen extends StatefulWidget {
 class _AdminFoodCityControlsScreenState extends State<AdminFoodCityControlsScreen> {
   final _city = TextEditingController();
   bool _saving = false;
-  String _id(String value) => value.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
+  String _id(String value) {
+    final normalized = value.trim().toLowerCase();
+    if (normalized == 'haridwar' || normalized == 'हरिद्वार') return 'haridwar';
+    return base64Url.encode(utf8.encode(normalized)).replaceAll('=', '');
+  }
 
   Future<void> _setCity(String name, bool enabled) async {
     final city = name.trim();
