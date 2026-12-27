@@ -123,9 +123,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                         ),
-                        items: const [
+                        items: [
                           DropdownMenuItem(value: 'hi', child: Text(_language == 'en' ? 'Hindi' : 'हिन्दी')),
-                          DropdownMenuItem(value: 'en', child: Text('English')),
+                          const DropdownMenuItem(value: 'en', child: Text('English')),
                         ],
                         onChanged: (value) => setState(() => _language = value ?? 'hi'),
                       ),
