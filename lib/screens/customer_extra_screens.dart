@@ -30,7 +30,11 @@ class CustomerOrdersScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     return Scaffold(
-      appBar: AppBar(actions: [IconButton(tooltip: 'ऑर्डर की स्थिति', icon: const Icon(Icons.track_changes), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CustomerBookingStatusScreen())))], title: Text(hi ? 'मेरे ऑर्डर' : 'My Orders'),
+      appBar: AppBar(actions: [IconButton(
+            tooltip: 'Customer Chat / ग्राहक सहायता',
+            icon: const Icon(Icons.chat_bubble_rounded),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CustomerSupportScreen())),
+          ), IconButton(tooltip: 'ऑर्डर की स्थिति', icon: const Icon(Icons.track_changes), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CustomerBookingStatusScreen())))], title: Text(hi ? 'मेरे ऑर्डर' : 'My Orders'),
       bottom: HaridwarWelcomePoster(title: 'आपकी भोजन यात्रा का रिकॉर्ड', subtitle: 'अपने पिछले ऑर्डर यहाँ देखें।')),
       body: FutureBuilder<List<CustomerPreviewOrder>>(
         future: CustomerOrderHistoryStore.instance.load(),
@@ -258,6 +262,11 @@ class CustomerProfileScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(hi ? 'मेरा प्रोफाइल' : 'My Profile'),
+        actions: [IconButton(
+            tooltip: 'Customer Chat / ग्राहक सहायता',
+            icon: const Icon(Icons.chat_bubble_rounded),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CustomerSupportScreen())),
+          ),],
       ),
       body: ListView(
         padding: const EdgeInsets.all(18),
@@ -881,6 +890,11 @@ class HaridwarTravelGuideScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(hi ? 'हरिद्वार यात्रा साथी' : 'Haridwar Travel Companion'),
+        actions: [IconButton(
+            tooltip: 'Customer Chat / ग्राहक सहायता',
+            icon: const Icon(Icons.chat_bubble_rounded),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CustomerSupportScreen())),
+          ),],
         bottom: HaridwarWelcomePoster(
           title: 'हरिद्वार की पावन नगरी में आपका स्वागत है',
           subtitle: 'आपकी यात्रा मंगलमय हो — यात्री देवो भवः।',
@@ -1479,6 +1493,11 @@ class _MyShopScreenState extends State<MyShopScreen> {
       appBar: AppBar(
         title: Text(hi ? 'माय शॉप' : 'My Shop'),
         centerTitle: true,
+        actions: [IconButton(
+            tooltip: 'Customer Chat / ग्राहक सहायता',
+            icon: const Icon(Icons.chat_bubble_rounded),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CustomerSupportScreen())),
+          ),],
       ),
       body: SafeArea(
         child: ListView(

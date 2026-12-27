@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import 'customer_flow.dart';
 import 'customer_dish_detail_screen.dart';
 import '../widgets/restaurant_product_feed.dart';
+import '../widgets/customer_chat_action.dart';
 
 class CategoryScreen extends StatefulWidget {
   final String categoryId;
@@ -85,6 +86,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
       appBar: AppBar(
         title: Text(widget.categoryName),
         actions: [
+          const CustomerChatAction(),
           IconButton(
             tooltip: hi ? 'कार्ट खोलें' : 'Open cart',
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CartScreen())),
@@ -95,6 +97,13 @@ class _CategoryScreenState extends State<CategoryScreen> {
       body: ValueListenableBuilder<List<MenuItem>>(
         valueListenable: MenuItemStore.instance.items,
         builder: (context, all, _) {
+          if (!MenuItemStore.instance.isCategoryVisible(widget.categoryId)) {
+            return Center(child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(hi ? 'यह श्रेणी फिलहाल उपलब्ध नहीं है।' : 'This category is currently unavailable.',
+                textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800)),
+            ));
+          }
           final items = all.where((item) => item.categoryId == widget.categoryId && item.available).toList();
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),

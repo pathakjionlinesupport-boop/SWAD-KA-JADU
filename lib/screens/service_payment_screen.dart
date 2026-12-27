@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../widgets/payment_details_panel.dart';
 import 'service_receipt_screen.dart';
+import '../widgets/customer_chat_action.dart';
 
 /// Payment entry for a confirmed service booking.
 class ServicePaymentScreen extends StatefulWidget {
@@ -41,8 +42,8 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
   }
 
   Future<void> _submit() async {
-    if (!RegExp(r'^[0-9]{8,20}$').hasMatch(_utr.text.trim())) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'सही UTR नंबर दर्ज करें।'))));
+    if (!RegExp(r'^[A-Za-z0-9-]{8,40}$').hasMatch(_utr.text.trim())) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'सही UPI UTR / PayPal transaction reference दर्ज करें।'))));
       return;
     }
     setState(() => _saving = true);
@@ -64,13 +65,13 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(serviceText(context, 'एकीकृत भुगतान'))),
+    appBar: AppBar(title: Text(serviceText(context, 'एकीकृत भुगतान')), actions: const [CustomerChatAction()]),
     body: SafeArea(child: Column(children: [
       Expanded(child: PaymentDetailsPanel(amount: widget.amount, onPayWithUpi: _pay)),
       Padding(padding: const EdgeInsets.all(12), child: Column(children: [
-        TextField(controller: _utr, keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: InputDecoration(labelText: serviceText(context, 'UTR / Transaction Number'))),
+        TextField(controller: _utr, keyboardType: TextInputType.text, textCapitalization: TextCapitalization.characters,
+          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9-]'))],
+          decoration: InputDecoration(labelText: serviceText(context, 'UPI UTR / PayPal Transaction Reference'))),
         const SizedBox(height: 8),
         FilledButton(onPressed: _saving ? null : _submit, child: Text(serviceText(context, 'UTR जमा करें'))),
       ])),

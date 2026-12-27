@@ -1,4 +1,6 @@
+import 'dart:convert';
 import '../services/admin_draft_store.dart';
+import 'admin_draft_action_service.dart';
 import 'gemini_api_service.dart';
 
 class AiAgentRunResult {
@@ -22,23 +24,26 @@ class AiCommandOrchestrator {
   static final AiCommandOrchestrator instance = AiCommandOrchestrator._();
 
   Future<AiDraftApplyResult> applyApprovedDraft(AdminDraft draft) async {
-    if ((draft.agentName ?? '').startsWith('ऑफलाइन इंटेलिजेंट')) {
+    final payload = draft.actionPayload;
+    if (payload == null || payload.isEmpty) {
       return const AiDraftApplyResult(
         success: false,
-        message: 'BLOCKED: यह ऑफलाइन प्रस्ताव केवल स्थानीय योजना है। कोई सत्यापित ऑन-डिवाइस AI action उपलब्ध नहीं है; इसलिए कोई बदलाव लागू नहीं हुआ।',
+        message: 'BLOCKED: इस प्रस्ताव में कोई सत्यापित समर्थित Action नहीं है। कोई बदलाव लागू नहीं हुआ। समर्थित Actions: मौजूदा उत्पाद बदलाव, Category visibility, ग्राहक contact settings और आकार-सीमा के भीतर poster publish।',
       );
     }
-    // No current-product mutation action is exposed to the in-app assistant.
-    // An approval must never be presented as a successful live change.
-    return const AiDraftApplyResult(
-      success: false,
-      message: 'BLOCKED: इस प्रस्ताव को लागू करने के लिए संबंधित SEVA SANGAM डेटा/सेटिंग का सुरक्षित, सत्यापित action अभी उपलब्ध नहीं है। Accept को लाइव बदलाव नहीं माना गया; कोई डेटा या सेटिंग नहीं बदली। पहले स्पष्ट allow-listed implementation और उसका परीक्षण जोड़ना होगा।',
-    );
+    try {
+      final actions = await AdminDraftActionService.instance.apply(payload);
+      return AiDraftApplyResult(
+        success: true,
+        message: 'बदलाव लागू हुआ और Firestore से दोबारा पढ़कर सत्यापित किया गया।',
+        appliedActions: actions,
+      );
+    } catch (error) {
+      return AiDraftApplyResult(success: false, message: 'कार्रवाई लागू/सत्यापित नहीं हुई: $error');
+    }
   }
 
   Future<List<AiAgentRunResult>> dispatch({required String commandId, required String command}) async {
-    // Gemini is the only active proposal generator. Keep its proposal in the
-    // existing Draft Box; no placeholder/offline or secondary AI draft is made.
     final gemini = await _createOnlineDraft(commandId: commandId, command: command);
     return [gemini];
   }
@@ -46,33 +51,106 @@ class AiCommandOrchestrator {
   Future<AiAgentRunResult> _createOnlineDraft({required String commandId, required String command}) async {
     const agentName = 'Gemini';
     try {
+      List<Map<String, dynamic>> catalogue = [];
+      try {
+        catalogue = await AdminDraftActionService.instance.readCatalogueForAdmin();
+      } catch (_) {
+        // Text-only proposals remain possible, but no executable action is attached.
+      }
       final answer = await GeminiApiService.instance.sendTextOnlyMessage('''
-आप SEVA SANGAM के Admin Intelligent सहायक हैं। मालिक का यह आदेश 271903 कोड के साथ आया है।
-आपका काम केवल स्वतंत्र, विस्तृत प्रस्ताव बनाना है। कोई ऐप बदलाव, डेटा बदलाव, कोड कमिट या लाइव कार्रवाई न करें।
+आप SEVA SANGAM के Admin Intelligent सहायक हैं। यह मालिक का अधिकृत आदेश है।
 मूल आदेश:
 $command
 
-मौजूदा सुविधाएँ, भुगतान, ग्राहक डेटा, सुरक्षा और नेविगेशन सुरक्षित रखें।
-मुफ्त/open-source समाधान को प्राथमिकता दें; कोई अनिवार्य भुगतान सेवा न सुझाएँ।
-हिंदी में स्पष्ट Draft दें। अनिवार्य खंड: क्या बनाया/बदला जा रहा है; क्यों जरूरी है और उपलब्ध प्रमाण; Accept करने पर वास्तव में क्या होगा; प्रभावित स्क्रीन/डेटा/सेटिंग; जोखिम व privacy; क्या इस काम को लागू करने का वास्तविक app action मौजूद है; यदि नहीं तो exact BLOCKED कारण; परीक्षण और rollback योजना। कोई सुविधा या सफलता न गढ़ें।
-जहाँ वास्तविक क्षमता या जानकारी उपलब्ध नहीं है, उसे साफ लिखें।
+मौजूदा Firestore उत्पाद कैटलॉग (केवल exact IDs पर प्रस्ताव बनाएँ):
+${catalogue.take(120).toList()}
+
+सिर्फ नीचे के 4 Action प्रकार अनुमत हैं:
+1) update_product: केवल ऊपर की exact productId; fields price (>0), available (boolean), discountPercent (0..100 integer), name, description, categoryId इनमें से exact हो: breakfast, indian, fast_food, chinese, south_indian, snacks, chaat_street_food, paratha_kulcha। नया उत्पाद/delete/imageUrl नहीं।
+2) set_category_visibility: categoryId इनमें से exact हो: breakfast, indian, fast_food, chinese, south_indian, snacks, chaat_street_food, paratha_kulcha; visible true/false।
+3) update_global_settings: केवल मौजूदा customer contact settings के title, message, phone, whatsapp, email, website, facebook, instagram, youtube, telegram, other और showPhone/showWhatsapp/showEmail/showWebsite/showFacebook/showInstagram/showYoutube/showTelegram/showOther fields। Admin निजी जानकारी, auth, payment या security settings नहीं।
+4) publish_poster: title, headline, message और theme (food/temple/festival/service) दें। यह मौजूदा offline vector poster generator से image बनाकर customer app के current poster स्थान पर प्रकाशित करेगा; 500 KB सीमा से बड़ी image सुरक्षित रूप से reject होगी।
+Payment/payment verification, booking acceptance, matching, contact disclosure, security, customer deletion या कोई अन्य Action कभी न बनाएँ।
+यदि कमांड इन सीमाओं में न हो या जानकारी अधूरी हो तो ACTION_JSON: {"type":"none"} लिखें।
+अंत में एक पंक्ति अनिवार्य: ACTION_JSON: {"type":"update_product","productId":"exact-id","price":123,"discountPercent":10,"available":true}
+- पहले आसान हिंदी में Draft दें: क्या, क्यों, Accept पर वास्तविक असर, जोखिम, जाँच और rollback।
+- अभी कोई live कार्रवाई न करें और सफलता का दावा न करें।
 ''');
+      final actionPayload = _extractActionPayload(answer);
+      final details = answer.replaceFirst(
+        RegExp(r'\n?ACTION_JSON:\s*\{.*\}\s*$', dotAll: true),
+        '',
+      ).trim();
       final id = '${commandId}_online';
       await AdminDraftStore.instance.add(AdminDraft(
-        id: id, title: 'Gemini — ${_titleFrom(command)}',
-        details: answer, category: 'AI प्रस्ताव', cost: '0', costType: 'मुफ्त',
-        createdAt: DateTime.now(), sourceCommandId: commandId, agentName: agentName,
+        id: id,
+        title: 'Gemini — ${_titleFrom(command)}',
+        details: details,
+        category: 'AI प्रस्ताव',
+        cost: '0',
+        costType: 'मुफ्त',
+        createdAt: DateTime.now(),
+        sourceCommandId: commandId,
+        agentName: agentName,
+        actionPayload: actionPayload,
       ));
-      return AiAgentRunResult(agentName: agentName, success: true, draftId: id, summary: answer);
+      return AiAgentRunResult(agentName: agentName, success: true, draftId: id, summary: details);
     } catch (error) {
       final id = '${commandId}_online';
       await AdminDraftStore.instance.add(AdminDraft(
-        id: id, title: 'Gemini — ${_titleFrom(command)}',
+        id: id,
+        title: 'Gemini — ${_titleFrom(command)}',
         details: 'ऑनलाइन ड्राफ्ट तैयार नहीं हो सका।\nकारण: $error\nस्थिति: असफल; कोई बदलाव लागू नहीं हुआ।',
-        category: 'AI प्रस्ताव', cost: '0', costType: 'मुफ्त',
-        createdAt: DateTime.now(), sourceCommandId: commandId, agentName: agentName,
+        category: 'AI प्रस्ताव',
+        cost: '0',
+        costType: 'मुफ्त',
+        createdAt: DateTime.now(),
+        sourceCommandId: commandId,
+        agentName: agentName,
       ));
       return AiAgentRunResult(agentName: agentName, success: false, draftId: id, error: error.toString());
+    }
+  }
+
+  Map<String, dynamic>? _extractActionPayload(String answer) {
+    final match = RegExp(r'ACTION_JSON:\s*(\{.*\})', dotAll: true).firstMatch(answer);
+    if (match == null) return null;
+    try {
+      final decoded = jsonDecode(match.group(1)!);
+      if (decoded is! Map) return null;
+      final payload = Map<String, dynamic>.from(decoded);
+      switch (payload['type']) {
+        case 'update_product':
+          final id = payload['productId'];
+          const allowed = {'type','productId','price','available','discountPercent','name','description','categoryId'};
+          if (id is! String || !id.startsWith('SKJ-PRD-') || payload.keys.any((k) => !allowed.contains(k))) return null;
+          if (payload['price'] != null && (payload['price'] is! num || !(payload['price'] as num).isFinite || (payload['price'] as num) <= 0)) return null;
+          if (payload['available'] != null && payload['available'] is! bool) return null;
+          if (payload['discountPercent'] != null && (payload['discountPercent'] is! num || (payload['discountPercent'] as num) < 0 || (payload['discountPercent'] as num) > 100 || (payload['discountPercent'] as num) != (payload['discountPercent'] as num).round())) return null;
+          if (payload['categoryId'] != null && !AdminDraftActionService.categoryIds.contains(payload['categoryId'])) return null;
+          for (final key in ['name','description']) {
+            if (payload[key] != null && (payload[key] is! String || (payload[key] as String).trim().isEmpty)) return null;
+          }
+          return payload;
+        case 'set_category_visibility':
+          if (payload.keys.any((k) => !{'type','categoryId','visible'}.contains(k)) ||
+              !AdminDraftActionService.categoryIds.contains(payload['categoryId']) ||
+              payload['visible'] is! bool) return null;
+          return payload;
+        case 'update_global_settings':
+          const fields = {'type','title','message','phone','whatsapp','email','website','facebook','instagram','youtube','telegram','other','showPhone','showWhatsapp','showEmail','showWebsite','showFacebook','showInstagram','showYoutube','showTelegram','showOther'};
+          if (payload.keys.any((k) => !fields.contains(k)) || payload.length < 2) return null;
+          return payload;
+        case 'publish_poster':
+          if (payload.keys.any((k) => !{'type','title','headline','message','theme'}.contains(k))) return null;
+          if ([payload['title'],payload['headline'],payload['message']].any((v) => v is! String || v.trim().isEmpty)) return null;
+          if (!{'food','temple','festival','service'}.contains(payload['theme'])) return null;
+          return payload;
+        default:
+          return null;
+      }
+    } catch (_) {
+      return null;
     }
   }
 
@@ -80,18 +158,12 @@ $command
     final agentName = original.agentName ?? 'AI स्वतंत्र विकल्प';
     try {
       final prompt = '''
-मालिक के उसी मूल कमांड के लिए एक बिल्कुल नया वैकल्पिक प्रस्ताव बनाओ।
+मालिक के उसी मूल कमांड के लिए बिल्कुल नया वैकल्पिक प्रस्ताव बनाओ।
 मूल कमांड ID: ${original.sourceCommandId ?? original.title}
 पहले ड्राफ्ट का विषय/सार: ${original.details}
-
-कठोर मौलिकता नियम:
-- पहले ड्राफ्ट की भाषा, संरचना, रंग, layout, components या design की नकल मत करो।
-- UI/design शामिल है तो नया color palette (नए HEX codes), नया layout, नया visual style, अलग typography और अलग component arrangement अनिवार्य है।
-- UI/design शामिल नहीं है तो समाधान का तरीका, workflow, संरचना और उदाहरण पूरी तरह नया रखो।
-- केवल शब्द बदलकर पुराना प्रस्ताव दोहराना स्वीकार्य नहीं।
-- पुराने ड्राफ्ट से स्पष्ट रूप से अलग होने का कारण बताओ।
-- मौजूदा ऐप की स्क्रीन/फीचर हटाना नहीं; मुफ्त और open-source नीति का पालन करो।
-हिंदी में स्वतंत्र, लागू करने योग्य नया Draft दो। शीर्षक, मुख्य विचार, पूरा प्रस्ताव, लाभ, जोखिम और जाँच योजना शामिल करो।
+पहले Draft की भाषा/संरचना/रंग/layout की नकल न करें। केवल शब्द बदलकर पुराना प्रस्ताव न दोहराएँ।
+मौजूदा सुविधाएँ, सुरक्षा और ग्राहक डेटा सुरक्षित रखें। आसान हिंदी में शीर्षक, क्या, क्यों, लाभ, जोखिम, परीक्षण और rollback लिखें।
+यह केवल नया Draft है; कोई Action JSON या live बदलाव न बनाएँ।
 ''';
       final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
       final id = DateTime.now().microsecondsSinceEpoch.toString();

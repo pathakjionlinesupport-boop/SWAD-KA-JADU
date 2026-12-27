@@ -4,12 +4,13 @@ import 'service_receipt_screen.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../widgets/customer_chat_action.dart';
 
 class CustomerBookingStatusScreen extends StatelessWidget {
   const CustomerBookingStatusScreen({super.key});
   @override Widget build(BuildContext context) {
     final uid=FirebaseAuth.instance.currentUser?.uid;
-    return Scaffold(appBar:AppBar(title:Text(serviceText(context, 'मेरे ऑर्डर और स्थिति'))),
+    return Scaffold(appBar:AppBar(title:Text(serviceText(context, 'मेरे ऑर्डर और स्थिति')), actions: const [CustomerChatAction()]),
       body:uid==null?Center(child:Text(serviceText(context, 'पहले लॉगिन करें।'))):ListView(children:[
         _section('खाना','orders','orderStatus','FOOD',Icons.restaurant,uid),
         _section('कैटरिंग','cateringBookings','bookingStatus','CAT',Icons.restaurant_menu,uid),

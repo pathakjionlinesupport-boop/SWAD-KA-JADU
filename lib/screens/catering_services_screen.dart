@@ -5,6 +5,7 @@ import '../widgets/customer_bottom_navigation.dart';
 import 'customer_extra_screens.dart';
 import 'customer_flow.dart';
 import 'catering_booking_screen.dart';
+import '../widgets/customer_chat_action.dart';
 
 class CateringServicesScreen extends StatelessWidget {
   CateringServicesScreen({super.key, this.embedded = false});
@@ -88,7 +89,7 @@ class CateringServicesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!embedded) return Scaffold(
-      appBar: AppBar(title: Text(serviceText(context, 'कैटरिंग और टिफिन सेवाएँ'))),
+      appBar: AppBar(title: Text(serviceText(context, 'कैटरिंग और टिफिन सेवाएँ')), actions: const [CustomerChatAction()]),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
         children: _content(context),

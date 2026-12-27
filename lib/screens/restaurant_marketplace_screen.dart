@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
+import '../widgets/customer_chat_action.dart';
 
 class RestaurantMarketplaceScreen extends StatelessWidget {
   const RestaurantMarketplaceScreen({super.key});
@@ -15,6 +16,7 @@ class RestaurantMarketplaceScreen extends StatelessWidget {
         title: Text(hi ? 'रेस्टोरेंट और होटल' : 'Restaurants & Hotels'),
         centerTitle: true,
         actions: [
+          const CustomerChatAction(),
           IconButton(
             tooltip: hi ? 'विक्रेता पैनल' : 'Seller panel',
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RestaurantPartnerScreen())),

@@ -6,6 +6,7 @@ import '../services/catalogue_defaults.dart';
 import '../theme/app_theme.dart';
 import '../widgets/home_components.dart';
 import 'customer_flow.dart';
+import '../widgets/customer_chat_action.dart';
 
 class CustomerDishDetailScreen extends StatelessWidget {
   final MenuItem item;
@@ -19,6 +20,7 @@ class CustomerDishDetailScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(hi ? 'डिश की जानकारी' : 'Dish Details'),
         actions: [
+          const CustomerChatAction(),
           IconButton(
             tooltip: hi ? 'कार्ट खोलें' : 'Open cart',
             onPressed: () => Navigator.push(

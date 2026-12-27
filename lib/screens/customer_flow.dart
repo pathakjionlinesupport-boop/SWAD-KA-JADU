@@ -20,6 +20,7 @@ import '../services/auth_link_inbox.dart';
 import '../services/customer_order_submission_service.dart';
 import '../services/device_location_service.dart';
 import '../widgets/payment_details_panel.dart';
+import '../widgets/customer_chat_action.dart';
 import 'map_location_picker_screen.dart';
 
 class CartLine {
@@ -592,6 +593,7 @@ class CartScreen extends StatelessWidget {
     appBar: AppBar(
       title: Text('आपका कार्ट'),
       actions: [
+        const CustomerChatAction(),
         ValueListenableBuilder<Map<String, CartLine>>(
           valueListenable: PreviewCart.instance.items,
           builder: (context, lines, _) => lines.isEmpty
@@ -841,6 +843,7 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text('डिलीवरी लोकेशन'),
+      actions: const [CustomerChatAction()],
       bottom: HaridwarWelcomePoster(
         title: 'आपका भोजन, आपके वास्तविक ठिकाने तक',
         subtitle: 'डिलीवरी का स्थान मोबाइल GPS से लिया जाएगा।',
@@ -955,8 +958,8 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
   }
 
   void _submit() {
-    if (!RegExp(r'^[0-9]{8,20}$').hasMatch(utr.text.trim())) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('कृपया सही UTR / Transaction Number दर्ज करें।')));
+    if (!RegExp(r'^[A-Za-z0-9-]{8,40}$').hasMatch(utr.text.trim())) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('कृपया सही UPI UTR / PayPal Transaction Reference दर्ज करें।')));
       return;
     }
     if (screenshotPath == null) {
@@ -964,14 +967,14 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
       return;
     }
     Navigator.push(context, MaterialPageRoute(builder: (_) =>
-      OrderReviewScreen(address: widget.address, latitude: widget.latitude, longitude: widget.longitude, customerName: widget.customerName, customerPhone: widget.customerPhone, utr: utr.text.trim(), method: 'UPI • UTR: ${utr.text.trim()}', paymentScreenshotPath: screenshotPath)));
+      OrderReviewScreen(address: widget.address, latitude: widget.latitude, longitude: widget.longitude, customerName: widget.customerName, customerPhone: widget.customerPhone, utr: utr.text.trim(), method: 'UPI / PayPal • Transaction Ref: ${utr.text.trim()}', paymentScreenshotPath: screenshotPath)));
   }
 
   @override
   Widget build(BuildContext context) {
     final amount = PreviewCart.instance.total;
     return Scaffold(
-      appBar: AppBar(title: Text('UPI भुगतान'),
+      appBar: AppBar(title: Text('UPI भुगतान'), actions: const [CustomerChatAction()],
         bottom: HaridwarWelcomePoster(title: 'सहज भुगतान का अनुभव', subtitle: 'भुगतान के चरण पूरे करें।')),
       body: SafeArea(child: Column(children: [
         Expanded(child: SingleChildScrollView(
@@ -1008,9 +1011,9 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
             PaymentDetailsPanel(amount: amount,
               onPayWithUpi: upiId.isEmpty ? null : _openUpiApp),
             const SizedBox(height: 16),
-            TextField(controller: utr, keyboardType: TextInputType.number, maxLength: 20,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: const InputDecoration(labelText: 'UTR / Transaction Number',
+            TextField(controller: utr, keyboardType: TextInputType.text, textCapitalization: TextCapitalization.characters, maxLength: 40,
+              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9-]'))],
+              decoration: const InputDecoration(labelText: 'UPI UTR / PayPal Transaction Reference',
                 prefixIcon: Icon(Icons.receipt_long_rounded),
                 helperText: 'भुगतान पूरा होने के बाद UTR दर्ज करें।', counterText: '')),
             const SizedBox(height: 10),
@@ -1071,7 +1074,7 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
       )),
     );
     return Scaffold(
-      appBar: AppBar(title: const Text('ऑर्डर की समीक्षा')),
+      appBar: AppBar(title: const Text('ऑर्डर की समीक्षा'), actions: const [CustomerChatAction()]),
       body: SafeArea(child: Column(children: [
         Expanded(child: ListView(padding: const EdgeInsets.all(12), children: [
           section('डिलीवरी की जानकारी', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1168,7 +1171,7 @@ class OrderSubmittedScreen extends StatelessWidget {
   final String orderId;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('ऑर्डर जमा हुआ')),
+    appBar: AppBar(title: Text('ऑर्डर जमा हुआ'), actions: const [CustomerChatAction()]),
     body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
       Icon(Icons.check_circle, size: 78, color: AppTheme.emerald),
       Text('आपका ऑर्डर सफलतापूर्वक जमा हो गया है', textAlign: TextAlign.center, style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: AppTheme.adaptiveTextColor(AppTheme.forest))),

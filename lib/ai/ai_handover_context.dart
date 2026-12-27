@@ -2,7 +2,7 @@
 class AiHandoverContext {
   AiHandoverContext._();
 
-  static const String version = '2026-12-27.1';
+  static const String version = '2026-12-27.2';
 
   /// Core policy is sent with every Admin Gemini tool-enabled request.
   /// The full, versioned operating manual is bundled as a Flutter asset and
