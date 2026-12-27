@@ -16,7 +16,6 @@ void main() {
         'productId': 'SKJ-PRD-0001',
         'price': 125,
         'available': true,
-        'discountPercent': 10,
       },
     );
     final restored = AdminDraft.fromJson(draft.toJson());
