@@ -10,6 +10,7 @@ import 'admin_orders_screen.dart';
 import 'admin_customer_directory_screen.dart';
 import 'admin_membership_cards_screen.dart';
 import 'admin_payment_settings_screen.dart';
+import 'admin_work_registry_screen.dart';
 import 'admin_platform_settings_screen.dart';
 import '../widgets/brand_identity.dart';
 
@@ -67,6 +68,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       case 'security': _open(AdminLocalSecurityScreen()); break;
       case 'gemini_chat': _open(AdminGeminiChatScreen()); break;
       case 'app_update': AppUpdateService.instance.checkForUpdate(manual: true); break;
+      case 'work_registry': _open(const AdminWorkRegistryScreen()); break;
     }
   }
 
@@ -88,6 +90,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             PopupMenuItem(value: 'security', child: Text('एडमिन सुरक्षा सेटिंग')),
             PopupMenuItem(value: 'gemini_chat', child: Text('Gemini कमांड चैट')),
             PopupMenuItem(value: 'app_update', child: Text('ऐप अपडेट जाँचें')),
+            PopupMenuItem(value: 'work_registry', child: Text('काम का बँटवारा: Admin / Automatic')),
           ],
         ),
         PopupMenuButton<String>(
