@@ -334,7 +334,7 @@ class PanditBookingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('पंडित / पुरोहित बुकिंग'), actions: const [CustomerChatAction()]),
-    body: ListView(padding: const EdgeInsets.all(16), children: [const ServiceBrandPoster(brand: 'sanskar'), const _WorkBookingForm(panditOnly: true)]),
+    body: const _WorkBookingForm(panditOnly: true),
   );
 }
 
@@ -343,7 +343,7 @@ class MarriageIntroductionScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('विवाह परिचय • वर-वधू पंजीकरण'), actions: const [CustomerChatAction()]),
-    body: ListView(padding: const EdgeInsets.all(16), children: [const ServiceBrandPoster(brand: 'vivah'), const _MarriageProfileForm()]),
+    body: const _MarriageProfileForm(),
   );
 }
 
@@ -429,6 +429,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(widget.panditOnly ? 'पंडित बुकिंग' : (widget.initialCategory ?? 'सेवा बुकिंग')), actions: const [CustomerChatAction()]),
     body: ListView(padding: const EdgeInsets.all(16), children: [
+      if (widget.panditOnly) const ServiceBrandPoster(brand: 'sanskar'),
       _ServiceFormIntro(icon: widget.panditOnly ? Icons.temple_hindu_rounded : Icons.handyman_rounded, title: widget.panditOnly ? 'धार्मिक सेवा बुकिंग' : 'अपनी जरूरत दर्ज करें', subtitle: 'जानकारी भरें, स्थान और तारीख चुनें। एडमिन अनुरोध की जाँच कर आगे संपर्क करेगा।'),
       Container(margin: const EdgeInsets.only(bottom: 14), padding: const EdgeInsets.all(13), decoration: BoxDecoration(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF172B21) : const Color(0xFFEAF5ED), borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.emerald.withOpacity(.35))), child: const Row(children: [Icon(Icons.verified_user_rounded, color: AppTheme.emerald), SizedBox(width: 10), Expanded(child: Text('बुकिंग रिक्वेस्ट भेजना मुफ्त है। काम पूरा होने पर सक्रिय Classic कार्ड वाले ग्राहक से 0% और बिना सक्रिय Classic कार्ड वाले ग्राहक से 20% प्लेटफॉर्म शुल्क लिया जाएगा।', style: TextStyle(fontWeight: FontWeight.w800, height: 1.4)))])),
       if (!widget.panditOnly) InkWell(
@@ -609,6 +610,7 @@ class _MarriageProfileFormState extends State<_MarriageProfileForm> {
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('विवाह परिचय पंजीकरण')),
     body: ListView(padding: const EdgeInsets.all(16), children: [
+      const ServiceBrandPoster(brand: 'vivah'),
       const _ServiceFormIntro(icon: Icons.favorite_rounded, title: 'निजी विवाह परिचय', subtitle: 'अपनी प्रोफाइल सावधानी से भरें। जानकारी निजी रहेगी और एडमिन की जाँच के बाद ही आगे की प्रक्रिया होगी।'),
       Container(margin: const EdgeInsets.only(bottom: 14), padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF172B21) : const Color(0xFFEAF5ED), borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.emerald.withOpacity(.35))), child: const Row(children: [Icon(Icons.favorite_border_rounded, color: AppTheme.emerald), SizedBox(width: 10), Expanded(child: Text('विवाह परिचय बनाना और जमा करना अभी पूरी तरह मुफ्त है। कोई 20% शुल्क नहीं।', style: TextStyle(fontWeight: FontWeight.w800, height: 1.4)))])),
       _ServiceFormSection(title: 'परिचय का प्रकार', icon: Icons.people_alt_outlined, children: [
