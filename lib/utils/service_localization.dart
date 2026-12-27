@@ -848,4 +848,19 @@ const Map<String, String> _english = {
 
   'पहले अपना देश चुनें।': 'Choose your country first.',
 
+  'घर का पता चुनें': 'Choose home address',
+  'लोकेशन सेव हो गई।': 'Location saved.',
+  'लोकेशन सेव नहीं हुई।': 'Location could not be saved.',
+  'सहायता अनुरोध': 'Support request',
+  'अपनी समस्या लिखें': 'Describe your issue',
+  'समस्या भेजें': 'Send issue',
+  'कृपया समस्या का विवरण लिखें।': 'Please describe the issue.',
+  'जवाब तैयार हो रहा है…': 'Preparing a response…',
+  'खाता हटाने का कारण': 'Reason for account deletion',
+  'अपना नाम लिखें': 'Enter your name',
+  'अपना मोबाइल नंबर लिखें': 'Enter your mobile number',
+  'अनुरोध भेज रहे हैं…': 'Sending request…',
+  'खाता हटाने का अनुरोध भेजें': 'Submit account deletion request',
+  'मेरा शॉप': 'My Shop',
+  'आपकी दुकान की जानकारी': 'Your shop information',
 };
