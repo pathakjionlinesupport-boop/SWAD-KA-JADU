@@ -7,6 +7,7 @@ import 'customer_flow.dart';
 import 'catering_booking_screen.dart';
 import '../widgets/customer_chat_action.dart';
 import '../widgets/service_brand_poster.dart';
+import '../utils/service_localization.dart';
 import 'service_provider_registration_screen.dart';
 
 class CateringServicesScreen extends StatelessWidget {
