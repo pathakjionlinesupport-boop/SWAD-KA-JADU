@@ -7,7 +7,6 @@ import '../services/app_settings.dart';
 import '../services/app_update_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/customer_chat_action.dart';
-import '../widgets/brand_identity.dart';
 import '../widgets/service_brand_poster.dart';
 import 'customer_local_security_screen.dart';
 import 'customer_extra_screens.dart';
