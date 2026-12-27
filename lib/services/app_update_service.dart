@@ -142,7 +142,7 @@ class AppUpdateService with WidgetsBindingObserver {
         builder: (dialogContext) => AlertDialog(
           title: Text(serviceText(context, 'नया अपडेट उपलब्ध है')),
           content: Text(
-            'SEVA SANGAM का नया संस्करण उपलब्ध है।\n'
+            '${serviceText(context, 'SEVA SANGAM का नया संस्करण उपलब्ध है।')}\n'
             '${serviceText(context, 'मौजूदा बिल्ड:')} $currentBuild\n'
             '${serviceText(context, 'नया बिल्ड:')} $latestBuild\n\n'
             '${serviceText(context, 'अपडेट डाउनलोड करके इंस्टॉल करें। आपका मौजूदा ऐप और डेटा बना रहेगा।')}',
