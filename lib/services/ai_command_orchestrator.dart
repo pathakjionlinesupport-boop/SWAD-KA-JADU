@@ -66,13 +66,13 @@ $command
 ${catalogue.take(120).toList()}
 
 केवल यह सीमित Action अनुमत है:
-- मौजूदा उत्पाद का price, available, discountPercent, name, description या categoryId बदलना।
+- मौजूदा उत्पाद का price, available, name, description या categoryId बदलना।
 - productId ऊपर दी गई सूची की exact id होनी चाहिए।
-- price > 0, discountPercent 0..100, available boolean।
+- price 0 से अधिक, available boolean; नाम/विवरण/कैटेगरी सही और non-empty हो।
 - नया उत्पाद न बनाएँ, उत्पाद delete न करें, imageUrl न बदलें।
 - payment, payment verification, booking acceptance, matching, contact disclosure, security, customer deletion, poster publishing, app-wide settings या कोई अन्य action कभी न बनाएँ।
 - आदेश इस सीमा में न हो या जानकारी अधूरी हो तो {"type":"none"} लिखें।
-- अंत में एक पंक्ति अनिवार्य: ACTION_JSON: {"type":"update_product","productId":"exact-id","price":123,"available":true,"discountPercent":0}
+- अंत में एक पंक्ति अनिवार्य: ACTION_JSON: {"type":"update_product","productId":"exact-id","price":123,"available":true}
 - पहले आसान हिंदी में Draft दें: क्या, क्यों, Accept पर वास्तविक असर, जोखिम, जाँच और rollback।
 - अभी कोई live कार्रवाई न करें और सफलता का दावा न करें।
 ''');
@@ -122,13 +122,11 @@ ${catalogue.take(120).toList()}
       if (payload['type'] != 'update_product') return null;
       final id = payload['productId'];
       if (id is! String || !id.startsWith('SKJ-PRD-')) return null;
-      const allowed = {'type', 'productId', 'price', 'available', 'discountPercent', 'name', 'description', 'categoryId'};
+      const allowed = {'type', 'productId', 'price', 'available', 'name', 'description', 'categoryId'};
       if (payload.keys.any((key) => !allowed.contains(key))) return null;
       if (payload['price'] != null &&
           (payload['price'] is! num || !(payload['price'] as num).isFinite || (payload['price'] as num) <= 0)) return null;
       if (payload['available'] != null && payload['available'] is! bool) return null;
-      if (payload['discountPercent'] != null &&
-          (payload['discountPercent'] is! num || (payload['discountPercent'] as num) < 0 || (payload['discountPercent'] as num) > 100)) return null;
       return payload;
     } catch (_) {
       return null;
