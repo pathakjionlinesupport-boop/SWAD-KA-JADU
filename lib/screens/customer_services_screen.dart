@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -44,6 +45,30 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
     (icon: Icons.celebration_rounded, title: 'कैटरिंग एवं कार्यक्रम', subtitle: 'टिफिन, भंडारा, लंगर, समारोह और बड़े आयोजनों की भोजन सेवा।', tag: 'भोजन एवं आयोजन', accent: Color(0xFFB77919)),
     (icon: Icons.travel_explore_rounded, title: 'हरिद्वार यात्रा सुविधा', subtitle: 'लोकल गाड़ी, पिकअप-ड्रॉप और ठहरने के लिए अनुरोध भेजें।', tag: 'यात्रा एवं ठहराव', accent: Color(0xFF2876A5)),
   ];
+
+  Widget _publishedPoster() => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+    stream: FirebaseFirestore.instance.doc('publishedPosters/current').snapshots(),
+    builder: (context, snapshot) {
+      final data = snapshot.data?.data();
+      final encoded = data?['imageBase64'];
+      if (snapshot.hasError || data?['active'] != true || encoded is! String || encoded.isEmpty) {
+        return const SizedBox.shrink();
+      }
+      try {
+        final bytes = base64Decode(encoded);
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: Image.memory(bytes, width: double.infinity, fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+          ),
+        );
+      } catch (_) {
+        return const SizedBox.shrink();
+      }
+    },
+  );
 
   void _open(BuildContext context, int index) {
     final Widget page = switch (index) {
@@ -95,7 +120,8 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
+                  _publishedPoster(),
+              Container(
                     width: double.infinity,
                     padding: const EdgeInsets.fromLTRB(20, 21, 20, 19),
                     decoration: BoxDecoration(
