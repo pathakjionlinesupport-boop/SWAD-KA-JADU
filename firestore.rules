@@ -935,7 +935,6 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-      }
 
     // Gemini matching proposals are visible and mutable only by the two verified admins.
     // Gemini writes through the authenticated admin app; participants never see drafts.
@@ -1210,7 +1209,6 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-      }
 
     // Gemini matching proposals are visible and mutable only by the two verified admins.
     // Gemini writes through the authenticated admin app; participants never see drafts.
@@ -1506,7 +1504,6 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-      }
 
     // Gemini matching proposals are visible and mutable only by the two verified admins.
     // Gemini writes through the authenticated admin app; participants never see drafts.
@@ -1797,7 +1794,6 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-      }
 
     // Gemini matching proposals are visible and mutable only by the two verified admins.
     // Gemini writes through the authenticated admin app; participants never see drafts.
