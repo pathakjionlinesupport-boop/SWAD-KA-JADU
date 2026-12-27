@@ -124,7 +124,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                         items: const [
-                          DropdownMenuItem(value: 'hi', child: Text('हिन्दी')),
+                          DropdownMenuItem(value: 'hi', child: Text(_language == 'en' ? 'Hindi' : 'हिन्दी')),
                           DropdownMenuItem(value: 'en', child: Text('English')),
                         ],
                         onChanged: (value) => setState(() => _language = value ?? 'hi'),
