@@ -126,7 +126,7 @@ class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
           builder: (context, serviceSnapshot) {
             if (serviceSnapshot.data?.data()?['food'] == false || serviceSnapshot.data?.data()?['restaurantMarketplace'] == false) {
               return Scaffold(
-                appBar: AppBar(title: const Text('खाने की सेवा')),
+                appBar: AppBar(title: Text(serviceText(context, 'खाने की सेवा'))),
                 body: Center(child: Text(serviceText(context, 'खाने की सेवा अभी Admin द्वारा बंद है।'))),
               );
             }
