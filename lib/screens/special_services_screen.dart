@@ -131,7 +131,7 @@ Future<String?> _pickWorkType(BuildContext context, String selected) async {
         final query = search.text.trim().toLowerCase();
         final filtered = _workTypes.where((item) => item.toLowerCase().contains(query)).toList();
         return AlertDialog(
-          title: const Text('काम की कैटेगरी चुनें'),
+          title: Text(serviceText(dialogContext, 'काम की कैटेगरी चुनें')),
           content: SizedBox(
             width: double.maxFinite,
             height: 440,
@@ -171,7 +171,7 @@ Future<String?> _pickWorkType(BuildContext context, String selected) async {
               ),
             ]),
           ),
-          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('बंद करें'))],
+          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(serviceText(dialogContext, 'बंद करें')))],
         );
       },
     ),
@@ -218,10 +218,10 @@ class _ServiceFormIntro extends StatelessWidget {
           const SizedBox(height: 5),
           Text(serviceText(context, subtitle), style: const TextStyle(color: Color(0xFFE7F2EB), fontSize: 12, height: 1.45)),
           const SizedBox(height: 9),
-          const Row(children: [
+          Row(children: [
             Icon(Icons.verified_user_rounded, color: Color(0xFFFFD978), size: 14),
             SizedBox(width: 5),
-            Text('SWAD KA JADU • सुरक्षित अनुरोध प्रक्रिया', style: TextStyle(color: Color(0xFFFFD978), fontSize: 10, fontWeight: FontWeight.w800)),
+            Text(serviceText(context, 'SWAD KA JADU • सुरक्षित अनुरोध प्रक्रिया'), style: TextStyle(color: Color(0xFFFFD978), fontSize: 10, fontWeight: FontWeight.w800)),
           ]),
         ])),
       ]),
@@ -469,11 +469,11 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
         ]),
       ]),
       _ServiceFormSection(title: 'सेवा की शर्तें', icon: Icons.info_outline_rounded, children: [
-        const Text('SWAD KA JADU केवल ग्राहक और स्वतंत्र सेवा प्रदाता के बीच संपर्क/बुकिंग का माध्यम है। सेवा प्रदाता हमारा कर्मचारी या एजेंट नहीं है। काम की गुणवत्ता, समय, मजदूरी, व्यवहार और सुरक्षा की शर्तें दोनों पक्ष आपस में तय करेंगे। हम काम या परिणाम की गारंटी नहीं देते। यह शर्त कानून के तहत लागू अनिवार्य अधिकारों/जिम्मेदारियों को समाप्त नहीं करती।', style: TextStyle(fontSize: 12, height: 1.45)),
+        Text(serviceText(context, 'SWAD KA JADU केवल ग्राहक और स्वतंत्र सेवा प्रदाता के बीच संपर्क/बुकिंग का माध्यम है। सेवा प्रदाता हमारा कर्मचारी या एजेंट नहीं है। काम की गुणवत्ता, समय, मजदूरी, व्यवहार और सुरक्षा की शर्तें दोनों पक्ष आपस में तय करेंगे। हम काम या परिणाम की गारंटी नहीं देते। यह शर्त कानून के तहत लागू अनिवार्य अधिकारों/जिम्मेदारियों को समाप्त नहीं करती।'), style: TextStyle(fontSize: 12, height: 1.45)),
       ]),
       _ServiceFormSection(title: 'शुल्क और सहमति', icon: Icons.verified_user_rounded, children: [
-        const Text('बुकिंग रिक्वेस्ट भेजना मुफ्त है। सक्रिय Classic कार्ड पर ग्राहक शुल्क 0% रहेगा; बिना सक्रिय Classic कार्ड के काम पूरा होने पर ग्राहक शुल्क 20% होगा। मजदूरी और काम की शर्तें ग्राहक व स्वतंत्र सेवा प्रदाता आपस में तय करेंगे।', style: TextStyle(fontSize: 12, height: 1.45)),
-        CheckboxListTile(value: _termsAccepted, onChanged: (v) => setState(() => _termsAccepted = v ?? false), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, title: const Text('मैंने शर्तें पढ़ ली हैं और स्वीकार करता/करती हूँ।')),
+        Text(serviceText(context, 'बुकिंग रिक्वेस्ट भेजना मुफ्त है। सक्रिय Classic कार्ड पर ग्राहक शुल्क 0% रहेगा; बिना सक्रिय Classic कार्ड के काम पूरा होने पर ग्राहक शुल्क 20% होगा। मजदूरी और काम की शर्तें ग्राहक व स्वतंत्र सेवा प्रदाता आपस में तय करेंगे।'), style: TextStyle(fontSize: 12, height: 1.45)),
+        CheckboxListTile(value: _termsAccepted, onChanged: (v) => setState(() => _termsAccepted = v ?? false), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, title: Text(serviceText(context, 'मैंने शर्तें पढ़ ली हैं और स्वीकार करता/करती हूँ।'))),
       ]),
       FilledButton.icon(onPressed: _saving ? null : _submit, icon: const Icon(Icons.send_rounded),
         label: Text(serviceText(context, _saving ? 'भेज रहे हैं…' : 'बुकिंग रिक्वेस्ट भेजें'))),
@@ -561,8 +561,8 @@ class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
         TextField(controller: _rate, decoration: const InputDecoration(labelText: 'मजदूरी / फीस (वैकल्पिक)')),
       ]),
       _ServiceFormSection(title: 'मुफ्त पंजीकरण और सहमति', icon: Icons.verified_user_outlined, children: [
-        const Text('पंजीकरण पूरी तरह मुफ्त है। स्वीकृति के बाद आपकी प्रोफाइल योग्य काम के लिए देखी जा सकेगी। काम, मजदूरी और समय की शर्तें ग्राहक से सीधे तय होंगी। SWAD KA JADU केवल संपर्क माध्यम है, नियोक्ता नहीं; काम या कमाई की गारंटी नहीं देता।', style: TextStyle(fontSize: 12, height: 1.45)),
-        CheckboxListTile(value: _termsAccepted, onChanged: (v) => setState(() => _termsAccepted = v ?? false), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, title: const Text('मैं स्वतंत्र सेवा प्रदाता के रूप में पंजीकरण और शर्तें स्वीकार करता/करती हूँ।')),
+        Text(serviceText(context, 'पंजीकरण पूरी तरह मुफ्त है। स्वीकृति के बाद आपकी प्रोफाइल योग्य काम के लिए देखी जा सकेगी। काम, मजदूरी और समय की शर्तें ग्राहक से सीधे तय होंगी। SWAD KA JADU केवल संपर्क माध्यम है, नियोक्ता नहीं; काम या कमाई की गारंटी नहीं देता।'), style: TextStyle(fontSize: 12, height: 1.45)),
+        CheckboxListTile(value: _termsAccepted, onChanged: (v) => setState(() => _termsAccepted = v ?? false), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, title: Text(serviceText(context, 'मैं स्वतंत्र सेवा प्रदाता के रूप में पंजीकरण और शर्तें स्वीकार करता/करती हूँ।'))),
       ]),
       FilledButton(onPressed: _saving ? null : _submit, child: Text(_saving ? 'सेव हो रहा है…' : 'रजिस्ट्रेशन भेजें')),
     ]),
@@ -616,7 +616,7 @@ class _MarriageProfileFormState extends State<_MarriageProfileForm> {
       const _ServiceFormIntro(icon: Icons.favorite_rounded, title: 'निजी विवाह परिचय', subtitle: 'अपनी प्रोफाइल सावधानी से भरें। जानकारी निजी रहेगी और एडमिन की जाँच के बाद ही आगे की प्रक्रिया होगी।'),
       Container(margin: const EdgeInsets.only(bottom: 14), padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF172B21) : const Color(0xFFEAF5ED), borderRadius: BorderRadius.circular(16), border: Border.all(color: AppTheme.emerald.withOpacity(.35))), child: const Row(children: [Icon(Icons.favorite_border_rounded, color: AppTheme.emerald), SizedBox(width: 10), Expanded(child: Text('विवाह परिचय बनाना और जमा करना अभी पूरी तरह मुफ्त है। कोई 20% शुल्क नहीं।', style: TextStyle(fontWeight: FontWeight.w800, height: 1.4)))])),
       _ServiceFormSection(title: 'परिचय का प्रकार', icon: Icons.people_alt_outlined, children: [
-        const Text('यह निजी परिचय है। आपकी व्यक्तिगत जानकारी दूसरे ग्राहकों को नहीं दिखाई जाएगी।', style: TextStyle(fontSize: 12)),
+        Text(serviceText(context, 'यह निजी परिचय है। आपकी व्यक्तिगत जानकारी दूसरे ग्राहकों को नहीं दिखाई जाएगी.'), style: TextStyle(fontSize: 12)),
         DropdownButtonFormField<String>(value: _gender, decoration: InputDecoration(labelText: serviceText(context, 'आप किसका परिचय दर्ज कर रहे हैं?')),
           items: [DropdownMenuItem(value: 'वर', child: Text(serviceText(context, 'वर / Groom'))), DropdownMenuItem(value: 'वधू', child: Text(serviceText(context, 'वधू / Bride')))],
           onChanged: (v) { if (v != null) setState(() => _gender = v); }),
