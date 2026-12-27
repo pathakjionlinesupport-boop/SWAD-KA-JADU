@@ -1015,12 +1015,19 @@ service cloud.firestore {
       allow get, list: if isApprovedAdmin()
         || (signedIn() && resource.data.customerUid == request.auth.uid);
       allow create: if isApprovedAdmin()
-        && request.resource.data.keys().hasOnly(['bookingCollection','bookingId','providerId','providerType','customerUid','proposalStatus','createdAt'])
+        && request.resource.data.keys().hasOnly(['bookingCollection','bookingId','providerId','providerType','customerUid','proposalStatus','aiReason','matchedCriteria','gaps','confidence','createdAt'])
         && request.resource.data.bookingCollection in ['haridwarTravelBookings','cateringBookings']
         && request.resource.data.bookingId is string
         && request.resource.data.providerId is string
         && request.resource.data.providerType in ['vehicle','room','catering']
         && request.resource.data.customerUid is string
+        && request.resource.data.aiReason is string
+        && request.resource.data.aiReason.size() <= 1000
+        && request.resource.data.matchedCriteria is list
+        && request.resource.data.matchedCriteria.size() <= 8
+        && request.resource.data.gaps is list
+        && request.resource.data.gaps.size() <= 8
+        && request.resource.data.confidence in ['high', 'medium', 'low']
         && request.resource.data.proposalStatus == 'pending_admin_review'
         && request.resource.data.createdAt == request.time
         && get(/databases/$(database)/documents/serviceProviders/$(request.resource.data.providerId)).data.status == 'approved'
@@ -1569,12 +1576,19 @@ service cloud.firestore {
       allow get, list: if isApprovedAdmin()
         || (signedIn() && resource.data.customerUid == request.auth.uid);
       allow create: if isApprovedAdmin()
-        && request.resource.data.keys().hasOnly(['bookingCollection','bookingId','providerId','providerType','customerUid','proposalStatus','createdAt'])
+        && request.resource.data.keys().hasOnly(['bookingCollection','bookingId','providerId','providerType','customerUid','proposalStatus','aiReason','matchedCriteria','gaps','confidence','createdAt'])
         && request.resource.data.bookingCollection in ['haridwarTravelBookings','cateringBookings']
         && request.resource.data.bookingId is string
         && request.resource.data.providerId is string
         && request.resource.data.providerType in ['vehicle','room','catering']
         && request.resource.data.customerUid is string
+        && request.resource.data.aiReason is string
+        && request.resource.data.aiReason.size() <= 1000
+        && request.resource.data.matchedCriteria is list
+        && request.resource.data.matchedCriteria.size() <= 8
+        && request.resource.data.gaps is list
+        && request.resource.data.gaps.size() <= 8
+        && request.resource.data.confidence in ['high', 'medium', 'low']
         && request.resource.data.proposalStatus == 'pending_admin_review'
         && request.resource.data.createdAt == request.time
         && get(/databases/$(database)/documents/serviceProviders/$(request.resource.data.providerId)).data.status == 'approved'
