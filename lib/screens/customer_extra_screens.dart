@@ -1306,7 +1306,7 @@ class _CustomerAccountDeletionRequestScreenState extends State<CustomerAccountDe
               controller: _reason,
               minLines: 3,
               maxLines: 6,
-              decoration: InputDecoration(labelText: 'खाता हटाने का कारण', hintText: 'कृपया कारण विस्तार से लिखें।'),
+              decoration: InputDecoration(labelText: serviceText(context, 'खाता हटाने का कारण'), hintText: 'कृपया कारण विस्तार से लिखें।'),
               validator: (value) => value == null || value.trim().length < 10 ? 'कम-से-कम 10 अक्षरों में कारण लिखें।' : null,
             ),
             SizedBox(height: 18),
