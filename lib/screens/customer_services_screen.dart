@@ -17,6 +17,9 @@ import 'restaurant_marketplace_screen.dart';
 class CustomerServicesScreen extends StatefulWidget {
   const CustomerServicesScreen({super.key});
 
+  static List<String> get serviceBrandOrder =>
+      _CustomerServicesScreenState.serviceBrandOrder;
+
   @override
   State<CustomerServicesScreen> createState() => _CustomerServicesScreenState();
 }
