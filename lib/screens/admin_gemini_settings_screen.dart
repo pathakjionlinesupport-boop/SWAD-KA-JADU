@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/brand_identity.dart';
 import '../services/gemini_api_service.dart';
 import '../ai/ai_provider_defaults.dart';
 import '../theme/app_theme.dart';
@@ -72,7 +73,7 @@ class _AdminGeminiSettingsScreenState extends State<AdminGeminiSettingsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('GEMINI API SETTINGS')),
+    appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('GEMINI API SETTINGS', maxLines: 1, overflow: TextOverflow.ellipsis))])),
     body: _loading ? Center(child: CircularProgressIndicator()) : ListView(
       padding: const EdgeInsets.all(16),
       children: [
