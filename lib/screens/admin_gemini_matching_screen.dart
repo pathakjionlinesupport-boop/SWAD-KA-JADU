@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import '../widgets/brand_identity.dart';
 import 'package:flutter/services.dart';
 import '../services/gemini_matching_service.dart';
 import '../theme/app_theme.dart';
