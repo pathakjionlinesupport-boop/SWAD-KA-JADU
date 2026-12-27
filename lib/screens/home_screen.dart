@@ -176,7 +176,7 @@ class _HomeScreenState extends State<HomeScreen> {
       selectedIndex: 0,
       onDestinationSelected: (index) {
         if (index == 0) return;
-        final Widget page = index == 1 ? FoodCityAccessGate(child: CustomerMenuScreen())
+        final Widget page = index == 1 ? CustomerMenuScreen()
           : index == 2 ? CustomerOrdersScreen()
           : index == 3 ? MyShopScreen()
           : index == 4 ? const CustomerServicesScreen()
