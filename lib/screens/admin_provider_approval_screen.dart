@@ -7,6 +7,7 @@ class AdminProviderApprovalScreen extends StatelessWidget {
   Future<void> _setStatus(BuildContext context, String collection, String id, String status) async {
     final update = <String, dynamic>{'status': status, 'updatedAt': FieldValue.serverTimestamp()};
     if (collection == 'restaurantProducts') update['available'] = status == 'approved';
+    if (collection == 'serviceProviders') update['adminNotes'] = '';
     if (collection == 'serviceWorkers') {
       update['adminNotes'] = '';
       update['performanceRecord'] = status == 'approved' ? 'reliable' : 'new';
@@ -56,17 +57,18 @@ class AdminProviderApprovalScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-    length: 3,
+    length: 4,
     child: Scaffold(
       appBar: AppBar(title: const Text('Provider और Product मंजूरी')),
       body: Column(children: [
         const TabBar(isScrollable: true, tabs: [
-          Tab(text: 'Worker'), Tab(text: 'Restaurant Partner'), Tab(text: 'Products'),
+          Tab(text: 'Worker'), Tab(text: 'Restaurant Partner'), Tab(text: 'Products'), Tab(text: 'Vehicle / Room / Catering'),
         ]),
         Expanded(child: TabBarView(children: [
           _list(context, 'serviceWorkers', 'customerName', 'category'),
           _list(context, 'restaurantPartners', 'businessName', 'city'),
           _list(context, 'restaurantProducts', 'name', 'businessName'),
+          _list(context, 'serviceProviders', 'name', 'providerType'),
         ])),
       ]),
     ),
