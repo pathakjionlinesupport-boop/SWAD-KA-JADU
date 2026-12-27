@@ -8,6 +8,7 @@ String serviceText(BuildContext context, String hindi) {
 }
 
 const Map<String, String> _english = {
+  'GPS से दोबारा जाँचें': 'Check GPS Again',
   'हर सेवा, एक ही जगह': 'Every Service, All In One Place',
   'SEVA SANGAM • मुहर': 'SEVA SANGAM • Seal',
   'हमसे संपर्क करें': 'Contact Us',
