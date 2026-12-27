@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'product_cloud_store.dart';
 import 'catalogue_defaults.dart';
@@ -176,6 +177,8 @@ class MenuItemStore {
     await _categorySubscription?.cancel();
     cloudError = null;
     items.value = [];
+    _customerCloudRecords = [];
+    if (Firebase.apps.isEmpty) return;
     _categorySubscription = FirebaseFirestore.instance.doc('categorySettings/current').snapshots().listen(
       (snapshot) {
         final raw = snapshot.data()?['visibleCategoryIds'];
