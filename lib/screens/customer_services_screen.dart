@@ -73,7 +73,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
 
   Future<void> _open(BuildContext context, int index) async {
     Map<String, dynamic> data = <String, dynamic>{};
-    try { data = (await FirebaseFirestore.instance.doc('serviceControls/current').get()).data() ?? <String, dynamic>{}; } catch (_) { /* Keep locally available services open if Firestore is temporarily unavailable. */ }
+    try { data = (await FirebaseFirestore.instance.doc('serviceControls/current').get()).data() ?? <String, dynamic>{}; } catch (_) { try { data = (await FirebaseFirestore.instance.doc('serviceControls/current').get(const GetOptions(source: Source.cache))).data() ?? <String, dynamic>{}; } catch (_) { /* Keep local defaults if no cached control exists. */ } }
     final keys = switch (index) {
       0 => <String>['work'],
       1 => <String>['pandit'],
