@@ -70,6 +70,6 @@ class AdminDraftActionService {
         entry.key != 'updatedAt' && updated.single[entry.key] != entry.value)) {
       throw StateError('डेटा लिखने के बाद सत्यापन मेल नहीं खाया। बदलाव सफल घोषित नहीं किया गया।');
     }
-    return ['उत्पाद $id: कीमत/उपलब्धता/छूट/विवरण Firestore में लिखे और दोबारा पढ़कर सत्यापित किए गए'];
+    return ['उत्पाद $id: कीमत/उपलब्धता/नाम/विवरण/कैटेगरी Firestore में लिखे और दोबारा पढ़कर सत्यापित किए गए'];
   }
 }
