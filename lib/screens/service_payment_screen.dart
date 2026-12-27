@@ -125,4 +125,3 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
     ])),
   );
 }
-}
