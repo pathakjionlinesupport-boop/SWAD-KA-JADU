@@ -90,7 +90,7 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
         if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) throw StateError('PayPal नहीं खुला।');
       }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is StateError ? e.message : serviceText(context, 'भुगतान विकल्प नहीं खुला। Admin से भुगतान सेटिंग जाँचें।'))));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'भुगतान विकल्प नहीं खुला। Admin से भुगतान सेटिंग जाँचें।'))));
     }
   }
 
