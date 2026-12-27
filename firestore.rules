@@ -73,6 +73,28 @@ service cloud.firestore {
 
 
 
+    // Global service switches are owned by Admin and work independently of AI automation.
+    match /serviceControls/current {
+      allow read: if true;
+      allow create, update: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly([
+          'food','work','pandit','marriage','catering','vehicle','room',
+          'workerRegistration','restaurantMarketplace','shop','updatedAt'
+        ])
+        && request.resource.data.updatedAt == request.time
+        && (!request.resource.data.keys().hasAny(['food']) || request.resource.data.food is bool)
+        && (!request.resource.data.keys().hasAny(['work']) || request.resource.data.work is bool)
+        && (!request.resource.data.keys().hasAny(['pandit']) || request.resource.data.pandit is bool)
+        && (!request.resource.data.keys().hasAny(['marriage']) || request.resource.data.marriage is bool)
+        && (!request.resource.data.keys().hasAny(['catering']) || request.resource.data.catering is bool)
+        && (!request.resource.data.keys().hasAny(['vehicle']) || request.resource.data.vehicle is bool)
+        && (!request.resource.data.keys().hasAny(['room']) || request.resource.data.room is bool)
+        && (!request.resource.data.keys().hasAny(['workerRegistration']) || request.resource.data.workerRegistration is bool)
+        && (!request.resource.data.keys().hasAny(['restaurantMarketplace']) || request.resource.data.restaurantMarketplace is bool)
+        && (!request.resource.data.keys().hasAny(['shop']) || request.resource.data.shop is bool);
+      allow delete: if false;
+    }
+
     // Food delivery city availability is controlled by Admin, independently of AI services.
     match /foodCityControls/{cityId} {
       allow read: if true;
