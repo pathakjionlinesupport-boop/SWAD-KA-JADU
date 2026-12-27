@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../services/device_location_service.dart';
+import '../utils/service_localization.dart';
 
 class FoodCityAccessGate extends StatefulWidget {
   const FoodCityAccessGate({super.key, required this.child});
@@ -53,18 +54,18 @@ class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        title: const Text('अपना शहर चुनें'),
+        title: Text(serviceText(context, 'अपना शहर चुनें')),
         content: TextField(
           controller: _cityController,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'शहर का नाम', hintText: 'जैसे हरिद्वार'),
+          decoration: InputDecoration(labelText: serviceText(context, 'शहर का नाम'), hintText: serviceText(context, 'जैसे हरिद्वार')),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('बाद में')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(serviceText(context, 'बाद में'))),
           FilledButton(onPressed: () {
             final city = _cityController.text.trim();
             if (city.isNotEmpty) Navigator.pop(context, city);
-          }, child: const Text('शहर सेव करें')),
+          }, child: Text(serviceText(context, 'शहर सेव करें'))),
         ],
       ),
     );
@@ -78,13 +79,13 @@ class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
     if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     if (_city == null || _city!.isEmpty) {
       return Scaffold(
-        appBar: AppBar(title: const Text('खाने की सेवा')),
+        appBar: AppBar(title: Text(serviceText(context, 'खाने की सेवा'))),
         body: Center(child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('खाने की सेवा देखने के लिए अपना शहर चुनें।', textAlign: TextAlign.center),
+            Text(serviceText(context, 'खाने की सेवा देखने के लिए अपना शहर चुनें।'), textAlign: TextAlign.center),
             const SizedBox(height: 12),
-            FilledButton(onPressed: _chooseCity, child: const Text('शहर चुनें')),
+            FilledButton(onPressed: _chooseCity, child: Text(serviceText(context, 'शहर चुनें'))),
           ]),
         )),
       );
@@ -101,24 +102,24 @@ class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
             : (snapshot.data?.data()?['enabled'] == true);
         if (snapshot.hasError || !enabled) {
           return Scaffold(
-            appBar: AppBar(title: const Text('खाने की सेवा')),
+            appBar: AppBar(title: Text(serviceText(context, 'खाने की सेवा'))),
             body: Center(child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Text(cityId == 'haridwar'
-                    ? 'खाने की सेवा अभी अस्थायी रूप से बंद है। कृपया बाद में प्रयास करें।'
-                    : 'यह सेवा कुछ समय में आपके स्थान पर चालू होगी',
+                    ? serviceText(context, 'खाने की सेवा अभी अस्थायी रूप से बंद है। कृपया बाद में प्रयास करें।')
+                    : serviceText(context, 'यह सेवा कुछ समय में आपके स्थान पर चालू होगी'),
                     textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 8),
-                Text('चुना गया शहर: $_city'),
-                TextButton(onPressed: _chooseCity, child: const Text('शहर बदलें')),
+                Text('${serviceText(context, 'चुना गया शहर:')} $_city'),
+                TextButton(onPressed: _chooseCity, child: Text(serviceText(context, 'शहर बदलें'))),
               ]),
             )),
           );
         }
         if (snapshot.hasError || !enabled) return Scaffold(
           appBar: AppBar(title: const Text('खाने की सेवा')),
-          body: const Center(child: Text('खाने की सेवा अभी अस्थायी रूप से बंद है। कृपया बाद में प्रयास करें।')),
+          body: Center(child: Text(serviceText(context, 'खाने की सेवा अभी अस्थायी रूप से बंद है। कृपया बाद में प्रयास करें।'))),
         );
         return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
           stream: FirebaseFirestore.instance.doc('serviceControls/current').snapshots(),
@@ -126,7 +127,7 @@ class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
             if (serviceSnapshot.data?.data()?['food'] == false || serviceSnapshot.data?.data()?['restaurantMarketplace'] == false) {
               return Scaffold(
                 appBar: AppBar(title: const Text('खाने की सेवा')),
-                body: const Center(child: Text('खाने की सेवा अभी Admin द्वारा बंद है।')),
+                body: Center(child: Text(serviceText(context, 'खाने की सेवा अभी Admin द्वारा बंद है।'))),
               );
             }
             return FoodCityScope(city: _city!, child: widget.child);
