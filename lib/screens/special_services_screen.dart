@@ -318,7 +318,7 @@ class SpecialServicesScreen extends StatelessWidget {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 18, 14, 24),
-              child: Text('सुरक्षा: आपकी निजी जानकारी सार्वजनिक सूची में नहीं दिखाई जाती। अनुरोध की जाँच के बाद ही संपर्क कराया जाएगा।',
+              child: Text(serviceText(context, 'सुरक्षा: आपकी निजी जानकारी सार्वजनिक सूची में नहीं दिखाई जाती। अनुरोध की जाँच के बाद ही संपर्क कराया जाएगा.'),
                 textAlign: TextAlign.center, style: TextStyle(fontSize: 13, height: 1.5,
                   color: dark ? Colors.white70 : AppTheme.muted)),
             ),
