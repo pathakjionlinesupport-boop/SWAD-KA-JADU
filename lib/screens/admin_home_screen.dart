@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../services/app_update_service.dart';
+import '../services/gemini_matching_service.dart';
 import 'admin_draft_manager_screen.dart';
 import 'admin_orders_screen.dart';
 import 'admin_gemini_chat_screen.dart';
@@ -31,6 +32,17 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   @override
   void initState() {
     super.initState();
+    // On Admin entry, automatically scan pending vehicle/room/catering requests.
+    // Gemini only creates review proposals; it never confirms or contacts anyone.
+    Future<void>.delayed(Duration.zero, _runAutomaticProviderMatching);
+  }
+
+  Future<void> _runAutomaticProviderMatching() async {
+    try {
+      await GeminiMatchingService.instance.runProviderBatch();
+    } catch (error) {
+      debugPrint('Automatic provider matching deferred: $error');
+    }
   }
 
   Future<void> _lockAdmin() async {
