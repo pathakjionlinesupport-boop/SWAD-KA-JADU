@@ -105,7 +105,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
       try { data = (await FirebaseFirestore.instance.doc('serviceControls/current').get(const GetOptions(source: Source.cache))).data() ?? <String, dynamic>{}; } catch (_) {}
     }
     if (data[key] == false) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('यह सेवा अभी Admin द्वारा बंद है।')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Localizations.localeOf(context).languageCode != 'en' ? 'यह सेवा अभी Admin द्वारा बंद है।' : 'This service is currently unavailable.')));
       return;
     }
     if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
