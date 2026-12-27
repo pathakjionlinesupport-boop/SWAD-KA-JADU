@@ -12,13 +12,13 @@ class ServiceBrand {
 }
 
 const Map<String, ServiceBrand> serviceBrands = {
-  'food': ServiceBrand('Swad Ka Jadu', 'स्वाद जो दिल को छू जाए', 'Taste That Touches The Heart', Icons.restaurant_menu_rounded, Color(0xFFC7442F), Color(0xFF76251F)),
+  'food': ServiceBrand('Swad Ka Jadu', 'शुद्ध स्वाद, हर निवाले में', 'Pure Taste In Every Bite', Icons.restaurant_menu_rounded, Color(0xFF8B4DB8), Color(0xFF4E286E)),
   'ghar': ServiceBrand('Ghar Seva', 'भरोसे के कारीगर, आपके द्वार', 'Trusted Experts At Your Door', Icons.handyman_rounded, Color(0xFF16845B), Color(0xFF104B39)),
   'sanskar': ServiceBrand('Sanskar Seva', 'हर संस्कार, सही विधि के साथ', 'Every Ritual, Done The Right Way', Icons.temple_hindu_rounded, Color(0xFFB77919), Color(0xFF70450E)),
   'vivah': ServiceBrand('Vivah Sangam', 'जहाँ रिश्ते दिल से बनते हैं', 'Where Hearts Find Their Match', Icons.favorite_rounded, Color(0xFFB64A61), Color(0xFF702C40)),
-  'daawat': ServiceBrand('Daawat', 'आपका कार्यक्रम, हमारी शान', 'Your Celebration, Our Pride', Icons.celebration_rounded, Color(0xFFB77919), Color(0xFF70450E)),
+  'daawat': ServiceBrand('Daawat', 'आपका कार्यक्रम, हमारी शान', 'Your Celebration, Our Pride', Icons.celebration_rounded, Color(0xFFB34E20), Color(0xFF713015)),
   'yatra': ServiceBrand('Haridwar Yatra', 'यात्रा आसान, दर्शन महान', 'Easy Journey, Divine Darshan', Icons.temple_buddhist_rounded, Color(0xFF2876A5), Color(0xFF173F60)),
-  'rozgar': ServiceBrand('Rozgar Sangam', 'काम भी, काम करने वाले भी', 'Jobs And People, Connected', Icons.work_rounded, Color(0xFF536BC5), Color(0xFF293A7B)),
+  'rozgar': ServiceBrand('Rozgar Sangam', 'हुनर को मिले सही अवसर', 'Skills Meet Opportunity', Icons.work_rounded, Color(0xFFCE6A24), Color(0xFF783D16)),
   'seva': ServiceBrand('SEVA SANGAM', 'हर सेवा, एक ही जगह', 'Every Service, One Destination', Icons.auto_awesome_rounded, AppTheme.forest, Color(0xFF09271F)),
 };
 
