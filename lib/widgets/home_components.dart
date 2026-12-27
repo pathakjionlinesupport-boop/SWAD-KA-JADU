@@ -303,7 +303,9 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
   Size get preferredSize => const Size.fromHeight(124);
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    return LayoutBuilder(
     builder: (context, constraints) {
       final compact = constraints.maxWidth < 360;
       return Padding(
@@ -353,7 +355,7 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
                           Row(mainAxisSize: MainAxisSize.min, children: [
                             Icon(Icons.waves_rounded, color: Colors.white, size: 11),
                             SizedBox(width: 4),
-                            Flexible(child: Text('हरिद्वार  •  गंगा नगरी', maxLines: 1, overflow: TextOverflow.ellipsis,
+                            Flexible(child: Text(hi ? 'हरिद्वार  •  गंगा नगरी' : 'HARIDWAR  •  CITY OF THE GANGA', maxLines: 1, overflow: TextOverflow.ellipsis,
                               style: TextStyle(color: AppTheme.gold, fontSize: compact ? 8 : 9, fontWeight: FontWeight.w900, letterSpacing: .45))),
                           ]),
                           SizedBox(height: 3),
@@ -366,7 +368,7 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
                           Row(mainAxisSize: MainAxisSize.min, children: [
                             Icon(Icons.eco_rounded, color: Colors.white, size: 11),
                             SizedBox(width: 4),
-                            Flexible(child: Text('केवल शुद्ध शाकाहारी भोजन', maxLines: 1, overflow: TextOverflow.ellipsis,
+                            Flexible(child: Text(hi ? 'केवल शुद्ध शाकाहारी भोजन' : 'PURE VEGETARIAN FOOD', maxLines: 1, overflow: TextOverflow.ellipsis,
                               style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.w900))),
                           ]),
                         ],
@@ -381,6 +383,7 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
       );
     },
   );
+  }
 }
 
 /// Soft, decorative illustration of Haridwar's riverfront ghats.
