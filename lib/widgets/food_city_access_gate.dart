@@ -71,8 +71,18 @@ class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
           return Scaffold(appBar: AppBar(title: Text(serviceText(context, 'खाने की सेवा'))),
             body: Center(child: Text(serviceText(context, 'खाने की सेवा अभी Admin द्वारा बंद है।'))));
         }
-        return widget.child;
+        return FoodCityScope(city: 'Haridwar', child: widget.child);
       },
     );
   }
+}
+
+
+class FoodCityScope extends InheritedWidget {
+  const FoodCityScope({super.key, required this.city, required super.child});
+  final String city;
+  static String? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<FoodCityScope>()?.city;
+  @override
+  bool updateShouldNotify(FoodCityScope oldWidget) => city != oldWidget.city;
 }
