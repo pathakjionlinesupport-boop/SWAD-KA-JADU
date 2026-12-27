@@ -192,8 +192,8 @@ class FeaturedFoodCard extends StatelessWidget {
   }
 }
 class CategoryCard extends StatelessWidget {
-  final String title;
-  final String subtitle;
+  final String? title;
+  final String? subtitle;
   final IconData icon;
   final VoidCallback onTap;
 
