@@ -50,6 +50,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _homeDishRow(MenuItem item) {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
     final asset = catalogueDishAsset(item.name);
     return InkWell(
       onTap: () => Navigator.of(context).push(MaterialPageRoute(
@@ -86,11 +87,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 onPressed: () {
                   PreviewCart.instance.add(item);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('${item.name} कार्ट में जोड़ा गया')),
+                    SnackBar(content: Text(hi ? '${item.name} कार्ट में जोड़ा गया' : '${item.name} added to cart')),
                   );
                 },
                 icon: Icon(Icons.add_shopping_cart_rounded, size: 15),
-                label: Text('जोड़ें'),
+                label: Text(hi ? 'जोड़ें' : 'Add'),
               ),
             ]),
           ])),
@@ -102,6 +103,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _allDishesSection() => ValueListenableBuilder<List<MenuItem>>(
     valueListenable: MenuItemStore.instance.items,
     builder: (context, allItems, _) {
+      final hi = Localizations.localeOf(context).languageCode != 'en';
       final query = _searchQuery.trim().toLowerCase();
       final dishes = allItems.where((item) => item.available &&
         (query.isEmpty || '${item.name} ${item.description} ${item.categoryId}'.toLowerCase().contains(query))).toList()
@@ -115,16 +117,16 @@ class _HomeScreenState extends State<HomeScreen> {
         });
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SizedBox(height: 14),
-        Text('सभी व्यंजन', style: TextStyle(
+        Text(hi ? 'सभी व्यंजन' : 'All Dishes', style: TextStyle(
           color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 19, fontWeight: FontWeight.w900)),
         SizedBox(height: 3),
-        Text('${dishes.length} उपलब्ध डिश • फोटो, पूरी जानकारी और कीमत',
+        Text(hi ? '${dishes.length} उपलब्ध डिश • फोटो, पूरी जानकारी और कीमत' : '${dishes.length} dishes available • photos, details and prices',
           style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11)),
         SizedBox(height: 6),
         if (dishes.isEmpty)
           Padding(
             padding: EdgeInsets.symmetric(vertical: 22),
-            child: Center(child: Text('मेन्यू लोड हो रहा है…',
+            child: Center(child: Text(hi ? 'मेन्यू लोड हो रहा है…' : 'Loading menu…',
               style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted)))),
           )
         else
@@ -137,6 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
   );
 
   Widget _categoryPage() {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
       children: [
@@ -156,8 +159,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Swad Ka Jadu', style: TextStyle(color: Color(0xFFFFD978), fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: .3)),
               SizedBox(height: 4),
-              Text('स्वाद जो दिल को छू जाए', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)),
-              Text('Taste That Touches The Heart', style: TextStyle(color: Color(0xFFFFE9D8), fontSize: 10, fontWeight: FontWeight.w600)),
+              Text(hi ? 'स्वाद जो दिल को छू जाए' : 'Taste That Touches The Heart', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)),
             ])),
           ]),
         ),
@@ -168,10 +170,10 @@ class _HomeScreenState extends State<HomeScreen> {
           decoration: InputDecoration(
             filled: true,
             fillColor: Theme.of(context).colorScheme.surface,
-            hintText: 'डिश या सामग्री खोजें...',
+            hintText: hi ? 'डिश या सामग्री खोजें...' : 'Search dishes or ingredients...',
             prefixIcon: const Icon(Icons.search_rounded),
             suffixIcon: _searchQuery.isEmpty ? null : IconButton(
-              tooltip: 'खोज साफ करें',
+              tooltip: hi ? 'खोज साफ करें' : 'Clear search',
               onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); },
               icon: const Icon(Icons.close_rounded),
             ),
