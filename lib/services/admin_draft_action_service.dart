@@ -38,7 +38,6 @@ class AdminDraftActionService {
     if (matches.length != 1) {
       throw StateError('यह उत्पाद ID मौजूदा कैटलॉग में एक बार नहीं मिली। कोई बदलाव लागू नहीं हुआ।');
     }
-    final current = matches.single;
     const mutableFields = ['price', 'available', 'name', 'description', 'categoryId'];
     final changes = <String, dynamic>{};
     for (final field in mutableFields) {
