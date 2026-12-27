@@ -119,10 +119,16 @@ service cloud.firestore {
         && request.auth.token.email_verified == true
         && request.resource.data.ownerUid == request.auth.uid
         && get(/databases/$(database)/documents/restaurantPartners/$(request.auth.uid)).data.status == 'approved'
-        && request.resource.data.keys().hasOnly(['id', 'ownerUid', 'businessName', 'name', 'description', 'categoryId', 'price', 'imageUrl', 'vegetarian', 'status', 'available', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['id', 'ownerUid', 'businessName', 'city', 'state', 'name', 'description', 'categoryId', 'price', 'imageUrl', 'vegetarian', 'status', 'available', 'createdAt', 'updatedAt'])
         && request.resource.data.keys().hasAll(['id', 'ownerUid', 'businessName', 'name', 'description', 'categoryId', 'price', 'imageUrl', 'vegetarian', 'status', 'available', 'createdAt', 'updatedAt'])
         && request.resource.data.id == productId
         && request.resource.data.businessName == get(/databases/$(database)/documents/restaurantPartners/$(request.auth.uid)).data.businessName
+        && request.resource.data.city is string
+        && request.resource.data.city.size() > 0
+        && request.resource.data.city.size() <= 100
+        && request.resource.data.state is string
+        && request.resource.data.state.size() > 0
+        && request.resource.data.state.size() <= 100
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 2
         && request.resource.data.name.size() <= 100
