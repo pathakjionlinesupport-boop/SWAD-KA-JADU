@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'product_cloud_store.dart';
 import 'catalogue_defaults.dart';
@@ -88,6 +89,15 @@ class MenuItemStore {
 
   final items = ValueNotifier<List<MenuItem>>([]);
   StreamSubscription<List<Map<String, dynamic>>>? _cloudSubscription;
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _categorySubscription;
+  List<Map<String, dynamic>> _customerCloudRecords = [];
+  Set<String> _visibleCategoryIds = {'breakfast','indian','fast_food','chinese','south_indian','snacks','chaat_street_food','paratha_kulcha'};
+
+  void _publishCustomerItems() {
+    items.value = _customerCloudRecords
+        .where((row) => _visibleCategoryIds.contains((row['categoryId'] ?? '').toString()))
+        .map(MenuItem.fromCloud).toList(growable: false);
+  }
   bool _localLoaded = false;
   String? cloudError;
   String? migrationWarning;
@@ -163,15 +173,31 @@ class MenuItemStore {
   /// Customer catalogue: only products currently available in Firestore.
   Future<void> load() async {
     await _cloudSubscription?.cancel();
+    await _categorySubscription?.cancel();
     cloudError = null;
     items.value = [];
+    _categorySubscription = FirebaseFirestore.instance.doc('categorySettings/current').snapshots().listen(
+      (snapshot) {
+        final raw = snapshot.data()?['visibleCategoryIds'];
+        if (raw is List) {
+          final parsed = raw.whereType<String>().toSet();
+          if (parsed.isNotEmpty) _visibleCategoryIds = parsed.intersection({
+            'breakfast','indian','fast_food','chinese','south_indian','snacks','chaat_street_food','paratha_kulcha',
+          });
+        }
+        _publishCustomerItems();
+      },
+      onError: (Object error) => debugPrint('Category visibility settings unavailable: $error'),
+    );
     _cloudSubscription = ProductCloudStore.instance.watchProducts(availableOnly: true).listen(
       (records) {
         cloudError = null;
-        items.value = records.map(MenuItem.fromCloud).toList(growable: false);
+        _customerCloudRecords = records;
+        _publishCustomerItems();
       },
       onError: (Object error) {
         cloudError = error.toString();
+        _customerCloudRecords = [];
         items.value = [];
       },
     );
@@ -186,6 +212,8 @@ class MenuItemStore {
     migrationWarning = null;
     // Do not automatically recreate products removed by the owner.
     await _cloudSubscription?.cancel();
+    await _categorySubscription?.cancel();
+    _customerCloudRecords = [];
     items.value = [];
     _cloudSubscription = ProductCloudStore.instance.watchProducts(availableOnly: false).listen(
       (records) {
