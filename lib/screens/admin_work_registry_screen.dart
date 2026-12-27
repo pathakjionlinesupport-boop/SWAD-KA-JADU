@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/brand_identity.dart';
 import '../theme/app_theme.dart';
 
 class _WorkItem {
@@ -73,7 +74,7 @@ class _AdminWorkRegistryScreenState extends State<AdminWorkRegistryScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('काम का बँटवारा')),
+    appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('काम का बँटवारा', maxLines: 1, overflow: TextOverflow.ellipsis))])),
     body: ListView(
       padding: const EdgeInsets.all(14),
       children: [
