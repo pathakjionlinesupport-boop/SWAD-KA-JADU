@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
 import '../utils/service_localization.dart';
+import '../widgets/service_brand_poster.dart';
 
 class CustomerContactScreen extends StatelessWidget {
   const CustomerContactScreen({super.key});
@@ -59,6 +60,7 @@ class CustomerContactScreen extends StatelessWidget {
         add('telegram','Telegram',Icons.send_rounded,'');
         add('other','अन्य लिंक',Icons.link_rounded,'');
         return ListView(padding: const EdgeInsets.all(16),children: [
+          const ServiceBrandPoster(brand: 'seva'),
           Container(padding: const EdgeInsets.all(18),decoration: BoxDecoration(
             gradient: const LinearGradient(colors:[AppTheme.forest,AppTheme.emerald]),
             borderRadius: BorderRadius.circular(18),border: Border.all(color:AppTheme.gold)),
