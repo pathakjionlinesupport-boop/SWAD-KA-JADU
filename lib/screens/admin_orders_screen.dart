@@ -65,6 +65,101 @@ class AdminOrdersScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _assignApprovedProvider(BuildContext context, _ReceiptEntry entry) async {
+    final providerType = switch (entry.prefix) {
+      'CAT' => 'catering',
+      'VEH' => 'vehicle',
+      'ROOM' => 'room',
+      _ => '',
+    };
+    if (providerType.isEmpty) return;
+    try {
+      final city = (entry.data['city'] ?? 'Haridwar').toString().trim();
+      String cityKey(String value) => value.trim().toLowerCase()
+          .replaceAll('हरिद्वार', 'haridwar')
+          .replaceAll('hardwar', 'haridwar');
+      final snapshot = await FirebaseFirestore.instance
+          .collection('serviceProviders')
+          .where('status', isEqualTo: 'approved')
+          .get();
+      final providers = snapshot.docs.where((doc) {
+        final data = doc.data();
+        final phone = (data['phone'] ?? '').toString();
+        final validPhone = phone.length == 10 &&
+            const ['6', '7', '8', '9'].contains(phone.isEmpty ? '' : phone[0]) &&
+            phone.codeUnits.every((unit) => unit >= 48 && unit <= 57);
+        return data['providerType'] == providerType &&
+            cityKey((data['city'] ?? '').toString()) == cityKey(city) &&
+            validPhone;
+      }).toList();
+      if (providers.isEmpty) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(city + ' में मंजूर ' + providerType + ' प्रदाता उपलब्ध नहीं है।')),
+          );
+        }
+        return;
+      }
+      String? selectedId = providers.first.id;
+      final chosenId = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            title: const Text('मंजूर प्रदाता चुनें'),
+            content: DropdownButtonFormField<String>(
+              value: selectedId,
+              isExpanded: true,
+              items: providers.map((provider) {
+                final data = provider.data();
+                final label = (data['name'] ?? 'प्रदाता').toString() +
+                    ' • ' + (data['phone'] ?? '').toString() +
+                    '\n' + (data['expectedRate'] ?? '').toString();
+                return DropdownMenuItem<String>(
+                  value: provider.id,
+                  child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
+                );
+              }).toList(),
+              onChanged: (value) => setDialogState(() => selectedId = value),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('वापस')),
+              FilledButton(
+                onPressed: selectedId == null ? null : () => Navigator.pop(dialogContext, selectedId),
+                child: const Text('प्रदाता चुनें'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (chosenId == null || !context.mounted) return;
+      final selected = providers.firstWhere((provider) => provider.id == chosenId);
+      final provider = selected.data();
+      final bookingRef = FirebaseFirestore.instance.collection(entry.collection).doc(entry.id);
+      final booking = await bookingRef.get();
+      if (booking.data()?['bookingStatus'] != 'pending') {
+        throw StateError('बुकिंग अब लंबित नहीं है; पहले उसकी वर्तमान स्थिति जाँचें।');
+      }
+      await bookingRef.update({
+        'assignedProviderId': selected.id,
+        'assignedProviderName': (provider['name'] ?? '').toString(),
+        'assignedProviderPhone': (provider['phone'] ?? '').toString(),
+        'assignedProviderRate': (provider['expectedRate'] ?? '').toString(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('प्रदाता जोड़ दिया गया। बुकिंग की अंतिम पुष्टि Admin अलग से करेगा।')),
+        );
+      }
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('प्रदाता नहीं जोड़ा गया: ' + error.toString())),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final inbox = StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
@@ -132,6 +227,12 @@ class AdminOrdersScreen extends StatelessWidget {
                             Padding(
                               padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
                               child: Wrap(spacing: 6, runSpacing: 4, alignment: WrapAlignment.end, children: [
+                                if ((entry.prefix == 'CAT' || entry.prefix == 'VEH' || entry.prefix == 'ROOM') && status == 'pending')
+                                  OutlinedButton.icon(
+                                    onPressed: () => _assignApprovedProvider(context, entry),
+                                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                                    label: const Text('प्रदाता हाथ से चुनें'),
+                                  ),
                                 TextButton.icon(
                                   onPressed: () => _setQuote(context, entry),
                                   icon: const Icon(Icons.currency_rupee_rounded, size: 18),

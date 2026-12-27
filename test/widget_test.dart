@@ -14,12 +14,20 @@ void main() {
         home: WelcomeScreen(),
       ),
     );
-    expect(find.text('SEVA SANGAM'), findsOneWidget);
+    expect(find.text('सेवा संगम'), findsOneWidget);
+    expect(find.text('SEVA SANGAM'), findsNothing);
     expect(find.text('SWAD KA JADU'), findsNothing);
     expect(find.text('काम • बुकिंग • रिश्ते'), findsNothing);
     expect(find.text('अपनी भाषा चुनें'), findsOneWidget);
     expect(find.text('आगे बढ़ें'), findsOneWidget);
     expect(find.text('देश चुनें'), findsNothing);
+
+    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('अंग्रेज़ी').last);
+    await tester.pumpAndSettle();
+    expect(find.text('SEVA SANGAM'), findsOneWidget);
+    expect(find.text('सेवा संगम'), findsNothing);
   });
 
   testWidgets('retired customer bottom navigation is not displayed', (tester) async {

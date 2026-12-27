@@ -26,7 +26,28 @@ class AdminServiceControlsScreen extends StatelessWidget {
         if (snapshot.hasError) return const Center(child: Text('सेवा नियंत्रण नहीं खुला। इंटरनेट जाँचें।'));
         final data = snapshot.data?.data() ?? <String, dynamic>{};
         return ListView(padding: const EdgeInsets.all(14), children: [
-          const Text('ये नियंत्रण सीधे Firestore से चलते हैं; Gemini/Intelligent server की जरूरत नहीं। बंद सेवा ग्राहक के लिए अनुरोध स्वीकार नहीं करेगी।'),
+          Card(child: SwitchListTile(
+            secondary: const Icon(Icons.psychology_alt_rounded),
+            title: const Text('Intelligent ON / OFF', style: TextStyle(fontWeight: FontWeight.w900)),
+            subtitle: Text(data['intelligentEnabled'] == false
+                ? 'OFF • matching अपने-आप नहीं चलेगी; Admin manual matching कर सकता है। ग्राहक चैट और payment settings नहीं बदलेंगी।'
+                : 'ON • नई बुकिंग और मंजूर विवाह प्रोफाइल पर matching अपने-आप शुरू होगी; अंतिम मंजूरी Admin की रहेगी।'),
+            value: data['intelligentEnabled'] != false,
+            onChanged: (enabled) async {
+              try {
+                await FirebaseFirestore.instance.doc('serviceControls/current').set({
+                  'intelligentEnabled': enabled,
+                  'updatedAt': FieldValue.serverTimestamp(),
+                }, SetOptions(merge: true));
+              } catch (e) {
+                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Intelligent setting सेव नहीं हुई: $e')),
+                );
+              }
+            },
+          )),
+          const SizedBox(height: 8),
+          const Text('ये सेवा नियंत्रण सीधे Firestore से चलते हैं; बंद सेवा ग्राहक के लिए अनुरोध स्वीकार नहीं करेगी।'),
           const SizedBox(height: 12),
           for (final entry in controls.entries)
             Card(child: SwitchListTile(

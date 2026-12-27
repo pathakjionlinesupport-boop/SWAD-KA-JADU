@@ -9,7 +9,6 @@ import 'customer_settings_screen.dart';
 import '../widgets/customer_chat_action.dart';
 import '../widgets/service_brand_poster.dart';
 import 'special_services_screen.dart';
-import 'service_provider_jobs_screen.dart';
 import 'catering_services_screen.dart';
 import 'haridwar_travel_booking_screen.dart';
 import 'customer_booking_status_screen.dart';
@@ -17,6 +16,9 @@ import 'restaurant_marketplace_screen.dart';
 
 class CustomerServicesScreen extends StatefulWidget {
   const CustomerServicesScreen({super.key});
+
+  static List<String> get serviceBrandOrder =>
+      _CustomerServicesScreenState.serviceBrandOrder;
 
   @override
   State<CustomerServicesScreen> createState() => _CustomerServicesScreenState();
@@ -42,14 +44,17 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
   }
 
   static const _services = <({IconData icon, String title, String subtitle, String tag, String brand, String taglineHi, String taglineEn, Color accent})>[
+    (icon: Icons.restaurant_menu_rounded, title: 'शुद्ध शाकाहारी भोजन', subtitle: 'हरिद्वार में भोजन और व्यंजन सेवा।', tag: 'भोजन सेवा', brand: 'Swad Ka Jadu', taglineHi: 'शुद्ध स्वाद, हर निवाले में', taglineEn: 'Pure Taste In Every Bite', accent: Color(0xFF8B4DB8)),
     (icon: Icons.handyman_rounded, title: 'घर और दुकान के काम', subtitle: 'बढ़ई, प्लंबर, इलेक्ट्रिशियन, पेंटर और अन्य कारीगर बुक करें।', tag: 'काम करवाएँ / काम पाएँ', brand: 'Ghar Seva', taglineHi: 'भरोसे के कारीगर, आपके द्वार', taglineEn: 'Trusted Experts At Your Door', accent: Color(0xFF16845B)),
     (icon: Icons.temple_hindu_rounded, title: 'पंडित एवं धार्मिक सेवाएँ', subtitle: 'पूजा, हवन, विवाह संस्कार, कथा और अन्य धार्मिक आयोजन।', tag: 'धार्मिक सेवाएँ', brand: 'Sanskar Seva', taglineHi: 'हर संस्कार, सही विधि के साथ', taglineEn: 'Every Ritual, Done The Right Way', accent: Color(0xFFB77919)),
     (icon: Icons.favorite_rounded, title: 'विवाह परिचय', subtitle: 'वर-वधू का निजी परिचय पंजीकरण और सुरक्षित संपर्क प्रक्रिया।', tag: 'निजी परिचय', brand: 'Vivah Sangam', taglineHi: 'जहाँ रिश्ते दिल से बनते हैं', taglineEn: 'Where Hearts Find Their Match', accent: Color(0xFFB64A61)),
-    (icon: Icons.celebration_rounded, title: 'कैटरिंग एवं कार्यक्रम', subtitle: 'टिफिन, भंडारा, लंगर, समारोह और बड़े आयोजनों की भोजन सेवा।', tag: 'भोजन एवं आयोजन', brand: 'Daawat', taglineHi: 'आपका कार्यक्रम, हमारी शान', taglineEn: 'Your Celebration, Our Pride', accent: Color(0xFFB77919)),
+    (icon: Icons.celebration_rounded, title: 'कैटरिंग एवं कार्यक्रम', subtitle: 'टिफिन, भंडारा, लंगर, समारोह और बड़े आयोजनों की भोजन सेवा।', tag: 'भोजन एवं आयोजन', brand: 'Daawat', taglineHi: 'आपका कार्यक्रम, हमारी शान', taglineEn: 'Your Celebration, Our Pride', accent: Color(0xFFB34E20)),
     (icon: Icons.travel_explore_rounded, title: 'हरिद्वार यात्रा सुविधा', subtitle: 'लोकल गाड़ी, पिकअप-ड्रॉप और ठहरने के लिए अनुरोध भेजें।', tag: 'यात्रा एवं ठहराव', brand: 'Haridwar Yatra', taglineHi: 'यात्रा आसान, दर्शन महान', taglineEn: 'Easy Journey, Divine Darshan', accent: Color(0xFF2876A5)),
-    (icon: Icons.restaurant_menu_rounded, title: 'शुद्ध शाकाहारी भोजन', subtitle: 'हरिद्वार में भोजन और व्यंजन सेवा।', tag: 'भोजन सेवा', brand: 'Swad Ka Jadu', taglineHi: 'शुद्ध स्वाद, हर निवाले में', taglineEn: 'Pure Taste In Every Bite', accent: Color(0xFF8B4DB8)),
     (icon: Icons.engineering_rounded, title: 'रोजगार एवं कारीगर', subtitle: 'काम खोजें या अपनी सेवा पंजीकृत करें।', tag: 'रोजगार', brand: 'Rozgar Sangam', taglineHi: 'हुनर को मिले सही अवसर', taglineEn: 'Skills Meet Opportunity', accent: Color(0xFFCE6A24)),
   ];
+
+  static List<String> get serviceBrandOrder =>
+      _services.map((service) => service.brand).toList(growable: false);
 
   Widget _publishedPoster() => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
     stream: FirebaseFirestore.instance.doc('publishedPosters/current').snapshots(),
@@ -79,12 +84,12 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
     Map<String, dynamic> data = <String, dynamic>{};
     try { data = (await FirebaseFirestore.instance.doc('serviceControls/current').get()).data() ?? <String, dynamic>{}; } catch (_) { try { data = (await FirebaseFirestore.instance.doc('serviceControls/current').get(const GetOptions(source: Source.cache))).data() ?? <String, dynamic>{}; } catch (_) { /* Keep local defaults if no cached control exists. */ } }
     final keys = switch (index) {
-      0 => <String>['work'],
-      1 => <String>['pandit'],
-      2 => <String>['marriage'],
-      3 => <String>['catering'],
-      4 => <String>['vehicle', 'room'],
-      5 => <String>['food', 'restaurantMarketplace'],
+      0 => <String>['food', 'restaurantMarketplace'],
+      1 => <String>['work'],
+      2 => <String>['pandit'],
+      3 => <String>['marriage'],
+      4 => <String>['catering'],
+      5 => <String>['vehicle', 'room'],
       _ => <String>['workerRegistration'],
     };
     final available = keys.any((key) => data[key] != false);
@@ -93,28 +98,14 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
       return;
     }
     final Widget page = switch (index) {
-      0 => const SpecialServicesScreen(),
-      1 => const PanditBookingScreen(),
-      2 => const MarriageIntroductionScreen(),
-      3 => CateringServicesScreen(),
-      4 => const HaridwarTravelBookingScreen(),
-      5 => const RestaurantMarketplaceScreen(),
+      0 => const RestaurantMarketplaceScreen(),
+      1 => const SpecialServicesScreen(),
+      2 => const PanditBookingScreen(),
+      3 => const MarriageIntroductionScreen(),
+      4 => CateringServicesScreen(),
+      5 => const HaridwarTravelBookingScreen(),
       _ => const WorkerRegistrationScreen(),
     };
-    if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
-  }
-
-  Future<void> _openControlledAction(BuildContext context, String key, Widget page) async {
-    Map<String, dynamic> data = <String, dynamic>{};
-    try {
-      data = (await FirebaseFirestore.instance.doc('serviceControls/current').get()).data() ?? <String, dynamic>{};
-    } catch (_) {
-      try { data = (await FirebaseFirestore.instance.doc('serviceControls/current').get(const GetOptions(source: Source.cache))).data() ?? <String, dynamic>{}; } catch (_) {}
-    }
-    if (data[key] == false) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Localizations.localeOf(context).languageCode != 'en' ? 'यह सेवा अभी Admin द्वारा बंद है।' : 'This service is currently unavailable.')));
-      return;
-    }
     if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
   }
 
@@ -176,7 +167,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
               ),
               delegate: SliverChildBuilderDelegate((context, index) {
                 final service = _services[index];
-                final colors = const [Color(0xFF16845B), Color(0xFFB77919), Color(0xFFB64A61), Color(0xFFB34E20), Color(0xFF2876A5), Color(0xFF8B4DB8), Color(0xFFCE6A24)];
+                final colors = const [Color(0xFF8B4DB8), Color(0xFF16845B), Color(0xFFB77919), Color(0xFFB64A61), Color(0xFFB34E20), Color(0xFF2876A5), Color(0xFFCE6A24)];
                 return InkWell(
                   borderRadius: BorderRadius.circular(16),
                   onTap: () => _open(context, index),
@@ -198,7 +189,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 26),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(hi ? 'मेरी बुकिंग और काम' : 'My bookings & work', style: TextStyle(color: textColor, fontSize: 17, fontWeight: FontWeight.w900)),
+                Text(hi ? 'मेरी बुकिंग' : 'My bookings', style: TextStyle(color: textColor, fontSize: 17, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 10),
                 _serviceActionCard(
                   icon: Icons.receipt_long_rounded,
@@ -213,16 +204,10 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                   title: 'Rozgar Sangam',
                   detail: hi ? 'काम भी, काम करने वाले भी' : 'Jobs And People, Connected',
                   dark: dark,
-                  onTap: () => _openControlledAction(context, 'workerRegistration', const WorkerRegistrationScreen()),
+                  onTap: () => _open(context, 6),
                 ),
                 const SizedBox(height: 10),
-                _serviceActionCard(
-                  icon: Icons.assignment_turned_in_rounded,
-                  title: hi ? 'मेरे असाइन किए गए काम' : 'My Assigned Jobs',
-                  detail: hi ? 'एडमिन द्वारा दिए गए काम और उनकी स्थिति देखें।' : 'View jobs assigned by the admin and track their status.',
-                  dark: dark,
-                  onTap: () => _openControlledAction(context, 'work', const ServiceProviderJobsScreen()),
-                ),
+
               ]),
             ),
           ),

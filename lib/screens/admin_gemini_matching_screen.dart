@@ -15,12 +15,129 @@ class _AdminGeminiMatchingScreenState extends State<AdminGeminiMatchingScreen>{
   Future<void> _run() async {
     setState(()=>_running=true);
     try {
-      final n=await _service.runBatch();
+      final n=await _service.runBatch(force:true);
       if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(n==0?'अभी कोई नया उपयुक्त मिलान नहीं मिला।':'$n नए Gemini प्रस्ताव Draft Manager में आए।')));
     } catch(e) {
       if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('मिलान प्रक्रिया पूरी नहीं हुई: $e')));
     } finally {if(mounted)setState(()=>_running=false);}
   }
+  Future<void> _manualCreate() async {
+    try {
+      final db = FirebaseFirestore.instance;
+      final requests = (await db.collection('specialServiceBookings')
+          .where('bookingStatus', isEqualTo: 'pending').limit(100).get()).docs;
+      final workers = (await db.collection('serviceWorkers')
+          .where('status', isEqualTo: 'approved').limit(150).get()).docs;
+      final profiles = (await db.collection('marriageProfiles')
+          .where('status', isEqualTo: 'approved').limit(150).get()).docs;
+      String type = 'service';
+      String? sourceId = requests.isEmpty ? null : requests.first.id;
+      String? candidateId;
+      final selection = await showDialog<Map<String, String>>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setDialog) {
+          final sourceOptions = type == 'service'
+              ? requests
+              : profiles.where((p) => p.data()['profileType'] == 'वधू').toList();
+          final sourceMatches = sourceOptions.where((d) => d.id == sourceId).toList();
+          final source = sourceMatches.isEmpty ? null : sourceMatches.first;
+          final candidateOptions = type == 'service'
+              ? workers.where((w) => source != null &&
+                  w.data()['category'] == (source.data()['serviceCategory'] ?? source.data()['workType']) &&
+                  w.data()['uid'] != source.data()['uid']).toList()
+              : profiles.where((p) => source != null &&
+                  p.data()['profileType'] == 'वर' &&
+                  p.data()['uid'] != source.data()['uid']).toList();
+          final validCandidate = candidateOptions.any((d) => d.id == candidateId)
+              ? candidateId
+              : (candidateOptions.isEmpty ? null : candidateOptions.first.id);
+          return AlertDialog(
+            title: const Text('Admin हाथ से मिलान चुनें'),
+            content: SizedBox(width: double.maxFinite, child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  value: type,
+                  decoration: const InputDecoration(labelText: 'मिलान का प्रकार'),
+                  items: const [
+                    DropdownMenuItem(value: 'service', child: Text('घर / दुकान / पंडित सेवा')),
+                    DropdownMenuItem(value: 'marriage', child: Text('विवाह परिचय')),
+                  ],
+                  onChanged: (value) => setDialog(() {
+                    type = value ?? 'service';
+                    final nextSources = type == 'service'
+                        ? requests
+                        : profiles.where((p) => p.data()['profileType'] == 'वधू').toList();
+                    sourceId = nextSources.isEmpty ? null : nextSources.first.id;
+                    candidateId = null;
+                  }),
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  value: source == null ? null : source.id,
+                  isExpanded: true,
+                  decoration: InputDecoration(labelText: type == 'service' ? 'लंबित सेवा बुकिंग' : 'वधू प्रोफाइल'),
+                  items: sourceOptions.map((d) => DropdownMenuItem<String>(
+                    value: d.id,
+                    child: Text((d.data()['customerName'] ?? d.data()['name'] ?? d.id).toString(),
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                  )).toList(),
+                  onChanged: (value) => setDialog(() { sourceId = value; candidateId = null; }),
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  value: validCandidate,
+                  isExpanded: true,
+                  decoration: InputDecoration(labelText: type == 'service' ? 'मंजूर कारीगर' : 'वर प्रोफाइल'),
+                  items: candidateOptions.map((d) => DropdownMenuItem<String>(
+                    value: d.id,
+                    child: Text((d.data()['customerName'] ?? d.data()['name'] ?? d.id).toString(),
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                  )).toList(),
+                  onChanged: (value) => setDialog(() => candidateId = value),
+                ),
+                if (sourceOptions.isEmpty || candidateOptions.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 10),
+                    child: Text('इस प्रकार के लिए उपयुक्त लंबित अनुरोध या मंजूर उम्मीदवार उपलब्ध नहीं है।'),
+                  ),
+              ],
+            )),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('रद्द')),
+              FilledButton(
+                onPressed: source == null || validCandidate == null ? null : () =>
+                    Navigator.pop(dialogContext, {'type': type, 'sourceId': source.id, 'candidateId': validCandidate}),
+                child: const Text('Manual Draft बनाएँ'),
+              ),
+            ],
+          );
+        }),
+      );
+      if (selection == null) return;
+      await db.collection('matchingDrafts').add({
+        'serviceType': selection['type'],
+        'sourceAId': selection['sourceId'],
+        'sourceBId': selection['candidateId'],
+        'candidateId': selection['candidateId'],
+        'reason': 'Admin ने उम्मीदवार को हाथ से चुना है। अंतिम निर्णय से पहले दोनों पक्षों की जानकारी और सहमति जाँचें।',
+        'matchedCriteria': <String>[],
+        'gaps': <String>['हाथ से चुना गया प्रस्ताव; Admin द्वारा तथ्य और सहमति सत्यापित करें।'],
+        'confidence': 'manual',
+        'status': 'pending',
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Manual matching Draft बन गया। दोनों पक्षों की सहमति के बाद ही Accept करें。')),
+      );
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Manual matching Draft नहीं बना: $error')),
+      );
+    }
+  }
+
   Future<void> _open(String id,Map<String,dynamic> d) async {
     try {
       final p=await _service.loadParties(d);
@@ -30,10 +147,13 @@ class _AdminGeminiMatchingScreenState extends State<AdminGeminiMatchingScreen>{
       await showDialog<void>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialog)=>AlertDialog(
         title:Text(d['serviceType']=='marriage'?'विवाह मिलान • एडमिन समीक्षा':'सेवा मिलान • एडमिन समीक्षा'),
         content:SizedBox(width:double.maxFinite,child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('Gemini का सुझाव',style:Theme.of(ctx).textTheme.titleMedium),
+          Text(d['confidence'] == 'manual' ? 'Admin द्वारा हाथ से चुना गया प्रस्ताव' : 'Gemini का सुझाव',style:Theme.of(ctx).textTheme.titleMedium),
           Text((d['reason']??'').toString()),
           const SizedBox(height:4),
-          Text('Gemini confidence: ${(d['confidence']??'अज्ञात').toString()}',style:const TextStyle(fontWeight:FontWeight.w700)),
+          Text(d['confidence'] == 'manual'
+              ? 'चयन प्रकार: Admin manual'
+              : 'Gemini confidence: ${(d['confidence']??'अज्ञात').toString()}',
+              style:const TextStyle(fontWeight:FontWeight.w700)),
           const SizedBox(height:8),
           Text('मेल के बिंदु: ${(d['matchedCriteria'] as List? ?? []).join(' • ')}'),
           if((d['gaps'] as List? ?? []).isNotEmpty) Text('ध्यान देने योग्य: ${(d['gaps'] as List).join(' • ')}'),
@@ -49,7 +169,7 @@ class _AdminGeminiMatchingScreenState extends State<AdminGeminiMatchingScreen>{
         actions:[
           TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('वापस')),
           TextButton(onPressed:busy?null:()async{setDialog(()=>busy=true);try{await _service.reject(id);if(ctx.mounted)Navigator.pop(ctx);}catch(e){setDialog(()=>busy=false);if(ctx.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('$e')));}},child:const Text('Reject')),
-          OutlinedButton(onPressed:busy?null:()async{setDialog(()=>busy=true);try{await _service.reject(id);await _service.runBatch();if(ctx.mounted)Navigator.pop(ctx);}catch(e){setDialog(()=>busy=false);if(ctx.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('$e')));}},child:const Text('Another')),
+          OutlinedButton(onPressed:busy?null:()async{setDialog(()=>busy=true);try{await _service.reject(id);await _service.runBatch(force:true, excludeSourceId: d['sourceAId']?.toString(), excludeCandidateId: d['sourceBId']?.toString());if(ctx.mounted)Navigator.pop(ctx);}catch(e){setDialog(()=>busy=false);if(ctx.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('$e')));}},child:const Text('Another')),
           FilledButton(onPressed:busy||!consentA||!consentB?null:()async{setDialog(()=>busy=true);try{await _service.accept(id,d,p);if(ctx.mounted)Navigator.pop(ctx);if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('डील पक्की हुई। दोनों पक्षों के लिए संपर्क विवरण उपलब्ध करा दिए गए।')));}catch(e){setDialog(()=>busy=false);if(ctx.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('स्वीकृति नहीं हुई: $e')));}},child:Text(busy?'प्रतीक्षा…':'Accept • डील पक्की')),
         ],
       )));
@@ -86,6 +206,12 @@ class _AdminGeminiMatchingScreenState extends State<AdminGeminiMatchingScreen>{
         const Text('Gemini उपयुक्त जोड़ी खोजकर प्रस्ताव बनाएगा। एडमिन दोनों से अलग-अलग बात करेगा। केवल दोनों की सहमति के बाद Accept करें।'),
         const SizedBox(height:10),
         SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:_running?null:_run,icon:_running?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.auto_awesome),label:Text(_running?'Gemini मिलान कर रहा है…':'Gemini से सभी नए मिलान खोजें'))),
+        const SizedBox(height: 8),
+        SizedBox(width:double.infinity,child:OutlinedButton.icon(
+          onPressed: _running ? null : _manualCreate,
+          icon: const Icon(Icons.touch_app_rounded),
+          label: const Text('Admin हाथ से मिलान चुनें'),
+        )),
       ])))),
       Expanded(child:StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
         stream:FirebaseFirestore.instance.collection('matchingDrafts').where('status',isEqualTo:'pending').snapshots(),

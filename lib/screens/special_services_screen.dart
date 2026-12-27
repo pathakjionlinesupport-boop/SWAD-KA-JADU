@@ -1,15 +1,14 @@
-import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../services/device_location_service.dart';
 import '../theme/app_theme.dart';
-import '../services/gemini_matching_service.dart';
 import '../widgets/customer_chat_action.dart';
 import '../widgets/service_brand_poster.dart';
 import '../utils/service_localization.dart';
 import 'map_location_picker_screen.dart';
+import 'service_provider_jobs_screen.dart';
 
 const _workTypes = <String>[
   // Existing categories retained so older bookings and admin records stay compatible.
@@ -416,13 +415,6 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
         'termsVersion': 'service-facilitation-v1', 'termsAcceptedAt': FieldValue.serverTimestamp(),
         'createdAt': FieldValue.serverTimestamp(),
       });
-      // Prepare a service-worker match in the existing Firestore Draft Box.
-      // Matching failure must never undo or block the customer's booking.
-      unawaited(GeminiMatchingService.instance.runBatch().then<void>((_) {}).catchError(
-        (Object error, StackTrace stackTrace) {
-          debugPrint('Automatic service matching draft failed: $error');
-        },
-      ));
       if (mounted) { _message('आपकी बुकिंग रिक्वेस्ट एडमिन के पास पहुँच गई है। उपयुक्त सेवा प्रदाता का मिलान प्रस्ताव तैयार किया जा रहा है; अंतिम पुष्टि एडमिन करेगा।'); Navigator.pop(context); }
     } catch (e) { if (mounted) _message('बुकिंग सेव नहीं हुई। इंटरनेट जाँचकर दोबारा प्रयास करें।'); }
     finally { if (mounted) setState(() => _saving = false); }
@@ -564,6 +556,14 @@ class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
         Text(serviceText(context, 'पंजीकरण पूरी तरह मुफ्त है। स्वीकृति के बाद आपकी प्रोफाइल योग्य काम के लिए देखी जा सकेगी। काम, मजदूरी और समय की शर्तें ग्राहक से सीधे तय होंगी। SWAD KA JADU केवल संपर्क माध्यम है, नियोक्ता नहीं; काम या कमाई की गारंटी नहीं देता।'), style: TextStyle(fontSize: 12, height: 1.45)),
         CheckboxListTile(value: _termsAccepted, onChanged: (v) => setState(() => _termsAccepted = v ?? false), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, title: Text(serviceText(context, 'मैं स्वतंत्र सेवा प्रदाता के रूप में पंजीकरण और शर्तें स्वीकार करता/करती हूँ।'))),
       ]),
+      OutlinedButton.icon(
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => ServiceProviderJobsScreen()),
+        ),
+        icon: const Icon(Icons.assignment_turned_in_rounded),
+        label: Text(serviceText(context, 'मेरे असाइन किए गए काम')),
+      ),
+      const SizedBox(height: 8),
       FilledButton(onPressed: _saving ? null : _submit, child: Text(serviceText(context, _saving ? 'सेव हो रहा है…' : 'रजिस्ट्रेशन भेजें'))),
     ]),
   );
