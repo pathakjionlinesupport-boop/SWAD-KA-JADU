@@ -22,7 +22,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   bool _sending = false;
   bool _loaded = false;
   bool _intelligentReady = false;
-  bool _checkingReadiness = true;
+  bool _checkingReadiness = false;
   String? _readinessError;
   String get _readyKey => 'seva_sangam_intelligent_ready_${AiHandoverContext.version}';
   static const _storage = FlutterSecureStorage();
@@ -115,7 +115,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
     _scrollToBottom();
     try {
       if (!prompt.endsWith('271903')) {
-        final answer = await GeminiApiService.instance.sendMessage(prompt);
+        final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
         if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
         return;
       }
