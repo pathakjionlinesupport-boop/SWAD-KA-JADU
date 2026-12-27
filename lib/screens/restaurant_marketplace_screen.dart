@@ -218,7 +218,7 @@ class _RestaurantPartnerScreenState extends State<RestaurantPartnerScreen> {
             ],
             onChanged: (v) => refresh(() => category = v ?? category)),
           const SizedBox(height: 8),
-          Text(serviceText(context, 'केवल शाकाहारी प्रोडक्ट जोड़ें। हर नया प्रोडक्ट एडमिन की जाँच के बाद ही ग्राहकों को दिखेगा.'),
+          Text(serviceText(context, 'केवल शाकाहारी प्रोडक्ट जोड़ें। हर नया प्रोडक्ट एडमिन की जाँच के बाद ही ग्राहकों को दिखेगा।'),
             style: TextStyle(fontSize: 12)),
         ]))),
         actions: [
