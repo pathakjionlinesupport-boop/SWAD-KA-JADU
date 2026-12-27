@@ -12,7 +12,9 @@ permissions:
 
 # Prevent overlapping builds from publishing releases out of order.
 concurrency:
-  group: swad-ka-jadu-release-${{ github.ref }}
+  # Isolate PR commits so a stale/hung runner cannot block validation of the latest head.
+  # Keep main releases serialized to avoid publishing out of order.
+  group: swad-ka-jadu-release-${{ github.ref }}-${{ github.event_name == 'pull_request' && github.sha || 'main' }}
   cancel-in-progress: false
 
 jobs:
