@@ -18,7 +18,7 @@ class GeminiMatchingService {
     }
   }
 
-  Future<int> runBatch({bool force = false}) async {
+  Future<int> runBatch({bool force = false, String? excludeSourceId, String? excludeCandidateId}) async {
     if (!force && !await isIntelligentEnabled()) return 0;
     var count = 0;
     final requests = await _db.collection('specialServiceBookings').where('bookingStatus', isEqualTo: 'pending').limit(60).get();
@@ -26,7 +26,7 @@ class GeminiMatchingService {
     for (final request in requests.docs) {
       final r = request.data();
       final category = (r['serviceCategory'] ?? r['workType'] ?? '').toString();
-      final candidates = workers.docs.where((w) => w.data()['category'] == category && w.data()['uid'] != r['uid']).toList();
+      final candidates = workers.docs.where((w) => w.data()['category'] == category && w.data()['uid'] != r['uid'] && !(request.id == excludeSourceId && w.id == excludeCandidateId)).toList();
       final fresh = <QueryDocumentSnapshot<Map<String,dynamic>>>[];
       for (final c in candidates) { if (!await _exists('service', request.id, c.id)) fresh.add(c); }
       if (fresh.isEmpty) continue;
@@ -49,7 +49,7 @@ class GeminiMatchingService {
     for (final bride in brides) {
       final fresh = <QueryDocumentSnapshot<Map<String,dynamic>>>[];
       for (final groom in grooms) {
-        if (bride.data()['uid'] != groom.data()['uid'] && !await _exists('marriage', bride.id, groom.id)) fresh.add(groom);
+        if (bride.data()['uid'] != groom.data()['uid'] && !(bride.id == excludeSourceId && groom.id == excludeCandidateId) && !await _exists('marriage', bride.id, groom.id)) fresh.add(groom);
       }
       if (fresh.isEmpty) continue;
       Map<String,dynamic> profile(Map<String,dynamic> d) => {

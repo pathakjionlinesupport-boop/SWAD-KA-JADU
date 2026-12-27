@@ -1,4 +1,4 @@
-// Branding release deploy marker: rules behavior intentionally unchanged; deployment re-applies the approved rules.
+// Rules cleanup: identical duplicate match blocks removed; Admin matching-draft deletion and the Intelligent flag are explicitly Admin-controlled.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
