@@ -295,8 +295,8 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
 
   HaridwarWelcomePoster({
     super.key,
-    this.title = 'हरिद्वार की पावन नगरी में आपका स्वागत है',
-    this.subtitle = 'गंगा नगरी की यात्रा के साथ, शुद्ध शाकाहारी स्वाद का भरोसा।',
+    this.title,
+    this.subtitle,
   });
 
   @override
@@ -305,6 +305,8 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
   @override
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
+    final posterTitle = title ?? (hi ? 'हरिद्वार की पावन नगरी में आपका स्वागत है' : 'Welcome to the sacred city of Haridwar');
+    final posterSubtitle = subtitle ?? (hi ? 'गंगा नगरी की यात्रा के साथ, शुद्ध शाकाहारी स्वाद का भरोसा।' : 'Discover the Ganga city and enjoy trusted pure vegetarian food.');
     return LayoutBuilder(
     builder: (context, constraints) {
       final compact = constraints.maxWidth < 360;
@@ -359,10 +361,10 @@ class HaridwarWelcomePoster extends StatelessWidget implements PreferredSizeWidg
                               style: TextStyle(color: AppTheme.gold, fontSize: compact ? 8 : 9, fontWeight: FontWeight.w900, letterSpacing: .45))),
                           ]),
                           SizedBox(height: 3),
-                          Text(title, maxLines: 2, overflow: TextOverflow.ellipsis,
+                          Text(posterTitle, maxLines: 2, overflow: TextOverflow.ellipsis,
                             style: TextStyle(color: Colors.white, fontSize: compact ? 12 : 13, height: 1.12, fontWeight: FontWeight.w900)),
                           SizedBox(height: 3),
-                          Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
+                          Text(posterSubtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
                             style: TextStyle(color: Colors.white.withOpacity(.82), fontSize: compact ? 8 : 8.5, height: 1.15, fontWeight: FontWeight.w500)),
                           SizedBox(height: 4),
                           Row(mainAxisSize: MainAxisSize.min, children: [
