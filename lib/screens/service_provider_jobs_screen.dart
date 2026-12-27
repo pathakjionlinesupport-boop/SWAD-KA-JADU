@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../widgets/customer_chat_action.dart';
+import '../widgets/service_brand_poster.dart';
 
 class ServiceProviderJobsScreen extends StatelessWidget {
   const ServiceProviderJobsScreen({super.key});
@@ -29,7 +30,7 @@ class ServiceProviderJobsScreen extends StatelessWidget {
                 return ListView.builder(
                   padding: const EdgeInsets.fromLTRB(14, 14, 14, 24), itemCount: docs.length + 1,
                   itemBuilder: (context, index) {
-                    if (index == 0) return _jobsHeader(context, docs.length);
+                    if (index == 0) return Column(children: [const ServiceBrandPoster(brand: 'rozgar'), _jobsHeader(context, docs.length)]);
                     final doc = docs[index - 1], data = doc.data();
                     final status = (data['bookingStatus'] ?? 'pending').toString();
                     final confirmed = data['workerConfirmed'] == true;
