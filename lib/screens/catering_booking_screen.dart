@@ -310,7 +310,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
                 onPressed: qty == 0 ? null : () => setState(() => _quantities[item] = qty - 1),
                 icon: Icon(Icons.remove_circle_outline, size: 20),
               ),
-              SizedBox(width: 22, child: Text(serviceText(context, '$qty'), textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900))),
+              SizedBox(width: 22, child: Text('$qty', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900))),
               IconButton(
                 visualDensity: VisualDensity.compact,
                 onPressed: () => setState(() => _quantities[item] = qty + 1),
@@ -510,7 +510,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(serviceText(context, 'चरण ${_step + 1} / 8'), style: const TextStyle(color: Color(0xFFFFD978), fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: .4)),
+                    Text(serviceText(context, 'चरण ') + '${_step + 1} / 8', style: const TextStyle(color: Color(0xFFFFD978), fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: .4)),
                     Text(titles[_step], style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
                   ],
                 ),
