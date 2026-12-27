@@ -684,10 +684,20 @@ service cloud.firestore {
           && resource.data.uid == request.auth.uid
           && resource.data.bookingStatus == 'confirmed'
           && resource.data.customerConfirmed == false
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['customerConfirmed', 'paymentUtr', 'paymentStatus', 'updatedAt'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['customerConfirmed', 'updatedAt'])
           && request.resource.data.customerConfirmed == true
+          && request.resource.data.updatedAt == request.time)
+        || (signedIn()
+          && resource.data.uid == request.auth.uid
+          && resource.data.bookingStatus == 'confirmed'
+          && resource.data.paymentAmount is number
+          && resource.data.paymentAmount > 0
+          && (!resource.data.keys().hasAny(['paymentStatus']) || resource.data.paymentStatus in ['unpaid', 'rejected'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paymentUtr', 'paymentStatus', 'updatedAt'])
           && request.resource.data.paymentUtr is string
-          && request.resource.data.paymentUtr.matches('^[A-Za-z0-9-]{8,40}
+          && request.resource.data.paymentUtr.matches('^[A-Za-z0-9-]{8,40}$')
+          && request.resource.data.paymentStatus == 'pending_verification'
+          && request.resource.data.updatedAt == request.time)
         || (signedIn()
           && resource.data.workerUid == request.auth.uid
           && resource.data.bookingStatus == 'confirmed'
