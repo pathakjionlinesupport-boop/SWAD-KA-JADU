@@ -29,7 +29,13 @@ class AiCommandOrchestrator {
         message: 'ऑफलाइन ड्राफ्ट अभी केवल स्थानीय स्थिति/योजना है। फोन में वास्तविक ऑन-डिवाइस AI मॉडल उपलब्ध और सत्यापित होने तक इसे लागू नहीं किया जा सकता। कोई बदलाव नहीं किया गया।',
       );
     }
-    final startedAt = DateTime.now();
+    // Current callable Gemini tools do not expose a verified, current-product
+    // mutation action for these drafts. Never report an approval as applied.
+    return const AiDraftApplyResult(
+      success: false,
+      message: 'BLOCKED: इस प्रस्ताव को लागू करने के लिए अभी संबंधित SEVA SANGAM डेटा/सेटिंग का सुरक्षित, सत्यापित action उपलब्ध नहीं है। Accept को लाइव बदलाव नहीं माना गया; कोई डेटा या सेटिंग नहीं बदली। पहले इस काम का स्पष्ट allow-listed implementation जोड़ना होगा।',
+    );
+    /* final startedAt = DateTime.now();
     try {
       final prompt = '''
 मालिक ने अभी इस प्रस्ताव को Accept करके सुरक्षित स्थानीय कार्रवाई की स्पष्ट अनुमति दी है।
@@ -70,7 +76,7 @@ ${draft.details}
       return AiDraftApplyResult(success: true, message: response, appliedActions: applied);
     } catch (error) {
       return AiDraftApplyResult(success: false, message: 'लागू नहीं हो सका: $error');
-    }
+    } */
   }
 
   Future<List<AiAgentRunResult>> dispatch({required String commandId, required String command}) async {
@@ -83,15 +89,15 @@ ${draft.details}
   Future<AiAgentRunResult> _createOnlineDraft({required String commandId, required String command}) async {
     const agentName = 'Gemini';
     try {
-      final answer = await GeminiApiService.instance.sendMessage('''
-आप SWAD KA JADU के Gemini सहायक हैं। मालिक का यह आदेश 271903 कोड के साथ आया है।
+      final answer = await GeminiApiService.instance.sendTextOnlyMessage('''
+आप SEVA SANGAM के Admin Intelligent सहायक हैं। मालिक का यह आदेश 271903 कोड के साथ आया है।
 आपका काम केवल स्वतंत्र, विस्तृत प्रस्ताव बनाना है। कोई ऐप बदलाव, डेटा बदलाव, कोड कमिट या लाइव कार्रवाई न करें।
 मूल आदेश:
 $command
 
 मौजूदा सुविधाएँ, भुगतान, ग्राहक डेटा, सुरक्षा और नेविगेशन सुरक्षित रखें।
 मुफ्त/open-source समाधान को प्राथमिकता दें; कोई अनिवार्य भुगतान सेवा न सुझाएँ।
-हिंदी में अलग और पूर्ण ड्राफ्ट दें: शीर्षक, उद्देश्य, प्रस्तावित बदलाव, प्रभावित स्क्रीन/फाइलें (यदि ज्ञात हों), चरण, जोखिम, परीक्षण और सफलता मानदंड।
+हिंदी में स्पष्ट Draft दें। अनिवार्य खंड: क्या बनाया/बदला जा रहा है; क्यों जरूरी है और उपलब्ध प्रमाण; Accept करने पर वास्तव में क्या होगा; प्रभावित स्क्रीन/डेटा/सेटिंग; जोखिम व privacy; क्या इस काम को लागू करने का वास्तविक app action मौजूद है; यदि नहीं तो exact BLOCKED कारण; परीक्षण और rollback योजना। कोई सुविधा या सफलता न गढ़ें।
 जहाँ वास्तविक क्षमता या जानकारी उपलब्ध नहीं है, उसे साफ लिखें।
 ''');
       final id = '${commandId}_online';
@@ -130,7 +136,7 @@ $command
 - मौजूदा ऐप की स्क्रीन/फीचर हटाना नहीं; मुफ्त और open-source नीति का पालन करो।
 हिंदी में स्वतंत्र, लागू करने योग्य नया Draft दो। शीर्षक, मुख्य विचार, पूरा प्रस्ताव, लाभ, जोखिम और जाँच योजना शामिल करो।
 ''';
-      final answer = await GeminiApiService.instance.sendMessage(prompt);
+      final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
       final id = DateTime.now().microsecondsSinceEpoch.toString();
       await AdminDraftStore.instance.add(AdminDraft(
         id: id,
