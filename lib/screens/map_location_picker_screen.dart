@@ -8,6 +8,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import '../services/device_location_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/service_localization.dart';
 
 class MapLocationPickerScreen extends StatefulWidget {
   MapLocationPickerScreen({
@@ -121,7 +122,7 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
             future: _cacheStoreFuture,
             builder: (context, cacheSnapshot) {
               if (cacheSnapshot.hasError) {
-                return Center(child: Text('नक्शा कैश शुरू नहीं हो सका: ${cacheSnapshot.error}'));
+                return Center(child: Text(serviceText(context, 'नक्शा कैश शुरू नहीं हो सका: ') + '${cacheSnapshot.error}'));
               }
               if (!cacheSnapshot.hasData) {
                 return Center(child: CircularProgressIndicator());
@@ -174,18 +175,18 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _searchAddress(),
               decoration: InputDecoration(
-                labelText: 'पता लिखकर खोजें',
-                hintText: 'मोहल्ला, सड़क, होटल, घाट या लैंडमार्क',
+                labelText: serviceText(context, 'पता लिखकर खोजें'),
+                hintText: serviceText(context, 'मोहल्ला, सड़क, होटल, घाट या लैंडमार्क'),
                 prefixIcon: Icon(Icons.search_rounded),
                 suffixIcon: IconButton(
-                  tooltip: 'पता खोजें',
+                  tooltip: serviceText(context, 'पता खोजें'),
                   onPressed: _loading ? null : _searchAddress,
                   icon: Icon(Icons.arrow_forward_rounded),
                 ),
               ),
             ),
             SizedBox(height: 6),
-            Text('पता खोजने के बाद मैप पर पिन जाँचें। जरूरत हो तो पिन को सही जगह टैप करके बदलें।',
+            Text(serviceText(context, 'पता खोजने के बाद मैप पर पिन जाँचें। जरूरत हो तो पिन को सही जगह टैप करके बदलें।'),
               style: TextStyle(fontSize: 11, color: AppTheme.adaptiveTextColor(AppTheme.muted))),
             SizedBox(height: 8),
             if (_loading) LinearProgressIndicator(minHeight: 3),
@@ -193,7 +194,7 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(_error!, style: TextStyle(color: Colors.red, fontSize: 12)),
             ),
-            Text(_selected?.address ?? 'GPS लोकेशन पाने के लिए बटन दबाएँ या नक्शे पर स्थान चुनें।',
+            Text(_selected?.address ?? serviceText(context, 'GPS लोकेशन पाने के लिए बटन दबाएँ या नक्शे पर स्थान चुनें।'),
               maxLines: 3, overflow: TextOverflow.ellipsis,
               style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w700)),
             SizedBox(height: 8),
@@ -201,13 +202,13 @@ class _MapLocationPickerScreenState extends State<MapLocationPickerScreen> {
               Expanded(child: OutlinedButton.icon(
                 onPressed: _loading ? null : _useCurrentLocation,
                 icon: Icon(Icons.my_location_rounded),
-                label: Text('मेरी GPS लोकेशन'),
+                label: Text(serviceText(context, 'मेरी GPS लोकेशन')),
               )),
               SizedBox(width: 8),
               Expanded(child: ElevatedButton.icon(
                 onPressed: _selected == null || _loading ? null : () => Navigator.pop(context, _selected),
                 icon: Icon(Icons.check_circle_outline_rounded),
-                label: Text(widget.allowSelection ? 'यही स्थान चुनें' : 'यही GPS लोकेशन रखें'),
+                label: Text(serviceText(context, widget.allowSelection ? 'यही स्थान चुनें' : 'यही GPS लोकेशन रखें')),
               )),
             ]),
           ]),
