@@ -118,7 +118,7 @@ class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
           );
         }
         if (snapshot.hasError || !enabled) return Scaffold(
-          appBar: AppBar(title: const Text('खाने की सेवा')),
+          appBar: AppBar(title: Text(serviceText(context, 'खाने की सेवा'))),
           body: Center(child: Text(serviceText(context, 'खाने की सेवा अभी अस्थायी रूप से बंद है। कृपया बाद में प्रयास करें।'))),
         );
         return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
