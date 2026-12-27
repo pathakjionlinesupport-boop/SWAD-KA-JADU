@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../widgets/payment_details_panel.dart';
 import 'service_receipt_screen.dart';
+import '../widgets/customer_chat_action.dart';
 
 /// Payment entry for a confirmed service booking.
 class ServicePaymentScreen extends StatefulWidget {
@@ -64,7 +65,7 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(serviceText(context, 'एकीकृत भुगतान'))),
+    appBar: AppBar(title: Text(serviceText(context, 'एकीकृत भुगतान')), actions: const [CustomerChatAction()]),
     body: SafeArea(child: Column(children: [
       Expanded(child: PaymentDetailsPanel(amount: widget.amount, onPayWithUpi: _pay)),
       Padding(padding: const EdgeInsets.all(12), child: Column(children: [
