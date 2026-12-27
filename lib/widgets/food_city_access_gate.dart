@@ -91,34 +91,27 @@ class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
         )),
       );
     }
-    final isHaridwar = _city!.trim().toLowerCase() == 'haridwar' || _city!.trim() == 'हरिद्वार';
-    if (!isHaridwar) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('खाने की सेवा')),
-        body: Center(child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.location_city_rounded, size: 48),
-            const SizedBox(height: 14),
-            const Text('यह सेवा कुछ समय में आपके स्थान पर चालू होगी', textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 8),
-            Text('चुना गया शहर: $_city', textAlign: TextAlign.center),
-            TextButton(onPressed: _chooseCity, child: const Text('शहर बदलें')),
-          ]),
-        )),
-      );
-    }
+    final cityId = _city!.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance.doc('foodCityControls/haridwar').snapshots(),
+      stream: FirebaseFirestore.instance.doc('foodCityControls/' + cityId).snapshots(),
       builder: (context, snapshot) {
-        final enabled = snapshot.data?.data()?['enabled'] != false;
+        final enabled = cityId == 'haridwar'
+            ? (snapshot.data?.data()?['enabled'] != false)
+            : (snapshot.data?.data()?['enabled'] == true);
         if (snapshot.hasError || !enabled) {
           return Scaffold(
             appBar: AppBar(title: const Text('खाने की सेवा')),
-            body: const Center(child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('खाने की सेवा अभी अस्थायी रूप से बंद है। कृपया बाद में प्रयास करें।', textAlign: TextAlign.center),
+            body: Center(child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(cityId == 'haridwar'
+                    ? 'खाने की सेवा अभी अस्थायी रूप से बंद है। कृपया बाद में प्रयास करें।'
+                    : 'यह सेवा कुछ समय में आपके स्थान पर चालू होगी',
+                    textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 8),
+                Text('चुना गया शहर: $_city'),
+                TextButton(onPressed: _chooseCity, child: const Text('शहर बदलें')),
+              ]),
             )),
           );
         }
