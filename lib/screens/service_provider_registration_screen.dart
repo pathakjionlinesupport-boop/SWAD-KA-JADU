@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../widgets/service_brand_poster.dart';
 
 class ServiceProviderRegistrationScreen extends StatefulWidget {
   const ServiceProviderRegistrationScreen({super.key, this.initialType = 'vehicle'});
@@ -53,7 +54,8 @@ class _ServiceProviderRegistrationScreenState extends State<ServiceProviderRegis
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('सेवा प्रदाता पंजीकरण')),
     body: ListView(padding: const EdgeInsets.all(16), children: [
-      const Text('वाहन, कमरा या Catering सेवा देने वाले अपना विवरण जमा करें। सेवा केवल Admin की मंजूरी के बाद मैचिंग में शामिल होगी।'),
+      ServiceBrandPoster(brand: _type == 'catering' ? 'daawat' : 'yatra'),
+      Text('वाहन, कमरा या Catering सेवा देने वाले अपना विवरण जमा करें। सेवा केवल Admin की मंजूरी के बाद मैचिंग में शामिल होगी।'),
       const SizedBox(height: 16),
       DropdownButtonFormField<String>(
         value: _type,
