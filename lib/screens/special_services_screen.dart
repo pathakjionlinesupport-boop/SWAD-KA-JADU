@@ -610,7 +610,7 @@ class _MarriageProfileFormState extends State<_MarriageProfileForm> {
   }
   void _msg(String s) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s)));
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(serviceText(context, 'विवाह परिचय पंजीकरण')),
+    appBar: AppBar(title: Text(serviceText(context, 'विवाह परिचय पंजीकरण'))),
     body: ListView(padding: const EdgeInsets.all(16), children: [
       const ServiceBrandPoster(brand: 'vivah'),
       const _ServiceFormIntro(icon: Icons.favorite_rounded, title: 'निजी विवाह परिचय', subtitle: 'अपनी प्रोफाइल सावधानी से भरें। जानकारी निजी रहेगी और एडमिन की जाँच के बाद ही आगे की प्रक्रिया होगी।'),
