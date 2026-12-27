@@ -96,8 +96,8 @@ class _ServicePaymentScreenState extends State<ServicePaymentScreen> {
           const SizedBox(height: 6),
           DropdownButtonFormField<String>(
             value: _country,
-            decoration: const InputDecoration(border: OutlineInputBorder(), hintText: serviceText(context, 'देश चुनें')),
-            items: const [
+            decoration: InputDecoration(border: const OutlineInputBorder(), hintText: serviceText(context, 'देश चुनें')),
+            items: [
               DropdownMenuItem(value: 'India', child: Text(serviceText(context, 'भारत — UPI'))),
               DropdownMenuItem(value: 'United States', child: Text('United States')),
               DropdownMenuItem(value: 'United Kingdom', child: Text('United Kingdom')),
