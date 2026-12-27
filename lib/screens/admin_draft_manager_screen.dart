@@ -51,7 +51,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 TextFormField(controller: title, maxLength: 70, decoration: InputDecoration(labelText: 'प्रस्ताव का नाम'), validator: (v) => v == null || v.trim().isEmpty ? 'नाम जरूरी है' : null),
-                TextFormField(controller: details, maxLines: 3, decoration: InputDecoration(labelText: 'क्या बदलना / जोड़ना है?'), validator: (v) => v == null || v.trim().isEmpty ? 'विवरण जरूरी है' : null),
+                TextFormField(controller: details, maxLines: 5, decoration: InputDecoration(labelText: 'क्या, क्यों और Accept करने पर क्या होगा?', helperText: 'आसान हिंदी में लिखें: क्या बनाया, क्यों जरूरी, Accept से क्या होगा, जोखिम और वापस करने का तरीका।'), validator: (v) => v == null || v.trim().isEmpty ? 'विवरण जरूरी है' : null),
                 DropdownButtonFormField<String>(
                   value: category,
                   decoration: InputDecoration(labelText: 'विभाग'),
