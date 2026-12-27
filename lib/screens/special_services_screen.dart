@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../services/device_location_service.dart';
 import '../theme/app_theme.dart';
+import '../services/gemini_matching_service.dart';
 import 'map_location_picker_screen.dart';
 
 const _workTypes = <String>[
@@ -410,7 +412,14 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
         'termsVersion': 'service-facilitation-v1', 'termsAcceptedAt': FieldValue.serverTimestamp(),
         'createdAt': FieldValue.serverTimestamp(),
       });
-      if (mounted) { _message('आपकी बुकिंग रिक्वेस्ट एडमिन के पास पहुँच गई है। पुष्टि के लिए आपसे संपर्क किया जाएगा।'); Navigator.pop(context); }
+      // Prepare a service-worker match in the existing Firestore Draft Box.
+      // Matching failure must never undo or block the customer's booking.
+      unawaited(GeminiMatchingService.instance.runBatch().then<void>((_) {}).catchError(
+        (Object error, StackTrace stackTrace) {
+          debugPrint('Automatic service matching draft failed: $error');
+        },
+      ));
+      if (mounted) { _message('आपकी बुकिंग रिक्वेस्ट एडमिन के पास पहुँच गई है। उपयुक्त सेवा प्रदाता का मिलान प्रस्ताव तैयार किया जा रहा है; अंतिम पुष्टि एडमिन करेगा।'); Navigator.pop(context); }
     } catch (e) { if (mounted) _message('बुकिंग सेव नहीं हुई। इंटरनेट जाँचकर दोबारा प्रयास करें।'); }
     finally { if (mounted) setState(() => _saving = false); }
   }
