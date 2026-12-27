@@ -6,7 +6,6 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../services/device_location_service.dart';
 import '../theme/app_theme.dart';
 import 'customer_settings_screen.dart';
-import 'customer_extra_screens.dart';
 import '../widgets/customer_chat_action.dart';
 import 'special_services_screen.dart';
 import 'service_provider_jobs_screen.dart';
