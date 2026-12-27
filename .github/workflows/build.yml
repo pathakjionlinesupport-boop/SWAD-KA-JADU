@@ -440,6 +440,9 @@ jobs:
       - name: Analyze Dart Code
         run: flutter analyze --no-fatal-infos
 
+      - name: Audit customer UI localization
+        run: python3 scripts/audit_customer_localization.py
+
       - name: Run Widget Tests
         run: flutter test
 
