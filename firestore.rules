@@ -73,6 +73,19 @@ service cloud.firestore {
 
 
 
+    // Food delivery city availability is controlled by Admin, independently of AI services.
+    match /foodCityControls/{cityId} {
+      allow read: if true;
+      allow create, update: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['city', 'enabled', 'updatedAt'])
+        && request.resource.data.city is string
+        && request.resource.data.city.size() > 0
+        && request.resource.data.city.size() <= 100
+        && request.resource.data.enabled is bool
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
     // Restaurant partners: each Indian food business owns its application.
     match /restaurantPartners/{ownerUid} {
       allow get: if isApprovedAdmin() || (signedIn() && request.auth.uid == ownerUid);
