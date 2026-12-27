@@ -21,6 +21,8 @@ import '../services/customer_order_submission_service.dart';
 import '../services/device_location_service.dart';
 import '../widgets/payment_details_panel.dart';
 import '../widgets/customer_chat_action.dart';
+import '../widgets/service_brand_poster.dart';
+import '../utils/service_localization.dart';
 import 'map_location_picker_screen.dart';
 
 class CartLine {
@@ -653,7 +655,7 @@ class CartScreen extends StatelessWidget {
                       Text(serviceText(context, 'आपकी पसंद, एक जगह'),
                         style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
                       SizedBox(height: 4),
-                      Text('$itemCount ${serviceText(context, 'आइटम')} · ${entries.length} ${serviceText(context, 'अलग व्यंजन')}'),
+                      Text('$itemCount ${serviceText(context, 'आइटम')} · ${entries.length} ${serviceText(context, 'अलग व्यंजन')}',
                         style: TextStyle(color: Colors.white70, fontSize: 12)),
                     ])),
                   ]),
@@ -684,7 +686,7 @@ class CartScreen extends StatelessWidget {
                       Text(line.item.name, maxLines: 2, overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w800, fontSize: 14)),
                       SizedBox(height: 5),
-                      Text('₹${line.item.salePrice.toStringAsFixed(2)} ${serviceText(context, 'प्रति आइटम')}'),
+                      Text('₹${line.item.salePrice.toStringAsFixed(2)} ${serviceText(context, 'प्रति आइटम')}',
                         style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
                       SizedBox(height: 4),
                       Text('₹${line.total.toStringAsFixed(2)}',
@@ -1191,13 +1193,13 @@ class OrderSubmittedScreen extends StatelessWidget {
 class PreviewFinishedScreen extends StatelessWidget {
   PreviewFinishedScreen({super.key});
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text(serviceText(context, 'प्रीव्यू पूरा'),
-      bottom: HaridwarWelcomePoster(title: 'हरिद्वार में आपका स्वागत बना रहे', subtitle: 'स्वाद, सेवा और स्नेह के लिए धन्यवाद।')),
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text(serviceText(context, 'प्रीव्यू पूरा')),
+      bottom: HaridwarWelcomePoster(title: serviceText(context, 'हरिद्वार में आपका स्वागत बना रहे'), subtitle: serviceText(context, 'स्वाद, सेवा और स्नेह के लिए धन्यवाद।'))),
     body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
       Icon(Icons.check_circle, size: 78, color: AppTheme.emerald),
       Text(serviceText(context, 'स्क्रीन फ्लो पूरा हुआ!'), style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
       Text('यह टेस्ट था। कोई वास्तविक ऑर्डर या भुगतान नहीं हुआ।', textAlign: TextAlign.center),
-      ElevatedButton(onPressed: () => Navigator.popUntil(context, (route) => route.isFirst), child: Text('मुख्य मेनू पर जाएँ')),
+      ElevatedButton(onPressed: () => Navigator.popUntil(context, (route) => route.isFirst), child: Text(serviceText(context, 'मुख्य मेनू पर जाएँ'))),
     ]))),
   );
 }
