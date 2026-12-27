@@ -542,7 +542,7 @@ class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
             if (picked != null && mounted) setState(() => _category = picked);
           },
           child: InputDecorator(
-            decoration: const InputDecoration(labelText: serviceText(context, 'आपका मुख्य काम'), suffixIcon: Icon(Icons.search_rounded)),
+            decoration: InputDecoration(labelText: serviceText(context, 'आपका मुख्य काम'), suffixIcon: const Icon(Icons.search_rounded)),
             child: Text(_category, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
         ),
