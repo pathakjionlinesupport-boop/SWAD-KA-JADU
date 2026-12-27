@@ -27,7 +27,6 @@ class PaymentDetailsPanel extends StatelessWidget {
         final qr = data['qrBase64'] is String ? data['qrBase64'] as String : '';
         final upi = (data['upiId'] as String? ?? '').trim();
         final payee = (data['payeeName'] as String? ?? data['accountName'] as String? ?? '').trim();
-        final accountName = (data['accountName'] as String? ?? '').trim();
         final paypalAccount = (data['paypalAccountEmail'] as String? ?? '').trim();
         final paypalLink = (data['paypalPaymentLink'] as String? ?? '').trim();
         final hasPaypal = paypalAccount.isNotEmpty || (Uri.tryParse(paypalLink)?.scheme == 'https' && Uri.tryParse(paypalLink)?.host.isNotEmpty == true);
