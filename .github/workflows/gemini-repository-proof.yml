@@ -19,12 +19,12 @@ jobs:
           github.event.issue.pull_request == null &&
           contains(github.event.comment.body || '', '@gemini-repo-test') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Gemini reads repository and prepares evidence
+      - name: Gemini deep read-only repository audit
         id: gemini
         uses: google-github-actions/run-gemini-cli@v0
         env:
@@ -36,29 +36,35 @@ jobs:
           github_issue_number: ${{ github.event.issue.number }}
           settings: |-
             {
-              "model": {
-                "name": "gemini-3.5-flash-lite",
-                "maxSessionTurns": 20
-              },
-              "telemetry": { "enabled": false },
-              "tools": {
-                "core": ["list_directory", "read_file", "glob", "grep_search"]
-              }
+              "model": {"name": "gemini-3.5-flash-lite", "maxSessionTurns": 30},
+              "telemetry": {"enabled": false},
+              "tools": {"core": ["list_directory", "read_file", "glob", "grep_search"]}
             }
           prompt: |-
-            यह केवल READ-ONLY repository verification है। कोई file न बदलें, कोई commit/branch/PR न बनाएं, कोई issue बंद न करें।
-            पहले GEMINI.md पढ़ें। फिर repository में वास्तविक source/config files खोजकर उनमें से कम-से-कम 3 फाइलों का वास्तविक content पढ़ें। केवल नाम देखकर दावा न करें।
-            Android package name को repository के build configuration से निकालें। इस repository में Android project CI में Flutter command से generate होता है; इसलिए .github/workflows/build.yml में flutter create के --org और --project-name को भी पढ़ें और उनसे निकला पूरा package name बताएं।
-            कम-से-कम एक वास्तविक, स्पष्ट code defect/कमी खोजें। अनुमान, style preference, या "tests नहीं हैं" जैसी सामान्य बात न लिखें। जिस file में defect है, उसका exact path दें और code के आधार पर संक्षेप में कारण बताएं। यदि कोई निश्चित defect नहीं मिलता तो स्पष्ट लिखें कि प्रमाणित defect नहीं मिला; कुछ गढ़ें नहीं।
-            जवाब में नीचे का exact machine-checkable format रखें; तीनों file paths अलग-अलग और वास्तविक हों:
-            FILE_1: `path/from/repo/root`
-            FILE_2: `path/from/repo/root`
-            FILE_3: `path/from/repo/root`
-            PACKAGE: `full.android.package.name`
-            BUG_FILE: `path/from/repo/root`
-            BUG: वास्तविक defect और code evidence का संक्षिप्त विवरण
-            हर path repository root से relative हो। उत्तर हिंदी में हो। Issue पर इसी रिपोर्ट को comment करना है।
-      - name: Validate evidence and publish Gemini report (failure if missing)
+            यह READ-ONLY गहरा code audit है। कोई फाइल/कोड न बदलें, commit/branch/PR न बनाएं।
+            पहले GEMINI.md पढ़ें। फिर कम-से-कम 8 वास्तविक source/config files पढ़ें; सिर्फ filenames न देखें।
+            विशेष रूप से इन जोखिम क्षेत्रों की जाँच करें:
+            1) error/exception आने पर app crash, startup रुकना, null/uninitialized service access;
+            2) खाली, null, गलत format या अविश्वसनीय input जाने पर validation/data corruption;
+            3) एक ही business logic/validation कई जगह duplicate होना;
+            4) tightly-coupled या hard-to-maintain implementation और unsafe async/navigation/state handling।
+            Flutter/Dart, Firebase/Auth/Firestore, Android build/config और app startup/navigation को जहाँ मौजूद हों वहाँ trace करें।
+            Android package name .github/workflows/build.yml के flutter create --org और --project-name से निकालें।
+            रिपोर्ट में FILE_1..FILE_3 तीन अलग वास्तविक पढ़ी गई files हों। BUG_FILE इन्हीं में से एक हो।
+            असली defect हो तभी बताएं; अनुमान/style preference/tests की कमी को bug न कहें। कोई निश्चित defect न मिले तो BUG में साफ लिखें "प्रमाणित defect नहीं मिला" और CHECKED_AREAS में वास्तव में जाँचे गए paths/areas दें। ऐसी रिपोर्ट validation में FAIL होगी, इसलिए कुछ गढ़ना नहीं।
+            असली defect के लिए अनिवार्य: exact file path, 1-based exact line number, उसी line का छोटा exact code snippet (एक ही line), और उससे app/user को होने वाला ठोस असर आसान हिंदी में।
+            केवल नीचे का format दें; कोई field छोड़ें नहीं:
+            FILE_1: path
+            FILE_2: path
+            FILE_3: path
+            PACKAGE: full.android.package.name
+            BUG_FILE: path
+            BUG_LINE: integer
+            CODE_EVIDENCE: exact single line copied from that file
+            BUG: वास्तविक कमी और उसका असर आसान हिंदी में
+            CHECKED_AREAS: पढ़ी गई अतिरिक्त files/क्षेत्रों की सूची
+            CODE_EVIDENCE को code file की उसी 1-based line से character-for-character मेल खाना चाहिए। कोई code line या defect न गढ़ें।
+      - name: Strictly validate report against repository source and publish
         env:
           GEMINI_SUMMARY: ${{ steps.gemini.outputs.summary }}
           GH_TOKEN: ${{ github.token }}
@@ -67,45 +73,45 @@ jobs:
           const fs = require('fs');
           const { execFileSync } = require('child_process');
           const report = (process.env.GEMINI_SUMMARY || '').trim();
-          if (!report) throw new Error('Gemini summary खाली है; रिपोर्ट नहीं मिली।');
+          if (!report) throw new Error('Gemini summary खाली है।');
           const get = (key) => {
-            const m = report.match(new RegExp('^' + key + ':\\s*`?([^\\n`]+)`?\\s*$', 'mi'));
-            return m && m[1].trim();
+            const m = report.match(new RegExp('^' + key + ':\\s*(.*?)\\s*$', 'mi'));
+            return m && m[1].trim().replace(/^\x60|\x60$/g, '');
           };
+          const negative = /प्रमाणित\s+defect\s+नहीं\s+मिला|कोई\s+(?:वास्तविक\s+)?(?:defect|bug|कमी)\s+नहीं|निश्चित\s+(?:defect|bug)\s+नहीं|no\s+(?:proven\s+)?(?:defect|bug)\s+(?:found|identified)|none\s+found|no\s+issues\s+found/i;
+          if (negative.test(report)) throw new Error('Gemini ने स्वयं कोई प्रमाणित defect न मिलने की बात कही; रिपोर्ट FAIL।');
           const files = [get('FILE_1'), get('FILE_2'), get('FILE_3')];
-          if (files.some(x => !x) || new Set(files).size !== 3) {
-            throw new Error('Gemini ने 3 अलग-अलग वास्तविक file paths नहीं दिए।');
+          if (files.some(x => !x) || new Set(files).size !== 3) throw new Error('3 अलग file paths अनिवार्य हैं।');
+          if (get('PACKAGE') !== 'com.swadkajadu.swad_ka_jadu') throw new Error('Android package name गलत है।');
+          const bugFile = get('BUG_FILE'), bugLine = Number(get('BUG_LINE'));
+          const evidence = get('CODE_EVIDENCE'), bug = get('BUG'), checked = get('CHECKED_AREAS');
+          if (!bugFile || !files.includes(bugFile) || !Number.isInteger(bugLine) || bugLine < 1 ||
+              !evidence || !bug || bug.length < 25 || !checked || checked.length < 20) {
+            throw new Error('BUG_FILE, exact line, code evidence, impact या checked areas अधूरे हैं।');
           }
-          const pkg = get('PACKAGE');
-          if (pkg !== 'com.swadkajadu.swad_ka_jadu') {
-            throw new Error('Package name गलत/अनुपस्थित है: ' + (pkg || 'खाली'));
-          }
-          const bugFile = get('BUG_FILE');
-          const bug = get('BUG');
-          if (!bugFile || !bug || bug.length < 20 || !files.includes(bugFile)) {
-            throw new Error('Code defect का प्रमाणित विवरण और उन्हीं पढ़ी गई files में उसका path नहीं मिला।');
-          }
-          for (const p of [...files, bugFile]) {
+          for (const p of files) {
             if (p.startsWith('/') || p.includes('..') || !fs.existsSync(p) || !fs.statSync(p).isFile()) {
-              throw new Error('बताई गई file repository में मौजूद नहीं है: ' + p);
+              throw new Error('Repository में वास्तविक file नहीं मिली: ' + p);
             }
           }
+          const lines = fs.readFileSync(bugFile, 'utf8').split(/\r?\n/);
+          if (bugLine > lines.length || lines[bugLine - 1].trim() !== evidence.trim()) {
+            throw new Error('CODE_EVIDENCE, BUG_FILE की दी गई exact line से मेल नहीं खाता।');
+          }
           const body = [
-            '## Gemini Repository Read Test — प्रमाणित रिपोर्ट',
+            '## Gemini Repository Deep Audit — source-verified report',
             '',
             report,
             '',
-            '_Workflow validation: 3 unique files मौजूद हैं; package name repository build configuration से मेल खाता है; defect file भी पढ़ी गई files में है._'
+            '_Validator: 3 unique files मौजूद; package सही; defect line और exact code evidence repository source से character-level पर मिलाए गए; no-defect रिपोर्ट अस्वीकार की गई।_'
           ].join('\n');
-          const issue = process.env.GITHUB_EVENT_PATH;
-          const event = JSON.parse(fs.readFileSync(issue, 'utf8'));
-          const payload = JSON.stringify({ body });
+          const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
           const url = `https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/issues/${event.issue.number}/comments`;
-          const result = execFileSync('curl', ['-fsS', '-X', 'POST', '-H', 'Accept: application/vnd.github+json', '-H', `Authorization: Bearer ${process.env.GH_TOKEN}`, '-H', 'X-GitHub-Api-Version: 2022-11-28', url, '-d', payload], { encoding: 'utf8' });
-          const comment = JSON.parse(result);
-          if (!comment.html_url) throw new Error('GitHub ने comment URL नहीं लौटाया।');
-          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Gemini report posted\n\n${comment.html_url}\n`);
-          console.log('Validated Gemini report comment: ' + comment.html_url);
+          const out = execFileSync('curl', ['-fsS','-X','POST','-H','Accept: application/vnd.github+json','-H',`Authorization: Bearer ${process.env.GH_TOKEN}`,'-H','X-GitHub-Api-Version: 2022-11-28',url,'-d',JSON.stringify({body})], {encoding:'utf8'});
+          const comment = JSON.parse(out);
+          if (!comment.html_url) throw new Error('GitHub comment URL नहीं मिला।');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Verified Gemini report\n\n${comment.html_url}\n`);
+          console.log('Verified report: ' + comment.html_url);
           NODE
 
   repo-proof-2:
@@ -116,13 +122,13 @@ jobs:
           github.event.issue.pull_request == null &&
           contains(github.event.comment.body || '', '@gemini-repo-test') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 8
     steps:
       - run: sleep 120
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Gemini repository proof retry 2
+      - name: Gemini deep audit retry 2
         id: gemini
         uses: google-github-actions/run-gemini-cli@v0
         env:
@@ -133,35 +139,36 @@ jobs:
           workflow_name: seva-sangam-repository-proof
           github_issue_number: ${{ github.event.issue.number }}
           settings: |-
-            {
-              "model": {"name": "gemini-3.5-flash-lite", "maxSessionTurns": 20},
-              "telemetry": {"enabled": false},
-              "tools": {"core": ["list_directory", "read_file", "glob", "grep_search"]}
-            }
+            {"model":{"name":"gemini-3.5-flash-lite","maxSessionTurns":30},"telemetry":{"enabled":false},"tools":{"core":["list_directory","read_file","glob","grep_search"]}}
           prompt: |-
-            केवल repository read-only audit करें। GEMINI.md और कम-से-कम 3 वास्तविक source/config files पढ़ें। Android package name build config से निकालें। एक वास्तविक code defect मिले तो file path और code evidence दें; कुछ न गढ़ें। कोई file/branch/commit/PR न बनाएं।
-            ठीक इसी format में हिंदी रिपोर्ट दें:
-            FILE_1: `path`
-            FILE_2: `path`
-            FILE_3: `path`
-            PACKAGE: `com.swadkajadu.swad_ka_jadu`
-            BUG_FILE: `path`
-            BUG: वास्तविक defect और code evidence
-      - name: Validate and post retry 2 report
+            READ-ONLY गहरा audit: GEMINI.md और कम-से-कम 8 वास्तविक source/config files पढ़ें। Crash/error/null/uninitialized access, invalid/empty input validation, duplicate business logic, async/navigation/state और maintainability जोखिम जाँचें। Build workflow से package निकालें। कुछ न गढ़ें। defect न मिले तो साफ "प्रमाणित defect नहीं मिला" लिखें; workflow उसे FAIL करेगा।
+            Format:
+            FILE_1: path
+            FILE_2: path
+            FILE_3: path
+            PACKAGE: com.swadkajadu.swad_ka_jadu
+            BUG_FILE: path
+            BUG_LINE: 1-based integer
+            CODE_EVIDENCE: exact single source line
+            BUG: ठोस defect और app पर असर आसान हिंदी में
+            CHECKED_AREAS: पढ़ी गई अतिरिक्त files/areas
+            BUG_FILE तीन FILE paths में से हो। Evidence उसी file की उसी line से exact match हो। कोई बदलाव न करें।
+      - name: Strict source validation and publish retry 2
         env:
           GEMINI_SUMMARY: ${{ steps.gemini.outputs.summary }}
           GH_TOKEN: ${{ github.token }}
         run: |
           node <<'NODE'
-          const fs = require('fs'), {execFileSync} = require('child_process');
-          const r=(process.env.GEMINI_SUMMARY||'').trim(); if(!r) throw Error('Gemini summary खाली');
-          const g=k=>{const m=r.match(new RegExp('^'+k+':\\s*`?([^\\n`]+)`?\\s*$','mi'));return m&&m[1].trim()};
-          const f=[g('FILE_1'),g('FILE_2'),g('FILE_3')], p=g('PACKAGE'), bf=g('BUG_FILE'), bug=g('BUG');
-          if(f.some(x=>!x)||new Set(f).size!==3||p!=='com.swadkajadu.swad_ka_jadu'||!bf||!f.includes(bf)||!bug||bug.length<20) throw Error('रिपोर्ट का अनिवार्य प्रमाण अधूरा');
-          for(const x of f){if(x.startsWith('/')||x.includes('..')||!fs.existsSync(x)||!fs.statSync(x).isFile()) throw Error('असली file नहीं मिली: '+x)}
-          const e=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,'utf8')), body='## Gemini Repository Read Test — प्रमाणित रिपोर्ट\n\n'+r+'\n\n_Workflow validation: आवश्यक fields और files जाँची गईं._';
-          const out=execFileSync('curl',['-fsS','-X','POST','-H','Accept: application/vnd.github+json','-H',`Authorization: Bearer ${process.env.GH_TOKEN}`,'-H','X-GitHub-Api-Version: 2022-11-28',`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/issues/${e.issue.number}/comments`,'-d',JSON.stringify({body})],{encoding:'utf8'});
-          const c=JSON.parse(out); if(!c.html_url) throw Error('Comment post नहीं हुआ'); fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'Report: '+c.html_url+'\n'); console.log(c.html_url);
+          const fs=require('fs'),{execFileSync}=require('child_process'),r=(process.env.GEMINI_SUMMARY||'').trim();
+          if(!r) throw Error('Gemini summary खाली');
+          const g=k=>{const m=r.match(new RegExp('^'+k+':\\s*(.*?)\\s*$','mi'));return m&&m[1].trim().replace(/^\x60|\x60$/g,'')};
+          if(/प्रमाणित\s+defect\s+नहीं\s+मिला|कोई\s+(?:वास्तविक\s+)?(?:defect|bug|कमी)\s+नहीं|no\s+(?:proven\s+)?(?:defect|bug)\s+(?:found|identified)|none\s+found/i.test(r)) throw Error('No-defect रिपोर्ट FAIL');
+          const f=[g('FILE_1'),g('FILE_2'),g('FILE_3')],p=g('PACKAGE'),bf=g('BUG_FILE'),n=Number(g('BUG_LINE')),e=g('CODE_EVIDENCE'),b=g('BUG'),a=g('CHECKED_AREAS');
+          if(f.some(x=>!x)||new Set(f).size!==3||p!=='com.swadkajadu.swad_ka_jadu'||!f.includes(bf)||!Number.isInteger(n)||n<1||!e||!b||b.length<25||!a||a.length<20) throw Error('अनिवार्य प्रमाण अधूरा');
+          for(const x of f) if(x.startsWith('/')||x.includes('..')||!fs.existsSync(x)||!fs.statSync(x).isFile()) throw Error('File नहीं मिली: '+x);
+          const lines=fs.readFileSync(bf,'utf8').split(/\r?\n/); if(!lines[n-1]||lines[n-1].trim()!==e.trim()) throw Error('Exact code evidence line से मेल नहीं खाता');
+          const ev=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,'utf8')),body='## Gemini Repository Deep Audit — source-verified report\n\n'+r+'\n\n_Validator: source line exact-match और no-defect rejection सफल._';
+          const out=execFileSync('curl',['-fsS','-X','POST','-H','Accept: application/vnd.github+json','-H',`Authorization: Bearer ${process.env.GH_TOKEN}`,'-H','X-GitHub-Api-Version: 2022-11-28',`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/issues/${ev.issue.number}/comments`,'-d',JSON.stringify({body})],{encoding:'utf8'});const c=JSON.parse(out);if(!c.html_url)throw Error('Comment post failed');fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'Report: '+c.html_url+'\n');console.log(c.html_url);
           NODE
 
   repo-proof-3:
@@ -172,13 +179,13 @@ jobs:
           github.event.issue.pull_request == null &&
           contains(github.event.comment.body || '', '@gemini-repo-test') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 8
     steps:
       - run: sleep 120
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Gemini repository proof retry 3
+      - name: Gemini deep audit retry 3
         id: gemini
         uses: google-github-actions/run-gemini-cli@v0
         env:
@@ -189,33 +196,34 @@ jobs:
           workflow_name: seva-sangam-repository-proof
           github_issue_number: ${{ github.event.issue.number }}
           settings: |-
-            {
-              "model": {"name": "gemini-3.5-flash-lite", "maxSessionTurns": 20},
-              "telemetry": {"enabled": false},
-              "tools": {"core": ["list_directory", "read_file", "glob", "grep_search"]}
-            }
+            {"model":{"name":"gemini-3.5-flash-lite","maxSessionTurns":30},"telemetry":{"enabled":false},"tools":{"core":["list_directory","read_file","glob","grep_search"]}}
           prompt: |-
-            केवल repository read-only audit करें। GEMINI.md और कम-से-कम 3 वास्तविक source/config files पढ़ें। Android package name build config से निकालें। एक वास्तविक code defect मिले तो file path और code evidence दें; कुछ न गढ़ें। कोई file/branch/commit/PR न बनाएं।
-            ठीक इसी format में हिंदी रिपोर्ट दें:
-            FILE_1: `path`
-            FILE_2: `path`
-            FILE_3: `path`
-            PACKAGE: `com.swadkajadu.swad_ka_jadu`
-            BUG_FILE: `path`
-            BUG: वास्तविक defect और code evidence
-      - name: Validate and post retry 3 report
+            READ-ONLY गहरा audit: GEMINI.md और कम-से-कम 8 वास्तविक source/config files पढ़ें। Crash/error/null/uninitialized access, invalid/empty input validation, duplicate business logic, async/navigation/state और maintainability जोखिम जाँचें। Build workflow से package निकालें। कुछ न गढ़ें। defect न मिले तो साफ "प्रमाणित defect नहीं मिला" लिखें; workflow उसे FAIL करेगा।
+            Format:
+            FILE_1: path
+            FILE_2: path
+            FILE_3: path
+            PACKAGE: com.swadkajadu.swad_ka_jadu
+            BUG_FILE: path
+            BUG_LINE: 1-based integer
+            CODE_EVIDENCE: exact single source line
+            BUG: ठोस defect और app पर असर आसान हिंदी में
+            CHECKED_AREAS: पढ़ी गई अतिरिक्त files/areas
+            BUG_FILE तीन FILE paths में से हो। Evidence उसी file की उसी line से exact match हो। कोई बदलाव न करें।
+      - name: Strict source validation and publish retry 3
         env:
           GEMINI_SUMMARY: ${{ steps.gemini.outputs.summary }}
           GH_TOKEN: ${{ github.token }}
         run: |
           node <<'NODE'
-          const fs = require('fs'), {execFileSync} = require('child_process');
-          const r=(process.env.GEMINI_SUMMARY||'').trim(); if(!r) throw Error('Gemini summary खाली');
-          const g=k=>{const m=r.match(new RegExp('^'+k+':\\s*`?([^\\n`]+)`?\\s*$','mi'));return m&&m[1].trim()};
-          const f=[g('FILE_1'),g('FILE_2'),g('FILE_3')], p=g('PACKAGE'), bf=g('BUG_FILE'), bug=g('BUG');
-          if(f.some(x=>!x)||new Set(f).size!==3||p!=='com.swadkajadu.swad_ka_jadu'||!bf||!f.includes(bf)||!bug||bug.length<20) throw Error('रिपोर्ट का अनिवार्य प्रमाण अधूरा');
-          for(const x of f){if(x.startsWith('/')||x.includes('..')||!fs.existsSync(x)||!fs.statSync(x).isFile()) throw Error('असली file नहीं मिली: '+x)}
-          const e=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,'utf8')), body='## Gemini Repository Read Test — प्रमाणित रिपोर्ट\n\n'+r+'\n\n_Workflow validation: आवश्यक fields और files जाँची गईं._';
-          const out=execFileSync('curl',['-fsS','-X','POST','-H','Accept: application/vnd.github+json','-H',`Authorization: Bearer ${process.env.GH_TOKEN}`,'-H','X-GitHub-Api-Version: 2022-11-28',`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/issues/${e.issue.number}/comments`,'-d',JSON.stringify({body})],{encoding:'utf8'});
-          const c=JSON.parse(out); if(!c.html_url) throw Error('Comment post नहीं हुआ'); fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'Report: '+c.html_url+'\n'); console.log(c.html_url);
+          const fs=require('fs'),{execFileSync}=require('child_process'),r=(process.env.GEMINI_SUMMARY||'').trim();
+          if(!r) throw Error('Gemini summary खाली');
+          const g=k=>{const m=r.match(new RegExp('^'+k+':\\s*(.*?)\\s*$','mi'));return m&&m[1].trim().replace(/^\x60|\x60$/g,'')};
+          if(/प्रमाणित\s+defect\s+नहीं\s+मिला|कोई\s+(?:वास्तविक\s+)?(?:defect|bug|कमी)\s+नहीं|no\s+(?:proven\s+)?(?:defect|bug)\s+(?:found|identified)|none\s+found/i.test(r)) throw Error('No-defect रिपोर्ट FAIL');
+          const f=[g('FILE_1'),g('FILE_2'),g('FILE_3')],p=g('PACKAGE'),bf=g('BUG_FILE'),n=Number(g('BUG_LINE')),e=g('CODE_EVIDENCE'),b=g('BUG'),a=g('CHECKED_AREAS');
+          if(f.some(x=>!x)||new Set(f).size!==3||p!=='com.swadkajadu.swad_ka_jadu'||!f.includes(bf)||!Number.isInteger(n)||n<1||!e||!b||b.length<25||!a||a.length<20) throw Error('अनिवार्य प्रमाण अधूरा');
+          for(const x of f) if(x.startsWith('/')||x.includes('..')||!fs.existsSync(x)||!fs.statSync(x).isFile()) throw Error('File नहीं मिली: '+x);
+          const lines=fs.readFileSync(bf,'utf8').split(/\r?\n/); if(!lines[n-1]||lines[n-1].trim()!==e.trim()) throw Error('Exact code evidence line से मेल नहीं खाता');
+          const ev=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,'utf8')),body='## Gemini Repository Deep Audit — source-verified report\n\n'+r+'\n\n_Validator: source line exact-match और no-defect rejection सफल._';
+          const out=execFileSync('curl',['-fsS','-X','POST','-H','Accept: application/vnd.github+json','-H',`Authorization: Bearer ${process.env.GH_TOKEN}`,'-H','X-GitHub-Api-Version: 2022-11-28',`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/issues/${ev.issue.number}/comments`,'-d',JSON.stringify({body})],{encoding:'utf8'});const c=JSON.parse(out);if(!c.html_url)throw Error('Comment post failed');fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'Report: '+c.html_url+'\n');console.log(c.html_url);
           NODE
