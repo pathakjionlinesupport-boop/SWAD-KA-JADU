@@ -8,6 +8,10 @@ String serviceText(BuildContext context, String hindi) {
 }
 
 const Map<String, String> _english = {
+  'विदेशी मुद्रा दर अभी नहीं मिली। कृपया बाद में फिर प्रयास करें।': 'The foreign exchange rate is unavailable. Please try again later.',
+  'GPS से दोबारा जाँचें': 'Check GPS Again',
+  'हर सेवा, एक ही जगह': 'Every Service, All In One Place',
+  'SEVA SANGAM • मुहर': 'SEVA SANGAM • Seal',
   'हमसे संपर्क करें': 'Contact Us',
   'हम आपकी सहायता के लिए उपलब्ध हैं।': 'We are here to help you.',
   'घर और दुकान की सेवाएँ': 'Home & Shop Services',

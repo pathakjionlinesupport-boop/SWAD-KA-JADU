@@ -13,6 +13,7 @@ import 'service_provider_jobs_screen.dart';
 import 'catering_services_screen.dart';
 import 'haridwar_travel_booking_screen.dart';
 import 'customer_booking_status_screen.dart';
+import 'restaurant_marketplace_screen.dart';
 
 class CustomerServicesScreen extends StatefulWidget {
   const CustomerServicesScreen({super.key});
@@ -46,6 +47,8 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
     (icon: Icons.favorite_rounded, title: 'विवाह परिचय', subtitle: 'वर-वधू का निजी परिचय पंजीकरण और सुरक्षित संपर्क प्रक्रिया।', tag: 'निजी परिचय', brand: 'Vivah Sangam', taglineHi: 'जहाँ रिश्ते दिल से बनते हैं', taglineEn: 'Where Hearts Find Their Match', accent: Color(0xFFB64A61)),
     (icon: Icons.celebration_rounded, title: 'कैटरिंग एवं कार्यक्रम', subtitle: 'टिफिन, भंडारा, लंगर, समारोह और बड़े आयोजनों की भोजन सेवा।', tag: 'भोजन एवं आयोजन', brand: 'Daawat', taglineHi: 'आपका कार्यक्रम, हमारी शान', taglineEn: 'Your Celebration, Our Pride', accent: Color(0xFFB77919)),
     (icon: Icons.travel_explore_rounded, title: 'हरिद्वार यात्रा सुविधा', subtitle: 'लोकल गाड़ी, पिकअप-ड्रॉप और ठहरने के लिए अनुरोध भेजें।', tag: 'यात्रा एवं ठहराव', brand: 'Haridwar Yatra', taglineHi: 'यात्रा आसान, दर्शन महान', taglineEn: 'Easy Journey, Divine Darshan', accent: Color(0xFF2876A5)),
+    (icon: Icons.restaurant_menu_rounded, title: 'शुद्ध शाकाहारी भोजन', subtitle: 'हरिद्वार में भोजन और व्यंजन सेवा।', tag: 'भोजन सेवा', brand: 'Swad Ka Jadu', taglineHi: 'शुद्ध स्वाद, हर निवाले में', taglineEn: 'Pure Taste In Every Bite', accent: Color(0xFF8B4DB8)),
+    (icon: Icons.engineering_rounded, title: 'रोजगार एवं कारीगर', subtitle: 'काम खोजें या अपनी सेवा पंजीकृत करें।', tag: 'रोजगार', brand: 'Rozgar Sangam', taglineHi: 'हुनर को मिले सही अवसर', taglineEn: 'Skills Meet Opportunity', accent: Color(0xFFCE6A24)),
   ];
 
   Widget _publishedPoster() => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
@@ -80,7 +83,9 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
       1 => <String>['pandit'],
       2 => <String>['marriage'],
       3 => <String>['catering'],
-      _ => <String>['vehicle', 'room'],
+      4 => <String>['vehicle', 'room'],
+      5 => <String>['food', 'restaurantMarketplace'],
+      _ => <String>['workerRegistration'],
     };
     final available = keys.any((key) => data[key] != false);
     if (!available) {
@@ -92,7 +97,9 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
       1 => const PanditBookingScreen(),
       2 => const MarriageIntroductionScreen(),
       3 => CateringServicesScreen(),
-      _ => const HaridwarTravelBookingScreen(),
+      4 => const HaridwarTravelBookingScreen(),
+      5 => const RestaurantMarketplaceScreen(),
+      _ => const WorkerRegistrationScreen(),
     };
     if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
   }
@@ -115,7 +122,6 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final surface = dark ? const Color(0xFF14211B) : Colors.white;
     final textColor = dark ? Colors.white : AppTheme.forest;
     return Scaffold(
       appBar: AppBar(
@@ -152,7 +158,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                   Row(
                     children: [
                       Expanded(child: Text(hi ? 'आपके लिए सेवाएँ' : 'Explore services', style: TextStyle(color: textColor, fontSize: 19, fontWeight: FontWeight.w900))),
-                      Text(hi ? '05 सेवाएँ' : '05 SERVICES', style: TextStyle(color: dark ? AppTheme.gold : AppTheme.muted, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .8)),
+                      Text(hi ? '07 सेवाएँ' : '07 SERVICES', style: TextStyle(color: dark ? AppTheme.gold : AppTheme.muted, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .8)),
                     ],
                   ),
                   const SizedBox(height: 4),
@@ -162,58 +168,28 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
             ),
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
-            sliver: SliverList(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+            sliver: SliverGrid(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 4, crossAxisSpacing: 8, mainAxisSpacing: 14,
+                childAspectRatio: .78,
+              ),
               delegate: SliverChildBuilderDelegate((context, index) {
                 final service = _services[index];
-                final brandKey = const ['ghar', 'sanskar', 'vivah', 'daawat', 'yatra'][index];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Material(
-                    color: surface,
-                    borderRadius: BorderRadius.circular(20),
-                    elevation: dark ? 0 : 1.5,
-                    shadowColor: AppTheme.forest.withOpacity(.08),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(20),
-                      onTap: () => _open(context, index),
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(14, 15, 13, 15),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: dark ? const Color(0xFF3D5C4B) : const Color(0xFFE8E0D1), width: 1),
-                        ),
-                        child: Row(children: [
-                          ServiceAppIcon(brand: brandKey, size: 58),
-                          const SizedBox(width: 13),
-                          Expanded(child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(service.brand, style: TextStyle(color: service.accent, fontWeight: FontWeight.w900, fontSize: 16, letterSpacing: .25)),
-                              const SizedBox(height: 3),
-                              Text(hi ? service.taglineHi : service.taglineEn, style: TextStyle(color: textColor, fontWeight: FontWeight.w800, fontSize: 12, height: 1.25)),
-                              const SizedBox(height: 5),
-                              Text(hi ? service.title : _englishTitle(index), style: TextStyle(color: textColor.withOpacity(.86), fontWeight: FontWeight.w700, fontSize: 12, height: 1.25)),
-                              const SizedBox(height: 5),
-                              Text(hi ? service.subtitle : _englishSubtitle(index), style: TextStyle(color: dark ? Colors.white70 : const Color(0xFF66716A), fontSize: 11.5, height: 1.4)),
-                              const SizedBox(height: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                                decoration: BoxDecoration(color: service.accent.withOpacity(dark ? .22 : .09), borderRadius: BorderRadius.circular(20)),
-                                child: Text(hi ? service.tag : _englishTag(index), style: TextStyle(color: service.accent, fontSize: 10, fontWeight: FontWeight.w900)),
-                              ),
-                            ],
-                          )),
-                          const SizedBox(width: 8),
-                          Container(
-                            width: 30, height: 30,
-                            decoration: BoxDecoration(color: dark ? const Color(0xFF263B30) : const Color(0xFFF5F1E8), shape: BoxShape.circle),
-                            child: Icon(Icons.arrow_forward_rounded, size: 17, color: dark ? AppTheme.gold : AppTheme.forest),
-                          ),
-                        ]),
-                      ),
-                    ),
-                  ),
+                final colors = const [Color(0xFF16845B), Color(0xFFB77919), Color(0xFFB64A61), Color(0xFFB34E20), Color(0xFF2876A5), Color(0xFF8B4DB8), Color(0xFFCE6A24)];
+                return InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => _open(context, index),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Container(width: 58, height: 58,
+                      decoration: BoxDecoration(color: colors[index], shape: BoxShape.circle,
+                        boxShadow: [BoxShadow(color: colors[index].withOpacity(.22), blurRadius: 8, offset: const Offset(0, 3))]),
+                      child: Icon(service.icon, color: Colors.white, size: 29)),
+                    const SizedBox(height: 6),
+                    Text(service.brand, maxLines: 2, textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: textColor, fontSize: 10, fontWeight: FontWeight.w900, height: 1.1)),
+                  ]),
                 );
               }, childCount: _services.length),
             ),
@@ -303,7 +279,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
     final active = issued && card['status'] == 'active';
     final cardId = (card?['cardId'] ?? '').toString();
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
           colors: [Color(0xFF0B4935), Color(0xFF167454), Color(0xFF082E24)]),
@@ -323,12 +299,12 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
             child: Text(active ? (hi ? 'सक्रिय कार्ड' : 'ACTIVE CARD') : (hi ? 'पहला कार्ड' : 'FIRST CARD'),
               style: const TextStyle(color: Color(0xFF174532), fontSize: 10, fontWeight: FontWeight.w900))),
         ]),
-        const SizedBox(height: 17),
+        const SizedBox(height: 8),
         Row(children: [
-          Container(width: 58, height: 67, decoration: BoxDecoration(color: const Color(0xFFECE5D4),
+          Container(width: 42, height: 48, decoration: BoxDecoration(color: const Color(0xFFECE5D4),
             borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFE6C46A))),
-            child: const Icon(Icons.person_rounded, color: Color(0xFF426451), size: 42)),
-          const SizedBox(width: 12),
+            child: const Icon(Icons.person_rounded, color: Color(0xFF426451), size: 30)),
+          const SizedBox(width: 9),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(hi ? 'डिजिटल सदस्यता कार्ड' : 'DIGITAL MEMBERSHIP CARD',
               style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
@@ -339,7 +315,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
             const Text('CLASSIC MEMBER', style: TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 1)),
           ])),
         ]),
-        const SizedBox(height: 14),
+        const SizedBox(height: 8),
         Row(children: [
           Icon(active ? Icons.verified_user_rounded : Icons.pending_outlined, color: const Color(0xFFFFD978), size: 18),
           const SizedBox(width: 6),

@@ -58,18 +58,19 @@ class AdminProviderApprovalScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-    length: 4,
+    length: 5,
     child: Scaffold(
       appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('Provider और Product मंजूरी', maxLines: 1, overflow: TextOverflow.ellipsis))])),
       body: Column(children: [
         const TabBar(isScrollable: true, tabs: [
-          Tab(text: 'Worker'), Tab(text: 'Restaurant Partner'), Tab(text: 'Products'), Tab(text: 'Vehicle / Room / Catering'),
+          Tab(text: 'Worker'), Tab(text: 'Restaurant Partner'), Tab(text: 'Products'), Tab(text: 'Vehicle / Room / Catering'), Tab(text: 'Marriage Profiles'),
         ]),
         Expanded(child: TabBarView(children: [
           _list(context, 'serviceWorkers', 'customerName', 'category'),
           _list(context, 'restaurantPartners', 'businessName', 'city'),
           _list(context, 'restaurantProducts', 'name', 'businessName'),
           _list(context, 'serviceProviders', 'name', 'providerType'),
+          _list(context, 'marriageProfiles', 'name', 'profileType'),
         ])),
       ]),
     ),

@@ -18,7 +18,7 @@ class DeliveryLocation {
 }
 
 class DeviceLocationService {
-  static Future<DeliveryLocation> current() async {
+  static Future<DeliveryLocation> current({bool allowCached = true}) async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       throw StateError('मोबाइल की Location/GPS सेटिंग चालू करें।');
     }
@@ -43,7 +43,8 @@ class DeviceLocationService {
         ),
       );
     } on TimeoutException {
-      // A recent cached GPS fix can help customers on slow GPS devices.
+      if (!allowCached) throw StateError('ताजा GPS लोकेशन नहीं मिली।');
+      // A recent cached GPS fix can help non-food service forms on slow GPS devices.
       final cached = await Geolocator.getLastKnownPosition();
       final age = cached == null
           ? null
@@ -53,6 +54,9 @@ class DeviceLocationService {
         throw StateError('GPS लोकेशन मिलने में समय लग रहा है। खुले स्थान पर जाकर दोबारा प्रयास करें या मैप पर लोकेशन चुनें।');
       }
       position = cached;
+    }
+    if (position.isMocked) {
+      throw StateError('खाने की सेवा के लिए वास्तविक GPS लोकेशन जरूरी है।');
     }
     return fromCoordinates(position.latitude, position.longitude);
   }

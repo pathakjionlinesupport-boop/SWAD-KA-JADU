@@ -15,6 +15,7 @@ import 'customer_flow.dart';
 import '../widgets/customer_bottom_navigation.dart';
 import '../widgets/customer_profile_avatar.dart';
 import '../widgets/service_brand_poster.dart';
+import '../widgets/food_city_access_gate.dart';
 import '../utils/service_localization.dart';
 
 class CustomerMenuScreen extends StatelessWidget {
@@ -1633,8 +1634,8 @@ class _MyShopScreenState extends State<MyShopScreen> {
             Navigator.of(context).popUntil((route) => route.isFirst);
             return;
           }
-          final page = index == 1 ? CustomerMenuScreen()
-            : index == 2 ? CustomerOrdersScreen() : CartScreen();
+          final page = index == 1 ? const RestaurantMarketplaceScreen()
+            : index == 2 ? CustomerOrdersScreen() : FoodCityAccessGate(child: CartScreen());
           Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute(builder: (_) => page), (route) => route.isFirst);
         },

@@ -47,3 +47,5 @@ print(f"Lines requiring correction: {unresolved}")
 print(f"Missing literal dictionary entries: {missing_keys}")
 for row in rows:
     print("UNLOCALIZED " + row)
+if unresolved:
+    raise SystemExit(1)

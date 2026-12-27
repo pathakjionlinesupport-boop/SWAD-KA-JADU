@@ -8,6 +8,7 @@ import '../services/menu_item_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/customer_bottom_navigation.dart';
 import '../widgets/service_brand_poster.dart';
+import '../widgets/food_city_access_gate.dart';
 import 'customer_dish_detail_screen.dart';
 import '../services/catalogue_defaults.dart';
 import 'customer_flow.dart' show PreviewCart, CartScreen;
@@ -170,7 +171,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(child: _categoryPage()),
+    body: SafeArea(child: FoodCityAccessGate(child: _categoryPage())),
     bottomNavigationBar: CustomerBottomNavigationBar(
       selectedIndex: 0,
       onDestinationSelected: (index) {
@@ -179,7 +180,7 @@ class _HomeScreenState extends State<HomeScreen> {
           : index == 2 ? CustomerOrdersScreen()
           : index == 3 ? MyShopScreen()
           : index == 4 ? const CustomerServicesScreen()
-          : CartScreen();
+          : FoodCityAccessGate(child: CartScreen());
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(builder: (_) => page), (route) => route.isFirst);
       },
