@@ -1,4 +1,4 @@
-# Google Play Console Submission Guide — SWAD KA JADU (हिंदी)
+# Google Play Console Submission Guide — SEVA SANGAM (हिंदी)
 
 यह guide app-build-1456 के पूर्व release record और repository के वर्तमान दस्तावेज़ों पर आधारित है। Play Console के menu labels बदल सकते हैं।
 

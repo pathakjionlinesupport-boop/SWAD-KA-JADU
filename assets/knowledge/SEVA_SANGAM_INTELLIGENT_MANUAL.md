@@ -5,7 +5,7 @@ Language: simple Hindi first
 Status labels: VERIFIED / PARTIAL / PLANNED / BLOCKED / NOT IMPLEMENTED
 
 ## 1. App identity and purpose
-SEVA SANGAM is an India-only service and community platform. Its current product scope includes service requests and work opportunities, service-provider workflows, catering/events, travel/vehicle/room bookings, marriage introductions and profiles, customer support, seller/restaurant partner journeys where enabled, and Admin operations. Do not present the retired SWAD KA JADU food catalogue, dish/menu/cart workflows, cashback or old rewards as the current customer product. Technical package/repository identifiers are not the customer-facing brand.
+The customer-facing app name is SEVA SANGAM. SWAD KA JADU is only the first of seven separate services, never the app name. Keep this exact service order everywhere: (1) Swad Ka Jadu, (2) Ghar Seva, (3) Sanskar Seva, (4) Vivah Sangam, (5) Daawat, (6) Haridwar Yatra, (7) Rozgar Sangam. Never merge or remove services. Swad Ka Jadu pure-vegetarian food service is active throughout Haridwar only; outside Haridwar show “यह सेवा कुछ समय में आपके स्थान पर चालू होगी”. Admin controls city/service availability. SEVA SANGAM is an India-first service and community platform with separate customer and Admin journeys. Technical package/repository identifiers are not customer-facing brand names.
 
 ## 2. Operating principle: 95% Intelligent / 5% Admin
 This is the desired operating target, not a claim about current implementation.

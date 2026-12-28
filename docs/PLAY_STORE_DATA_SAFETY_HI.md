@@ -1,4 +1,4 @@
-# Google Play Data Safety — हिंदी सत्यापन पत्रक
+# SEVA SANGAM — Google Play Data Safety सत्यापन पत्रक
 
 **स्थिति: मसौदा / code review आधारित। इसे Google Play Console में बिना अंतिम SDK और live-flow जाँच के जमा न करें।** नीचे के निष्कर्ष repository में उपलब्ध source code और dependencies पर आधारित हैं। Play Console के प्रश्नों के उत्तर app के पूरे release AAB, Android merged manifest, SDK व्यवहार और वास्तविक server flows देखकर अंतिम किए जाने चाहिए।
 
@@ -17,8 +17,8 @@
 | Location — Precise location | GPS latitude/longitude और चुना हुआ delivery/event/service स्थान | location permission और सेवा अनुरोध में; foreground flow |
 | Location — Approximate location | coarse permission भी manifest में है | release में वास्तविक उपयोग/SDK व्यवहार की पुष्टि करें |
 | Financial info — Purchase history | ऑर्डर items, मात्रा, कुल राशि और booking/payment status | order fulfilment |
-| Financial info — Other financial info | UTR/transaction reference, cashback UPI ID और cashback QR data | जहाँ ग्राहक ये विवरण दर्ज/सेव करता है |
-| Photos and videos — Photos | भुगतान प्रमाण का JPG/PNG/WEBP screenshot Firestore order के paymentProof record में भेजा जाता है | **Collected**; image proof के रूप में |
+| Financial info — Other financial info | UTR/transaction reference and submitted payment proof metadata | जहाँ ग्राहक ये विवरण दर्ज/सेव करता है |
+| Photos and videos — Photos | भोजन ऑर्डर जमा करने के लिए चुना गया JPG/PNG/WEBP भुगतान screenshot (अधिकतम 650 KB) Firestore order के paymentProof record में भेजा जाता है | **Collected**; image proof के रूप में |
 | Messages — Other in-app messages | ग्राहक द्वारा AI सहायता में भेजा गया prompt और chat history | Gemini API को HTTPS request में भेजा जाता है, यदि ग्राहक chat उपयोग करे |
 | App activity — App interactions | order, booking, service request, profile/registration और status records | Firestore में संबंधित सुविधा के लिए |
 | Other user-generated content | ग्राहक के अनुरोध, catering विवरण, worker skills, seller product descriptions, marriage profile text | form के अनुसार Firestore में |
