@@ -139,6 +139,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if [[ -z "$(git status --porcelain -- docs/GEMINI_TEST.md)" ]]; then
+            echo "Gemini output already matches docs/GEMINI_TEST.md; no commit or PR is necessary."
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           branch="automation/gemini-api-issue-${ISSUE_NUMBER}-${RUN_ID}"
