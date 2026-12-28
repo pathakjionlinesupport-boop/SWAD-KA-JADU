@@ -1,63 +1,48 @@
-# Google Play Store Listing — SEVA SANGAM
+# Google Play Store Listing
 
-## App name
-- Hindi: **सेवा संगम**
-- English: **SEVA SANGAM**
+## App का नाम
+SEVA SANGAM
 
-## Short description (80 characters maximum)
-- Hindi: **हरिद्वार की सात सेवाएँ—भोजन, घर, संस्कार, विवाह, दावत, यात्रा और रोजगार।**
-- English: **Seven services in Haridwar: food, home, culture, events, travel and jobs.**
+## छोटा विवरण Hindi
+भोजन, घर, संस्कार, विवाह, दावत, यात्रा और रोजगार सेवाओं का संगम।
 
-## Full description — Hindi
+## Short Description English
+Food, home, ceremonies, marriage, events, travel and jobs in one app.
 
-**सेवा संगम (SEVA SANGAM)** हरिद्वार से शुरू हुआ एक सेवा मंच है। इसमें सात अलग-अलग सेवाएँ हैं। हर सेवा का अपना अनुरोध और उपलब्धता प्रबंधन है।
+## बड़ा विवरण Hindi
 
-### हमारी सात सेवाएँ
-1. **Swad Ka Jadu (स्वाद का जादू):** शुद्ध शाकाहारी भोजन, नाश्ता, चाट, भारतीय व्यंजन और अन्य उपलब्ध भोजन। भोजन सेवा फिलहाल पूरे हरिद्वार में चालू है। हरिद्वार के बाहर यह संदेश दिखेगा: “यह सेवा कुछ समय में आपके स्थान पर चालू होगी”।
-2. **Ghar Seva (घर सेवा):** घर और दुकान के लिए बढ़ई, प्लंबर, इलेक्ट्रिशियन, पेंटर और अन्य कुशल कामगारों की सेवा का अनुरोध।
-3. **Sanskar Seva (संस्कार सेवा):** पूजा, हवन, कथा और धार्मिक संस्कारों के लिए अनुरोध।
-4. **Vivah Sangam (विवाह संगम):** विवाह परिचय के लिए प्रोफाइल और सहमति-आधारित परिचय प्रक्रिया। संपर्क जानकारी साझा करने से पहले दोनों पक्षों की स्पष्ट सहमति और Admin की समीक्षा आवश्यक है।
-5. **Daawat (दावत):** टिफिन, भंडारा, लंगर, विवाह और अन्य आयोजनों के भोजन प्रबंध का अनुरोध।
-6. **Haridwar Yatra (हरिद्वार यात्रा):** यात्रा, वाहन, पिकअप-ड्रॉप और ठहरने की उपलब्ध सेवाओं के लिए अनुरोध।
-7. **Rozgar Sangam (रोजगार संगम):** काम खोजने या अपने कौशल और सेवाएँ दर्ज करने का अनुरोध।
+SEVA SANGAM — सेवा, काम, यात्रा, एक ही जगह
 
-### स्पष्ट और सुरक्षित प्रक्रिया
-- अनुरोध भेजने के लिए खाते में साइन इन करना आवश्यक है।
-- सेवा के अनुसार संपर्क विवरण, तारीख, विवरण और स्थान माँगा जा सकता है।
-- सेवाओं और शहरों की उपलब्धता Admin के नियंत्रण में है; ऐप में दिखाई गई उपलब्धता ही मान्य है।
-- भुगतान ऐप अपने-आप सत्यापित नहीं करता। ग्राहक द्वारा दिया गया UTR/भुगतान प्रमाण Admin स्वयं जाँचता है।
-- ऐप की सहायता चैट सेवाओं, आवेदन, बुकिंग और भुगतान की सामान्य जानकारी देती है; यह निजी Admin जानकारी उपलब्ध नहीं कराती।
-- AI सहायता अपने-आप भुगतान, बुकिंग या विवाह परिचय को अंतिम मंज़ूरी नहीं देती।
+सात अलग सेवाएँ, हर एक का अपना काम, एक ही ऐप में।
 
-SEVA SANGAM में हर सेवा अलग रखी गई है। सेवा की उपलब्धता, कीमत, प्रदाता और अंतिम पुष्टि संबंधित सेवा की शर्तों तथा Admin की समीक्षा पर निर्भर करती है।
+1. Swad Ka Jadu — शुद्ध शाकाहारी भोजन। यह सेवा फिलहाल केवल हरिद्वार, उत्तराखंड में चालू है। अन्य स्थानों पर यह सेवा कुछ समय में चालू होगी।
+2. Ghar Seva — घर के काम के लिए सेवा बुकिंग और सेवा देने वालों का पंजीकरण।
+3. Sanskar Seva — पूजा, संस्कार और पंडित बुकिंग की सुविधा।
+4. Vivah Sangam — विवाह परिचय के लिए प्रोफाइल और जानकारी। यह परिचय की सुविधा है, विवाह की गारंटी नहीं।
+5. Daawat — शादी, वर्षगाँठ और पारिवारिक आयोजनों के लिए खाना और कैटरिंग अनुरोध।
+6. Haridwar Yatra — हरिद्वार यात्रा के लिए वाहन और ठहरने से जुड़ी जानकारी और अनुरोध।
+7. Rozgar Sangam — काम देने वालों और काम खोजने वालों को जोड़ने की सुविधा।
 
-## Full description — English
+ऐप में सेवा की जानकारी, कीमत, अनुरोध, भुगतान की जानकारी और स्थिति एक-एक करके साफ दिखाई देती है। भुगतान Admin द्वारा जाँचा जाता है, ऐप अपने आप भुगतान नहीं करता।
+सभी सेवाएँ हर स्थान पर उपलब्ध होने का दावा नहीं किया जाता। उपलब्धता स्थान और पुष्टि पर निर्भर करती है।
 
-**SEVA SANGAM** is a service platform that starts in Haridwar. It brings together seven separate services, each with its own request and availability process.
+SEVA SANGAM — सात सेवाएँ, एक संगम।
 
-### Seven separate services
-1. **Swad Ka Jadu:** Pure vegetarian food, breakfast, chaat, Indian dishes and other listed food options. Food service is currently available throughout Haridwar. Outside Haridwar, the app displays: “This service will be available at your location soon.”
-2. **Ghar Seva:** Request home and shop services from carpenters, plumbers, electricians, painters and other skilled workers.
-3. **Sanskar Seva:** Request puja, havan, kathas and religious ceremonies.
-4. **Vivah Sangam:** Create a marriage introduction profile and take part in a consent-based introduction process. Both parties' clear consent and Admin review are required before contact details are shared.
-5. **Daawat:** Request tiffin, community meals, langar, wedding and other event catering.
-6. **Haridwar Yatra:** Request travel, vehicles, pickup and drop-off, and available accommodation services.
-7. **Rozgar Sangam:** Submit a request to find work or register skills and services.
+## Full Description English
 
-### A clear, review-based process
-- Sign in is required to submit requests.
-- Depending on the service, the app may ask for contact details, dates, descriptions and a location.
-- Service and city availability is controlled by the Admin. Availability shown in the app applies.
-- Payments are not automatically verified by the app. The Admin manually checks the submitted UTR or payment proof.
-- Customer support chat provides general information about services, applications, bookings and payments. It does not disclose private Admin information.
-- AI assistance does not give final approval to payments, bookings or marriage introductions.
+SEVA SANGAM — Services, Work and Travel in One Place
 
-Each SEVA SANGAM service remains separate. Availability, prices, providers and final confirmation depend on the selected service and Admin review.
+Seven separate services, each with its own purpose, in one app.
 
-## Publishing notes
-- Privacy policy: https://swad-ka-jadu.web.app/privacy-policy.html.
-- Account deletion: https://swad-ka-jadu.web.app/delete-account.html
-- Confirm both pages load over HTTPS before submitting the listing.
-- Complete Data Safety from the final release AAB, merged manifest, SDKs and live data flows.
-- Use genuine screenshots captured from the final release app. Do not show mock screens or inactive features.
-- Do not claim nationwide food availability, automatic payment verification, guaranteed matching or instant booking confirmation.
+1. Swad Ka Jadu — Pure vegetarian food. This service is currently active only in Haridwar, Uttarakhand, India. It will start in other places in some time.
+2. Ghar Seva — Book home services, or register as a service provider.
+3. Sanskar Seva — Puja, traditional ceremonies and pandit booking.
+4. Vivah Sangam — Profiles and information for marriage introductions. This is an introduction facility, not a guarantee of marriage.
+5. Daawat — Food and catering requests for weddings, anniversaries and family events.
+6. Haridwar Yatra — Information and requests for vehicles and stay for a Haridwar journey.
+7. Rozgar Sangam — A facility connecting people who give work and people who seek work.
+
+In the app, service information, price, request, payment information and status are shown clearly, one step at a time. Payments are checked by the Admin. The app does not make payments on its own.
+Services are not claimed to be available everywhere. Availability depends on location and confirmation.
+
+SEVA SANGAM — Seven Services, One Platform.
