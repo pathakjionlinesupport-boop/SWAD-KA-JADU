@@ -7,6 +7,7 @@ import 'customer_dish_detail_screen.dart';
 import '../widgets/restaurant_product_feed.dart';
 import '../widgets/customer_chat_action.dart';
 import '../widgets/service_brand_poster.dart';
+import '../widgets/food_city_access_gate.dart';
 
 class CategoryScreen extends StatefulWidget {
   final String categoryId;
@@ -66,10 +67,10 @@ class _CategoryScreenState extends State<CategoryScreen> {
               style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w900, fontSize: 15)),
             Spacer(),
             FilledButton.tonalIcon(
-              onPressed: () {
+              onPressed: FoodCityAccessGate.isOrderAllowed ? () {
                 PreviewCart.instance.add(item);
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${item.name} ${hi ? 'कार्ट में जोड़ा गया' : 'added to cart'}')));
-              },
+              } : null,
               icon: Icon(Icons.add_shopping_cart_rounded, size: 15),
               label: Text(hi ? 'जोड़ें' : 'Add', style: TextStyle(fontSize: 11)),
             ),
@@ -90,7 +91,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
           const CustomerChatAction(),
           IconButton(
             tooltip: hi ? 'कार्ट खोलें' : 'Open cart',
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CartScreen())),
+            onPressed: FoodCityAccessGate.isOrderAllowed ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => CartScreen())) : null,
             icon: Icon(Icons.shopping_bag_outlined),
           ),
         ],
@@ -109,6 +110,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
             children: [
+              if (!FoodCityAccessGate.isOrderAllowed) const FoodServiceAvailabilityNotice(),
               ServiceBrandPoster(brand: 'food', compact: true),
               Container(
                 width: double.infinity,
