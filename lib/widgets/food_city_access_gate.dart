@@ -13,6 +13,9 @@ class FoodCityAccessGate extends StatefulWidget {
 }
 
 class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
+  static bool _orderAllowed = false;
+  static bool get isOrderAllowed => _orderAllowed;
+
   bool _loading = true;
   bool _insideHaridwar = false;
 
@@ -35,6 +38,7 @@ class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
     } catch (_) {
       allowed = false;
     }
+    _orderAllowed = allowed;
     if (mounted) setState(() { _insideHaridwar = allowed; _loading = false; });
   }
 
@@ -60,7 +64,9 @@ class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    if (!_insideHaridwar) return _blocked();
+    if (!_insideHaridwar) {
+      return FoodCityScope(city: 'Haridwar', canOrder: false, child: widget.child);
+    }
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance.doc('foodCityControls/haridwar').snapshots(),
       builder: (context, citySnapshot) {
@@ -87,10 +93,37 @@ class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
 
 
 class FoodCityScope extends InheritedWidget {
-  const FoodCityScope({super.key, required this.city, required super.child});
+  const FoodCityScope({super.key, required this.city, this.canOrder = true, required super.child});
   final String city;
+  final bool canOrder;
   static String? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<FoodCityScope>()?.city;
   @override
-  bool updateShouldNotify(FoodCityScope oldWidget) => city != oldWidget.city;
+  bool updateShouldNotify(FoodCityScope oldWidget) => city != oldWidget.city || canOrder != oldWidget.canOrder;
+}
+
+class FoodServiceAvailabilityNotice extends StatelessWidget {
+  const FoodServiceAvailabilityNotice({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF3D6),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE6B94F)),
+      ),
+      child: Text(
+        isEnglish
+            ? 'This service will start at your place in some time. Ordering is currently available only in Haridwar.'
+            : 'यह सेवा आपके स्थान पर कुछ समय में चालू होगी। अभी order केवल हरिद्वार में है।',
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: Color(0xFF654600), fontWeight: FontWeight.w800, height: 1.35),
+      ),
+    );
+  }
 }
