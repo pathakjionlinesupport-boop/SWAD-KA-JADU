@@ -55,7 +55,7 @@ SEVA SANGAM में हर सेवा अलग रखी गई है। �
 Each SEVA SANGAM service remains separate. Availability, prices, providers and final confirmation depend on the selected service and Admin review.
 
 ## Publishing notes
-- Privacy policy: https://swad-ka-jadu.web.app/privacy-policy.html (verify the page title and contact details before submission).
+- Privacy policy: https://swad-ka-jadu.web.app/privacy-policy.html.
 - Account deletion: https://swad-ka-jadu.web.app/delete-account.html
 - Confirm both pages load over HTTPS before submitting the listing.
 - Complete Data Safety from the final release AAB, merged manifest, SDKs and live data flows.
