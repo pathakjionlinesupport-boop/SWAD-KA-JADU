@@ -142,34 +142,35 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _categoryPage() {
     final hi = Localizations.localeOf(context).languageCode != 'en';
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
-      children: [
-        Builder(builder: (context) => FoodCityScope.canOrderOf(context)
-            ? const SizedBox.shrink()
-            : const FoodServiceAvailabilityNotice()),
-        const ServiceBrandPoster(brand: 'food'),
-        TextField(
-          controller: _searchController,
-          onChanged: (value) => setState(() => _searchQuery = value),
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: Theme.of(context).colorScheme.surface,
-            hintText: hi ? 'डिश या सामग्री खोजें...' : 'Search dishes or ingredients...',
-            prefixIcon: const Icon(Icons.search_rounded),
-            suffixIcon: _searchQuery.isEmpty ? null : IconButton(
-              tooltip: hi ? 'खोज साफ करें' : 'Clear search',
-              onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); },
-              icon: const Icon(Icons.close_rounded),
+    return Builder(builder: (pageContext) {
+      final canOrder = FoodCityScope.canOrderOf(pageContext);
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+        children: [
+          if (!canOrder) const FoodServiceAvailabilityNotice(),
+          const ServiceBrandPoster(brand: 'food'),
+          TextField(
+            controller: _searchController,
+            onChanged: (value) => setState(() => _searchQuery = value),
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: Theme.of(context).colorScheme.surface,
+              hintText: hi ? 'डिश या सामग्री खोजें...' : 'Search dishes or ingredients...',
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: _searchQuery.isEmpty ? null : IconButton(
+                tooltip: hi ? 'खोज साफ करें' : 'Clear search',
+                onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); },
+                icon: const Icon(Icons.close_rounded),
+              ),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(28)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: BorderSide(color: AppTheme.gold)),
             ),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(28)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: BorderSide(color: AppTheme.gold)),
           ),
-        ),
-        if (_searchQuery.trim().isNotEmpty) _allDishesSection(),
-      ],
-    );
+          if (_searchQuery.trim().isNotEmpty || !canOrder) _allDishesSection(),
+        ],
+      );
+    });
   }
 
   @override
