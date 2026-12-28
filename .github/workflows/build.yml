@@ -446,6 +446,9 @@ jobs:
       - name: Validate Firebase Auth email automation
         run: python3 -m py_compile scripts/configure_firebase_auth_email.py
 
+      - name: Audit Firestore match paths
+        run: python3 scripts/audit_firestore_rule_paths.py
+
       - name: Run Widget Tests
         run: flutter test
 
@@ -661,9 +664,57 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
         run: python scripts/configure_firebase_auth_email.py
 
+  deploy-firebase-hosting:
+    name: Deploy public Privacy Policy and account deletion pages
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Configure Firebase service account
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64
+          import json
+          import os
+          from pathlib import Path
+
+          raw = os.environ.get("FIREBASE_SERVICE_ACCOUNT", "").strip()
+          if not raw:
+              raise SystemExit("Missing GitHub secret FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU")
+          try:
+              account = json.loads(raw)
+          except json.JSONDecodeError:
+              account = json.loads(base64.b64decode(raw).decode("utf-8"))
+          if account.get("project_id") != "swad-ka-jadu":
+              raise SystemExit("Firebase service account project_id does not match swad-ka-jadu")
+          path = Path(os.environ["RUNNER_TEMP"]) / "firebase-service-account.json"
+          path.write_text(json.dumps(account), encoding="utf-8")
+          os.chmod(path, 0o600)
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              env.write(f"GOOGLE_APPLICATION_CREDENTIALS={path}\n")
+          print("Firebase service account validated for swad-ka-jadu.")
+          PY
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+
+      - name: Deploy Firebase Hosting
+        run: firebase deploy --only hosting --project swad-ka-jadu --non-interactive
+
   publish-release:
     name: Publish customer update only after every required job passes
-    needs: [build, deploy-firestore-rules, verify-firebase-auth-email-sender]
+    needs: [build, deploy-firestore-rules, verify-firebase-auth-email-sender, deploy-firebase-hosting]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
