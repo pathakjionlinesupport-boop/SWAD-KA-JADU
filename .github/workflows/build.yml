@@ -699,7 +699,7 @@ jobs:
           path.write_text(json.dumps(account), encoding="utf-8")
           os.chmod(path, 0o600)
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
-              env.write(f"GOOGLE_APPLICATION_CREDENTIALS={path}\\n")
+              env.write(f"GOOGLE_APPLICATION_CREDENTIALS={path}\n")
           print("Firebase service account validated for swad-ka-jadu.")
           PY
 
