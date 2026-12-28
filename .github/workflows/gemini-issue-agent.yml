@@ -143,6 +143,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           branch="automation/gemini-api-issue-${ISSUE_NUMBER}-${RUN_ID}"
           git switch -c "${branch}"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git"
           git add docs/GEMINI_TEST.md
           git commit -m "Gemini API: update Issue #${ISSUE_NUMBER} test file"
           git push --set-upstream origin "${branch}"
