@@ -18,7 +18,7 @@
 | Location — Approximate location | coarse permission भी manifest में है | release में वास्तविक उपयोग/SDK व्यवहार की पुष्टि करें |
 | Financial info — Purchase history | ऑर्डर items, मात्रा, कुल राशि और booking/payment status | order fulfilment |
 | Financial info — Other financial info | UTR/transaction reference and submitted payment proof metadata | जहाँ ग्राहक ये विवरण दर्ज/सेव करता है |
-| Photos and videos — Photos | भुगतान प्रमाण का JPG/PNG/WEBP screenshot Firestore order के paymentProof record में भेजा जाता है | **Collected**; image proof के रूप में |
+| Photos and videos — Photos | भोजन ऑर्डर जमा करने के लिए चुना गया JPG/PNG/WEBP भुगतान screenshot (अधिकतम 650 KB) Firestore order के paymentProof record में भेजा जाता है | **Collected**; image proof के रूप में |
 | Messages — Other in-app messages | ग्राहक द्वारा AI सहायता में भेजा गया prompt और chat history | Gemini API को HTTPS request में भेजा जाता है, यदि ग्राहक chat उपयोग करे |
 | App activity — App interactions | order, booking, service request, profile/registration और status records | Firestore में संबंधित सुविधा के लिए |
 | Other user-generated content | ग्राहक के अनुरोध, catering विवरण, worker skills, seller product descriptions, marriage profile text | form के अनुसार Firestore में |
