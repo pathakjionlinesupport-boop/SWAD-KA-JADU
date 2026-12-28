@@ -38,7 +38,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Run official Gemini CLI GitHub Action
+      - name: Run official Gemini CLI GitHub Action (first attempt)
+        id: gemini_first
+        continue-on-error: true
         uses: google-github-actions/run-gemini-cli@v0
         env:
           GEMINI_CLI_TRUST_WORKSPACE: 'true'
@@ -52,7 +54,7 @@ jobs:
             {
               "model": {
                 "name": "gemini-3.5-flash-lite",
-                "maxSessionTurns": 40
+                "maxSessionTurns": 18
               },
               "telemetry": {
                 "enabled": true,
@@ -74,7 +76,6 @@ jobs:
                     "issue_read",
                     "get_file_contents",
                     "search_code",
-                    "list_commits",
                     "list_issues",
                     "search_issues",
                     "list_pull_requests",
@@ -120,8 +121,118 @@ jobs:
             7. Comment on the Issue with the PR link and test status.
             8. If blocked, report the exact blocker; do not guess.
 
-            Tool discipline: use only configured tools. Do not call unavailable tool names.
+            TOKEN AND FILE SCOPE:
+            - Never load, summarize, or send the whole repository to the model.
+            - Read GEMINI.md and the complete Issue first. Then identify only 3–6 files directly required for this Issue.
+            - Read those files individually. Expand the set only when a concrete dependency proves it necessary; explain why.
+            - Use targeted search terms. Do not recursively enumerate the repository or read unrelated folders.
+            - Skip assets, images, generated output, build directories, dependency caches, lockfiles, and .git metadata unless the Issue specifically requires one.
+            - Keep tool results and quoted source excerpts short; request only the relevant line ranges when possible.
+            TOOL ALLOWLIST:
+            - Local workspace tools: list_directory, read_file, glob, grep_search.
+            - GitHub MCP tools: issue_read, get_file_contents, search_code, list_issues, search_issues, list_pull_requests, search_pull_requests, create_branch, create_or_update_file, create_pull_request, add_issue_comment.
+            - Use only the tools in these allowlists. Do not invent tool names or request shell/terminal execution.
             Project: customer-facing product is SEVA SANGAM. Keep Firebase/package identifiers stable, preserve login/session behavior, hidden Admin security, payment settings, Draft Box, and updater. India-only.
+
+      - name: Decide whether one quota retry is allowed
+        id: retry_gate
+        if: always()
+        env:
+          GEMINI_ERROR: ${ steps.gemini_first.outputs.error }
+          FIRST_OUTCOME: ${ steps.gemini_first.outcome }
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${FIRST_OUTCOME}" == "success" ]]; then
+            echo "retry=false" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          if printf '%s' "${GEMINI_ERROR}" | grep -Eiq '(^|[^0-9])429([^0-9]|$)|RESOURCE_EXHAUSTED|quota exceeded|rate.?limit'; then
+            echo "Gemini Free Tier quota/rate-limit 429 detected; one retry will run after 60 seconds."
+            echo "retry=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "::error::Gemini failed for a reason other than a detected 429 quota/rate-limit response. No retry will be attempted."
+            exit 1
+          fi
+
+      - name: Wait 60 seconds before the single 429 retry
+        if: steps.retry_gate.outputs.retry == 'true'
+        run: sleep 60
+
+      - name: Retry Gemini once after 429
+        id: gemini_retry
+        if: steps.retry_gate.outputs.retry == 'true'
+        uses: google-github-actions/run-gemini-cli@v0
+        env:
+          GEMINI_CLI_TRUST_WORKSPACE: 'true'
+          GITHUB_TOKEN: ${ github.token }
+        with:
+          gemini_api_key: ${ secrets.GEMINI_API_KEY }
+          gemini_cli_version: latest
+          workflow_name: seva-sangam-issue-agent-retry
+          github_issue_number: ${ github.event.issue.number }
+          settings: |-
+            {
+              "model": {
+                "name": "gemini-3.5-flash-lite",
+                "maxSessionTurns": 18
+              },
+              "telemetry": {
+                "enabled": false
+              },
+              "mcpServers": {
+                "github": {
+                  "command": "docker",
+                  "args": [
+                    "run",
+                    "-i",
+                    "--rm",
+                    "-e",
+                    "GITHUB_PERSONAL_ACCESS_TOKEN",
+                    "ghcr.io/github/github-mcp-server:v0.27.0"
+                  ],
+                  "includeTools": [
+                    "issue_read",
+                    "get_file_contents",
+                    "search_code",
+                    "list_issues",
+                    "search_issues",
+                    "list_pull_requests",
+                    "search_pull_requests",
+                    "create_branch",
+                    "create_or_update_file",
+                    "create_pull_request",
+                    "add_issue_comment"
+                  ],
+                  "env": {
+                    "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}"
+                  }
+                }
+              },
+              "tools": {
+                "core": [
+                  "list_directory",
+                  "read_file",
+                  "glob",
+                  "grep_search"
+                ]
+              }
+            }
+          prompt: |-
+            You are retrying the exact same owner-authorized Issue task after a confirmed Gemini API 429 quota/rate-limit response. Follow the same security, file-scope, and execution rules in the first attempt. Read GEMINI.md and the complete Issue, then inspect only 3–6 directly relevant files. Do not load the whole repository or unrelated folders. Use only these local tools: list_directory, read_file, glob, grep_search. Use only these GitHub MCP tools: issue_read, get_file_contents, search_code, list_issues, search_issues, list_pull_requests, search_pull_requests, create_branch, create_or_update_file, create_pull_request, add_issue_comment. Never push to main, merge or close a PR, or change secrets. Preserve all existing app behavior and report actual test results.
+      - name: Post Gemini result to the Issue
+        uses: actions/github-script@v7
+        if: success()
+        with:
+          script: |
+            const response = steps.gemini_retry.outputs.summary || steps.gemini_first.outputs.summary;
+            if (!response || !response.trim()) throw new Error('Gemini returned an empty response');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: response.trim()
+            });
 
   # Tiny pre-merge API smoke test. No repository inspection and no MCP/tools.
   gemini-smoke-1:
