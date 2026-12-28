@@ -220,19 +220,6 @@ jobs:
             }
           prompt: |-
             You are retrying the exact same owner-authorized Issue task after a confirmed Gemini API 429 quota/rate-limit response. Follow the same security, file-scope, and execution rules in the first attempt. Read GEMINI.md and the complete Issue, then inspect only 3–6 directly relevant files. Do not load the whole repository or unrelated folders. Use only these local tools: list_directory, read_file, glob, grep_search. Use only these GitHub MCP tools: issue_read, get_file_contents, search_code, list_issues, search_issues, list_pull_requests, search_pull_requests, create_branch, create_or_update_file, create_pull_request, add_issue_comment. Never push to main, merge or close a PR, or change secrets. Preserve all existing app behavior and report actual test results.
-      - name: Post Gemini result to the Issue
-        uses: actions/github-script@v7
-        if: success()
-        with:
-          script: |
-            const response = steps.gemini_retry.outputs.summary || steps.gemini_first.outputs.summary;
-            if (!response || !response.trim()) throw new Error('Gemini returned an empty response');
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              body: response.trim()
-            });
 
   # Tiny pre-merge API smoke test. No repository inspection and no MCP/tools.
   gemini-smoke-1:
