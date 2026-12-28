@@ -6,6 +6,9 @@ import '../utils/service_localization.dart';
 /// Food is available only when the device GPS fix is inside Haridwar.
 /// A manually selected city is deliberately never trusted.
 class FoodCityAccessGate extends StatefulWidget {
+  static bool _orderAllowed = false;
+  static bool get isOrderAllowed => _orderAllowed;
+
   const FoodCityAccessGate({super.key, required this.child});
   final Widget child;
   @override
@@ -13,9 +16,6 @@ class FoodCityAccessGate extends StatefulWidget {
 }
 
 class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
-  static bool _orderAllowed = false;
-  static bool get isOrderAllowed => _orderAllowed;
-
   bool _loading = true;
   bool _insideHaridwar = false;
 
@@ -38,7 +38,7 @@ class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
     } catch (_) {
       allowed = false;
     }
-    _orderAllowed = allowed;
+    FoodCityAccessGate._orderAllowed = allowed;
     if (mounted) setState(() { _insideHaridwar = allowed; _loading = false; });
   }
 
@@ -64,9 +64,6 @@ class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    if (!_insideHaridwar) {
-      return FoodCityScope(city: 'Haridwar', canOrder: false, child: widget.child);
-    }
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance.doc('foodCityControls/haridwar').snapshots(),
       builder: (context, citySnapshot) {
@@ -83,7 +80,7 @@ class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
               return Scaffold(appBar: AppBar(title: Text(serviceText(context, 'खाने की सेवा'))),
                 body: Center(child: Text(serviceText(context, 'खाने की सेवा अभी Admin द्वारा बंद है।'))));
             }
-            return FoodCityScope(city: 'Haridwar', child: widget.child);
+            return FoodCityScope(city: 'Haridwar', canOrder: _insideHaridwar, child: widget.child);
           },
         );
       },
