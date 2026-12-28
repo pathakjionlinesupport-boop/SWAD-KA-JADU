@@ -128,7 +128,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text('Admin करेगा: ${admin.length} (चालू $adminActive / बाकी ${admin.length - adminActive}) • Automatic होगा: ${automatic.length} (चालू $automaticActive / बाकी ${automatic.length - automaticActive})'),
                   const SizedBox(height: 8),
-                  Text('मौजूदा 16 workflows में Automatic $automaticActive/16 (25%) और Admin ${adminActive}/16 (75%) हैं। लक्ष्य 95% Intelligent / 5% Admin है; यह अभी पूरा नहीं हुआ।'),
+                  Text('मौजूदा 16 workflows में Automatic $automaticActive/16 (25%) और Admin $adminActive/16 (75%) हैं। लक्ष्य 95% Intelligent / 5% Admin है; यह अभी पूरा नहीं हुआ।'),
                   const SizedBox(height: 8),
                   const Text('“चालू” का अर्थ है कि संबंधित code path मौजूद है; इसका अर्थ यह नहीं कि हर वास्तविक Customer/Admin flow का end-to-end परीक्षण पास हो चुका है।',
                       style: TextStyle(fontSize: 12)),
