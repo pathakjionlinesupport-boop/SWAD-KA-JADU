@@ -28,13 +28,14 @@ App का नाम **SEVA SANGAM** है। **Swad Ka Jadu केवल प�
 - Play release APK/AAB build workflow; latest verified release before this correction: app-build-1456।
 
 ## काम का बँटवारा — वास्तविक code registry
-Admin Work Registry (lib/screens/admin_work_registry_screen.dart) में 16 workflows दर्ज हैं:
-- **Automatic:** 4 / 16 = 25% (ग्राहक chat response, special service candidate search, marriage candidate matching, vehicle/room/catering provider matching)। Matching listeners Admin app online और signed-in होने पर चलते हैं; server-side background trigger मौजूद नहीं।
-- **Admin button:** 6 / 16 = 37.5%।
-- **Admin approval:** 6 / 16 = 37.5%।
-- कुल Admin के हाथ में: 12 / 16 = 75% workflow categories; Automatic: 4 / 16 = 25%। यह काम का वर्गीकरण है, 95% automation लक्ष्य पूरा होने का प्रमाण नहीं।
-- मौजूदा Registry में तीन ExpansionTile sections हैं। माँगे गए दो dropdown (“Admin करेगा”, “Automatic होगा”), हर काम का चालू/बाकी status और कुल live percentage अभी लागू नहीं हैं।
-- 95% Intelligent / 5% Admin अभी लक्ष्य है, मौजूदा वास्तविक स्थिति नहीं। Payment, security, consent, final booking/match और irreversible actions Admin के पास ही रहेंगे।
+Admin Work Registry (lib/screens/admin_work_registry_screen.dart) में अब ठीक दो expandable dropdown हैं: “Admin करेगा” और “Automatic होगा”। हर item के आगे “चालू” या “बाकी” तथा कुल गिनती और प्रतिशत दिखता है।
+- कुल registry roadmap: **21 काम** — **16 चालू code paths (76.2%)** और **5 बाकी (23.8%)**।
+- **Admin करेगा:** 15 काम — 12 चालू, 3 बाकी।
+- **Automatic होगा:** 6 काम — 4 चालू, 2 बाकी।
+- मौजूदा 16 business workflows का वास्तविक बँटवारा अभी भी **Automatic 4/16 = 25%** और **Admin 12/16 = 75%** है। यह 95% Intelligent / 5% Admin लक्ष्य नहीं है।
+- पाँच बाकी काम: पूरे App के सभी screens/features का सामान्य बदलाव/हटाना/ON-OFF; सभी सात services के city-wise controls; हर accepted change का universal rollback; Admin app offline होने पर server-side matching; और 95% end-to-end automation।
+- “चालू” का अर्थ संबंधित code path मौजूद है; सभी वास्तविक Customer/Admin flows का end-to-end परीक्षण पास होने का प्रमाण नहीं। Matching listeners के लिए Admin app online और signed-in होना अभी भी आवश्यक है।
+- Payment, security, consent और final booking/match का अंतिम नियंत्रण Admin के पास रहेगा।
 
 ## बाकी / live verification जरूरी
 1. **Brand correction:** PR #69 merged होकर Android label SWAD KA JADU कर गया था। इस correction PR में label SEVA SANGAM और मूल vector artwork वापस रखा जा रहा है। Merge के बाद main branch और Build से पुनः जाँच जरूरी।
@@ -44,7 +45,7 @@ Admin Work Registry (lib/screens/admin_work_registry_screen.dart) में 16 w
 5. **Food city boundary:** पूरे हरिद्वार में food ON और बाहर future availability message; Admin city ON/OFF test।
 6. **Vivah privacy:** 18+ validation, both-party consent and no contact disclosure without consent।
 7. **Provider workflows:** worker/seller registration, approval, listing visibility and status transitions।
-8. **Admin control registry:** दो dropdown, “Admin करेगा” और “Automatic होगा”; हर item का चालू/बाकी; कुल count और percentage; existing screen को सुधारना, duplicate panel नहीं बनाना।
+8. **Admin control registry:** दो dropdown, हर item का चालू/बाकी status, count और percentage अब लागू हैं। बाकी काम full app-wide controls, city-wise service controls, server-side matching और universal rollback हैं।
 9. **95/5 execution reality:** existing Draft Box actions की allow-list से बाहर वाले global app controls, screens/code changes और irreversible actions अभी Intelligent द्वारा लागू नहीं किए जा सकते। Unsupported work के लिए draft/plan और exact blocker चाहिए।
 10. **Account deletion:** request receipt, identity verification, actual deletion/anonymization, retention exceptions and all backend records।
 11. **Data Safety:** merged AAB manifest, dependency tree, external endpoints and actual data recipients final audit।
@@ -64,7 +65,7 @@ Admin Work Registry (lib/screens/admin_work_registry_screen.dart) में 16 w
 | Play Store listing/content preparation (text only) | 90% |
 | Play Console declarations and review | 10% |
 
-**समग्र launch readiness estimate: 65% (अस्थायी engineering estimate)।** यह weighted planning estimate है, live certification नहीं। सबसे बड़े शेष जोखिम real-device/real-account E2E, final Data Safety verification, Admin work registry और Play Console review हैं।
+**समग्र launch readiness estimate: 65% (अस्थायी engineering estimate)।** यह weighted planning estimate है, live certification नहीं। सबसे बड़े शेष जोखिम real-device/real-account E2E, final Data Safety verification, app-wide automation/control gaps और Play Console review हैं।
 
 ## Release रोकने की शर्तें
 - कोई भी payment/UPI mismatch या duplicate order।
