@@ -1,28 +1,21 @@
-# Google Play Store Screenshots — हिंदी सूची
+# Google Play Store Screenshots — अंतिम 8 फोन स्क्रीन
 
-अंतिम signed release build से वास्तविक screenshots लें। किसी test account का नाम, फोन, ईमेल, ग्राहक ID, GPS pin, UTR, QR, बैंक विवरण या निजी विवाह/सेवा प्रोफाइल सार्वजनिक screenshot में न दिखाएँ। Demo account और साफ़ sample data इस्तेमाल करें।
+इन 8 screenshots को इसी क्रम में रखने की सिफारिश है। सभी final release app से असली फोन पर लिए जाएँ। कोई mockup, Figma screen या ऐसा feature न दिखाएँ जो release में चालू नहीं है।
 
-## प्राथमिक 8 screenshots (फोन)
+1. **मुख्य होम / सेवा चयन** — वास्तविक Home screen, app branding और customer को उपलब्ध service cards। पहली तस्वीर में food और मुख्य पहचान स्पष्ट हो।
+2. **शुद्ध शाकाहारी भोजन मेन्यू** — Food screen में वास्तविक categories और उपलब्ध dish cards। केवल live/available menu दिखाएँ।
+3. **Dish विवरण और Cart** — चुनी हुई dish, मात्रा, दिखाई गई कीमत/छूट और cart total।
+4. **Delivery location और Checkout** — delivery GPS/location selection तथा मौजूदा UPI payment विकल्प। QR, UPI ID, निजी पता, फोन और ग्राहक विवरण को ढकें/छिपाएँ।
+5. **My Orders / Order status** — नमूना खाते का order और status; नाम, फोन, email, UTR, भुगतान screenshot या customer ID सार्वजनिक न दिखाएँ।
+6. **Ghar Seva + Sanskar Seva** — वास्तविक customer request flow में काम/पूजा प्रकार, विवरण और तारीख/स्थान चयन। Admin-only approval screen नहीं।
+7. **Daawat / Catering + Haridwar Yatra** — event date, guest count/menu या travel request के customer-facing steps। केवल release में सक्रिय विकल्प।
+8. **Vivah परिचय + Rozgar Sangam** — profile/skill registration के customer-facing screens; वास्तविक व्यक्ति की profile, photo, phone या संपर्क विवरण नहीं।
 
-1. **मुख्य स्क्रीन / सेवा चयन** — SWAD KA JADU ब्रांड, हरिद्वार में उपलब्धता और सभी सात सेवाओं के साफ़ cards।
-2. **भोजन मेन्यू** — शुद्ध शाकाहारी categories और असली dish photos; पहला स्क्रीन food identity दिखाए।
-3. **Dish विवरण और Cart** — dish, quantity, price/discount और cart total स्पष्ट।
-4. **Delivery Location और Checkout** — GPS pin/डिलीवरी area और मौजूदा payment विकल्प; वास्तविक QR/UPI ID या ग्राहक location को blur/छिपाएँ।
-5. **My Orders / Status** — sample order की स्थिति; UTR और निजी ग्राहक विवरण न दिखें।
-6. **Ghar Seva + Sanskar Seva** — सेवा category, request विवरण और तारीख/स्थान चुनने का customer flow।
-7. **Daawat + Haridwar Yatra** — catering event/menu/guest count और travel vehicle/room request flow।
-8. **Vivah Sangam + Rozgar Sangam** — विवाह परिचय की privacy/consent जानकारी और worker skill registration; वास्तविक profiles/contacts न दिखाएँ।
-
-## वैकल्पिक screenshots (यदि Play listing gallery में जगह हो)
-
-9. **Booking details/status** — customer को request review और status कैसे दिखता है।
-10. **Account / Help / Privacy** — support contact और privacy policy link।
-
-## Capture और quality checklist
-
-- Final release APK/AAB से capture करें, debug build या Figma/mockup से नहीं।
-- एक ही भाषा/brand style रखें; Hindi और English listing के लिए अलग localized screenshots बनाएं।
-- UI text पढ़ने योग्य हो; status bar notifications, personal details और debug banners हटाएँ।
-- Admin-only screens, Admin controls, internal AI Drafts, payment verification console या Firebase console को customer-facing store screenshots में न दिखाएँ।
-- Screenshots में ऐसा feature न दिखाएँ जो live build में उपलब्ध/सक्रिय न हो।
-- हर screenshot को उसी customer flow से जोड़ें जिसका Play description में दावा है।
+## Capture checklist
+- 2–8 phone screenshots; PNG/JPEG; प्रत्येक 8 MB तक; प्रत्येक dimension 320–3840 px।
+- एक ही device orientation और साफ Hindi/English localization रखें।
+- status bar notifications, निजी जानकारी, debug labels और test credentials हटाएँ।
+- Screenshots में ऐसा परिणाम, कीमत, discount, booking confirmation या availability न दिखाएँ जिसकी live app पुष्टि नहीं करती।
+- यदि कोई संयुक्त स्क्रीन वास्तविक UI में नहीं है, तो दो अलग screenshots लें; स्क्रीन को जोड़कर नकली UI न बनाएँ।
+- Admin panel, internal AI Draft Box, payment verification console, Firebase console या private user data store listing में न दिखाएँ।
+- Screenshots capture होने तक Play Store graphics checklist अधूरी रहेगी।

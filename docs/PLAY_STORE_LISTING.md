@@ -1,61 +1,67 @@
 # Google Play Store Listing — SWAD KA JADU
 
 ## App name
-- Hindi: **Seva Sangam – सेवा संगम**
-- English: **Seva Sangam – सेवा संगम**
+- Hindi: **स्वाद का जादू**
+- English: **SWAD KA JADU**
 
-## Short description
-- Hindi: **हरिद्वार में शुद्ध शाकाहारी खाना और स्थानीय सेवाएँ।**
-- English: **Pure vegetarian food in Haridwar, plus local services.**
+## Short description (80 characters maximum)
+- Hindi: **हरिद्वार में शुद्ध शाकाहारी भोजन और स्थानीय सेवाओं के अनुरोध।**
+- English: **Pure vegetarian food and local service requests in Haridwar.**
 
 ## Full description — Hindi
 
-**SWAD KA JADU (स्वाद का जादू)** हरिद्वार में शुद्ध शाकाहारी भोजन और स्थानीय सेवाओं के लिए आपका ऐप है। हरिद्वार में उपलब्ध भोजन सेवा से नाश्ता, चाट, चाइनीज़, फास्ट फूड, भारतीय व्यंजन, परांठा-कुलचा, स्नैक्स और साउथ इंडियन विकल्प देखें और ऑर्डर अनुरोध भेजें। भोजन की उपलब्धता, कीमत और डिलीवरी की पुष्टि ऐप में दिखाई गई जानकारी तथा Admin की जाँच पर निर्भर करती है।
+**SWAD KA JADU (स्वाद का जादू)** हरिद्वार में शुद्ध शाकाहारी भोजन और स्थानीय सेवाओं के अनुरोध के लिए बनाया गया ऐप है।
 
-**हरिद्वार की अन्य सेवाएँ**
-- **घर और दुकान की सेवाएँ (Ghar Seva):** बढ़ई, प्लंबर, इलेक्ट्रिशियन, पेंटर और अन्य कारीगरों के लिए अनुरोध भेजें।
-- **संस्कार सेवा:** पूजा, हवन, कथा और धार्मिक कार्यक्रमों के लिए अनुरोध करें।
-- **विवाह परिचय:** वर-वधू परिचय प्रोफाइल दर्ज करें; संपर्क साझा करने से पहले दोनों पक्षों की सहमति की Admin पुष्टि आवश्यक है।
-- **दावत और कैटरिंग:** टिफिन, भंडारा, लंगर और समारोह के भोजन प्रबंध के लिए अनुरोध भेजें।
-- **हरिद्वार यात्रा:** उपलब्धता के अनुसार वाहन, पिकअप-ड्रॉप और ठहरने के अनुरोध भेजें।
-- **रोजगार संगम:** काम खोजें या अपने हुनर और सेवा का पंजीकरण करें।
-- **मेरी बुकिंग:** समर्थित ऑर्डर और अनुरोध की स्थिति देखें।
+### शुद्ध शाकाहारी भोजन
+हरिद्वार में उपलब्धता के अनुसार नाश्ता, चाट, चाइनीज़ व्यंजन, फास्ट फूड, भारतीय भोजन, परांठा-कुलचा, स्नैक्स और दक्षिण भारतीय व्यंजन देखें। पसंद के व्यंजन कार्ट में जोड़ें और ऑर्डर अनुरोध भेजें। भोजन की उपलब्धता, दिखाई गई कीमत, डिलीवरी क्षेत्र और ऑर्डर की अंतिम स्वीकृति ऐप में उपलब्ध जानकारी तथा Admin की जाँच पर निर्भर करती है।
 
-**भरोसे और नियंत्रण के साथ**
-- अनुरोध भेजने के लिए खाते से लॉगिन करें।
-- जहाँ सुविधा उपलब्ध हो, वहाँ आवश्यक स्थान और विवरण चुनें।
-- कीमत, प्रदाता की उपलब्धता और अंतिम बुकिंग संबंधित सेवा तथा Admin की जाँच पर निर्भर करती है।
-- UPI भुगतान अपने-आप सत्यापित नहीं होता; लेन-देन की जाँच के बाद भुगतान स्थिति अपडेट होती है।
-- कोई भी AI matching अपने-आप बुकिंग या विवाह परिचय confirm नहीं करती; अंतिम निर्णय Admin करता है।
+### हरिद्वार की स्थानीय सेवाएँ
+- **घर सेवा:** बढ़ई, प्लंबर, इलेक्ट्रिशियन, पेंटर और अन्य कारीगरों के लिए काम का अनुरोध भेजें।
+- **संस्कार सेवा:** पूजा, हवन, कथा और धार्मिक कार्यक्रमों के लिए अनुरोध दर्ज करें।
+- **विवाह परिचय:** विवाह परिचय प्रोफाइल दर्ज करें। किसी पक्ष की संपर्क जानकारी साझा करने से पहले दोनों पक्षों की स्पष्ट सहमति और Admin की जाँच आवश्यक है।
+- **दावत और कैटरिंग:** टिफिन, भंडारा, लंगर और पारिवारिक या सामाजिक समारोहों के भोजन प्रबंध के लिए अनुरोध भेजें।
+- **हरिद्वार यात्रा:** उपलब्धता के अनुसार वाहन, पिकअप-ड्रॉप और ठहरने के विकल्पों के लिए अनुरोध भेजें।
+- **रोजगार संगम:** काम खोजने या अपने कौशल और सेवाएँ दर्ज करने का अनुरोध भेजें।
+- **मेरी बुकिंग:** समर्थित ऑर्डर और सेवा अनुरोधों की स्थिति देखें।
 
-SWAD KA JADU का उद्देश्य हरिद्वार में भोजन और स्थानीय सेवाओं को सरल, व्यवस्थित और जिम्मेदार तरीके से उपलब्ध कराना है। सेवा, मेन्यू और प्रदाता की उपलब्धता समय तथा संचालन के अनुसार बदल सकती है।
+### स्पष्ट प्रक्रिया और नियंत्रण
+- अनुरोध भेजने के लिए खाते में साइन इन करना आवश्यक है।
+- चुनी गई सेवा के अनुसार संपर्क, तारीख, विवरण और स्थान माँगा जा सकता है।
+- कीमत, प्रदाता की उपलब्धता और अंतिम बुकिंग की पुष्टि संबंधित सेवा तथा Admin की समीक्षा के बाद होती है।
+- UPI भुगतान ऐप में अपने-आप सत्यापित नहीं होता। ग्राहक द्वारा दिया गया UTR और भुगतान प्रमाण Admin द्वारा जाँचा जाता है।
+- ऐप में AI सहायता उपलब्ध होने पर वह जानकारी समझाने में मदद कर सकती है; वह अपने-आप भुगतान, बुकिंग या विवाह परिचय को मंज़ूरी नहीं देती।
+
+मेन्यू, सेवाओं और प्रदाताओं की उपलब्धता संचालन, स्थान और समय के अनुसार बदल सकती है। ऐप में दिखाई गई शर्तें और अंतिम पुष्टि ही मान्य होंगी।
 
 ## Full description — English
 
-**SWAD KA JADU** is your app for pure vegetarian food and local services in Haridwar. Explore food options available in Haridwar, including breakfast, chaat, Chinese, fast food, Indian dishes, paratha and kulcha, snacks, and South Indian food, then submit an order request. Menu availability, prices and delivery confirmation depend on the information shown in the app and Admin review.
+**SWAD KA JADU** is an app for pure vegetarian food and local service requests in Haridwar.
 
-**More services in Haridwar**
-- **Ghar Seva (home and shop services):** Request carpenters, plumbers, electricians, painters and other skilled workers.
-- **Sanskar services:** Submit requests for puja, havan, kathas and religious ceremonies.
-- **Vivah introductions:** Create bride or groom profiles. Admin must verify both parties' consent before contact details are shared.
-- **Daawat and catering:** Request tiffin, community meals, langar and event catering.
+### Pure vegetarian food
+Explore breakfast, chaat, Chinese dishes, fast food, Indian meals, paratha and kulcha, snacks, and South Indian options, subject to availability in Haridwar. Add dishes to your cart and submit an order request. Menu availability, displayed prices, delivery coverage, and final order acceptance depend on the information in the app and Admin review.
+
+### Local services in Haridwar
+- **Ghar Seva:** Request carpenters, plumbers, electricians, painters, and other skilled workers.
+- **Sanskar Seva:** Submit requests for puja, havan, kathas, and religious ceremonies.
+- **Vivah introductions:** Submit a marriage introduction profile. Contact details must not be shared until both parties have given clear consent and the Admin has reviewed the request.
+- **Daawat and catering:** Request tiffin, community meals, langar, and food arrangements for family or social events.
 - **Haridwar travel:** Request vehicles, pickup and drop-off, or accommodation, subject to availability.
-- **Rozgar Sangam:** Find work opportunities or register your skills and services.
+- **Rozgar Sangam:** Submit a request to find work or register your skills and services.
 - **My Bookings:** Check the status of supported orders and service requests.
 
-**Clear review and control**
+### A review-based process
 - Sign in to submit requests.
-- Add the location and details required for the selected service.
-- Prices, provider availability and final booking confirmation depend on the service and Admin review.
-- UPI payments are not automatically verified; transaction details are reviewed before the payment status is updated.
-- AI matching does not automatically confirm a booking or marriage introduction. The Admin makes the final decision.
+- Depending on the selected service, the app may ask for contact details, dates, descriptions, and a location.
+- Prices, provider availability, and final booking confirmation are subject to service and Admin review.
+- UPI payments are not automatically verified by the app. The submitted UTR and payment proof are reviewed by the Admin.
+- Where AI assistance is enabled, it can help explain information; it does not approve payments, bookings, or marriage introductions automatically.
 
-SWAD KA JADU aims to make food and local services in Haridwar easier to discover and manage. Menus, services and provider availability may change based on operational status.
+Menus, services, and provider availability may vary by location, time, and operational status. The information and final confirmation shown in the app apply.
 
 ## Publishing notes
-- Public privacy policy: `https://swad-ka-jadu.web.app/privacy-policy.html`
-- Account/data deletion page: `https://swad-ka-jadu.web.app/delete-account.html`
-- Confirm the live pages load over HTTPS before entering them in Play Console.
-- Complete the Data safety form using the accompanying Hindi checklist and verify every answer against the release build and enabled SDKs.
-- Capture screenshots from the final release build; do not use mock screens or unimplemented features.
-- Do not claim instant availability, guaranteed matching, automatic payment verification or nationwide coverage.
+- Privacy policy: https://swad-ka-jadu.web.app/privacy-policy.html
+- Account deletion: https://swad-ka-jadu.web.app/delete-account.html
+- Confirm both pages load over HTTPS before submitting the listing.
+- Use the Data Safety checklist as a verification worksheet, not as a substitute for checking the final release AAB and enabled SDKs.
+- Use genuine screenshots captured from the final release app. Do not show mock screens or features that are not active.
+- Do not claim instant availability, guaranteed matching, automatic payment verification, or nationwide coverage.
