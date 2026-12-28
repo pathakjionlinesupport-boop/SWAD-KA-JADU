@@ -28,6 +28,9 @@ class RestaurantMarketplaceScreen extends StatelessWidget {
         ],
       ),
       body: Column(children: [
+        Builder(builder: (context) => FoodCityScope.canOrderOf(context)
+            ? const SizedBox.shrink()
+            : const FoodServiceAvailabilityNotice()),
         Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 0), child: const ServiceBrandPoster(brand: 'food', compact: true)),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),

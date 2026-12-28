@@ -86,12 +86,12 @@ class _HomeScreenState extends State<HomeScreen> {
             Row(children: [
               Expanded(child: OfferPrice(item: item, priceColor: AppTheme.adaptiveTextColor(AppTheme.forest))),
               TextButton.icon(
-                onPressed: () {
+                onPressed: FoodCityAccessGate.isOrderAllowed ? () {
                   PreviewCart.instance.add(item);
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(hi ? '${item.name} कार्ट में जोड़ा गया' : '${item.name} added to cart')),
                   );
-                },
+                } : null,
                 icon: Icon(Icons.add_shopping_cart_rounded, size: 15),
                 label: Text(hi ? 'जोड़ें' : 'Add'),
               ),
@@ -142,31 +142,35 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _categoryPage() {
     final hi = Localizations.localeOf(context).languageCode != 'en';
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
-      children: [
-        const ServiceBrandPoster(brand: 'food'),
-        TextField(
-          controller: _searchController,
-          onChanged: (value) => setState(() => _searchQuery = value),
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: Theme.of(context).colorScheme.surface,
-            hintText: hi ? 'डिश या सामग्री खोजें...' : 'Search dishes or ingredients...',
-            prefixIcon: const Icon(Icons.search_rounded),
-            suffixIcon: _searchQuery.isEmpty ? null : IconButton(
-              tooltip: hi ? 'खोज साफ करें' : 'Clear search',
-              onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); },
-              icon: const Icon(Icons.close_rounded),
+    return Builder(builder: (pageContext) {
+      final canOrder = FoodCityScope.canOrderOf(pageContext);
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+        children: [
+          if (!canOrder) const FoodServiceAvailabilityNotice(),
+          const ServiceBrandPoster(brand: 'food'),
+          TextField(
+            controller: _searchController,
+            onChanged: (value) => setState(() => _searchQuery = value),
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: Theme.of(context).colorScheme.surface,
+              hintText: hi ? 'डिश या सामग्री खोजें...' : 'Search dishes or ingredients...',
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: _searchQuery.isEmpty ? null : IconButton(
+                tooltip: hi ? 'खोज साफ करें' : 'Clear search',
+                onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); },
+                icon: const Icon(Icons.close_rounded),
+              ),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(28)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: BorderSide(color: AppTheme.gold)),
             ),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(28)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: BorderSide(color: AppTheme.gold)),
           ),
-        ),
-        if (_searchQuery.trim().isNotEmpty) _allDishesSection(),
-      ],
-    );
+          if (_searchQuery.trim().isNotEmpty || !canOrder) _allDishesSection(),
+        ],
+      );
+    });
   }
 
   @override

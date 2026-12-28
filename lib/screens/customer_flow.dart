@@ -22,6 +22,7 @@ import '../services/device_location_service.dart';
 import '../widgets/payment_details_panel.dart';
 import '../widgets/customer_chat_action.dart';
 import '../widgets/service_brand_poster.dart';
+import '../widgets/food_city_access_gate.dart';
 import '../utils/service_localization.dart';
 import 'map_location_picker_screen.dart';
 
@@ -591,7 +592,21 @@ class CartScreen extends StatelessWidget {
   CartScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    if (!FoodCityAccessGate.isOrderAllowed) {
+      return Scaffold(
+        appBar: AppBar(title: Text(serviceText(context, 'आपका कार्ट'))),
+        body: Center(child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.location_off_rounded, size: 48, color: Colors.orange),
+            const SizedBox(height: 14),
+            const FoodServiceAvailabilityNotice(),
+          ]),
+        )),
+      );
+    }
+    return Scaffold(
     appBar: AppBar(
       title: Text(serviceText(context, 'आपका कार्ट')),
       actions: [
@@ -741,6 +756,7 @@ class CartScreen extends StatelessWidget {
       },
     ),
   );
+  }
 }
 
 class DeliveryAddressScreen extends StatefulWidget {
