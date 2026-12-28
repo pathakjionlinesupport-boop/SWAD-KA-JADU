@@ -101,7 +101,7 @@ jobs:
         if: always()
         env:
           GEMINI_ERROR: ${{ steps.gemini_first.outputs.error }}
-          FIRST_OUTCOME: ${ steps.gemini_first.outcome }
+          FIRST_OUTCOME: ${{ steps.gemini_first.outcome }}
         shell: bash
         run: |
           set -euo pipefail
