@@ -1,8 +1,8 @@
 # Google Play Store Listing — SWAD KA JADU
 
 ## App name
-- Hindi: **SWAD KA JADU — स्वाद का जादू**
-- English: **SWAD KA JADU**
+- Hindi: **Seva Sangam – सेवा संगम**
+- English: **Seva Sangam – सेवा संगम**
 
 ## Short description
 - Hindi: **हरिद्वार में शुद्ध शाकाहारी खाना और स्थानीय सेवाएँ।**
