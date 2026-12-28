@@ -95,6 +95,9 @@ class FoodCityScope extends InheritedWidget {
   final bool canOrder;
   static String? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<FoodCityScope>()?.city;
+  static bool canOrderOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<FoodCityScope>()?.canOrder ??
+      FoodCityAccessGate.isOrderAllowed;
   @override
   bool updateShouldNotify(FoodCityScope oldWidget) => city != oldWidget.city || canOrder != oldWidget.canOrder;
 }
