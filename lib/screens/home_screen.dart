@@ -86,12 +86,12 @@ class _HomeScreenState extends State<HomeScreen> {
             Row(children: [
               Expanded(child: OfferPrice(item: item, priceColor: AppTheme.adaptiveTextColor(AppTheme.forest))),
               TextButton.icon(
-                onPressed: () {
+                onPressed: FoodCityAccessGate.isOrderAllowed ? () {
                   PreviewCart.instance.add(item);
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(hi ? '${item.name} कार्ट में जोड़ा गया' : '${item.name} added to cart')),
                   );
-                },
+                } : null,
                 icon: Icon(Icons.add_shopping_cart_rounded, size: 15),
                 label: Text(hi ? 'जोड़ें' : 'Add'),
               ),
@@ -145,6 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
       children: [
+        if (!FoodCityAccessGate.isOrderAllowed) const FoodServiceAvailabilityNotice(),
         const ServiceBrandPoster(brand: 'food'),
         TextField(
           controller: _searchController,
