@@ -42,25 +42,6 @@ class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
     if (mounted) setState(() { _insideHaridwar = allowed; _loading = false; });
   }
 
-  Widget _blocked() => Scaffold(
-    appBar: AppBar(title: Text(serviceText(context, 'खाने की सेवा'))),
-    body: Center(child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const Icon(Icons.location_off_rounded, size: 48, color: Colors.orange),
-        const SizedBox(height: 14),
-        Text(serviceText(context, 'यह सेवा कुछ समय में आपके स्थान पर चालू होगी'), textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(onPressed: () {
-          setState(() { _loading = true; });
-          _checkGps();
-        }, icon: const Icon(Icons.my_location_rounded),
-          label: Text(serviceText(context, 'GPS से दोबारा जाँचें'))),
-      ]),
-    )),
-  );
-
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
