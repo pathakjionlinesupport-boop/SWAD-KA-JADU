@@ -14,11 +14,8 @@ class AdminServiceMatchingScreen extends StatelessWidget {
     try {
       final data = proposal.data();
       if (decision == 'rejected') {
-        await proposal.reference.update({
-          'proposalStatus': 'rejected',
-          'adminDecisionNote': 'Admin ने प्रस्ताव अस्वीकार किया।',
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
+        // Reject is a hard delete: no rejected status, note, or retained proposal record.
+        await proposal.reference.delete();
       } else {
         final db = FirebaseFirestore.instance;
         final providerRef = db.collection('serviceProviders').doc((data['providerId'] ?? '').toString());
@@ -60,7 +57,7 @@ class AdminServiceMatchingScreen extends StatelessWidget {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(decision == 'approved'
               ? 'Admin की मंजूरी के बाद प्रदाता बुकिंग से जोड़ दिया गया।'
-              : 'AI प्रस्ताव अस्वीकार कर दिया गया।'),
+              : 'AI प्रस्ताव अस्वीकार करके स्थायी रूप से हटा दिया गया।'),
         ));
       }
     } catch (error) {
