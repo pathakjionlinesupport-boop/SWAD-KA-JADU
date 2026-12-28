@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import 'customer_flow.dart';
 import '../widgets/customer_chat_action.dart';
 import '../widgets/service_brand_poster.dart';
+import '../widgets/food_city_access_gate.dart';
 
 class CustomerDishDetailScreen extends StatelessWidget {
   final MenuItem item;
@@ -23,10 +24,10 @@ class CustomerDishDetailScreen extends StatelessWidget {
           const CustomerChatAction(),
           IconButton(
             tooltip: hi ? 'कार्ट खोलें' : 'Open cart',
-            onPressed: () => Navigator.push(
+            onPressed: FoodCityAccessGate.isOrderAllowed ? () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => CartScreen()),
-            ),
+            ) : null,
             icon: Icon(Icons.shopping_bag_outlined),
           ),
         ],
@@ -139,7 +140,7 @@ class CustomerDishDetailScreen extends StatelessWidget {
           child: SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: item.available ? () {
+              onPressed: item.available && FoodCityAccessGate.isOrderAllowed ? () {
                 PreviewCart.instance.add(item);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text(hi ? 'कार्ट में जोड़ दिया गया' : 'Added to cart')),
