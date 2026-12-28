@@ -145,7 +145,9 @@ class _HomeScreenState extends State<HomeScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
       children: [
-        if (!FoodCityAccessGate.isOrderAllowed) const FoodServiceAvailabilityNotice(),
+        Builder(builder: (context) => FoodCityScope.canOrderOf(context)
+            ? const SizedBox.shrink()
+            : const FoodServiceAvailabilityNotice()),
         const ServiceBrandPoster(brand: 'food'),
         TextField(
           controller: _searchController,
