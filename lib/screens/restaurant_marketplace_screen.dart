@@ -7,6 +7,7 @@ import '../widgets/customer_chat_action.dart';
 import '../widgets/food_city_access_gate.dart';
 import '../widgets/service_brand_poster.dart';
 import '../utils/service_localization.dart';
+import '../widgets/food_city_access_gate.dart';
 
 class RestaurantMarketplaceScreen extends StatelessWidget {
   const RestaurantMarketplaceScreen({super.key});
@@ -28,6 +29,7 @@ class RestaurantMarketplaceScreen extends StatelessWidget {
         ],
       ),
       body: Column(children: [
+        if (!FoodCityAccessGate.isOrderAllowed) const FoodServiceAvailabilityNotice(),
         Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 0), child: const ServiceBrandPoster(brand: 'food', compact: true)),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
