@@ -20,33 +20,33 @@ The file contains repeated explanatory comments near the end. Those comments do 
 | Line | Match path |
 |---:|---|
 | 4 | `/databases/{database}/documents` (root scope) |
-| 25 | `/system/customerCounter` |
-| 41 | `/system/idCounters/sequences/{recordType}` |
-| 66 | `/serviceControls/current` |
-| 88 | `/foodCityControls/{cityId}` |
-| 100 | `/restaurantPartners/{ownerUid}` |
-| 137 | `/restaurantProducts/{productId}` |
-| 183 | `/products/{productId}` |
-| 225 | `/categorySettings/current` |
-| 236 | `/publishedPosters/current` |
-| 250 | `/paymentSettings/current` |
-| 275 | `/orders/{orderId}` |
-| 334 | `/paymentProof/{proofId}` |
-| 356 | `/customers/{customerId}` |
-| 390 | `/cateringBookings/{bookingId}` |
-| 450 | `/haridwarTravelBookings/{bookingId}` |
-| 510 | `/specialServiceBookings/{bookingId}` |
-| 570 | `/serviceProviders/{providerId}` |
-| 626 | `/serviceWorkers/{workerId}` |
-| 669 | `/marriageProfiles/{profileId}` |
-| 713 | `/specialServiceSettings/current` |
-| 728 | `/systemSettings/customerScreenVisibility` |
-| 741 | `/membershipCards/{uid}` |
-| 760 | `/membershipCardSettings/{settingId}` |
-| 774 | `/matchingDrafts/{draftId}` |
-| 797 | `/confirmedMatches/{matchId}` |
-| 828 | `/contactSettings/current` |
-| 852 | `/serviceMatchProposals/{proposalId}` |
+| 30 | `/system/customerCounter` |
+| 52 | `/system/idCounters/sequences/{recordType}` |
+| 78 | `/serviceControls/current` |
+| 101 | `/foodCityControls/{cityId}` |
+| 114 | `/restaurantPartners/{ownerUid}` |
+| 151 | `/restaurantProducts/{productId}` |
+| 216 | `/products/{productId}` |
+| 259 | `/categorySettings/current` |
+| 271 | `/publishedPosters/current` |
+| 285 | `/paymentSettings/current` |
+| 311 | `/orders/{orderId}` |
+| 368 | `/paymentProof/{proofId}` |
+| 386 | `/customers/{uid}` |
+| 453 | `/cateringBookings/{bookingId}` |
+| 535 | `/haridwarTravelBookings/{bookingId}` |
+| 632 | `/specialServiceBookings/{bookingId}` |
+| 744 | `/serviceProviders/{providerId}` |
+| 780 | `/serviceWorkers/{workerId}` |
+| 827 | `/marriageProfiles/{profileId}` |
+| 871 | `/specialServiceSettings/current` |
+| 889 | `/systemSettings/customerScreenVisibility` |
+| 903 | `/membershipCards/{uid}` |
+| 926 | `/membershipCardSettings/{settingId}` |
+| 943 | `/matchingDrafts/{draftId}` |
+| 965 | `/confirmedMatches/{matchId}` |
+| 997 | `/contactSettings/current` |
+| 1025 | `/serviceMatchProposals/{proposalId}`
 
 Line numbers are based on the exact rules file in this branch; they may move if later edits are made.
 
