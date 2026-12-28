@@ -111,10 +111,10 @@ jobs:
               content = json.loads(raw).get("content")
           except Exception:
               raise SystemExit("Gemini API returned non-JSON output.")
-          if not isinstance(content, str) or not content.strip() or "\\n" in content or "\\r" in content or len(content) > 300:
+          if not isinstance(content, str) or not content.strip() or "\n" in content or "\r" in content or len(content) > 300:
               raise SystemExit("Gemini API returned invalid one-line file content.")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
-              f.write("content<<GEMINI_FILE_CONTENT\\n" + content + "\\nGEMINI_FILE_CONTENT\\n")
+              f.write("content<<GEMINI_FILE_CONTENT\n" + content + "\nGEMINI_FILE_CONTENT\n")
           print("PASS: Gemini API returned one validated line for docs/GEMINI_TEST.md.")
           PY
 
