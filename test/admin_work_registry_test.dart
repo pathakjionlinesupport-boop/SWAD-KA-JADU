@@ -17,14 +17,20 @@ void main() {
     expect(find.textContaining('Automatic 4/16 (25%)'), findsOneWidget);
     expect(find.textContaining('Admin 12/16 (75%)'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('Admin करेगा'), 300,\n        scrollable: find.byType(Scrollable).first);\n    await tester.pumpAndSettle();\n    await tester.tap(find.text('Admin करेगा'));
+    await tester.scrollUntilVisible(find.text('Admin करेगा'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Admin करेगा'));
     await tester.pumpAndSettle();
     expect(find.text('पूरे App के screens/features बदलना, हटाना या ON/OFF करना'),
         findsOneWidget);
     expect(find.text('चालू'), findsWidgets);
     expect(find.text('बाकी'), findsWidgets);
 
-    await tester.scrollUntilVisible(find.text('Automatic होगा'), 300,\n        scrollable: find.byType(Scrollable).first);\n    await tester.pumpAndSettle();\n    await tester.tap(find.text('Automatic होगा'));
+    await tester.scrollUntilVisible(find.text('Automatic होगा'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Automatic होगा'));
     await tester.pumpAndSettle();
     expect(find.text('Admin ऐप offline होने पर matching चलाना'), findsOneWidget);
     expect(find.text('सभी सात services में 95% end-to-end automation'),
