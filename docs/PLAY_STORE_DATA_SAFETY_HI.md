@@ -1,4 +1,4 @@
-# Google Play Data Safety — हिंदी सत्यापन पत्रक
+# SEVA SANGAM — Google Play Data Safety सत्यापन पत्रक
 
 **स्थिति: मसौदा / code review आधारित। इसे Google Play Console में बिना अंतिम SDK और live-flow जाँच के जमा न करें।** नीचे के निष्कर्ष repository में उपलब्ध source code और dependencies पर आधारित हैं। Play Console के प्रश्नों के उत्तर app के पूरे release AAB, Android merged manifest, SDK व्यवहार और वास्तविक server flows देखकर अंतिम किए जाने चाहिए।
 
