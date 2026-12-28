@@ -21,3 +21,15 @@ This repository contains the SEVA SANGAM Android application (Flutter).
 - Add or update tests for behavior changes when practical.
 - Review every changed file before creating a PR.
 - Describe limitations and failed checks honestly. Never expose secrets, tokens, credentials, or private customer data.
+
+## Gemini CLI context and tool limits
+- Never ingest, summarize, or send the entire repository to the model.
+- Read this file and the complete owner Issue first. Identify only 3–6 files directly needed for the requested change.
+- Read selected files individually. Expand the list only when a concrete dependency requires it, and explain why.
+- Use targeted search terms; do not recursively enumerate the repository or read unrelated folders.
+- Skip assets, images, generated output, build directories, dependency caches, lockfiles, and .git metadata unless the Issue specifically requires them.
+- Keep tool results and quoted source excerpts short; request relevant line ranges where supported.
+- Available local workspace tools: list_directory, read_file, glob, grep_search.
+- Available GitHub MCP tools: issue_read, get_file_contents, search_code, list_issues, search_issues, list_pull_requests, search_pull_requests, create_branch, create_or_update_file, create_pull_request, add_issue_comment.
+- Use only the listed tools. Do not invent tool names or request shell/terminal execution.
+- Gemini CLI uses the existing Gemini API key and Free Tier; do not enable Vertex AI, Code Assist, billing, or any paid authentication path.
