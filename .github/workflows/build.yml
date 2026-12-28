@@ -446,6 +446,9 @@ jobs:
       - name: Validate Firebase Auth email automation
         run: python3 -m py_compile scripts/configure_firebase_auth_email.py
 
+      - name: Audit Firestore match paths
+        run: python3 scripts/audit_firestore_rule_paths.py
+
       - name: Run Widget Tests
         run: flutter test
 
