@@ -1,2 +1,6 @@
 'use strict';
-module.exports=Object.freeze({MODEL_NAME:'gemini-3.5-flash-lite'});
+const MODEL_NAME='gemini-3.5-flash-lite';
+let lastRequestAt=0;
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function generateContent(prompt,key){const gap=5000-(Date.now()-lastRequestAt);if(gap>0)await sleep(gap);let last;for(let attempt=0;attempt<3;attempt++){lastRequestAt=Date.now();const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MODEL_NAME+':generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',temperature:0}})});if(response.ok)return response.json();const body=await response.text();last=new Error('Gemini HTTP '+response.status+' '+body.slice(0,900));if(![429,503,500,502,504].includes(response.status)||attempt===2)break;const match=body.match(/retry in ([0-9.]+)s/i);const wait=match?Math.min(60000,Math.ceil(Number(match[1])*1000)+1000):(response.status===429?40000:20000);console.warn('GEMINI_RETRY HTTP '+response.status+' wait_ms='+wait+' attempt='+(attempt+1));await sleep(wait);}throw last;}
+module.exports=Object.freeze({MODEL_NAME,generateContent});
