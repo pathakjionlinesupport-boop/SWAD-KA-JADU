@@ -171,7 +171,7 @@ jobs:
           if changed != [target]:
               raise SystemExit("Blocked: Gemini changed paths outside the single approved UI file: " + repr(changed))
           diff = subprocess.check_output(["git", "diff", "--unified=0", "--", target], text=True)
-          hunks = re.findall(r"^@@ -(\\d+)(?:,(\\d+))? \\+(\\d+)(?:,(\\d+))? @@", diff, re.M)
+          hunks = re.findall(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", diff, re.M)
           if not hunks:
               raise SystemExit("Gemini produced no actual source change.")
           for old_start, old_count, new_start, new_count in hunks:
