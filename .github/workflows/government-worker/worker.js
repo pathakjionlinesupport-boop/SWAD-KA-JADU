@@ -15,12 +15,12 @@ async function main(){
   const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key='+encodeURIComponent(process.env.GEMINI_API_KEY),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',temperature:0.1}})});
   if(!response.ok)throw Error('Gemini API '+response.status+': '+(await response.text()).slice(0,800));
   const payload=await response.json();const raw=payload.candidates?.[0]?.content?.parts?.[0]?.text||'[]';const items=JSON.parse(raw);
-  let count=0;for(const item of items){let u;try{u=new URL(item.sourceUrl);}catch{continue;}if(!allowed.includes(u.hostname)||!item.name||!item.type)continue;const validJob=item.type==='job'&&item.deadline;const validScheme=item.type==='scheme';if(!validJob&&!validScheme)continue;
+  let count=0;for(const item of items){let u;try{u=new URL(item.sourceUrl);}catch{continue;}if(!allowed.includes(u.hostname)||!item.name||!item.type)continue;const jobFields=['posts','education','age','fee','formStart','deadline','examDate','documents'];const validJob=item.type==='job'&&jobFields.every(k=>item[k]!==undefined&&String(item[k]).trim()!=='');const validScheme=item.type==='scheme';if(!validJob&&!validScheme)continue;
    const id=require('crypto').createHash('sha256').update(item.sourceUrl+'|'+item.name).digest('hex');
-   await db.collection('governmentSchemeDrafts').doc(id).set({...item,status:'pending',createdAt:admin.firestore.FieldValue.serverTimestamp(),sourceDomain:u.hostname,requestId:doc.id,expiresAt:item.deadline?admin.firestore.Timestamp.fromDate(new Date(item.deadline)):null},{merge:true});count++;
+   await db.collection('governmentSchemeDrafts').doc(id).set({...item,status:'pending',createdAt:admin.firestore.FieldValue.serverTimestamp(),sourceDomain:u.hostname,requestId:doc.id,deleteAfter:item.deadline?admin.firestore.Timestamp.fromDate(new Date(new Date(item.deadline).getTime()+7*86400000)):null},{merge:true});count++;
   }
   await doc.ref.update({status:'completed',draftCount:count,sourceErrors:errors,completedAt:admin.firestore.FieldValue.serverTimestamp()});
  }
- const expired=await db.collection('governmentSchemes').where('deleteAfter','<=',admin.firestore.Timestamp.now()).limit(200).get();for(const d of expired.docs)await d.ref.delete();
+ for(const collection of ['governmentSchemes','governmentSchemeDrafts']){const expired=await db.collection(collection).where('deleteAfter','<=',admin.firestore.Timestamp.now()).limit(200).get();for(const d of expired.docs)await d.ref.delete();}
 }
 main().catch(e=>{console.error(e);process.exit(1);});

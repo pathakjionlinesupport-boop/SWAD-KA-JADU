@@ -27,6 +27,7 @@ class _AdminGovernmentSchemesScreenState extends State<AdminGovernmentSchemesScr
   const Text('Draft आने में 15 मिनट तक लग सकते हैं। Gemini API Key केवल GitHub Secret में रहती है।'),
   if(status.isNotEmpty) Padding(padding:const EdgeInsets.all(8),child:Text(status)),
   const SizedBox(height:12),
+  StreamBuilder(stream:db.collection('governmentSchemeRequests').orderBy('createdAt',descending:true).limit(4).snapshots(),builder:(c,s){if(!s.hasData)return const SizedBox.shrink();return Column(crossAxisAlignment:CrossAxisAlignment.start,children:s.data!.docs.map((d){final x=d.data();final errs=(x['sourceErrors'] as List?)??[];return Card(child:Padding(padding:const EdgeInsets.all(10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('वेबसाइट जाँच: ${x['status']??'queued'}'),if(errs.isEmpty&&x['status']=='completed')const Text('चारों वेबसाइटों से कोई connection error दर्ज नहीं हुआ।'),...errs.map((e)=>Text('उपलब्ध नहीं: ${e['domain']??''} — ${e['error']??''}',style:const TextStyle(color:Colors.red))) ])));}).toList());}),
   StreamBuilder(stream:db.collection('governmentSchemeDrafts').orderBy('createdAt',descending:true).snapshots(),builder:(c,s){
    if(s.hasError)return Text('Draft पढ़ने में त्रुटि: ${s.error}'); if(!s.hasData)return const Center(child:CircularProgressIndicator());
    final docs=s.data!.docs; return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
