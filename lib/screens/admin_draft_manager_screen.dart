@@ -1,4 +1,7 @@
 import 'dart:io';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import '../widgets/brand_identity.dart';
 import 'package:flutter/services.dart';
@@ -165,6 +168,76 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
     }
   }
 
+  Future<void> _acceptGovernmentDraft(QueryDocumentSnapshot<Map<String, dynamic>> draft) async {
+    final data = draft.data();
+    final deadline = data['deadline'] is Timestamp ? (data['deadline'] as Timestamp).toDate() : null;
+    await FirebaseFirestore.instance.collection('governmentSchemes').doc(draft.id).set({
+      ...data, 'status': 'approved', 'approvedAt': FieldValue.serverTimestamp(),
+      'deleteAfter': deadline == null ? null : Timestamp.fromDate(deadline.add(const Duration(days: 7))),
+    });
+    await draft.reference.delete();
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Draft मंजूर करके ग्राहक वाली स्कीम में भेजा गया।')));
+  }
+
+  Future<void> _rejectGovernmentDraft(QueryDocumentSnapshot<Map<String, dynamic>> draft) async {
+    await draft.reference.delete();
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Draft हटाया गया।')));
+  }
+
+  Future<void> _alternativeGovernmentDraft(QueryDocumentSnapshot<Map<String, dynamic>> draft) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || !user.emailVerified) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Admin सत्यापन उपलब्ध नहीं।')));
+      return;
+    }
+    await FirebaseFirestore.instance.collection('governmentSchemeRequests').add({
+      'requestedBy': user.uid, 'status': 'queued', 'createdAt': FieldValue.serverTimestamp(),
+      'scope': ['central', 'punjab'], 'domains': ['pib.gov.in', 'india.gov.in', 'upsc.gov.in', 'ibps.in'],
+      'alternativeFor': draft.id,
+    });
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('दूसरा विकल्प माँगा गया है। Worker इसे queue से उठाएगा।')));
+  }
+
+  Widget _governmentDrafts() => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+    stream: FirebaseFirestore.instance.collection('governmentSchemeDrafts').orderBy('createdAt', descending: true).snapshots(),
+    builder: (context, snapshot) {
+      if (snapshot.hasError) return Padding(padding: const EdgeInsets.all(12), child: Text('सरकारी Draft पढ़ने में त्रुटि: ${snapshot.error}'));
+      if (!snapshot.hasData) return const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator());
+      final docs = snapshot.data!.docs;
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 8), child: Text('सरकारी स्कीम और नौकरी Draft: ${docs.length}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
+        if (docs.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('अभी कोई सरकारी स्कीम या नौकरी Draft नहीं है।')),
+        ...docs.map((doc) {
+          final data = doc.data();
+          final isJob = data['type'] == 'job';
+          final source = (data['sourceUrl'] ?? '').toString();
+          final applyUrl = (data['applyUrl'] ?? '').toString();
+          return Card(margin: const EdgeInsets.only(bottom: 12), child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text((data['name'] ?? 'नाम उपलब्ध नहीं').toString(), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              Text(isJob ? 'सरकारी नौकरी' : 'सरकारी योजना · ${data['category'] ?? ''}'),
+              Text((data['benefit'] ?? data['department'] ?? '').toString()),
+              if (isJob) Text('पद: ${data['posts'] ?? 'उपलब्ध नहीं'} · पढ़ाई: ${data['education'] ?? 'उपलब्ध नहीं'} · उम्र: ${data['age'] ?? 'उपलब्ध नहीं'} · फीस: ${data['fee'] ?? 'उपलब्ध नहीं'}'),
+              if (!isJob) Text('पात्रता: ${data['eligibility'] ?? 'उपलब्ध नहीं'}'),
+              Text('जरूरी कागज़: ${data['documents'] ?? 'उपलब्ध नहीं'}'),
+              Text('सरकारी स्रोत: ${source.isEmpty ? 'उपलब्ध नहीं' : source}'),
+              Text('Apply लिंक: ${applyUrl.isEmpty ? 'उपलब्ध नहीं' : applyUrl}'),
+              if (source.startsWith('https://')) TextButton(onPressed: () => launchUrl(Uri.parse(source), mode: LaunchMode.externalApplication), child: const Text('सरकारी स्रोत खोलें')),
+              if (applyUrl.startsWith('https://')) TextButton(onPressed: () => launchUrl(Uri.parse(applyUrl), mode: LaunchMode.externalApplication), child: const Text('Apply लिंक खोलें')),
+              const Divider(),
+              Wrap(spacing: 8, children: [
+                FilledButton(onPressed: () => _acceptGovernmentDraft(doc), child: const Text('Accept')),
+                OutlinedButton(onPressed: () => _rejectGovernmentDraft(doc), child: const Text('Reject')),
+                OutlinedButton(onPressed: () => _alternativeGovernmentDraft(doc), child: const Text('Another Option')),
+              ]),
+            ]),
+          ));
+        }),
+      ]);
+    },
+  );
+
   @override
   Widget build(BuildContext context) {
     final pending = _drafts.where((d) => d.status == 'pending').length;
@@ -177,6 +250,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
         child: _drafts.isEmpty
           ? ListView(padding: const EdgeInsets.all(24), children: [
               _matchingDraftsEntry(),
+              _governmentDrafts(),
               SizedBox(height: 90),
               Icon(Icons.drafts_outlined, size: 58, color: AppTheme.adaptiveTextColor(AppTheme.muted)),
               SizedBox(height: 14),
@@ -200,6 +274,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
                 ]),
               ),
               _matchingDraftsEntry(),
+              _governmentDrafts(),
               ..._drafts.map(_card),
             ]),
       ),

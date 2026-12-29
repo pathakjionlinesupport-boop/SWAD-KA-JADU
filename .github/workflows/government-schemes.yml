@@ -1,6 +1,8 @@
 name: Government schemes source worker
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
   schedule:
     - cron: '*/15 * * * *'
 permissions:
@@ -22,8 +24,6 @@ jobs:
           set -euo pipefail
           if [ -z "${GEMINI_API_KEY:-}" ]; then echo "::error::GEMINI_API_KEY repository secret is missing"; exit 1; fi
           if [ -z "${FIREBASE_SERVICE_ACCOUNT:-}" ]; then echo "::error::FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU repository secret is missing"; exit 1; fi
-          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase.json"
-          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase.json" >> "$GITHUB_ENV"
           cd .github/workflows/government-worker
           npm install
           node worker.js
