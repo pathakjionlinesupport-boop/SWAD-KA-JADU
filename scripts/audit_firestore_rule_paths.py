@@ -7,7 +7,7 @@ import re
 source = Path("firestore.rules").read_text(encoding="utf-8")
 # Firestore rules do not support nested block comments; remove // comments.
 active_lines = [line.split("//", 1)[0] for line in source.splitlines()]
-pattern = re.compile(r"^\\s*match\\s+(.+?)\\s*\\{\\s*$")
+pattern = re.compile(r"^\s*match\s+(.+?)\s*\{\s*$")
 entries = []
 for line_number, line in enumerate(active_lines, 1):
     match = pattern.match(line)
