@@ -17,7 +17,8 @@ class _AdminGovernmentSchemesScreenState extends State<AdminGovernmentSchemesScr
   } catch(e){setState(()=>status='माँग दर्ज नहीं हुई: $e');} finally{if(mounted)setState(()=>busy=false);}
  }
  Future<void> approve(QueryDocumentSnapshot<Map<String,dynamic>> d) async {
-  final x=d.data(); await db.collection('governmentSchemes').doc(d.id).set({...x,'status':'approved','approvedAt':FieldValue.serverTimestamp()});
+  final x=d.data(); final deadline=x['deadline'] is Timestamp ? (x['deadline'] as Timestamp).toDate() : null;
+  await db.collection('governmentSchemes').doc(d.id).set({...x,'status':'approved','approvedAt':FieldValue.serverTimestamp(),'deleteAfter':deadline==null?null:Timestamp.fromDate(deadline.add(const Duration(days:7)))});
   await d.reference.delete();
  }
  Future<void> remove(DocumentReference ref) async { await ref.delete(); }

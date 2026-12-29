@@ -13,16 +13,11 @@ class GeminiApiService {
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
   static const String _keyName = 'swad_gemini_api_key_v1';
 
-  Future<bool> hasApiKey() async {
-    final key = await _storage.read(key: _keyName);
-    return key != null && key.trim().isNotEmpty;
-  }
-
+  Future<bool> hasApiKey() async => false;
   Future<void> saveApiKey(String key) async {
-    if (key.trim().isEmpty) throw ArgumentError('API Key खाली नहीं हो सकती।');
-    await _storage.write(key: _keyName, value: key.trim());
+    await deleteApiKey();
+    throw StateError('Gemini API Key मोबाइल ऐप में सेव नहीं की जा सकती। GitHub Actions Secret इस्तेमाल करें।');
   }
-
   Future<void> deleteApiKey() => _storage.delete(key: _keyName);
 
   /// Customer chat reuses the one API key saved in Admin Gemini settings.
