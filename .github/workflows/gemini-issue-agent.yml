@@ -179,14 +179,19 @@ jobs:
               "                      overflow: TextOverflow.ellipsis,\n"
               "                      style: TextStyle(color: textColor, fontSize: 10, fontWeight: FontWeight.w900, height: 1.1)),"
           )
-          required = ("if (index == 0)", "else", "Icons.restaurant_rounded",
-                      "Color(0xFF0B6B45)", "Color(0xFFE6C46A)",
+          required = ("index == 0", "ServiceAppIcon(brand: brandKeys[index], size: 62)",
                       "Text(index == 0 && hi ? 'स्वाद का जादू' : service.brand")
           if not (100 <= len(replacement) <= 4000):
               raise SystemExit("Gemini did not return a bounded widget replacement.")
           for item in required:
               if item not in replacement:
                   raise SystemExit("Gemini widget replacement is missing: " + item)
+          if "Icons.restaurant" not in replacement or "LinearGradient" not in replacement:
+              raise SystemExit("Gemini widget replacement lacks a restaurant icon or premium gradient.")
+          if not any(c in replacement for c in ("Color(0xFF00C853)", "Color(0xFF0B6B45)", "Color(0xFF16845B)")):
+              raise SystemExit("Gemini widget replacement lacks a green brand color.")
+          if not any(c in replacement for c in ("Color(0xFFFFD700)", "Color(0xFFE6C46A)", "Color(0xFFFFD978)")):
+              raise SystemExit("Gemini widget replacement lacks a gold brand color.")
           if original.count(old_block) != 1:
               raise SystemExit("The exact first-service tile block was not found exactly once.")
           final = original.replace(old_block, replacement, 1)
