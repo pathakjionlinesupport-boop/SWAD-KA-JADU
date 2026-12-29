@@ -58,10 +58,10 @@ jobs:
               "target_path": target,
               "source_file": source,
               "target_block": (
-                  "                    ServiceAppIcon(brand: brandKeys[index], size: 62),\\n"
-                  "                    const SizedBox(height: 6),\\n"
-                  "                    Text(service.brand, maxLines: 2, textAlign: TextAlign.center,\\n"
-                  "                      overflow: TextOverflow.ellipsis,\\n"
+                  "                    ServiceAppIcon(brand: brandKeys[index], size: 62),\n"
+                  "                    const SizedBox(height: 6),\n"
+                  "                    Text(service.brand, maxLines: 2, textAlign: TextAlign.center,\n"
+                  "                      overflow: TextOverflow.ellipsis,\n"
                   "                      style: TextStyle(color: textColor, fontSize: 10, fontWeight: FontWeight.w900, height: 1.1)),"
               ),
               "scope": (
@@ -171,12 +171,12 @@ jobs:
           import re, os, subprocess
           target = "lib/screens/customer_services_screen.dart"
           original = subprocess.check_output(["git", "show", "HEAD:" + target], text=True)
-          replacement = os.environ["FILE_CONTENT"].strip("\\n")
+          replacement = os.environ["FILE_CONTENT"].strip("\n")
           old_block = (
-              "                    ServiceAppIcon(brand: brandKeys[index], size: 62),\\n"
-              "                    const SizedBox(height: 6),\\n"
-              "                    Text(service.brand, maxLines: 2, textAlign: TextAlign.center,\\n"
-              "                      overflow: TextOverflow.ellipsis,\\n"
+              "                    ServiceAppIcon(brand: brandKeys[index], size: 62),\n"
+              "                    const SizedBox(height: 6),\n"
+              "                    Text(service.brand, maxLines: 2, textAlign: TextAlign.center,\n"
+              "                      overflow: TextOverflow.ellipsis,\n"
               "                      style: TextStyle(color: textColor, fontSize: 10, fontWeight: FontWeight.w900, height: 1.1)),"
           )
           required = ("if (index == 0)", "else", "Icons.restaurant_rounded",
@@ -193,7 +193,7 @@ jobs:
           with open(target, "w", encoding="utf-8", newline="") as f:
               f.write(final)
           diff = subprocess.check_output(["git", "diff", "--unified=0", "--", target], text=True)
-          hunks = re.findall(r"^@@ -(\\d+)(?:,(\\d+))? \\+(\\d+)(?:,(\\d+))? @@", diff, re.M)
+          hunks = re.findall(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", diff, re.M)
           if not hunks:
               raise SystemExit("No actual UI source change was produced.")
           for old_start, old_count, new_start, new_count in hunks:
