@@ -194,7 +194,7 @@ jobs:
           with open(target, "w", encoding="utf-8", newline="") as f:
               f.write(final)
           diff = subprocess.check_output(["git", "diff", "--unified=0", "--", target], text=True)
-          hunks = re.findall(r"^@@ -(\\d+)(?:,(\\d+))? \\+(\\d+)(?:,(\\d+))? @@", diff, re.M)
+          hunks = re.findall(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", diff, re.M)
           if not hunks:
               raise SystemExit("No effective first-tile source change was produced.")
           for old_start, old_count, new_start, new_count in hunks:
