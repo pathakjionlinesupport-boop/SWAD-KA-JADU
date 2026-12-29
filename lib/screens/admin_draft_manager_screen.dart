@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:cloud_fireotore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
@@ -228,7 +228,8 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
               if (isJob) Text('पद: ${data['posts'] ?? 'उपलब्ध नहीं'}\\nपढ़ाई/अनुभव: ${data['education'] ?? 'उपलब्ध नहीं'}\\nउम्र: ${data['age'] ?? 'उपलब्ध नहीं'}\\nफीस: ${data['fee'] ?? 'उपलब्ध नहीं'}\\nआवेदन शुरू: ${data['formStart'] ?? 'उपलब्ध नहीं'}\\nअंतिम तारीख: ${data['deadline'] ?? 'उपलब्ध नहीं'}'),
               if (!isJob) Text('पात्रता: ${data['eligibility'] ?? 'उपलब्ध नहीं'}'),
               Text('जरूरी कागज़: ${data['documents'] ?? 'उपलब्ध नहीं'}'),
-              if (isJob) Text('मूल नोटिफिकेशन PDF: ${(data['notificationUrl'] ?? source).toString()}'),\n              Text('सरकारी स्रोत: ${source.isEmpty ? 'उपलब्ध नहीं' : source}'),
+              if (isJob) Text('मूल नोटिफिकेशन PDF: ${(data['notificationUrl'] ?? source).toString()}'),
+              Text('सरकारी स्रोत: ${source.isEmpty ? 'उपलब्ध नहीं' : source}'),
               Text('Apply लिंक: ${applyUrl.isEmpty ? 'उपलब्ध नहीं' : applyUrl}'),
               if (source.startsWith('https://')) TextButton(onPressed: () => launchUrl(Uri.parse(source), mode: LaunchMode.externalApplication), child: const Text('सरकारी स्रोत खोलें')),
               if (applyUrl.startsWith('https://')) TextButton(onPressed: () => launchUrl(Uri.parse(applyUrl), mode: LaunchMode.externalApplication), child: const Text('Apply लिंक खोलें')),
