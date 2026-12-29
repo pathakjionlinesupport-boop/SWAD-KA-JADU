@@ -78,6 +78,7 @@ jobs:
                   "content must be ONLY the complete replacement widget block for target_block, "
                   "with the same indentation. No Markdown fences or explanation."
               ),
+          }
           raw = json.dumps(prompt, ensure_ascii=False, separators=(",", ":"))
           delimiter = "TASK_" + hashlib.sha256(raw.encode()).hexdigest()
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
