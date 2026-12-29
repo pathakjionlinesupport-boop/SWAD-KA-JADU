@@ -149,14 +149,14 @@ jobs:
               content = result["content"]
           except Exception as exc:
               raise SystemExit("Gemini API returned invalid JSON: " + str(exc))
-          if not isinstance(content, str) or len(content) < 1000 or len(content) > 50000:
-              raise SystemExit("Gemini returned an invalid full-file length.")
-          if "स्वाद का जादू" not in content or "Swad Ka Jadu" not in content:
-              raise SystemExit("Gemini output did not preserve the canonical brand and requested Hindi name.")
+          if not isinstance(content, str) or len(content) < 100 or len(content) > 4000:
+              raise SystemExit("Gemini returned an invalid widget replacement length.")
+          if "स्वाद का जादू" not in content:
+              raise SystemExit("Gemini output omitted the exact requested Hindi tile name.")
           delimiter = "FILE_" + hashlib.sha256(content.encode()).hexdigest()
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
               f.write(f"content<<{delimiter}\n{content}\n{delimiter}\n")
-          print(f"Gemini returned a complete UI file ({len(content)} characters; maxOutputTokens=8192).")
+          print(f"Gemini returned the first-service widget replacement ({len(content)} characters; maxOutputTokens=8192).")
           PY
 
       - name: Apply only the validated first-service widget block
