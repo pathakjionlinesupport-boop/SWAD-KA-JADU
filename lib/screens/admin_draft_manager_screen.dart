@@ -221,7 +221,8 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
           return Card(margin: const EdgeInsets.only(bottom: 12), child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text((data['nameHindi'] ?? data['name'] ?? 'नाम उपलब्ध नहीं').toString(), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),\n              if (isJob) Text((data['name'] ?? '').toString(), style: const TextStyle(fontSize: 13)),
+              Text((data['nameHindi'] ?? data['name'] ?? 'नाम उपलब्ध नहीं').toString(), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              if (isJob) Text((data['name'] ?? '').toString(), style: const TextStyle(fontSize: 13)),
               Text(isJob ? 'सरकारी नौकरी' : 'सरकारी योजना · ${data['category'] ?? ''}'),
               Text((data['benefit'] ?? data['department'] ?? '').toString()),
               if (isJob) Text('पद: ${data['posts'] ?? 'उपलब्ध नहीं'}\\nपढ़ाई/अनुभव: ${data['education'] ?? 'उपलब्ध नहीं'}\\nउम्र: ${data['age'] ?? 'उपलब्ध नहीं'}\\nफीस: ${data['fee'] ?? 'उपलब्ध नहीं'}\\nआवेदन शुरू: ${data['formStart'] ?? 'उपलब्ध नहीं'}\\nअंतिम तारीख: ${data['deadline'] ?? 'उपलब्ध नहीं'}'),
