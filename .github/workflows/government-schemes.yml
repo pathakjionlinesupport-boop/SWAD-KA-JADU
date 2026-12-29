@@ -7,6 +7,9 @@ on:
     - cron: '*/15 * * * *'
 permissions:
   contents: read
+concurrency:
+  group: government-source-worker
+  cancel-in-progress: false
 jobs:
   collect:
     runs-on: ubuntu-latest
