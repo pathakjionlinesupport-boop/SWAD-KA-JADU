@@ -3,7 +3,7 @@ const {generateContent}=require('./gemini-config');
 const UNAVAILABLE='उपलब्ध नहीं';
 function clean(v){return String(v??'').trim();}
 function present(v){const s=clean(v);return !!s&&s!==UNAVAILABLE&&s.toLowerCase()!=='not available'&&s.toLowerCase()!=='not specified';}
-function dateValue(v){const s=clean(v);const m=s.match(/^(\\d{1,2})[-/](\\d{1,2})[-/](\\d{4})/);if(m){const d=new Date(Date.UTC(Number(m[3]),Number(m[2])-1,Number(m[1])));return d.getUTCFullYear()===Number(m[3])&&d.getUTCMonth()===Number(m[2])-1&&d.getUTCDate()===Number(m[1])?d.getTime():null;}const t=Date.parse(s);return Number.isFinite(t)?t:null;}
+function dateValue(v){const s=clean(v);const m=s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);if(m){const d=new Date(Date.UTC(Number(m[3]),Number(m[2])-1,Number(m[1])));return d.getUTCFullYear()===Number(m[3])&&d.getUTCMonth()===Number(m[2])-1&&d.getUTCDate()===Number(m[1])?d.getTime():null;}const t=Date.parse(s);return Number.isFinite(t)?t:null;}
 function sourcePage(item,batch){return batch.pages.find(p=>p.url===item.sourceUrl||p.url===item.notificationUrl||p.url===item.pageUrl);}
 function safeApply(item,page){const value=clean(item.applyUrl);if(!value||!page)return '';try{const u=new URL(value);if(u.protocol!=='https:'||!page.links.includes(u.href))return '';return u.href;}catch{return '';}}
 function hasApplicationDeadline(text){return /(?:last date for (?:receipt|submission) of applications|last date to apply|closing date for submission of (?:online )?(?:recruitment )?applications?|closing date for applications|closure of (?:online )?registration|closing of online application|application closes|application deadline|आवेदन की अंतिम तिथि|आवेदन की अंतिम तारीख)/i.test(text);}
