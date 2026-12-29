@@ -56,7 +56,6 @@ jobs:
               "issue_body": str(issue.get("body", ""))[:4000],
               "triggering_comment": str(comment.get("body", ""))[:1000],
               "target_path": target,
-              "source_file": source,
               "target_block": (
                   "                    ServiceAppIcon(brand: brandKeys[index], size: 62),\n"
                   "                    const SizedBox(height: 6),\n"
