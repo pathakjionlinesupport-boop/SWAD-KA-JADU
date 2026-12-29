@@ -171,9 +171,36 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                   borderRadius: BorderRadius.circular(16),
                   onTap: () => _open(context, index),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    ServiceAppIcon(brand: brandKeys[index], size: 62),
+                    index == 0
+                        ? Container(
+                            width: 62,
+                            height: 62,
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFF00C853), Color(0xFFFFD700)],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(16),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.15),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
+                            ),
+                            child: const Center(
+                              child: Icon(
+                                Icons.restaurant_menu,
+                                color: Colors.white,
+                                size: 32,
+                              ),
+                            ),
+                          )
+                        : ServiceAppIcon(brand: brandKeys[index], size: 62),
                     const SizedBox(height: 6),
-                    Text(service.brand, maxLines: 2, textAlign: TextAlign.center,
+                    Text(index == 0 && hi ? 'स्वाद का जादू' : service.brand, maxLines: 2, textAlign: TextAlign.center,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: textColor, fontSize: 10, fontWeight: FontWeight.w900, height: 1.1)),
                   ]),
