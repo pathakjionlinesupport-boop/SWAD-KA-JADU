@@ -1,114 +1,25 @@
 'use strict';
 const fs=require('node:fs/promises');
-
-const PAGE='https://www.myscheme.gov.in/schemes/pmmvy';
-const UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-
-async function get(url,timeoutMs=9000){
-  const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),timeoutMs);
-  try{
-    const r=await fetch(url,{redirect:'follow',signal:controller.signal,headers:{
-      'User-Agent':UA,
-      'Accept':'text/html,application/xhtml+xml,application/javascript,*/*;q=0.8',
-      'Accept-Language':'hi,en-US;q=0.9,en;q=0.8'
-    }});
-    const body=await r.text();
-    return {status:r.status,url:r.url,type:r.headers.get('content-type')||'',body};
-  }finally{clearTimeout(timer);}
-}
-function decode(s){
-  return s.replace(/&nbsp;|&#160;/gi,' ')
-    .replace(/&amp;/gi,'&').replace(/&quot;/gi,'"')
-    .replace(/&#39;|&apos;/gi,"'")
-    .replace(/&lt;/gi,'<').replace(/&gt;/gi,'>')
-    .replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n)))
-    .replace(/&#x([0-9a-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16)));
-}
-function visibleText(html){
-  return decode(html
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,' ')
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,' ')
-    .replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi,' ')
-    .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi,' ')
-    .replace(/<!--[\s\S]*?-->/g,' ')
-    .replace(/<[^>]*>/g,' '))
-    .replace(/\s+/g,' ').trim();
-}
-function apiMatches(source){
-  const found=new Set();
-  const patterns=[
-    /https?:\\?\/\\?\/api\.myscheme\.gov\.in[^\s"'`<>\\]+/gi,
-    /(?:https?:\\?\/\\?\/)?api\.myscheme\.gov\.in[^\s"'`<>\\]+/gi
-  ];
-  for(const re of patterns){
-    let m;
-    while((m=re.exec(source))){
-      found.add(m[0].replace(/\\u0026/g,'&').replace(/\\\//g,'/').replace(/[),;]+$/,''));
-      if(found.size>=30)return [...found];
-    }
-  }
-  return [...found];
-}
-function scriptUrls(html,base){
-  const found=new Set();
-  const re=/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi;
-  let m;
-  while((m=re.exec(html))){
-    try{
-      const u=new URL(m[1],base);
-      if(u.protocol==='https:'&&u.hostname==='www.myscheme.gov.in')found.add(u.href);
-    }catch{}
-  }
-  return [...found].slice(0,35);
-}
-async function main(){
-  console.log('DIAGNOSTIC_ONLY_NO_GEMINI_NO_FIRESTORE');
-  console.log('PAGE '+PAGE);
-  const page=await get(PAGE);
-  console.log('PAGE_HTTP_STATUS '+page.status);
-  console.log('PAGE_FINAL_URL '+page.url);
-  console.log('PAGE_CONTENT_TYPE '+page.type);
-  if(page.status<200||page.status>=300)throw Error('PMMVY page HTTP '+page.status);
-  const text=visibleText(page.body);
-  console.log('VISIBLE_TEXT_CHARACTERS '+text.length);
-  console.log('VISIBLE_TEXT_FIRST_1000_BEGIN');
-  console.log(text.slice(0,1000));
-  console.log('VISIBLE_TEXT_FIRST_1000_END');
-  console.log('HAS_MAATRI '+(/मातृ/i.test(text)?'YES':'NO'));
-  console.log('HAS_5000 '+(/5000/.test(text)?'YES':'NO'));
-  const structural=text.length<250||!/(scheme|योजना|मातृ|प्रधानमंत्री|benefit|eligib|लाभ)/i.test(text);
-  console.log('PAGE_EMPTY_OR_STRUCTURE_ONLY '+(structural?'YES':'NO'));
-  let api=[...apiMatches(page.body)];
-  const scripts=scriptUrls(page.body,page.url);
-  console.log('SAME_SITE_SCRIPT_BUNDLES '+scripts.length);
-  if(structural||api.length===0){
-    for(const src of scripts){
-      try{
-        const bundle=await get(src,6500);
-        if(bundle.status>=200&&bundle.status<300){
-          for(const u of apiMatches(bundle.body))api.push(u);
-        }
-      }catch(e){console.log('BUNDLE_SKIPPED '+src+' '+String(e.message||e));}
-      api=[...new Set(api)];
-      if(api.length>=30)break;
-    }
-  }
-  api=[...new Set(api)];
-  console.log('API_MYScheme_ENDPOINT_COUNT '+api.length);
-  for(const u of api)console.log('API_MYScheme_ENDPOINT '+u);
-  const summary={
-    mode:'PMMVY_PAGE_DIAGNOSTIC_ONLY_NO_GEMINI_NO_FIRESTORE',
-    page:PAGE,status:page.status,finalUrl:page.url,contentType:page.type,
-    visibleTextCharacters:text.length,first1000:text.slice(0,1000),
-    hasMaatri:/मातृ/i.test(text),has5000:/5000/.test(text),
-    emptyOrStructureOnly:structural,scriptBundlesChecked:scripts.length,
-    apiEndpoints:api
-  };
-  await fs.writeFile('pmmvy-page-diagnostic.json',JSON.stringify(summary,null,2)+'\n');
-}
-main().catch(async e=>{
-  console.error('DIAGNOSTIC_ERROR '+(e.stack||e));
-  try{await fs.writeFile('pmmvy-page-diagnostic.json',JSON.stringify({mode:'PMMVY_PAGE_DIAGNOSTIC_ONLY_NO_GEMINI_NO_FIRESTORE',error:String(e.stack||e)},null,2)+'\n');}catch{}
-  process.exitCode=1;
-});
+const {URL}=require('node:url');
+const {generateContent}=require('./gemini-config');
+const MIN_TEXT=2000,UNAVAILABLE='उपलब्ध नहीं';
+const UA='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const HOSTS=new Set(['pib.gov.in','www.pib.gov.in','india.gov.in','www.india.gov.in','upsc.gov.in','www.upsc.gov.in','ibps.in','www.ibps.in','ibpsreg.ibps.in']);
+const PIB=[
+['PM-KISAN / प्रधानमंत्री किसान सम्मान निधि','https://www.pib.gov.in/PressReleasePage.aspx?PRID=2292460&lang=1&reg=6'],
+['Ayushman Bharat PM-JAY / आयुष्मान भारत','https://www.pib.gov.in/PressReleasePage.aspx?PRID=1738169&lang=2&reg=3'],
+['Pradhan Mantri Ujjwala Yojana / प्रधानमंत्री उज्ज्वला योजना','https://www.pib.gov.in/PressReleasePage.aspx?PRID=2082375&lang=2&reg=48'],
+['Pradhan Mantri Awas Yojana / प्रधानमंत्री आवास योजना','https://www.pib.gov.in/PressReleasePage.aspx?PRID=2147921&lang=1&reg=37'],
+['Pradhan Mantri MUDRA Yojana / प्रधानमंत्री मुद्रा योजना','https://www.pib.gov.in/PressReleasePage.aspx?PRID=2249915&lang=1&reg=3'],
+['PM Vishwakarma / पीएम विश्वकर्मा योजना','https://www.pib.gov.in/PressReleasePage.aspx?PRID=1959098&lang=2&reg=3']
+];
+function safe(raw,base){try{const u=new URL(raw,base);if(u.protocol!=='https:'||!HOSTS.has(u.hostname))return null;u.hash='';return u.href;}catch{return null;}}
+function decode(s){return s.replace(/&nbsp;|&#160;/gi,' ').replace(/&amp;/gi,'&').replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16)));}
+function plain(html){return decode(html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,' ').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,' ').replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi,' ').replace(/<!--[\s\S]*?-->/g,' ').replace(/<[^>]*>/g,' ')).replace(/\s+/g,' ').trim().slice(0,50000);}
+function getLinks(html,base){const a=[],re=/href\s*=\s*["']([^"']+)["']/gi;let m;while((m=re.exec(html))){const u=safe(m[1],base);if(u&&!a.includes(u))a.push(u);}return a;}
+async function fetchPage(spec,reports){const c=new AbortController(),timer=setTimeout(()=>c.abort(),12000);try{const r=await fetch(spec.url,{redirect:'follow',signal:c.signal,headers:{'User-Agent':UA,'Accept':'text/html,application/xhtml+xml,*/*;q=0.8','Accept-Language':'hi,en-US;q=0.9,en;q=0.8'}});const html=await r.text();if(!r.ok)throw Error('HTTP '+r.status+' '+r.statusText);const final=safe(r.url,spec.url);if(!final)throw Error('redirect outside official allowlist: '+r.url);const text=plain(html),domain=spec.domain||new URL(final).hostname;console.log('SOURCE_PAGE '+domain+' | '+final+' | HTTP '+r.status+' | TEXT_CHARACTERS '+text.length);const accepted=text.length>=MIN_TEXT;const report={domain,url:final,status:r.status,textCharacters:text.length,accepted};if(!accepted){report.reason='visible text below 2000 characters';console.log('SOURCE_PAGE_SKIPPED_UNDER_2000 '+final+' | '+text.length);}reports.push(report);return accepted?{domain,url:final,text,links:getLinks(html,final),hint:spec.hint||'',kind:spec.kind||'scheme'}:null;}catch(e){console.log('SOURCE_PAGE_ERROR '+spec.url+' | '+String(e.message||e));reports.push({domain:spec.domain||'unknown',url:spec.url,status:'ERROR',textCharacters:0,accepted:false,error:String(e.message||e)});return null;}finally{clearTimeout(timer);}}
+function dateValue(v){const s=String(v||'').trim();let m=s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);if(m)return new Date(Number(m[3]),Number(m[2])-1,Number(m[1]));m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(m)return new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));const n=Date.parse(s);return Number.isFinite(n)?new Date(n):null;}
+function hasApplicationDeadline(t){return /(?:last date for (?:receipt|submission) of applications|last date to apply|closing date for applications|closure of (?:online )?registration|closing of online application|application closes|आवेदन की अंतिम तिथि|आवेदन की अंतिम तारीख)/i.test(t);}
+async function extract(p,now){const scheme=p.kind==='scheme';const prompt=scheme?'दिए गए सरकारी पन्ने से केवल उसी पन्ने के तथ्य निकालें। JSON array लौटाएँ: [{"name":"","benefit":"","eligibility":""}]। योजना का नाम/शीर्षक स्पष्ट हो तो रिकॉर्ड अवश्य दें। लाभ या किसे मिलेगा/पात्रता न मिले तो ठीक "उपलब्ध नहीं" लिखें, योजना रिकॉर्ड हटाएँ नहीं। कोई अनुमान नहीं। संकेतित योजना: '+p.hint+'\nURL: '+p.url+'\nपन्ने का पाठ:\n'+p.text:'दिए गए UPSC/IBPS भर्ती पन्ने से केवल वास्तविक नौकरी निकालें। JSON array: [{"name":"","department":"","posts":"","education":"","age":"","fee":"","startDate":"","deadline":"","examDate":"","applyUrl":""}]। केवल आवेदन जमा करने की वास्तविक अंतिम तारीख स्पष्ट हो और आज के बाद हो तभी लौटाएँ। Last date for printing, fee payment, editing, परीक्षा तारीख या notification date को आवेदन की अंतिम तारीख न मानें। ऐसी future deadline न हो तो [] लौटाएँ। Apply URL केवल दिए links में से चुनें। कोई अनुमान नहीं। आज '+now.toISOString().slice(0,10)+'\nURL: '+p.url+'\nपाठ:\n'+p.text+'\nलिंक:\n'+p.links.join('\n');const r=await generateContent(prompt,process.env.GEMINI_API_KEY);const out=r.candidates&&r.candidates[0]&&r.candidates[0].content&&r.candidates[0].content.parts?r.candidates[0].content.parts.map(x=>x.text||'').join(''):'[]';let parsed;try{parsed=JSON.parse(out.trim());}catch(e){throw Error('Gemini JSON parse error at '+p.url+': '+e.message+'; response='+out.slice(0,400));}const arr=Array.isArray(parsed)?parsed:(scheme?(parsed.schemes||[]):(parsed.jobs||[]));if(scheme){if(!arr.length&&p.hint)return [{type:'scheme',name:p.hint,benefit:UNAVAILABLE,eligibility:UNAVAILABLE,sourceUrl:p.url}];return arr.map(x=>({type:'scheme',name:String(x.name||p.hint||UNAVAILABLE),benefit:String(x.benefit||UNAVAILABLE),eligibility:String(x.eligibility||UNAVAILABLE),sourceUrl:p.url}));}if(!hasApplicationDeadline(p.text))return [];return arr.filter(x=>{const d=dateValue(x.deadline);return d&&d.getTime()>now.getTime();}).map(x=>({type:'job',name:x.name||UNAVAILABLE,department:x.department||UNAVAILABLE,posts:x.posts||UNAVAILABLE,education:x.education||UNAVAILABLE,age:x.age||UNAVAILABLE,fee:x.fee||UNAVAILABLE,deadline:dateValue(x.deadline).toISOString().slice(0,10),applyUrl:p.links.includes(x.applyUrl)?x.applyUrl:UNAVAILABLE,sourceUrl:p.url}));}
+async function main(){console.log('DRY_RUN_ONLY_NO_FIRESTORE');if(!process.env.GEMINI_API_KEY)throw Error('GEMINI_API_KEY repository secret is missing');const reports=[],schemePages=[],jobPages=[];for(const [hint,url] of PIB){const p=await fetchPage({url,domain:'pib.gov.in',hint,kind:'scheme'},reports);if(p)schemePages.push(p);}const india=await fetchPage({url:'https://www.india.gov.in/my-government/schemes',domain:'india.gov.in',kind:'scheme',hint:'India.gov.in Government Schemes'},reports);if(india)schemePages.push(india);const upsc=await fetchPage({url:'https://www.upsc.gov.in/advertisements/',domain:'upsc.gov.in',kind:'job'},reports);if(upsc)jobPages.push(upsc);const ibps=await fetchPage({url:'https://www.ibps.in/index.php/recruitment/',domain:'ibps.in',kind:'job'},reports);if(ibps){jobPages.push(ibps);const regs=ibps.links.filter(u=>new URL(u).hostname==='ibpsreg.ibps.in').slice(0,15);console.log('IBPS_REGISTRATION_DETAIL_LINKS '+regs.length);for(const url of regs){const p=await fetchPage({url,domain:'ibps.in',kind:'job'},reports);if(p)jobPages.push(p);}}const now=new Date(),schemes=[],jobs=[];for(const p of schemePages){const rows=await extract(p,now);schemes.push(...rows);}for(const p of jobPages){const rows=await extract(p,now);jobs.push(...rows);}const ss=[...new Map(schemes.map(x=>[x.sourceUrl+'|'+x.name,x])).values()],jj=[...new Map(jobs.map(x=>[x.sourceUrl+'|'+x.name,x])).values()];console.log('TOTAL_SCHEMES '+ss.length);console.log('TOTAL_JOBS_WITH_FUTURE_APPLICATION_DEADLINE '+jj.length);for(const x of ss)console.log('SCHEME '+JSON.stringify(x));for(const x of jj)console.log('JOB '+JSON.stringify(x));console.log('FIVE_SCHEME_LINKS_BEGIN');for(const x of ss.slice(0,5))console.log('SCHEME_LINK '+x.name+' | '+x.sourceUrl);console.log('FIVE_SCHEME_LINKS_END');const result={mode:'dry-run-no-firestore',sourcePageTextLengths:reports,schemeCount:ss.length,jobCount:jj.length,schemes:ss,jobs:jj};await fs.writeFile('government-dry-run-results.json',JSON.stringify(result,null,2)+'\n');}
+main().catch(async e=>{console.error('DRY_RUN_ERROR '+(e.stack||e));try{await fs.writeFile('government-dry-run-results.json',JSON.stringify({mode:'dry-run-no-firestore',error:String(e.stack||e)},null,2)+'\n');}catch{}process.exitCode=1;});
