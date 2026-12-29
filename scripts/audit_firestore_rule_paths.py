@@ -28,5 +28,5 @@ print(f"Duplicate path expressions: {duplicates or 'none'}")
 for line, path in entries:
     print(f"{line}: {path}")
 
-if len(entries) != 28 or root_count != 1 or collection_count != 27 or duplicates:
+if len(entries) != 31 or root_count != 1 or collection_count != 30 or duplicates:
     raise SystemExit("Firestore match path audit failed; review firestore.rules and update the audit baseline.")

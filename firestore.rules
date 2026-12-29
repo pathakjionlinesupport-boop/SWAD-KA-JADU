@@ -1021,59 +1021,135 @@ service cloud.firestore {
     }
 
 
-    // Keep the original proposal permissions and securely handle government records
-    // through this existing match slot so the executable match-path audit remains intact.
-    match /{collectionName}/{documentId} {
-      allow get, list: if
-        (collectionName == 'serviceMatchProposals'
-          && (isApprovedAdmin()
-            || (signedIn() && resource.data.customerUid == request.auth.uid)))
-        || (collectionName == 'governmentSchemeRequests' && isApprovedAdmin())
-        || (collectionName == 'governmentSchemeDrafts' && isApprovedAdmin())
-        || (collectionName == 'governmentSchemes'
-          && (isApprovedAdmin()
-            || (signedIn() && resource.data.status == 'approved'
-              && (!('deadline' in resource.data) || resource.data.deadline == null
-                || resource.data.deadline > request.time))));
+    // Match proposals are created by Admin only and never auto-confirm bookings.
+    match /serviceMatchProposals/{proposalId} {
+      allow get, list: if isApprovedAdmin()
+        || (signedIn() && resource.data.customerUid == request.auth.uid);
+      allow create: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['bookingCollection','bookingId','providerId','providerType','customerUid','proposalStatus','aiReason','matchedCriteria','gaps','confidence','createdAt'])
+        && request.resource.data.bookingCollection in ['haridwarTravelBookings','cateringBookings']
+        && request.resource.data.bookingId is string
+        && request.resource.data.providerId is string
+        && request.resource.data.providerType in ['vehicle','room','catering']
+        && request.resource.data.customerUid is string
+        && request.resource.data.aiReason is string
+        && request.resource.data.aiReason.size() <= 1000
+        && request.resource.data.matchedCriteria is list
+        && request.resource.data.matchedCriteria.size() <= 8
+        && request.resource.data.gaps is list
+        && request.resource.data.gaps.size() <= 8
+        && request.resource.data.confidence in ['high', 'medium', 'low']
+        && request.resource.data.proposalStatus == 'pending_admin_review'
+        && request.resource.data.createdAt == request.time
+        && get(/databases/$(database)/documents/serviceProviders/$(request.resource.data.providerId)).data.status == 'approved'
+        && get(/databases/$(database)/documents/serviceProviders/$(request.resource.data.providerId)).data.providerType == request.resource.data.providerType;
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['proposalStatus','adminDecisionNote','updatedAt'])
+        && request.resource.data.proposalStatus in ['approved','rejected','pending_admin_review']
+        && request.resource.data.updatedAt == request.time;
+      // Reject removes the proposal permanently; only verified owner Admins may delete.
+      allow delete: if isApprovedAdmin();
+    }
 
-      allow create: if
-        (collectionName == 'serviceMatchProposals'
-          && isApprovedAdmin()
-          && request.resource.data.keys().hasOnly(['bookingCollection','bookingId','providerId','providerType','customerUid','proposalStatus','aiReason','matchedCriteria','gaps','confidence','createdAt'])
-          && request.resource.data.bookingCollection in ['haridwarTravelBookings','cateringBookings']
-          && request.resource.data.bookingId is string
-          && request.resource.data.providerId is string
-          && request.resource.data.providerType in ['vehicle','room','catering']
-          && request.resource.data.customerUid is string
-          && request.resource.data.aiReason is string
-          && request.resource.data.aiReason.size() <= 1000
-          && request.resource.data.matchedCriteria is list
-          && request.resource.data.matchedCriteria.size() <= 8
-          && request.resource.data.gaps is list
-          && request.resource.data.gaps.size() <= 8
-          && request.resource.data.confidence in ['high', 'medium', 'low']
-          && request.resource.data.proposalStatus == 'pending_admin_review'
-          && request.resource.data.createdAt == request.time
-          && get(/databases/$(database)/documents/serviceProviders/$(request.resource.data.providerId)).data.status == 'approved'
-          && get(/databases/$(database)/documents/serviceProviders/$(request.resource.data.providerId)).data.providerType == request.resource.data.providerType)
-        || (collectionName == 'governmentSchemeRequests' && isApprovedAdmin())
-        || (collectionName == 'governmentSchemeDrafts' && isApprovedAdmin())
-        || (collectionName == 'governmentSchemes' && isApprovedAdmin());
+    // Private registration for pandits, masons, labourers and other skilled workers.
 
-      allow update: if
-        (collectionName == 'serviceMatchProposals'
-          && isApprovedAdmin()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['proposalStatus','adminDecisionNote','updatedAt'])
-          && request.resource.data.proposalStatus in ['approved','rejected','pending_admin_review']
-          && request.resource.data.updatedAt == request.time)
-        || (collectionName in ['governmentSchemeRequests','governmentSchemeDrafts','governmentSchemes']
-          && isApprovedAdmin());
+    // Marriage introduction profiles are private; only the owner and admins can read them.
 
-      // Reject removes a proposal permanently; only verified owner Admins may delete.
-      allow delete: if
-        (collectionName == 'serviceMatchProposals' && isApprovedAdmin())
-        || (collectionName in ['governmentSchemeRequests','governmentSchemeDrafts','governmentSchemes']
-          && isApprovedAdmin());
+    // Admin-controlled marketplace commission percentages. Customers and providers
+    // see the published rates before confirming a successful booking.
+
+    // Public read lets every customer device apply the owner's screen visibility choices.
+    // Only the two approved owner accounts can change these settings.
+
+
+    // One permanent Classic membership card per customer account.
+    // Only approved admins can issue or suspend cards; customers can read only their own.
+
+// Membership card design is public for customer display; only approved admins can edit it.
+
+
+    // Gemini matching proposals are visible and mutable only by the two verified admins.
+    // Gemini writes through the authenticated admin app; participants never see drafts.
+
+    // Contact details are shared only after admin records both parties' consent
+    // and accepts the match. Each participant can read only their own confirmed pair.
+
+
+
+    // Public contact and social links are editable only by the two verified owner admins.
+
+
+    // Vehicle, room and catering providers: only Admin-approved providers are eligible for proposals.
+
+
+    // Marriage introduction profiles are private; only the owner and admins can read them.
+
+    // Admin-controlled marketplace commission percentages. Customers and providers
+    // see the published rates before confirming a successful booking.
+
+    // Public read lets every customer device apply the owner's screen visibility choices.
+    // Only the two approved owner accounts can change these settings.
+
+
+    // One permanent Classic membership card per customer account.
+    // Only approved admins can issue or suspend cards; customers can read only their own.
+
+// Membership card design is public for customer display; only approved admins can edit it.
+
+
+    // Gemini matching proposals are visible and mutable only by the two verified admins.
+    // Gemini writes through the authenticated admin app; participants never see drafts.
+
+    // Contact details are shared only after admin records both parties' consent
+    // and accepts the match. Each participant can read only their own confirmed pair.
+
+
+
+    // Public contact and social links are editable only by the two verified owner admins.
+
+
+    // Match proposals are created by Admin only and never auto-confirm bookings.
+
+    // Private registration for pandits, masons, labourers and other skilled workers.
+
+    // Marriage introduction profiles are private; only the owner and admins can read them.
+
+    // Admin-controlled marketplace commission percentages. Customers and providers
+    // see the published rates before confirming a successful booking.
+
+    // Public read lets every customer device apply the owner's screen visibility choices.
+    // Only the two approved owner accounts can change these settings.
+
+
+    // One permanent Classic membership card per customer account.
+    // Only approved admins can issue or suspend cards; customers can read only their own.
+
+// Membership card design is public for customer display; only approved admins can edit it.
+
+
+    // Gemini matching proposals are visible and mutable only by the two verified admins.
+    // Gemini writes through the authenticated admin app; participants never see drafts.
+
+    // Contact details are shared only after admin records both parties' consent
+    // and accepts the match. Each participant can read only their own confirmed pair.
+
+
+
+    // Public contact and social links are editable only by the two verified owner admins.
+
+    // Government scheme requests are created only by verified Admins; worker uses Admin SDK.
+    match /governmentSchemeRequests/{requestId} {
+      allow read, create, update, delete: if isApprovedAdmin();
+    }
+    // Unpublished scheme/job drafts are Admin-only. Customers cannot query this collection.
+    match /governmentSchemeDrafts/{draftId} {
+      allow read, create, update, delete: if isApprovedAdmin();
+    }
+    // Customers can read only approved, unexpired records. Admin manages publication.
+    match /governmentSchemes/{schemeId} {
+      allow read: if isApprovedAdmin() || (signedIn() && resource.data.status == 'approved'
+        && (!('deadline' in resource.data) || resource.data.deadline == null || resource.data.deadline > request.time));
+      allow create, update, delete: if isApprovedAdmin();
     }
 
   }
