@@ -30,6 +30,7 @@ async function refreshCompletedRequests(){
 async function queuedRequests(){
  const snap=await db.collection('governmentSchemeRequests').where('status','in',['queued','processing','sampled']).limit(10).get();
  if(!snap.empty)return snap.docs;
+ if(MODE==='full')return [];
  const ref=await db.collection('governmentSchemeRequests').add({status:'queued',requestedBy:'government-worker-refresh',createdAt:admin.firestore.FieldValue.serverTimestamp(),scope:['central','punjab'],domains:['pib.gov.in','india.gov.in','upsc.gov.in','ibps.in']});
  return [await ref.get()];
 }
@@ -46,6 +47,7 @@ async function main(){
  await removeIncompleteDrafts();
  if(MODE==='sample-one')await refreshCompletedRequests();
  const requests=await queuedRequests();
+ if(!requests.length){console.log('NO_QUEUED_REQUESTS');return;}
  const now=new Date(),{pages,counts}=await crawl(),allBatches=batches(pages);
  let schemeCount=0,jobCount=0,sampleSaved=false;const errors=[];
  console.log('WORKER_MODE '+MODE+' | QUEUED_REQUESTS '+requests.length+' | NOTIFICATION_BATCHES '+allBatches.length);
