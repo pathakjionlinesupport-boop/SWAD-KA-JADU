@@ -1137,6 +1137,20 @@ service cloud.firestore {
 
     // Public contact and social links are editable only by the two verified owner admins.
 
+    // Government scheme requests are created only by verified Admins; worker uses Admin SDK.
+    match /governmentSchemeRequests/{requestId} {
+      allow read, create, update, delete: if isApprovedAdmin();
+    }
+    // Unpublished scheme/job drafts are Admin-only. Customers cannot query this collection.
+    match /governmentSchemeDrafts/{draftId} {
+      allow read, create, update, delete: if isApprovedAdmin();
+    }
+    // Customers can read only approved, unexpired records. Admin manages publication.
+    match /governmentSchemes/{schemeId} {
+      allow read: if isApprovedAdmin() || (signedIn() && resource.data.status == 'approved'
+        && (!('deadline' in resource.data) || resource.data.deadline == null || resource.data.deadline > request.time));
+      allow create, update, delete: if isApprovedAdmin();
+    }
 
-}
+  }
 }
