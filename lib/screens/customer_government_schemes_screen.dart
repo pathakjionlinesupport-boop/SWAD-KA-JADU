@@ -1,0 +1,35 @@
+import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+class CustomerGovernmentSchemesScreen extends StatefulWidget {
+ const CustomerGovernmentSchemesScreen({super.key});
+ @override State<CustomerGovernmentSchemesScreen> createState()=>_CustomerGovernmentSchemesScreenState();
+}
+class _CustomerGovernmentSchemesScreenState extends State<CustomerGovernmentSchemesScreen>{
+ final storage=const FlutterSecureStorage(); Timer? timer; int banner=0; String region='central',category='सभी',search='';
+ static const categories=['सभी','किसान','महिला','छात्र','बुजुर्ग','मजदूर','दुकानदार','सेहत','घर','खेती','डाक विभाग','फूड विभाग','सरकारी नौकरी'];
+ @override void initState(){super.initState();_initBanner();}
+ Future<void> _initBanner() async {final old=int.tryParse(await storage.read(key:'gov_scheme_banner')??'0')??0; if(!mounted)return;setState(()=>banner=old+1);await storage.write(key:'gov_scheme_banner',value:'$banner');timer=Timer.periodic(const Duration(seconds:5),(_){if(!mounted)return;setState(()=>banner++);storage.write(key:'gov_scheme_banner',value:'$banner');});}
+ @override void dispose(){timer?.cancel();super.dispose();}
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('सरकारी स्कीम')),body:Column(children:[
+  Container(height:116,margin:const EdgeInsets.all(12),decoration:BoxDecoration(gradient:LinearGradient(colors:[Colors.teal.shade800,Colors.green.shade600]),borderRadius:BorderRadius.circular(18)),child:Center(child:Text('सरकारी योजनाएँ • सूचना क्रम ${banner%5+1}',style:const TextStyle(color:Colors.white,fontSize:20,fontWeight:FontWeight.bold)))),
+  Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:Row(children:[Expanded(child:DropdownButton<String>(isExpanded:true,value:region,items:const [DropdownMenuItem(value:'central',child:Text('केंद्र सरकार')),DropdownMenuItem(value:'punjab',child:Text('पंजाब'))],onChanged:(v)=>setState(()=>region=v!))),const SizedBox(width:8),Expanded(child:DropdownButton<String>(isExpanded:true,value:category,items:categories.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setState(()=>category=v!)))])),
+  Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:TextField(decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'योजना या विभाग खोजें'),onChanged:(v)=>setState(()=>search=v.trim().toLowerCase()))),
+  Expanded(child:StreamBuilder(stream:FirebaseFirestore.instance.collection('governmentSchemes').where('status',isEqualTo:'approved').where('region',isEqualTo:region).snapshots(),builder:(c,s){
+   if(s.hasError)return const Center(child:Text('सरकारी जानकारी अभी उपलब्ध नहीं है।'));if(!s.hasData)return const Center(child:CircularProgressIndicator());
+   final now=DateTime.now();final rows=s.data!.docs.where((d){final x=d.data();final deadline=(x['deadline'] as Timestamp?)?.toDate();return (deadline==null||deadline.isAfter(now))&&(category=='सभी'||x['category']==category|| (category=='सरकारी नौकरी'&&x['type']=='job'))&&('${x['name']} ${x['department']}').toLowerCase().contains(search);}).toList();
+   rows.sort((a,b)=>((a.data()['priority']??99) as num).compareTo((b.data()['priority']??99) as num));
+   if(rows.isEmpty)return const Center(child:Text('अभी कोई मंज़ूर जानकारी उपलब्ध नहीं है।'));
+   return ListView(children:rows.map((d){final x=d.data();return Card(margin:const EdgeInsets.symmetric(horizontal:12,vertical:5),child:ExpansionTile(title:Text('${x['name']??''}'),subtitle:Text('${x['department']??''} • ${x['category']??''}'),childrenPadding:const EdgeInsets.all(12),children:[
+    Text((x['benefit']??x['eligibility']??'').toString()),
+    if(x['type']=='job') Text('पद: ${x['posts']??'उल्लेख नहीं'}\nपढ़ाई: ${x['education']??'उल्लेख नहीं'}\nउम्र: ${x['age']??'उल्लेख नहीं'}\nफीस: ${x['fee']??'उल्लेख नहीं'}\nफॉर्म: ${x['formStart']??'उल्लेख नहीं'} से ${x['deadline']??'उल्लेख नहीं'}\nपरीक्षा: ${x['examDate']??'घोषित नहीं'}\nकागज़: ${x['documents']??'उल्लेख नहीं'}\n\nफॉर्म भरने का तरीका:\n1. सभी कागज़ तैयार करें।\n2. आधिकारिक पोर्टल पर Register करें।\n3. निर्देशानुसार फोटो और हस्ताक्षर का आकार रखें।\n4. फीस केवल आधिकारिक पोर्टल पर भरें।\n5. फॉर्म का Print निकालकर रखें।\n\nनौकरी के नाम पर पैसे माँगने वाला फर्जी है। OTP किसी को मत दो।'),
+    Text('लाभ/पात्रता: ${x['benefit']??''}\nदस्तावेज़: ${x['documents']??''}\nशुरू: ${x['startDate']??'उल्लेख नहीं'}\nआखिरी तारीख: ${x['deadline']??'घोषित नहीं'}'),
+    TextButton(onPressed:()=>launchUrl(Uri.parse(x['sourceUrl']),mode:LaunchMode.externalApplication),child:const Text('सरकारी स्रोत / आवेदन लिंक'))
+   ]));}).toList());
+  })),
+  const Padding(padding:EdgeInsets.all(10),child:Text('यह सरकारी ऐप नहीं है। जानकारी सरकारी वेबसाइट से ली गई है।',textAlign:TextAlign.center))
+ ]));
+}

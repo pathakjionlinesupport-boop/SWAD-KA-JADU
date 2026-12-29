@@ -13,6 +13,7 @@ import 'catering_services_screen.dart';
 import 'haridwar_travel_booking_screen.dart';
 import 'customer_booking_status_screen.dart';
 import 'restaurant_marketplace_screen.dart';
+import 'customer_government_schemes_screen.dart';
 
 class CustomerServicesScreen extends StatefulWidget {
   const CustomerServicesScreen({super.key});
@@ -157,6 +158,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
               ),
             ),
           ),
+          SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: _serviceActionCard(icon: Icons.account_balance_rounded, title: hi ? 'सरकारी स्कीम' : 'Government Schemes', detail: hi ? 'केंद्र और पंजाब की योजनाएँ व सरकारी नौकरियाँ।' : 'Central and Punjab schemes and government jobs.', dark: dark, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerGovernmentSchemesScreen()))))),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
             sliver: SliverGrid(

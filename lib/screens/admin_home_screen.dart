@@ -6,6 +6,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import '../services/app_update_service.dart';
 import '../services/gemini_matching_service.dart';
 import 'admin_draft_manager_screen.dart';
+import 'admin_government_schemes_screen.dart';
 import 'admin_orders_screen.dart';
 import 'admin_gemini_chat_screen.dart';
 import 'admin_gemini_settings_screen.dart';
@@ -170,6 +171,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
 
   void _openApplicationOption(String value) {
     switch (value) {
+      case 'government_schemes': _open(const AdminGovernmentSchemesScreen()); break;
       case 'platform': _open(const AdminPlatformSettingsScreen()); break;
       case 'food_cities': _open(const AdminFoodCityControlsScreen()); break;
       case 'provider_approvals': _open(const AdminProviderApprovalScreen()); break;
@@ -197,6 +199,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           icon: const Icon(Icons.tune_rounded),
           onSelected: _openApplicationOption,
           itemBuilder: (context) => const [
+            PopupMenuItem(value: 'government_schemes', child: Text('सरकारी स्कीम अपडेट करो')),
             PopupMenuItem(value: 'platform', child: Text('केंद्रीय ऐप और संपर्क सेटिंग')),
             PopupMenuItem(value: 'food_cities', child: Text('खाना: शहर चालू / बंद')),
             PopupMenuItem(value: 'provider_approvals', child: Text('Worker / Restaurant / Product मंजूरी')),
