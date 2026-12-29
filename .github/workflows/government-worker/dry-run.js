@@ -10,10 +10,10 @@ const sources=[
  ['india.gov.in',['https://www.india.gov.in/']],
  ['ssc.gov.in',['https://ssc.gov.in/']],
  ['upsc.gov.in',['https://upsc.gov.in/']],
- ['rrbcdg.gov.in',['https://www.rrbcdg.gov.in/']],
+ ['rrb.indianrailways.gov.in',['https://rrb.indianrailways.gov.in/']],
  ['rrbapply.gov.in',['https://www.rrbapply.gov.in/']],
  ['ibps.in',['https://www.ibps.in/']],
- ['sssb.punjab.gov.in',['https://sssb.punjab.gov.in/','https://psssb.punjab.gov.in/']]
+ ['sssb.punjab.gov.in',['https://sssb.punjab.gov.in/']]
 ];
 const hosts=new Set(sources.flatMap(x=>[x[0],'www.'+x[0]])), pages=[], counts=[];
 function url(raw,base){try{const u=new URL(raw,base);if(u.protocol!=='https:'||!hosts.has(u.hostname))return null;u.hash='';u.search='';return u.href;}catch{return null;}}
