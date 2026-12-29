@@ -155,7 +155,7 @@ jobs:
           print(f"Gemini returned a complete UI file ({len(content)} characters; maxOutputTokens=8192).")
           PY
 
-      - name: Apply and strictly validate the one-file UI change
+      - name: Apply only the first service tile and preserve protected code
         if: steps.gemini_api.outcome == 'success'
         env:
           FILE_CONTENT: ${{ steps.gemini_api.outputs.content }}
@@ -163,30 +163,57 @@ jobs:
         run: |
           set -euo pipefail
           target="lib/screens/customer_services_screen.dart"
-          printf '%s' "${FILE_CONTENT}" > "${target}"
           python3 - <<'PY'
-          import re, subprocess
+          import difflib, os, re, subprocess
           target = "lib/screens/customer_services_screen.dart"
-          changed = subprocess.check_output(["git", "diff", "--name-only"], text=True).splitlines()
-          if changed != [target]:
-              raise SystemExit("Blocked: Gemini changed paths outside the single approved UI file: " + repr(changed))
+          original = subprocess.check_output(["git", "show", "HEAD:" + target], text=True)
+          generated = os.environ["FILE_CONTENT"]
+          if len(generated) < 1000 or len(generated) > 50000:
+              raise SystemExit("Invalid complete-file response length.")
+          if "स्वाद का जादू" not in generated or "Swad Ka Jadu" not in generated:
+              raise SystemExit("Gemini did not return both the requested Hindi label and canonical brand.")
+          old = original.splitlines(keepends=True)
+          new = generated.splitlines(keepends=True)
+          matcher = difflib.SequenceMatcher(a=old, b=new, autojunk=False)
+          merged = list(old)
+          accepted = []
+          ignored = []
+          for tag, i1, i2, j1, j2 in reversed(matcher.get_opcodes()):
+              if tag == "equal":
+                  continue
+              # Only the first service tile builder (original file lines 174-180) may change.
+              allowed = (i1 >= 173 and i2 <= 180) or (i1 == i2 and 173 <= i1 <= 180)
+              if allowed:
+                  accepted.append((i1, i2))
+                  merged[i1:i2] = new[j1:j2]
+              else:
+                  ignored.append((i1 + 1, i2))
+          if not accepted:
+              raise SystemExit("Gemini made no change to the first service tile UI block.")
+          final = "".join(merged)
+          with open(target, "w", encoding="utf-8", newline="") as f:
+              f.write(final)
           diff = subprocess.check_output(["git", "diff", "--unified=0", "--", target], text=True)
-          hunks = re.findall(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", diff, re.M)
+          hunks = re.findall(r"^@@ -(\\d+)(?:,(\\d+))? \\+(\\d+)(?:,(\\d+))? @@", diff, re.M)
           if not hunks:
-              raise SystemExit("Gemini produced no actual source change.")
+              raise SystemExit("No effective first-tile source change was produced.")
           for old_start, old_count, new_start, new_count in hunks:
               start = int(old_start)
               count = int(old_count or "1")
               end = start + count - 1
-              allowed = (start >= 47 and end <= 47) or (start >= 174 and end <= 180)
-              if not allowed:
-                  raise SystemExit(f"Blocked protected or unrelated edit at original lines {start}-{end}.")
+              if not (start >= 174 and end <= 180):
+                  raise SystemExit(f"Protected code changed at original lines {start}-{end}.")
+          paths = subprocess.check_output(["git", "diff", "--name-only"], text=True).splitlines()
+          if paths != [target]:
+              raise SystemExit("Blocked changes outside the single approved UI file: " + repr(paths))
+          tile = "\\n".join(final.splitlines()[173:185])
+          for required in ("स्वाद का जादू", "Icons.restaurant_rounded", "Color(0xFF0B6B45)", "Color(0xFFE6C46A)"):
+              if required not in tile:
+                  raise SystemExit("First tile is missing required premium UI element: " + required)
           subprocess.run(["git", "diff", "--check"], check=True)
-          with open(target, encoding="utf-8") as f:
-              source = f.read()
-          if "स्वाद का जादू" not in source or "Swad Ka Jadu" not in source:
-              raise SystemExit("Required Hindi name or canonical brand is missing.")
-          print("PASS: exactly one real UI file changed; all edits are limited to first-service data/tile lines.")
+          print("PASS: only the first service tile UI block changed; all other code, including membership/Firebase/login/payment, was restored byte-for-byte.")
+          if ignored:
+              print("Ignored Gemini edits outside the permitted UI block: " + repr(ignored))
           PY
 
       - name: Commit and push the validated UI branch
