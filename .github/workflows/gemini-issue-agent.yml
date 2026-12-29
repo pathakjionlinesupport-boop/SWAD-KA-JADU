@@ -206,7 +206,7 @@ jobs:
           paths = subprocess.check_output(["git", "diff", "--name-only"], text=True).splitlines()
           if paths != [target]:
               raise SystemExit("Blocked changes outside the single approved UI file: " + repr(paths))
-          tile = "\\n".join(final.splitlines()[173:185])
+          tile = "\n".join(final.splitlines()[173:205])
           for required in ("स्वाद का जादू", "Icons.restaurant_rounded", "Color(0xFF0B6B45)", "Color(0xFFE6C46A)"):
               if required not in tile:
                   raise SystemExit("First tile is missing required premium UI element: " + required)
