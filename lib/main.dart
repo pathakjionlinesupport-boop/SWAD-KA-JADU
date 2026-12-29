@@ -3,7 +3,6 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'services/app_settings.dart';
-import 'services/gemini_api_service.dart';
 import 'theme/app_theme.dart';
 import 'screens/customer_services_screen.dart';
 import 'screens/welcome_screen.dart';
@@ -25,7 +24,6 @@ Future<void> main() async {
     debugPrint('Firebase initialization failed: $error');
     debugPrintStack(stackTrace: stackTrace);
   }
-  await GeminiApiService.instance.deleteApiKey();
   await AuthLinkInbox.instance.initialize();
   runApp(const SwadApp());
 }
