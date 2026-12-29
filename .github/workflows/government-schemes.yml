@@ -8,6 +8,8 @@ on:
         type: choice
         options: [sample-one, full]
         default: sample-one
+  push:
+    branches: [main]
   schedule:
     - cron: '*/15 * * * *'
 permissions:
