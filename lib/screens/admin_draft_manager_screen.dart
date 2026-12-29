@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_fireotore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
@@ -201,9 +201,15 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
   Widget _governmentDrafts() => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
     stream: FirebaseFirestore.instance.collection('governmentSchemeDrafts').orderBy('createdAt', descending: true).snapshots(),
     builder: (context, snapshot) {
-      if (snapshot.hasError) return Padding(padding: const EdgeInsets.all(12), child: Text('सरकारी Draft पढ़ने में त्रुटि: ${snapshot.error}'));
+      if (snapshot.hasError) return Padding(padding: const EdgeInsets.all(62), child: Text('सरकारी Draft पढ़ने में त्रुटि: ${snapshot.error}'));
       if (!snapshot.hasData) return const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator());
-      final docs = snapshot.data!.docs.where((doc) {\n        final x = doc.data();\n        final required = x['type'] == 'job'\n          ? ['name','nameHindi','posts','education','age','fee','formStart','deadline','documents','applyUrl','notificationUrl']\n          : ['name','benefit','eligibility','documents','applyUrl','sourceUrl'];\n        return required.every((key) { final value = (x[key] ?? '').toString().trim(); return value.isNotEmpty && value != 'उपलब्ध नहीं' && value.toLowerCase() != 'not available'; });\n      }).toList();
+      final docs = snapshot.data!.docs.where((doc) {
+        final x = doc.data();
+        final required = x['type'] == 'job'
+          ? ['name','nameHindi','posts','education','age','fee','formStart','deadline','documents','applyUrl','notificationUrl']
+          : ['name','benefit','eligibility','documents','applyUrl','sourceUrl'];
+        return required.every((key) { final value = (x[key] ?? '').toString().trim(); return value.isNotEmpty && value != 'उपलब्ध नहीं' && value.toLowerCase() != 'not available'; });
+      }).toList();
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 8), child: Text('सरकारी स्कीम और नौकरी Draft: ${docs.length}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
         if (docs.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('अभी कोई सरकारी स्कीम या नौकरी Draft नहीं है।')),
