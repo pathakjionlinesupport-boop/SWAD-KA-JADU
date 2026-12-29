@@ -215,13 +215,13 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
           return Card(margin: const EdgeInsets.only(bottom: 12), child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text((data['name'] ?? 'नाम उपलब्ध नहीं').toString(), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              Text((data['nameHindi'] ?? data['name'] ?? 'नाम उपलब्ध नहीं').toString(), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),\n              if (isJob) Text((data['name'] ?? '').toString(), style: const TextStyle(fontSize: 13)),
               Text(isJob ? 'सरकारी नौकरी' : 'सरकारी योजना · ${data['category'] ?? ''}'),
               Text((data['benefit'] ?? data['department'] ?? '').toString()),
-              if (isJob) Text('पद: ${data['posts'] ?? 'उपलब्ध नहीं'} · पढ़ाई: ${data['education'] ?? 'उपलब्ध नहीं'} · उम्र: ${data['age'] ?? 'उपलब्ध नहीं'} · फीस: ${data['fee'] ?? 'उपलब्ध नहीं'}'),
+              if (isJob) Text('पद: ${data['posts'] ?? 'उपलब्ध नहीं'}\\nपढ़ाई/अनुभव: ${data['education'] ?? 'उपलब्ध नहीं'}\\nउम्र: ${data['age'] ?? 'उपलब्ध नहीं'}\\nफीस: ${data['fee'] ?? 'उपलब्ध नहीं'}\\nआवेदन शुरू: ${data['formStart'] ?? 'उपलब्ध नहीं'}\\nअंतिम तारीख: ${data['deadline'] ?? 'उपलब्ध नहीं'}'),
               if (!isJob) Text('पात्रता: ${data['eligibility'] ?? 'उपलब्ध नहीं'}'),
               Text('जरूरी कागज़: ${data['documents'] ?? 'उपलब्ध नहीं'}'),
-              Text('सरकारी स्रोत: ${source.isEmpty ? 'उपलब्ध नहीं' : source}'),
+              if (isJob) Text('मूल नोटिफिकेशन PDF: ${(data['notificationUrl'] ?? source).toString()}'),\n              Text('सरकारी स्रोत: ${source.isEmpty ? 'उपलब्ध नहीं' : source}'),
               Text('Apply लिंक: ${applyUrl.isEmpty ? 'उपलब्ध नहीं' : applyUrl}'),
               if (source.startsWith('https://')) TextButton(onPressed: () => launchUrl(Uri.parse(source), mode: LaunchMode.externalApplication), child: const Text('सरकारी स्रोत खोलें')),
               if (applyUrl.startsWith('https://')) TextButton(onPressed: () => launchUrl(Uri.parse(applyUrl), mode: LaunchMode.externalApplication), child: const Text('Apply लिंक खोलें')),

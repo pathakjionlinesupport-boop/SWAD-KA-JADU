@@ -1,8 +1,13 @@
 name: Government schemes source worker
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
+    inputs:
+      mode:
+        description: 'पहले एक सत्यापित नौकरी या सभी queued माँगें'
+        required: true
+        type: choice
+        options: [sample-one, full]
+        default: sample-one
   schedule:
     - cron: '*/15 * * * *'
 permissions:
@@ -23,6 +28,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+          WORKER_MODE: ${{ github.event.inputs.mode || 'sample-one' }}
         run: |
           set -euo pipefail
           if [ -z "${GEMINI_API_KEY:-}" ]; then echo "::error::GEMINI_API_KEY repository secret is missing"; exit 1; fi
