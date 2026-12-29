@@ -3,7 +3,7 @@ const admin=require('firebase-admin');
 const crypto=require('crypto');
 const {URL}=require('node:url');
 const {crawl,batches}=require('./source-crawler');
-const {extractBatch,present}=require('./extractor');
+const {extractBatch,present,specificDocuments}=require('./extractor');
 if(!process.env.FIREBASE_SERVICE_ACCOUNT)throw Error('FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU repository secret is missing');
 let serviceAccount;
 try{serviceAccount=JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);}catch(e){throw Error('FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU is not valid JSON: '+e.message);}
@@ -12,7 +12,7 @@ const db=admin.firestore();
 const MODE=process.env.WORKER_MODE||'sample-one';
 
 function valid(x,now=new Date()){
- if(!present(x.name)||!present(x.sourceUrl)||!present(x.documents)||!present(x.applyUrl))return false;
+ if(!present(x.name)||!present(x.sourceUrl)||!specificDocuments(x.documents)||!present(x.applyUrl))return false;
  if(x.type==='scheme')return present(x.benefit)&&present(x.eligibility);
  if(x.type==='job')return present(x.nameHindi)&&present(x.department)&&present(x.posts)&&present(x.education)&&present(x.age)&&present(x.fee)&&present(x.formStart)&&Date.parse(x.deadline)>now.getTime()&&present(x.notificationUrl);
  return false;
@@ -28,7 +28,7 @@ async function refreshCompletedRequests(){
  console.log('OLD_COMPLETED_REQUESTS_REQUEUED '+snap.size);
 }
 async function queuedRequests(){
- const snap=await db.collection('governmentSchemeRequests').where('status','in',['queued','processing','sampled']).limit(10).get();
+ const snap=await db.collection('governmentSchemeRequests').where('status','in',['queued','processing','sampled','sample_failed']).limit(10).get();
  if(!snap.empty)return snap.docs;
  if(MODE==='full')return [];
  const ref=await db.collection('governmentSchemeRequests').add({status:'queued',requestedBy:'government-worker-refresh',createdAt:admin.firestore.FieldValue.serverTimestamp(),scope:['central','punjab'],domains:['pib.gov.in','india.gov.in','upsc.gov.in','ibps.in']});
