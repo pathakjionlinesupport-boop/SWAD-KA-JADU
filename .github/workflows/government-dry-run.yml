@@ -1,6 +1,10 @@
 name: Government sources - Firestore-free Dry Run
 on:
   workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - main
 permissions:
   contents: read
 jobs:
