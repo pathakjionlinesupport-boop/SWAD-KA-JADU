@@ -58,15 +58,20 @@ jobs:
               "target_path": target,
               "source_file": source,
               "scope": (
-                  "You may read and return changes for this one existing UI file only. "
-                  "Preserve every other line and behavior. Only improve the first service tile "
-                  "(the Swad Ka Jadu tile): its icon presentation and its Hindi visible name. "
-                  "Keep the canonical service brand 'Swad Ka Jadu' and the service order unchanged. "
-                  "Do not change the membership card, Firebase/Firestore/Auth behavior, login, "
-                  "payment, GPS, navigation, booking logic, other six services, or any other code. "
-                  "Do not request or inspect any other file. Use a premium clean Paytm-like compact "
-                  "service tile, with the existing vegetarian brand feel (green/gold/cream/red). "
-                  "The Hindi display name must be exactly 'स्वाद का जादू'."
+                  "The actual visible tile label is Text(service.brand) in the SliverGrid tile builder; "
+                  "changing _services.title does NOT change the tile. Do NOT change _services or any other code. "
+                  "Replace only the existing widget block beginning ServiceAppIcon(brand: brandKeys[index], size: 62) "
+                  "and its following Text(service.brand...) with this exact implementation: for index == 0 render "
+                  "a 62x62 Container with BoxDecoration using LinearGradient colors Color(0xFF0B6B45) and "
+                  "Color(0xFF167454), borderRadius 18, gold border Color(0xFFE6C46A), subtle green shadow, "
+                  "and const Icon(Icons.restaurant_rounded, color: Color(0xFFFFD978), size: 30); for all other "
+                  "indices keep ServiceAppIcon(brand: brandKeys[index], size: 62). Keep SizedBox(height: 6). "
+                  "Change the label to Text(index == 0 && hi ? 'स्वाद का जादू' : service.brand, maxLines: 2, "
+                  "textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: the existing TextStyle unchanged). "
+                  "Keep canonical service brand 'Swad Ka Jadu' and the seven-service order unchanged. "
+                  "Preserve every other line byte-for-byte. Do not change membership card, Firebase/Firestore/Auth, "
+                  "login, payment, GPS, navigation, booking logic, other six services, or any other code. "
+                  "Do not inspect any other file."
               ),
               "output": (
                   "Return JSON only with exactly one string property named content. "
