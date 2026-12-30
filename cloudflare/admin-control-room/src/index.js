@@ -60,7 +60,13 @@ async function bootstrap(request, env) {
 async function verifyPinValue(pin, env) {
   const row = await env.DB.prepare("SELECT pin_hash, locked FROM owner_security WHERE id = 1").first();
   if (!row?.pin_hash) return { response: json({ error: "पहले Admin PIN सेट करें।" }, 409) };
-  if (row.locked === 1) return { response: json({ error: "कमांड लॉक है। Firebase ईमेल लिंक से सत्यापन जरूरी है।" }, 423) };
+  if (row.locked === 1) {
+    const nonce = randomHex(32);
+    await env.DB.prepare("UPDATE owner_security SET reset_token_hash = ?, reset_expires_at = ?, reset_email_verified = 0 WHERE id = 1")
+      .bind(await hmac(nonce, env.PIN_PEPPER), Math.floor(Date.now() / 1000) + 600).run();
+    return { response: json({ locked: true, emailVerificationRequired: true, unlockNonce: nonce,
+      message: "कमांड लॉक है। Firebase Email Link से सत्यापन करें।" }, 423) };
+  }
   if (await hmac(pin, env.PIN_PEPPER) !== row.pin_hash) {
     const state = await env.DB.prepare("UPDATE owner_security SET failed_attempts = MIN(failed_attempts + 1, 3), locked = CASE WHEN failed_attempts + 1 >= 3 THEN 1 ELSE locked END WHERE id = 1 RETURNING failed_attempts, locked").first();
     if (state?.locked === 1) {
