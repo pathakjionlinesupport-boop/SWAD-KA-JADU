@@ -53,6 +53,7 @@ async function main(){
  console.log('WORKER_MODE '+MODE+' | QUEUED_REQUESTS '+requests.length+' | NOTIFICATION_BATCHES '+allBatches.length);
  const requestId=requests[0].id;
  for(const batch of allBatches){
+  console.log('PROCESS_BATCH '+batch.domain+' pages='+batch.pages.length+' pdfs='+batch.pages.filter(p=>p.isNotificationPdf).length);
   if(MODE==='sample-one'&&(!['upsc.gov.in','ibps.in'].includes(batch.domain)||sampleSaved))continue;
   try{
    const out=await extractBatch(batch,now);
