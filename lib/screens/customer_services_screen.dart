@@ -11,6 +11,7 @@ import 'customer_settings_screen.dart';
 import '../widgets/customer_chat_action.dart';
 import '../widgets/brand_identity.dart';
 import '../widgets/service_brand_poster.dart';
+import '../widgets/customer_profile_avatar.dart';
 import 'special_services_screen.dart';
 import 'catering_services_screen.dart';
 import 'haridwar_travel_booking_screen.dart';
@@ -300,9 +301,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
         ]),
         const SizedBox(height: 8),
         Row(children: [
-          Container(width: 42, height: 48, decoration: BoxDecoration(color: const Color(0xFFECE5D4),
-            borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFE6C46A))),
-            child: const Icon(Icons.person_rounded, color: Color(0xFF426451), size: 30)),
+          const CustomerProfileAvatar(size: 48),
           const SizedBox(width: 9),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(hi ? 'डिजिटल सदस्यता कार्ड' : 'DIGITAL MEMBERSHIP CARD',
