@@ -12,6 +12,7 @@ import '../widgets/customer_chat_action.dart';
 import '../widgets/brand_identity.dart';
 import '../widgets/service_brand_poster.dart';
 import '../widgets/customer_profile_avatar.dart';
+import '../widgets/food_city_access_gate.dart';
 import 'special_services_screen.dart';
 import 'catering_services_screen.dart';
 import 'haridwar_travel_booking_screen.dart';
