@@ -11,52 +11,38 @@ class OwnerSecurityService {
   static const int _maximumAttempts = 5;
   static const Duration _lockDuration = Duration(minutes: 1);
 
-  Future<bool> get isConfigured async =>
-      (await _storage.read(key: _pinKey)) != null;
-
-  Future<bool> verify(String pin) async {
-    if (await isAttemptLocked() || !OwnerPinPolicy.isValid(pin)) {
-      return false;
-    }
-    final saved = await _storage.read(key: _pinKey);
-    return saved != null && saved == pin;
-  }
-
-  Future<bool> isAttemptLocked() async {
-    final value = await _storage.read(key: _lockedUntilKey);
-    if (value == null) return false;
-    final lockedUntil = DateTime.tryParse(value);
-    if (lockedUntil == null || !DateTime.now().isBefore(lockedUntil)) {
-      await clearFailedAttempts();
-      return false;
-    }
-    return true;
-  }
-
-  Future<bool> recordFailedPinAttempt() async {
-    if (await isAttemptLocked()) return true;
-    final stored = await _storage.read(key: _failedAttemptsKey);
-    final attempts = (int.tryParse(stored ?? '') ?? 0) + 1;
-    if (attempts >= _maximumAttempts) {
-      final until = DateTime.now().add(_lockDuration);
-      await _storage.write(key: _failedAttemptsKey, value: '0');
-      await _storage.write(key: _lockedUntilKey, value: until.toIso8601String());
-      return true;
-    }
-    await _storage.write(key: _failedAttemptsKey, value: attempts.toString());
-    return false;
-  }
-
-  Future<void> clearFailedAttempts() async {
+  /// Remove the retired device-local PIN and its temporary lock metadata.
+  /// PIN verification is server-only; this legacy service cannot store a PIN.
+  Future<void> purgeLegacyLocalPin() async {
+    await _storage.delete(key: _pinKey);
     await _storage.delete(key: _failedAttemptsKey);
     await _storage.delete(key: _lockedUntilKey);
   }
 
+  Future<bool> get isConfigured async {
+    await purgeLegacyLocalPin();
+    return false;
+  }
+
+  Future<bool> verify(String pin) async {
+    await purgeLegacyLocalPin();
+    return false;
+  }
+
+  Future<bool> isAttemptLocked() async {
+    await purgeLegacyLocalPin();
+    return false;
+  }
+
+  Future<bool> recordFailedPinAttempt() async {
+    await purgeLegacyLocalPin();
+    return false;
+  }
+
+  Future<void> clearFailedAttempts() async => purgeLegacyLocalPin();
+
   Future<void> setPin(String pin) async {
-    if (!OwnerPinPolicy.isValid(pin)) {
-      throw ArgumentError('मास्टर कोड ठीक 6 अंकों का होना चाहिए।');
-    }
-    await _storage.write(key: _pinKey, value: pin);
-    await clearFailedAttempts();
+    await purgeLegacyLocalPin();
+    throw StateError('PIN केवल सुरक्षित सर्वर पर सेट होगा; फोन में PIN सेव नहीं किया जाता।');
   }
 }
