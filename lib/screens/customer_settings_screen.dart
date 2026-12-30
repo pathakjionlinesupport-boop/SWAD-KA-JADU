@@ -11,6 +11,7 @@ import 'customer_local_security_screen.dart';
 import 'customer_extra_screens.dart';
 import 'my_confirmed_matches_screen.dart';
 import 'app_about_screen.dart';
+import 'daily_update_sources_screen.dart';
 
 class CustomerSettingsScreen extends StatelessWidget {
   CustomerSettingsScreen({super.key});
@@ -211,6 +212,14 @@ class CustomerSettingsScreen extends StatelessWidget {
               subtitle: Text(hi ? 'सहायता और शिकायत के लिए' : 'Help and complaint support', style: const TextStyle(fontSize: 11)),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerSupportScreen())),
+            ),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
+              leading: _settingIcon(Icons.fact_check_outlined),
+              title: Text(hi ? 'दैनिक जानकारी के स्रोत और लाइसेंस' : 'Daily information sources & licences', style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text(hi ? 'मौसम स्रोत और डेटा उपयोग की जानकारी' : 'Weather source and data-use details', style: const TextStyle(fontSize: 11)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DailyUpdateSourcesScreen())),
             ),
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),

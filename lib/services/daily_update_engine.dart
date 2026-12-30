@@ -509,30 +509,46 @@ const List<DailyServiceItem> dailyServiceCatalogue = [
   DailyServiceItem(id:"सुरक्षा-पैसा-ऐप-28",category:"सुरक्षा-पैसा-ऐप",name:"डिजिटल वॉलेट जानकारी"),
   DailyServiceItem(id:"सुरक्षा-पैसा-ऐप-29",category:"सुरक्षा-पैसा-ऐप",name:"सुरक्षित नेटवर्क सलाह"),
   DailyServiceItem(id:"सुरक्षा-पैसा-ऐप-30",category:"सुरक्षा-पैसा-ऐप",name:"गोपनीयता सेटिंग मार्गदर्शन")
-]((e) => DailyServiceItem(id:e['id']!,category:e['category']!,name:e['name']!)).toList(growable:false);
-const Map<String,int> dailyServiceCounts = {'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]},'${c[0]}':${c[1]}};
+];
+const Map<String,int> dailyServiceCounts = {"कैलेंडर-त्यौहार":10,"मौसम-खेती":10,"भाव-पैसा":10,"सरकारी स्कीम-ID":10,"नौकरी-परीक्षा":10,"यात्रा-स्थानीय":10,"खाना-सेहत-घर":10,"कस्टमर संबंध":10,"मेरा काम अपने आप":10,"मैचिंग-सुरक्षा":10,"बच्चे-पढ़ाई":10,"महिला-परिवार":10,"बुजुर्ग-सेहत":10,"दुकान-व्यापार":10,"गाँव-शहर":10,"धर्म-संस्कृति":10,"खेल-मनोरंजन":10,"मोबाइल-तकनीक":10,"सुरक्षा-आपातकाल":10,"घर खर्च-बचत":10,"रोजमर्रा-घर":30,"काम-धंधा":30,"शादी-परिवार":30,"खेती-बाड़ी":30,"सेहत":30,"पढ़ाई-करियर":30,"सरकारी कागज":30,"यात्रा-वाहन":30,"मनोरंजन-समाज":30,"सुरक्षा-पैसा-ऐप":30};
 class DailyUpdateEngine {
   DailyUpdateEngine._();
   static final instance=DailyUpdateEngine._();
   static const _weatherUri='https://api.open-meteo.com/v1/forecast?latitude=29.9457&longitude=78.1642&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m&timezone=Asia%2FKolkata';
+  static const _thoughts=['निरंतर प्रयास सफलता की राह है।','अच्छे शब्द सबसे बड़ी पूँजी हैं।','आज का छोटा कदम कल बड़ा परिणाम देगा।','सेवा और सत्य जीवन को सुंदर बनाते हैं।','समय का सम्मान अवसर पहचानता है।'];
+  static const _stories=['किसान रोज थोड़ा बीज बोता और देखभाल करता रहा; खेत लहलहा उठा। सीख: धैर्य फल देता है।','बच्ची ने सूखे पौधे को रोज पानी दिया; नई पत्तियाँ आ गईं। सीख: छोटी मदद बड़ा बदलाव लाती है।','दो पड़ोसियों ने मिलकर रास्ता ठीक किया। सीख: सहयोग से काम आसान होता है।'];
+  static const _riddles=['जितना बाँटें उतना बढ़ता है? उत्तर: ज्ञान।','दाँत हैं पर खाता नहीं? उत्तर: कंघी।','पानी पीते ही मर जाती है? उत्तर: आग।','आपकी है, दूसरे अधिक लेते हैं? उत्तर: आपका नाम।'];
+  static const _shlokas=['कर्मण्येवाधिकारस्ते मा फलेषु कदाचन। — भगवद्गीता 2.47','विद्या ददाति विनयं, विनयाद् याति पात्रताम्।','सर्वे भवन्तु सुखिनः, सर्वे सन्तु निरामयाः।'];
+  static const _chaupais=['परहित सरिस धरम नहि भाई। पर पीड़ा सम नहि अधमाई।','धीरज धरम मित्र अरु नारी। आपद काल परखिए चारी।','करम प्रधान विश्व करि राखा। जो जस करइ सो तस फल चाखा।'];
+  static const _govDocs=['आधार अपडेट से पहले UIDAI की आधिकारिक वेबसाइट पर दस्तावेज़ और शुल्क जाँचें। OTP किसी को न दें।','राशन कार्ड के दस्तावेज़ राज्य के खाद्य विभाग की आधिकारिक सूची से जाँचें।','आयुष्मान पात्रता PM-JAY के आधिकारिक पोर्टल से सत्यापित करें।','PAN सुधार के लिए Protean या UTIITSL के अधिकृत पोर्टल का उपयोग करें।','मतदाता पंजीकरण/सुधार की प्रक्रिया ECI पोर्टल पर देखें।'];
+  static const _homeTips=['कच्चे और पके भोजन के बर्तन अलग रखें; हाथ साबुन से धोएँ।','पीने का पानी ढके बर्तन में रखें और टंकी नियमित साफ करें।','गीले फर्श पर सावधानी रखें ताकि फिसलने का खतरा कम हो।','खराब गंध वाला या खराब भोजन उपयोग न करें।','गीले हाथों से बिजली के उपकरण न छुएँ; खराब तार के लिए इलेक्ट्रीशियन बुलाएँ।'];
+  static const _festival=['व्रत/पर्व की स्थानीय तिथि सूर्योदय पंचांग से मिलाएँ।','चंद्र तिथि क्षेत्र के अनुसार बदल सकती है; स्थानीय पंचांग की पुष्टि करें।','आज के लिए कोई सत्यापित विशेष पर्व प्रविष्टि उपलब्ध नहीं है।'];
+  int _idx(DateTime d,int n)=>DateTime(d.year,d.month,d.day).difference(DateTime(2020,1,1)).inDays % n;
+  Map<String,String> _daily(DateTime d)=>{'सुविचार':_thoughts[_idx(d,_thoughts.length)],'कहानी':_stories[_idx(d,_stories.length)],'पहेली':_riddles[_idx(d,_riddles.length)],'श्लोक':_shlokas[_idx(d,_shlokas.length)],'चौपाई':_chaupais[_idx(d,_chaupais.length)],'सरकारी कागज':_govDocs[_idx(d,_govDocs.length)],'घरेलू नुस्खा':_homeTips[_idx(d,_homeTips.length)],'त्यौहार जानकारी':_festival[_idx(d,_festival.length)]};
+  Map<String,String> _panchang(DateTime d){
+    const syn=29.530588853;
+    final days=DateTime.utc(d.year,d.month,d.day,12).difference(DateTime.utc(2000,1,6,18,14)).inMinutes/1440.0;
+    final age=((days%syn)+syn)%syn;
+    final t=((age/syn)*30).floor().clamp(0,29)+1;
+    const names=['प्रतिपदा','द्वितीया','तृतीया','चतुर्थी','पंचमी','षष्ठी','सप्तमी','अष्टमी','नवमी','दशमी','एकादशी','द्वादशी','त्रयोदशी','चतुर्दशी','पूर्णिमा'];
+    final tn=t==30?'अमावस्या':names[(t-1)%15], pak=t<=15?'शुक्ल पक्ष':'कृष्ण पक्ष';
+    const months=['माघ','फाल्गुन','चैत्र','वैशाख','ज्येष्ठ','आषाढ़','श्रावण','भाद्रपद','आश्विन','कार्तिक','मार्गशीर्ष','पौष'];
+    final mi=((days/syn).floor()+1)%12;
+    final alert=(t==15||t==30)?'आज '+tn+' है; पूजा/व्रत का समय स्थानीय सूर्योदय पंचांग से जाँचें।':'आज '+pak+' '+tn+'; कोई अलग सत्यापित पर्व प्रविष्टि नहीं।';
+    return {'तिथि':pak+' '+tn+' (अनुमानित)','हिंदी महीना':months[mi]+' (चंद्र-चक्र अनुमान)','त्यौहार अलर्ट':alert};
+  }
   Future<Map<String,String>> loadHomeCards() async {
-    final result=<String,String>{};
-    final now=DateTime.now();
-    result['तिथि']='${now.day} ${_hindiMonth(now.month)} ${now.year}';
-    result['हिंदी महीना']=_hindiMonth(now.month);
-    result['सुविचार']='आज का विचार: नियमित छोटा प्रयास बड़े बदलाव की शुरुआत है।';
+    final now=DateTime.now(), result=<String,String>{};
+    result.addAll(_panchang(now)); result.addAll(_daily(now));
     try {
       final response=await http.get(Uri.parse(_weatherUri)).timeout(const Duration(seconds:8));
       if(response.statusCode==200){
-        final json=jsonDecode(response.body) as Map<String,dynamic>;
-        final current=json['current'] as Map<String,dynamic>;
-        final temp=current['temperature_2m'];
-        final humidity=current['relative_humidity_2m'];
-        final rain=current['precipitation'];
-        if(temp is num && humidity is num) result['मौसम']='हरिद्वार: ${temp.round()}°C • नमी ${humidity.round()}% • वर्षा ${rain is num ? rain : 0} mm';
-        await IntelligentDiaryService.instance.record(action:'Daily Update weather refresh',how:'Open-Meteo free forecast API over HTTPS; Haridwar coordinates; in-app display only',why:'ग्राहक के लिए मौसम कार्ड अपडेट',result:result['मौसम']??'मौसम डेटा अधूरा',status:result.containsKey('मौसम')?'success':'partial',workDone:result.containsKey('मौसम')?1:0,workRemaining:result.containsKey('मौसम')?0:1,actor:'Daily Update Engine',safeDetails:{'source':'Open-Meteo','license':'CC BY 4.0; attribution in license page'});
+        final json=jsonDecode(response.body) as Map<String,dynamic>, current=json['current'] as Map<String,dynamic>;
+        final temp=current['temperature_2m'], humidity=current['relative_humidity_2m'], rain=current['precipitation'];
+        if(temp is num && humidity is num) result['मौसम']='हरिद्वार: '+temp.round().toString()+'°C • नमी '+humidity.round().toString()+'% • वर्षा '+(rain is num?rain:0).toString()+' mm';
+        await IntelligentDiaryService.instance.record(action:'Daily Update weather refresh',how:'Open-Meteo free forecast API over HTTPS; Haridwar coordinates',why:'मौसम कार्ड अपडेट',result:result['मौसम']??'मौसम डेटा अधूरा',status:result.containsKey('मौसम')?'success':'partial',workDone:result.containsKey('मौसम')?1:0,workRemaining:result.containsKey('मौसम')?0:1,actor:'Daily Update Engine',safeDetails:{'source':'Open-Meteo','license':'CC BY 4.0; attribution in Settings'});
       }
-    } catch (_) { /* Hide unavailable live cards; never invent a value. */ }
+    } catch (_) { /* Hide unavailable weather; never invent data. */ }
     return result;
   }
   String _hindiMonth(int month)=>const ['','पौष / माघ','माघ / फाल्गुन','फाल्गुन / चैत्र','चैत्र / वैशाख','वैशाख / ज्येष्ठ','ज्येष्ठ / आषाढ़','आषाढ़ / सावन','सावन / भादों','भादों / क्वार','क्वार / कार्तिक','कार्तिक / अगहन','अगहन / पौष'][month];
