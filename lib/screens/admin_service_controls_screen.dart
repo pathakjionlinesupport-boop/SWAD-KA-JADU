@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../widgets/brand_identity.dart';
+import '../services/intelligent_diary_service.dart';
 
 class AdminServiceControlsScreen extends StatelessWidget {
   const AdminServiceControlsScreen({super.key});
@@ -39,6 +40,10 @@ class AdminServiceControlsScreen extends StatelessWidget {
                   'intelligentEnabled': enabled,
                   'updatedAt': FieldValue.serverTimestamp(),
                 }, SetOptions(merge: true));
+                await IntelligentDiaryService.instance.record(
+                  action: 'Intelligent ON/OFF changed', how: 'Manual Setting → Firestore serviceControls',
+                  why: 'Owner ने automation चालू/बंद किया', result: enabled ? 'Intelligent ON' : 'Intelligent OFF',
+                  status: 'success', safeDetails: {'enabled': enabled});
               } catch (e) {
                 if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text('Intelligent setting सेव नहीं हुई: $e')),
@@ -59,6 +64,10 @@ class AdminServiceControlsScreen extends StatelessWidget {
                   await FirebaseFirestore.instance.doc('serviceControls/current').set({
                     entry.key: enabled, 'updatedAt': FieldValue.serverTimestamp(),
                   }, SetOptions(merge: true));
+                  await IntelligentDiaryService.instance.record(
+                    action: 'Service switch changed', how: 'Manual Setting → Firestore serviceControls',
+                    why: 'Owner ने सेवा चालू/बंद की', result: '${entry.value}: ${enabled ? 'चालू' : 'बंद'}',
+                    status: 'success', safeDetails: {'service': entry.key, 'enabled': enabled});
                 } catch (e) {
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('सेटिंग सेव नहीं हुई: ' + e.toString())));
                 }
