@@ -83,7 +83,7 @@ class _CustomerGovernmentSchemesScreenState extends State<CustomerGovernmentSche
      tilePadding:const EdgeInsets.symmetric(horizontal:18,vertical:12),
      childrenPadding:const EdgeInsets.fromLTRB(18,4,18,22),
      title:Text(title,style:const TextStyle(fontSize:24,fontWeight:FontWeight.w900,height:1.25)),
-     subtitle:Padding(padding:const EdgeInsets.only(top:8),child:Text([if(department.isNotEmpty)department,if(isJob)'सरकारी नौकरी' else 'सरकारी योजना'].join(' • '),style:const TextStyle(fontSize:17,fontWeight:FontWeight.w600,height:1.4))),
+     subtitle:Padding(padding:const EdgeInsets.only(top:8),child:Text(english ? [if(department.isNotEmpty)department,if(isJob)'Government job' else 'Government scheme'].join(' • ') : [if(department.isNotEmpty)department,if(isJob)'सरकारी नौकरी' else 'सरकारी योजना'].join(' • '),style:const TextStyle(fontSize:17,fontWeight:FontWeight.w600,height:1.4))),
      children:[
       if(isJob)...[
        _detailLine(english?'Posts':'पद',x['posts']),
