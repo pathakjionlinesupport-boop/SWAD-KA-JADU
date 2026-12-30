@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: ["main", "prepare/google-play-release"]
+    branches: ["main", "prepare/google-play-release", "secure/cloudflare-admin-control-room"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
