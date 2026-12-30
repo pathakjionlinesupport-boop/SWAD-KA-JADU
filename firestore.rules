@@ -1164,7 +1164,7 @@ service cloud.firestore {
         && request.resource.data.details is map
         && request.resource.data.details.keys().hasOnly([
           'actionType','draftId','category','serviceType','collection','recordId','amount','fields',
-          'providerType','decision','enabled','service','city','customerUid',
+          'providerType','decision','enabled','service','city','customerUid','proposalId',
           'status'
         ])
         && request.resource.data.createdAt == request.time
