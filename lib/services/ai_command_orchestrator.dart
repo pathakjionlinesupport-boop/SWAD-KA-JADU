@@ -65,14 +65,14 @@ $command
 मौजूदा Firestore उत्पाद कैटलॉग (केवल exact IDs पर प्रस्ताव बनाएँ):
 ${catalogue.take(120).toList()}
 
-सिर्फ नीचे के 4 Action प्रकार अनुमत हैं:
+सिर्फ नीचे के 5 Action प्रकार अनुमत हैं:
 1) update_product: केवल ऊपर की exact productId; fields price (>0), available (boolean), discountPercent (0..100 integer), name, description, categoryId इनमें से exact हो: breakfast, indian, fast_food, chinese, south_indian, snacks, chaat_street_food, paratha_kulcha। नया उत्पाद/delete/imageUrl नहीं।
 2) set_category_visibility: categoryId इनमें से exact हो: breakfast, indian, fast_food, chinese, south_indian, snacks, chaat_street_food, paratha_kulcha; visible true/false।
 3) update_global_settings: केवल मौजूदा customer contact settings के title, message, phone, whatsapp, email, website, facebook, instagram, youtube, telegram, other और showPhone/showWhatsapp/showEmail/showWebsite/showFacebook/showInstagram/showYoutube/showTelegram/showOther fields। Admin निजी जानकारी, auth, payment या security settings नहीं।
 4) publish_poster: title, headline, message और theme (food/temple/festival/service) दें। यह मौजूदा offline vector poster generator से image बनाकर customer app के current poster स्थान पर प्रकाशित करेगा; 500 KB सीमा से बड़ी image सुरक्षित रूप से reject होगी।\n5) github_patch: केवल तब जब आदेश में code change स्पष्ट हो और पूरा, संदर्भ-संगत file content बनाया जा सके। files में path और पूरा content दें; केवल lib/, test/, assets/, docs/, pubspec.yaml या README.md स्वीकार होंगे। Secret, login, payment, Firebase rules, Firestore data, सात सेवाओं के मूल व्यवहार या security bypass को न बदलें।
 Payment/payment verification, booking acceptance, matching, contact disclosure, security, customer deletion या कोई अन्य Action कभी न बनाएँ।
 यदि कमांड इन सीमाओं में न हो या जानकारी अधूरी हो तो ACTION_JSON: {"type":"none"} लिखें।
-अंत में एक पंक्ति अनिवार्य: ACTION_JSON: {"type":"update_product","productId":"exact-id","price":123,"discountPercent":10,"available":true}
+अंत में एक पंक्ति अनिवार्य: ACTION_JSON: {"type":"none"}
 - पहले आसान हिंदी में Draft दें: क्या, क्यों, Accept पर वास्तविक असर, जोखिम, जाँच और rollback।
 - अभी कोई live कार्रवाई न करें और सफलता का दावा न करें।
 ''');
