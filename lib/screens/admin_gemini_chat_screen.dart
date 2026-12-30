@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../widgets/brand_identity.dart';
 import 'package:flutter/services.dart';
 import '../services/gemini_api_service.dart';
-import '../services/ai_command_orchestrator.dart';
+import '../services/ai_command_orchestrator.dart' show AiCommandOrchestrator;
 import '../services/admin_draft_store.dart';
 import '../services/intelligent_diary_service.dart';
 import '../services/auth_link_inbox.dart';
