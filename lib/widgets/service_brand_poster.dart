@@ -53,6 +53,70 @@ class ServiceAppIcon extends StatelessWidget {
   }
 }
 
+
+class RozgarJobPosterSlider extends StatefulWidget {
+  const RozgarJobPosterSlider({super.key});
+  @override
+  State<RozgarJobPosterSlider> createState() => _RozgarJobPosterSliderState();
+}
+
+class _RozgarJobPosterSliderState extends State<RozgarJobPosterSlider> {
+  final PageController _controller = PageController(viewportFraction: .92);
+  int _page = 0;
+  static const _slides = <({String asset, String title, String subtitle, IconData icon})>[
+    (asset: 'assets/images/services/rozgar_job_slider_01.jpg', title: 'नौकरी के नए अवसर', subtitle: 'योग्यता के अनुसार काम खोजें।', icon: Icons.work_outline_rounded),
+    (asset: 'assets/images/services/rozgar_job_slider_02.jpg', title: 'सरकारी और निजी भर्ती', subtitle: 'आवेदन से पहले आधिकारिक सूचना जाँचें।', icon: Icons.account_balance_rounded),
+    (asset: 'assets/images/services/rozgar_job_slider_03.jpg', title: 'कारीगर और स्थानीय काम', subtitle: 'अपना हुनर दर्ज करें और अवसर पाएँ।', icon: Icons.engineering_rounded),
+  ];
+
+  @override
+  void dispose() { _controller.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    SizedBox(height: 142, child: PageView.builder(
+      controller: _controller,
+      itemCount: _slides.length,
+      onPageChanged: (value) => setState(() => _page = value),
+      itemBuilder: (context, index) {
+        final item = _slides[index];
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: Stack(fit: StackFit.expand, children: [
+              Image.asset(item.asset, fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                  decoration: const BoxDecoration(gradient: LinearGradient(
+                    begin: Alignment.topLeft, end: Alignment.bottomRight,
+                    colors: [Color(0xFF0B4935), Color(0xFF073126), Color(0xFF08243C)])),
+                  child: Center(child: Icon(item.icon, size: 64, color: const Color(0xFFFFD978).withOpacity(.35))),
+                )),
+              Container(decoration: BoxDecoration(gradient: LinearGradient(
+                begin: Alignment.centerLeft, end: Alignment.centerRight,
+                colors: [const Color(0xFF06271D).withOpacity(.92), const Color(0xFF06271D).withOpacity(.18)]))),
+              Padding(padding: const EdgeInsets.all(16), child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(item.title, style: const TextStyle(color: Color(0xFFFFD978), fontSize: 17, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 5),
+                  Text(item.subtitle, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                ],
+              )),
+            ]),
+          ),
+        );
+      },
+    )),
+    const SizedBox(height: 7),
+    Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(_slides.length, (index) =>
+      AnimatedContainer(duration: const Duration(milliseconds: 180), margin: const EdgeInsets.symmetric(horizontal: 3),
+        width: _page == index ? 18 : 6, height: 6,
+        decoration: BoxDecoration(color: _page == index ? AppTheme.gold : AppTheme.muted.withOpacity(.5),
+          borderRadius: BorderRadius.circular(8))))),
+  ]);
+}
+
 class ServiceBrandPoster extends StatelessWidget {
   const ServiceBrandPoster({super.key, required this.brand, this.compact = false, this.showBrandName = true, this.titleOverride});
   final String brand;
@@ -67,12 +131,13 @@ class ServiceBrandPoster extends StatelessWidget {
     final displayName = titleOverride ?? (brand == 'food' && !english ? 'स्वाद का जादू' : item.name);
     final String? imageAsset = switch (brand) {
       'food' => 'assets/images/15_thali_meals.jpg',
-      'ghar' => null,
-      'sanskar' => null,
-      'vivah' => null,
+      'ghar' => 'assets/images/services/ghar_seva_hero.jpg',
+      'sanskar' => 'assets/images/services/sanskar_seva_hero.jpg',
+      'vivah' => 'assets/images/services/vivah_sangam_hero.jpg',
       'daawat' => 'assets/images/21_event_catering.jpg',
-      'yatra' => null,
-      'rozgar' => null,
+      'yatra' => 'assets/images/services/haridwar_yatra_hero.jpg',
+      'rozgar' => 'assets/images/services/rozgar_sangam_hero.jpg',
+      'government' => 'assets/images/services/sarkari_yojana_hero.jpg',
       _ => null,
     };
     final tight = compact || MediaQuery.sizeOf(context).width < 360;
