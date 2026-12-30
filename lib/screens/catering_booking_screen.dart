@@ -10,11 +10,13 @@ import '../services/device_location_service.dart';
 import 'map_location_picker_screen.dart';
 import '../widgets/customer_chat_action.dart';
 import '../widgets/service_brand_poster.dart';
+import '../widgets/food_city_access_gate.dart';
 
 class CateringBookingScreen extends StatefulWidget {
   final String serviceType;
   final String brand;
-  CateringBookingScreen({super.key, this.serviceType = 'भंडारा / कार्यक्रम कैटरिंग', this.brand = 'daawat'});
+  final bool foodOnly;
+  CateringBookingScreen({super.key, this.serviceType = 'भंडारा / कार्यक्रम कैटरिंग', this.brand = 'daawat', this.foodOnly = false});
   @override
   State<CateringBookingScreen> createState() => _CateringBookingScreenState();
 }
