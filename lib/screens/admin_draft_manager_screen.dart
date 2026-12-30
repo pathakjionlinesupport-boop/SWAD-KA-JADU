@@ -237,7 +237,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
               Wrap(spacing: 8, children: [
                 FilledButton(onPressed: () => _acceptGovernmentDraft(doc), child: const Text('Accept')),
                 OutlinedButton(onPressed: () => _rejectGovernmentDraft(doc), child: const Text('Reject')),
-                OutlinedButton(onPressed: () => _alternativeGovernmentDraft(doc), child: const Text('Another Option')),
+                OutlinedButton(onPressed: () => _alternativeGovernmentDraft(doc), child: const Text('दूसरा विकल्प')),
               ]),
             ]),
           ));
