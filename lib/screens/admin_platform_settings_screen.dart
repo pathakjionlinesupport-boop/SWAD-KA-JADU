@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../widgets/brand_identity.dart';
+import '../services/intelligent_diary_service.dart';
 import '../theme/app_theme.dart';
 
 class AdminPlatformSettingsScreen extends StatefulWidget {
@@ -101,6 +102,10 @@ class _AdminPlatformSettingsScreenState extends State<AdminPlatformSettingsScree
         'showYoutube': _showYoutube, 'showTelegram': _showTelegram, 'showOther': _showOther,
         'updatedAt': FieldValue.serverTimestamp(),
       });
+      await IntelligentDiaryService.instance.record(
+        action: 'Customer contact settings updated', how: 'Manual Setting → contactSettings/current',
+        why: 'ग्राहक के लिए संपर्क और सोशल लिंक अपडेट', result: 'संपर्क सेटिंग सेव हुई।',
+        status: 'success', workDone: 1, workRemaining: 0);
       if (mounted) _message('संपर्क और सोशल मीडिया सेटिंग सेव हो गई।');
     } catch (_) {
       if (mounted) _message('सेटिंग सेव नहीं हुई। Admin अनुमति और इंटरनेट जाँचें।');
