@@ -12,9 +12,10 @@ permissions:
 
 # Prevent overlapping builds from publishing releases out of order.
 concurrency:
-  # One concurrency group per PR; newer PR build cancels its predecessor. Main remains serialized.
-  group: swad-ka-jadu-build-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # A branch has exactly one active build across PR and push events.
+  # New commits replace the older queued/running build for that same branch.
+  group: seva-sangam-build-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 
 jobs:
   build:
