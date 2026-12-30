@@ -137,7 +137,14 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
     final Widget page = switch (serviceIndex) {
       0 => title == 'मेन्यू और व्यंजन'
         ? const RestaurantMarketplaceScreen()
-        : CateringBookingScreen(serviceType: title, brand: 'food'),
+        : FoodCityAccessGate(child: CateringBookingScreen(
+            serviceType: switch (title) {
+              'कस्टम थाली' => 'कस्टमाइज्ड थाली',
+              'कस्टम नाश्ता' => 'कस्टमाइज्ड नाश्ता',
+              _ => title,
+            },
+            brand: 'food', foodOnly: true,
+          )),
       1 => SpecialServicesScreen(initialCategory: switch (title) {
         'बढ़ई / फर्नीचर' => 'बढ़ई / फर्नीचर निर्माता',
         'AC / फ्रिज रिपेयर' => 'AC / फ्रिज मैकेनिक',
