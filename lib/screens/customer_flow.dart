@@ -24,6 +24,7 @@ import '../widgets/customer_chat_action.dart';
 import '../widgets/service_brand_poster.dart';
 import '../widgets/food_city_access_gate.dart';
 import '../utils/service_localization.dart';
+import '../utils/email_address.dart';
 import 'map_location_picker_screen.dart';
 
 class CartLine {
@@ -262,12 +263,14 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
   Future<void> _sendEmailLink() async {
     final customerName = name.text.trim();
     final mobile = phone.text.trim();
-    final customerEmail = email.text.trim().toLowerCase();
-    if (!RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$').hasMatch(customerEmail) ||
-        (!_loginMode && (customerName.isEmpty || !RegExp(r'^[6-9][0-9]{9}$').hasMatch(mobile)))) {
-      _showMessage(_loginMode
-        ? 'सही Gmail / ईमेल पता भरें।'
-        : 'पूरा नाम, सही 10 अंकों का मोबाइल और Gmail भरें।');
+    final customerEmail = EmailAddress.normalize(email.text);
+    if (!EmailAddress.isValid(customerEmail) ||
+        (!_loginMode &&
+            (customerName.isEmpty ||
+                !RegExp(r'^[6-9][0-9]{9}$').hasMatch(mobile)))) {
+      _showMessage(!EmailAddress.isValid(customerEmail)
+          ? 'ईमेल पता सही प्रारूप में लिखें, जैसे name@gmail.com।'
+          : 'पूरा नाम और सही 10 अंकों का मोबाइल भरें।');
       return;
     }
     if (Firebase.apps.isEmpty) {
@@ -304,10 +307,22 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
         ? 'लॉगिन लिंक आपके Gmail पर भेज दी गई है। उसी ईमेल से लिंक खोलें।'
         : 'सत्यापन लिंक आपके Gmail पर भेज दी गई है। उसी ईमेल से लिंक खोलें।');
     } on FirebaseAuthException catch (error) {
-      _showMessage(error.message ?? 'Gmail लिंक नहीं भेजी जा सकी।');
+      debugPrint('Customer email-link send failed: ${error.code}: ${error.message}');
+      final message = switch (error.code) {
+        'invalid-email' => 'Firebase ने ईमेल पते को अमान्य बताया। ईमेल दोबारा जाँचें।',
+        'too-many-requests' => 'बहुत अधिक प्रयास हुए हैं। कुछ समय बाद फिर कोशिश करें।',
+        'network-request-failed' => 'इंटरनेट कनेक्शन के कारण लिंक नहीं भेजी जा सकी।',
+        'operation-not-allowed' => 'Firebase में Email Link लॉगिन बंद है। Auth सेटिंग जाँचनी होगी।',
+        'unauthorized-domain' => 'Firebase में यह लिंक डोमेन अधिकृत नहीं है। Auth डोमेन सेटिंग जाँचनी होगी।',
+        'quota-exceeded' => 'Firebase की ईमेल भेजने की सीमा पूरी हो गई है। बाद में प्रयास करें।',
+        _ => (error.message?.trim().isNotEmpty ?? false)
+            ? error.message!.trim()
+            : 'Firebase त्रुटि: ${error.code}',
+      };
+      _showMessage(message);
     } catch (error) {
       debugPrint('Customer email-link send failed: $error');
-      _showMessage('लिंक भेजने में समस्या आई। इंटरनेट जाँचकर फिर प्रयास करें।');
+      _showMessage('लिंक नहीं भेजी जा सकी। असली त्रुटि: $error');
     } finally {
       if (mounted) setState(() => _sendingLink = false);
     }
@@ -384,8 +399,8 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
     if (!_auth.isSignInWithEmailLink(link)) return;
     setState(() => _checkingLink = true);
     try {
-      final customerEmail = (await _secureStorage.read(key: _pendingEmailKey) ??
-        email.text.trim()).toLowerCase();
+      final customerEmail = EmailAddress.normalize(await _secureStorage.read(key: _pendingEmailKey) ??
+        email.text);
       if (customerEmail.isEmpty) {
         _showMessage('सुरक्षा के लिए अपना वही Gmail पता भरें जिस पर लिंक आया है।');
         return;
