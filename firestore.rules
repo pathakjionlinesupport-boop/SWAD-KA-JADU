@@ -1137,6 +1137,36 @@ service cloud.firestore {
 
     // Public contact and social links are editable only by the two verified owner admins.
 
+    // Append-only private operational diary. Only the two verified owner Admins can read/create.
+    // The app deliberately excludes PINs, keys, tokens, passwords and authorization headers.
+    match /adminIntelligentDiary/{entryId} {
+      allow read: if isApprovedAdmin();
+      allow create: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly([
+          'action','how','who','why','result','status','workDone','workRemaining',
+          'details','createdAt','schemaVersion'
+        ])
+        && request.resource.data.action is string
+        && request.resource.data.action.size() <= 180
+        && request.resource.data.how is string
+        && request.resource.data.how.size() <= 300
+        && request.resource.data.who is string
+        && request.resource.data.who.size() <= 160
+        && request.resource.data.why is string
+        && request.resource.data.why.size() <= 500
+        && request.resource.data.result is string
+        && request.resource.data.result.size() <= 800
+        && request.resource.data.status in ['success','failed','pending']
+        && request.resource.data.workDone is int
+        && request.resource.data.workDone >= 0
+        && request.resource.data.workRemaining is int
+        && request.resource.data.workRemaining >= 0
+        && request.resource.data.details is map
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.schemaVersion == 1;
+      allow update, delete: if false;
+    }
+
     // Government scheme requests are created only by verified Admins; worker uses Admin SDK.
     match /governmentSchemeRequests/{requestId} {
       allow read, create, update, delete: if isApprovedAdmin();
