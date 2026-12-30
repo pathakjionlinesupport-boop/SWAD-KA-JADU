@@ -453,7 +453,7 @@ jobs:
         run: flutter test
 
       - name: Build Signed Release APK
-        run: flutter build apk --release --build-number "${{ github.run_number }}"
+        run: flutter build apk --release --build-number "${{ github.run_number }}" --dart-define=SEVA_ADMIN_WORKER_URL="${{ vars.SEVA_ADMIN_WORKER_URL }}"
 
       # Keep the universal app-release.apk as the existing in-app updater target.
       # Also create per-architecture APKs so users can install a much smaller
@@ -463,7 +463,7 @@ jobs:
           set -euo pipefail
           UNIVERSAL="/tmp/swad-ka-jadu-universal.apk"
           cp build/app/outputs/flutter-apk/app-release.apk "$UNIVERSAL"
-          flutter build apk --release --split-per-abi --build-number "${{ github.run_number }}"
+          flutter build apk --release --split-per-abi --build-number "${{ github.run_number }}" --dart-define=SEVA_ADMIN_WORKER_URL="${{ vars.SEVA_ADMIN_WORKER_URL }}"
           mkdir -p build/app/outputs/abi-apks
           cp build/app/outputs/flutter-apk/app-*-release.apk build/app/outputs/abi-apks/
           cp "$UNIVERSAL" build/app/outputs/flutter-apk/app-release.apk
@@ -539,7 +539,7 @@ jobs:
           manifest.write_text(source, encoding="utf-8")
           print("Play Store variant excludes sideload installer permission; APK build above remains unchanged.")
           PY
-          flutter build appbundle --release --build-number "${{ github.run_number }}" --dart-define=APP_DISTRIBUTION=play
+          flutter build appbundle --release --build-number "${{ github.run_number }}" --dart-define=APP_DISTRIBUTION=play --dart-define=SEVA_ADMIN_WORKER_URL="${{ vars.SEVA_ADMIN_WORKER_URL }}"
 
       - name: Verify Play AAB Signature and Output
         run: |
