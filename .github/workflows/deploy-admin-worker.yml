@@ -1,6 +1,11 @@
 name: Deploy SEVA SANGAM Admin Worker (Cloudflare Free)
 
 on:
+  push:
+    branches: ["main", "secure/cloudflare-admin-control-room"]
+    paths:
+      - "cloudflare/admin-control-room/**"
+      - ".github/workflows/deploy-admin-worker.yml"
   workflow_dispatch:
     inputs:
       confirm_free_only:
@@ -19,7 +24,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ inputs.confirm_free_only == 'I confirm Free only' }}
+    if: ${{ github.event_name == 'push' || inputs.confirm_free_only == 'I confirm Free only' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
