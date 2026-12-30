@@ -107,7 +107,11 @@ class _AdminPlatformSettingsScreenState extends State<AdminPlatformSettingsScree
         why: 'ग्राहक के लिए संपर्क और सोशल लिंक अपडेट', result: 'संपर्क सेटिंग सेव हुई।',
         status: 'success', workDone: 1, workRemaining: 0);
       if (mounted) _message('संपर्क और सोशल मीडिया सेटिंग सेव हो गई।');
-    } catch (_) {
+    } catch (error) {
+      try { await IntelligentDiaryService.instance.record(
+        action: 'Customer contact settings update failed', how: 'Manual Setting → contactSettings/current',
+        why: 'ग्राहक संपर्क सेटिंग बदलना', result: error.toString(), status: 'failed',
+        workDone: 0, workRemaining: 1); } catch (_) {}
       if (mounted) _message('सेटिंग सेव नहीं हुई। Admin अनुमति और इंटरनेट जाँचें।');
     } finally {
       if (mounted) setState(() => _saving = false);
