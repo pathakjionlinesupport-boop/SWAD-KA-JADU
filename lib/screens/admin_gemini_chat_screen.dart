@@ -3,7 +3,6 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/material.dart';
 import '../widgets/brand_identity.dart';
 import 'package:flutter/services.dart';
-import '../services/ai_command_orchestrator.dart';
 import '../services/gemini_api_service.dart';
 import '../services/owner_security_service.dart';
 import '../ai/ai_provider_defaults.dart';
@@ -152,6 +151,12 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
     } finally {
       if (mounted) { setState(() => _sending = false); _saveHistory(); _scrollToBottom(); }
     }
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) _scroll.animateTo(_scroll.position.maxScrollExtent, duration: Duration(milliseconds: 250), curve: Curves.easeOut);
+    });
   }
 
   Widget _bubble(Map<String, String> message) {
