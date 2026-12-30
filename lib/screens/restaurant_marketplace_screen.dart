@@ -36,28 +36,28 @@ class RestaurantMarketplaceScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
           child: Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]),
+              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+                colors: [Color(0xFF0B4935), Color(0xFF082D22)]),
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppTheme.gold),
+              border: Border.all(color: AppTheme.gold.withOpacity(.85)),
             ),
-            child: Column(children: [
-              const Icon(Icons.storefront_rounded, color: AppTheme.gold, size: 34),
-              const SizedBox(height: 7),
-              Text(hi ? 'विक्रेता अपने प्रोडक्ट खुद जोड़ेंगे' : 'Sellers list their own products',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17)),
-              const SizedBox(height: 4),
-              Text(hi ? 'हर होटल/रेस्टोरेंट का अपना कैटलॉग और कीमत' : 'Each restaurant manages its own catalogue and prices',
-                textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12)),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: AppTheme.gold)),
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RestaurantPartnerScreen())),
-                icon: const Icon(Icons.add_business_rounded),
-                label: Text(hi ? 'रेस्टोरेंट/होटल पंजीकरण' : 'Register restaurant / hotel'),
-              ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(hi ? 'हर स्वाद, हर मौके के लिए' : 'Something delicious for every occasion',
+                style: const TextStyle(color: Color(0xFFFFD978), fontSize: 17, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 5),
+              Text(hi ? 'शुद्ध शाकाहारी भोजन • ताज़ा नाश्ता • रोज़ाना थाली • विशेष दावत'
+                : 'Pure vegetarian meals • Fresh breakfast • Daily thalis • Special feasts',
+                style: const TextStyle(color: Colors.white, fontSize: 12, height: 1.4)),
+              const SizedBox(height: 12),
+              Wrap(spacing: 7, runSpacing: 7, children: [
+                _foodCategory(hi ? 'थाली' : 'Thalis', Icons.rice_bowl_rounded),
+                _foodCategory(hi ? 'नाश्ता' : 'Breakfast', Icons.free_breakfast_rounded),
+                _foodCategory(hi ? 'मिठाई' : 'Sweets', Icons.cake_rounded),
+                _foodCategory(hi ? 'पेय' : 'Beverages', Icons.local_cafe_rounded),
+                _foodCategory(hi ? 'दावत' : 'Feasts', Icons.dinner_dining_rounded),
+              ]),
             ]),
           ),
         ),
@@ -76,18 +76,38 @@ class RestaurantMarketplaceScreen extends StatelessWidget {
                 d.data()['available'] == true &&
                 ((d.data()['city'] ?? 'Haridwar').toString().trim().toLowerCase() == selectedCity)
               ).toList();
-              if (docs.isEmpty) return Center(child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.store_mall_directory_outlined, size: 54, color: AppTheme.emerald),
-                  const SizedBox(height: 12),
-                  Text(hi ? 'अभी किसी मंजूर विक्रेता ने प्रोडक्ट प्रकाशित नहीं किया है।' : 'No approved seller products yet.',
-                    textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 6),
-                  Text(hi ? 'नमूना डिश या हमारी तरफ से जोड़ी गई कीमतें यहाँ नहीं दिखाई जाएँगी।' : 'No sample dishes or platform-created prices are shown here.',
-                    textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12)),
-                ]),
-              ));
+              if (docs.isEmpty) return ListView(
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 30),
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(22),
+                    decoration: BoxDecoration(
+                      color: AppTheme.gold.withOpacity(.10),
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: AppTheme.gold.withOpacity(.55)),
+                    ),
+                    child: Column(children: [
+                      const Icon(Icons.restaurant_menu_rounded, size: 48, color: AppTheme.emerald),
+                      const SizedBox(height: 12),
+                      Text(hi ? 'आपकी पसंद का स्वाद यहीं मिलेगा' : 'Your next favourite meal starts here',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 19, fontWeight: FontWeight.w900)),
+                      const SizedBox(height: 7),
+                      Text(hi ? 'मेन्यू और उपलब्धता की जानकारी जल्द अपडेट होगी।' : 'Menu and availability details will be updated soon.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), height: 1.4)),
+                    ]),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(hi ? 'लोकप्रिय श्रेणियाँ' : 'Explore food categories',
+                    style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 17, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 10),
+                  _foodFeature(hi ? 'रोज़ाना की थाली' : 'Everyday Thali', hi ? 'घर जैसा संतुलित शाकाहारी भोजन।' : 'Balanced vegetarian comfort food.', Icons.rice_bowl_rounded),
+                  _foodFeature(hi ? 'नाश्ता और हल्का भोजन' : 'Breakfast & Light Bites', hi ? 'दिन की शुरुआत स्वाद के साथ।' : 'A fresh start to your day.', Icons.free_breakfast_rounded),
+                  _foodFeature(hi ? 'मिठाई और पेय' : 'Sweets & Beverages', hi ? 'मीठे पल और ताज़गी भरे पेय।' : 'Sweet treats and refreshing drinks.', Icons.local_cafe_rounded),
+                  _foodFeature(hi ? 'विशेष दावत और समूह भोजन' : 'Special Feasts & Group Meals', hi ? 'परिवार और आयोजनों के लिए भोजन।' : 'Food arrangements for families and events.', Icons.dinner_dining_rounded),
+                ],
+              );
               return ListView.builder(
                 padding: const EdgeInsets.fromLTRB(14, 4, 14, 20),
                 itemCount: docs.length,
@@ -120,6 +140,27 @@ class RestaurantMarketplaceScreen extends StatelessWidget {
       ]),
     ));
   }
+}
+
+  Widget _foodCategory(String label, IconData icon) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+    decoration: BoxDecoration(color: Colors.white.withOpacity(.10), borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: AppTheme.gold.withOpacity(.45))),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icon, color: const Color(0xFFFFD978), size: 15),
+      const SizedBox(width: 5),
+      Text(label, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+    ]),
+  );
+
+  Widget _foodFeature(String title, String detail, IconData icon) => Card(
+    margin: const EdgeInsets.only(bottom: 9),
+    child: ListTile(
+      leading: CircleAvatar(backgroundColor: AppTheme.gold.withOpacity(.18), child: Icon(icon, color: AppTheme.emerald)),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
+      subtitle: Text(detail),
+    ),
+  );
 }
 
 class RestaurantPartnerScreen extends StatefulWidget {
