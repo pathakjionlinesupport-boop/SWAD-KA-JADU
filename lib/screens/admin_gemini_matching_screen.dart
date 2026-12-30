@@ -6,7 +6,8 @@ import '../services/gemini_matching_service.dart';
 import '../theme/app_theme.dart';
 
 class AdminGeminiMatchingScreen extends StatefulWidget {
-  const AdminGeminiMatchingScreen({super.key});
+  const AdminGeminiMatchingScreen({super.key, this.embedded = false});
+  final bool embedded;
   @override State<AdminGeminiMatchingScreen> createState()=>_AdminGeminiMatchingScreenState();
 }
 class _AdminGeminiMatchingScreenState extends State<AdminGeminiMatchingScreen>{
@@ -199,7 +200,7 @@ class _AdminGeminiMatchingScreenState extends State<AdminGeminiMatchingScreen>{
     ]);
   }
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Row(children:[BrandEmblem(size:30),const SizedBox(width:9),const Expanded(child:Text('DRAFT BOX • मिलान समीक्षा',maxLines:1,overflow:TextOverflow.ellipsis))])),
+    appBar: widget.embedded ? null : AppBar(title:Row(children:[BrandEmblem(size:30),const SizedBox(width:9),const Expanded(child:Text('DRAFT BOX • मिलान समीक्षा',maxLines:1,overflow:TextOverflow.ellipsis))])),
     body:Column(children:[
       Padding(padding:const EdgeInsets.all(12),child:Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         const Text('विवाह और सेवा मिलान प्रस्ताव',style:TextStyle(fontWeight:FontWeight.w900,fontSize:18)),
