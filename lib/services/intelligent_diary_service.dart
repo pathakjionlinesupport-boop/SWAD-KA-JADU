@@ -43,7 +43,7 @@ class IntelligentDiaryService {
 
   Future<List<Map<String, dynamic>>> readRecent({int limit = 100}) async {
     final snapshot = await _db.collection(_collection).orderBy('createdAt', descending: true)
-        .limit(limit.clamp(1, 200)).get();
+        .limit(limit.clamp(1, 200).toInt()).get();
     return snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList(growable: false);
   }
 }
