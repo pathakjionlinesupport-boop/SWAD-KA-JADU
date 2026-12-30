@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../services/app_update_service.dart';
 import '../services/gemini_matching_service.dart';
+import '../services/intelligent_diary_service.dart';
 import 'admin_draft_manager_screen.dart';
 import 'admin_government_schemes_screen.dart';
 import 'admin_orders_screen.dart';
@@ -100,6 +101,13 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       } while (_providerMatchingQueued && mounted && !_locking);
     } catch (error) {
       debugPrint('Automatic provider matching deferred: $error');
+      try {
+        await IntelligentDiaryService.instance.record(
+          action: 'Automatic provider matching failed',
+          how: 'Admin app Firestore listener → Gemini provider matching batch',
+          why: 'Pending vehicle/room/catering booking matching',
+          result: error.toString(), status: 'failed', workDone: 0, workRemaining: 1);
+      } catch (_) {}
     } finally {
       _providerMatchingRunning = false;
       if (_providerMatchingQueued && mounted && !_locking) _queueProviderMatching();
@@ -127,6 +135,13 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       } while (_serviceMatchingQueued && mounted && !_locking);
     } catch (error) {
       debugPrint('Automatic service/marriage matching deferred: $error');
+      try {
+        await IntelligentDiaryService.instance.record(
+          action: 'Automatic service/marriage matching failed',
+          how: 'Admin app Firestore listener → Gemini service/marriage matching batch',
+          why: 'Pending special service or approved marriage profile matching',
+          result: error.toString(), status: 'failed', workDone: 0, workRemaining: 1);
+      } catch (_) {}
     } finally {
       _serviceMatchingRunning = false;
       if (_serviceMatchingQueued && mounted && !_locking) _queueServiceMatching();
