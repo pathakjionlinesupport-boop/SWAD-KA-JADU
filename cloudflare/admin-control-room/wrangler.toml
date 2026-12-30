@@ -1,0 +1,20 @@
+name = "seva-sangam-admin-control"
+main = "src/index.js"
+compatibility_date = "2026-12-30"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "seva-sangam-admin-control"
+database_id = "CREATE_D1_DATABASE_BEFORE_DEPLOY"
+
+[[send_email]]
+name = "EMAIL"
+allowed_destination_addresses = ["SET_ADMIN_EMAIL_AFTER_CLOUDFLARE_SETUP"]
+allowed_sender_addresses = ["SET_VERIFIED_SENDER_ADDRESS"]
+
+[vars]
+APP_NAME = "SEVA SANGAM"
+
+[secrets]
+required = ["PIN_PEPPER", "ADMIN_EMAIL", "ADMIN_BOOTSTRAP_SECRET", "GEMINI_API_KEY", "GITHUB_TOKEN", "RESET_BASE_URL"]
