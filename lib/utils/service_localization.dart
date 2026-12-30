@@ -8,6 +8,20 @@ String serviceText(BuildContext context, String hindi) {
 }
 
 const Map<String, String> _english = {
+  'नया ग्राहक खाता बनाएँ': 'Create a new customer account',
+  'पहले से खाता है? लॉगिन करें': 'Already have an account? Log in',
+  'अपने पुराने खाते में सुरक्षित रूप से प्रवेश करें': 'Securely access your existing account',
+  'सही Gmail / ईमेल पता भरें।': 'Enter a valid Gmail address.',
+  'पूरा नाम, सही 10 अंकों का मोबाइल और Gmail भरें।': 'Enter your full name, 10-digit mobile number and Gmail.',
+  'लॉगिन लिंक आपके Gmail पर भेज दी गई है। उसी ईमेल से लिंक खोलें।': 'A login link has been sent to your Gmail. Open it from that email.',
+  'सत्यापन लिंक आपके Gmail पर भेज दी गई है। उसी ईमेल से लिंक खोलें।': 'A verification link has been sent to your Gmail. Open it from that email.',
+  'Gmail में आई लॉगिन लिंक खोलें। आपका पुराना खाता ही खुलेगा।': 'Open the login link in Gmail to access your existing account.',
+  'Gmail में आई सत्यापन लिंक खोलें।': 'Open the verification link sent to your Gmail.',
+  'लॉगिन लिंक भेजें': 'Send login link',
+  'ग्राहक प्रोफाइल फिर से सुरक्षित करें': 'Save customer profile again',
+  'आपका खाता सुरक्षित है। सदस्यता और प्रोफाइल पहले की तरह उपलब्ध हैं।': 'Your existing account, membership and profile are available.',
+  'इस Gmail से पुराना ग्राहक खाता नहीं मिला। नया खाता बनाने के लिए पंजीकरण चुनें।': 'No existing customer account was found for this Gmail. Choose registration to create a new account.',
+  'लॉगिन सफल हुआ। आपका पुराना खाता और सदस्यता कार्ड खुल गया है।': 'Login successful. Your existing account and membership card are ready.',
   'विदेशी मुद्रा दर अभी नहीं मिली। कृपया बाद में फिर प्रयास करें।': 'The foreign exchange rate is unavailable. Please try again later.',
   'GPS से दोबारा जाँचें': 'Check GPS Again',
   'हर सेवा, एक ही जगह': 'Every Service, All In One Place',
