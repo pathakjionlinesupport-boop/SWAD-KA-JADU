@@ -534,6 +534,7 @@ class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
     appBar: AppBar(title: Text(serviceText(context, 'कारीगर रजिस्ट्रेशन')), actions: const [CustomerChatAction()]),
     body: ListView(padding: const EdgeInsets.all(16), children: [
       const ServiceBrandPoster(brand: 'rozgar'),
+      const RozgarJobPosterSlider(),
       const _ServiceFormIntro(icon: Icons.engineering_rounded, title: 'सेवा प्रदाता प्रोफाइल', subtitle: 'अपना मुख्य हुनर, अनुभव और कार्यक्षेत्र दर्ज करें। स्वीकृति के बाद योग्य काम आपके निजी स्क्रीन पर दिखेंगे।'),
       _ServiceFormSection(title: 'मुख्य सेवा और कौशल', icon: Icons.handyman_outlined, children: [
         InkWell(
