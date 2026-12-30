@@ -187,6 +187,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     if (mounted) setState(() {});
   }
 
+  // ignore: unused_element
   void _openApplicationOption(String value) {
     switch (value) {
       case 'government_schemes': _open(const AdminGovernmentSchemesScreen()); break;
@@ -212,21 +213,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     appBar: AppBar(
       title: Row(mainAxisSize: MainAxisSize.min, children: [BrandEmblem(size: 34), const SizedBox(width: 9), Flexible(child: BrandWordmark(compact: true))]),
       actions: [
-        IconButton(
-          tooltip: 'Smart Order Box',
-          icon: const Icon(Icons.receipt_long_rounded),
-          onPressed: () => _open(const AdminSmartOrderBoxScreen()),
-        ),
-        IconButton(
-          tooltip: 'Smart Draft Box',
-          icon: const Icon(Icons.inventory_2_rounded),
-          onPressed: () => _open(const AdminSmartDraftBoxScreen()),
-        ),
-        IconButton(
-          tooltip: 'Manual Setting',
-          icon: const Icon(Icons.tune_rounded),
-          onPressed: () => _open(const AdminManualSettingsScreen()),
-        ),
         IconButton(
           tooltip: 'लॉगआउट करें',
           onPressed: _locking ? null : _lockAdmin,
