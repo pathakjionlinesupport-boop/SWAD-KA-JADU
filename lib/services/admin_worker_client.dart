@@ -1,0 +1,53 @@
+import 'dart:convert';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:http/http.dart' as http;
+
+/// The Worker URL is a non-secret deployment setting injected at build time.
+/// No Gemini key, GitHub token, or PIN is embedded in the APK.
+class AdminWorkerClient {
+  AdminWorkerClient._();
+  static final instance = AdminWorkerClient._();
+  static const String _baseUrl = String.fromEnvironment('SEVA_ADMIN_WORKER_URL');
+
+  bool get isConfigured {
+    final uri = Uri.tryParse(_baseUrl);
+    return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
+  }
+
+  Future<Map<String, dynamic>> post(String path, Map<String, dynamic> body) async {
+    if (!isConfigured) {
+      throw StateError('Cloudflare Worker URL अभी Build में सेट नहीं है। Worker deploy होने के बाद GitHub Variable SEVA_ADMIN_WORKER_URL भरना होगा।');
+    }
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || user.emailVerified != true) {
+      throw StateError('सत्यापित Admin Firebase सत्र जरूरी है।');
+    }
+    final token = await user.getIdToken(true);
+    final response = await http.post(
+      Uri.parse('$_baseUrl$path'),
+      headers: {'content-type': 'application/json', 'authorization': 'Bearer $token'},
+      body: jsonEncode(body),
+    ).timeout(const Duration(seconds: 30));
+    Map<String, dynamic> data;
+    try {
+      final decoded = jsonDecode(response.body);
+      data = decoded is Map ? Map<String, dynamic>.from(decoded) : <String, dynamic>{};
+    } catch (_) {
+      data = <String, dynamic>{};
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final message = (data['error'] ?? data['message'] ?? 'Worker अनुरोध विफल हुआ (' + response.statusCode.toString() + ')').toString();
+      throw AdminWorkerException(response.statusCode, data, message);
+    }
+    return data;
+  }
+}
+
+class AdminWorkerException implements Exception {
+  const AdminWorkerException(this.statusCode, this.data, this.message);
+  final int statusCode;
+  final Map<String, dynamic> data;
+  final String message;
+  @override
+  String toString() => message;
+}
