@@ -237,7 +237,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
               Text(isJob ? 'सरकारी नौकरी' : 'सरकारी योजना', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               if (department.isNotEmpty) detail('विभाग', department),
               if (isJob) ...[
-                detail('पद', (data['posts'] ?? '').toString().replaceAll(RegExp(r'\s*पद\s*
+                detail('पद', (data['posts'] ?? '').toString().replaceAll(' पद', '').replaceAll('पद', '').trim()),
                 detail('पढ़ाई', data['education']),
                 detail('उम्र', data['age']),
                 detail('फीस', data['fee']),
