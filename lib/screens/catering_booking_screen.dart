@@ -141,6 +141,10 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
   bool _submitting = false;
 
   Future<void> _submit() async {
+    if (widget.foodOnly && !FoodCityScope.canOrderOf(context)) {
+      _showError('अभी ऑर्डर केवल हरिद्वार में उपलब्ध है।');
+      return;
+    }
     if (_submitting) return;
     final user = FirebaseAuth.instance.currentUser;
     if (_name.text.trim().isEmpty || _phone.text.trim().isEmpty) {
