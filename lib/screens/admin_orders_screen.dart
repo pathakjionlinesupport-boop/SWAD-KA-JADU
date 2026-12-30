@@ -6,6 +6,7 @@ import '../widgets/brand_identity.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
 import 'service_receipt_screen.dart';
+import '../services/intelligent_diary_service.dart';
 
 class AdminOrdersScreen extends StatelessWidget {
   const AdminOrdersScreen({super.key, this.embedded = false});
@@ -43,6 +44,10 @@ class AdminOrdersScreen extends StatelessWidget {
         'paymentAmount': amount,
         'updatedAt': FieldValue.serverTimestamp(),
       });
+      await IntelligentDiaryService.instance.record(
+        action: 'Order/booking quotation updated', how: 'Admin Smart Order Box changed the quote',
+        why: 'ग्राहक के लिए सेवा की राशि तय करना', result: 'कोटेशन राशि सेव हुई।',
+        status: 'success', safeDetails: {'collection': entry.collection, 'recordId': entry.id, 'amount': amount});
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कोटेशन राशि सेव हो गई। ग्राहक को बुकिंग कन्फर्म होने पर भुगतान विकल्प दिखेगा।')));
       }
@@ -59,6 +64,10 @@ class AdminOrdersScreen extends StatelessWidget {
       await FirebaseFirestore.instance.collection(entry.collection).doc(entry.id).update({
         ...changes, 'updatedAt': FieldValue.serverTimestamp(),
       });
+      await IntelligentDiaryService.instance.record(
+        action: 'Order/booking status updated', how: 'Admin action in Smart Order Box',
+        why: 'बुकिंग/सेवा की स्थिति का Admin निर्णय', result: 'स्थिति अपडेट हुई: ${changes.keys.join(', ')}',
+        status: 'success', safeDetails: {'collection': entry.collection, 'recordId': entry.id, 'fields': changes.keys.join(', ')});
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('सेवा स्थिति अपडेट हुई।')));
     } catch (e) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('स्थिति अपडेट नहीं हुई: ' + e.toString())));
@@ -146,6 +155,11 @@ class AdminOrdersScreen extends StatelessWidget {
         'assignedProviderRate': (provider['expectedRate'] ?? '').toString(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
+      await IntelligentDiaryService.instance.record(
+        action: 'Approved provider assigned', how: 'Admin selected an approved provider in Smart Order Box',
+        why: 'लंबित सेवा बुकिंग के लिए उपयुक्त प्रदाता चुनना',
+        result: 'प्रदाता जोड़ा गया; अंतिम बुकिंग पुष्टि अलग से Admin करेगा।',
+        status: 'success', safeDetails: {'collection': entry.collection, 'recordId': entry.id, 'providerType': providerType});
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('प्रदाता जोड़ दिया गया। बुकिंग की अंतिम पुष्टि Admin अलग से करेगा।')),
@@ -313,6 +327,11 @@ class AdminOrderDetailScreen extends StatelessWidget {
           'updatedAt': FieldValue.serverTimestamp(),
         });
       });
+      await IntelligentDiaryService.instance.record(
+        action: 'Food order decision updated', how: 'Admin used order detail controls',
+        why: 'ऑर्डर और भुगतान की स्थिति का मानवीय निर्णय',
+        result: 'ऑर्डर रिकॉर्ड अपडेट हुआ: ${changes.keys.join(', ')}',
+        status: 'success', safeDetails: {'recordId': orderId, 'fields': changes.keys.join(', ')});
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('ऑर्डर स्थिति अपडेट हुई।')));
     } catch (_) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('स्थिति अपडेट नहीं हुई।')));
