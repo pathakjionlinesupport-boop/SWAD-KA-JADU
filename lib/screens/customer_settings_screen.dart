@@ -51,6 +51,35 @@ class CustomerSettingsScreen extends StatelessWidget {
     );
     if (selected != null) await AppSettings.instance.changeThemeMode(selected);
   }
+  Future<void> _chooseLanguage(BuildContext context) async {
+    final current = AppSettings.instance.language.value;
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => SafeArea(child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(children: [
+          Expanded(child: _languageChoice(sheetContext, 'हिंदी', 'hi', current)),
+          const SizedBox(width: 12),
+          Expanded(child: _languageChoice(sheetContext, 'English', 'en', current)),
+        ]),
+      )),
+    );
+    if (selected != null) await AppSettings.instance.changeLanguage(selected);
+  }
+
+  Widget _languageChoice(BuildContext context, String label, String code, String current) =>
+    OutlinedButton(
+      onPressed: () => Navigator.pop(context, code),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(58),
+        foregroundColor: AppTheme.forest,
+        backgroundColor: current == code ? AppTheme.gold.withOpacity(.22) : Colors.white,
+        side: BorderSide(color: current == code ? AppTheme.emerald : AppTheme.border, width: 1.4),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      child: Text(label, style: const TextStyle(fontWeight: FontWeight.w900)),
+    );
+
   @override
   Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
@@ -86,20 +115,37 @@ class CustomerSettingsScreen extends StatelessWidget {
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: AppTheme.gold.withOpacity(.75)),
-            ),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('SEVA SANGAM', style: TextStyle(color: Color(0xFFFFE2A0), fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: .7)),
-              const SizedBox(height: 6),
-              Text(hi ? 'आपकी पसंद और खाता सेटिंग' : 'Your account and app preferences', style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
-            ]),
-          ),
+          Builder(builder: (context) {
+            final user = FirebaseAuth.instance.currentUser;
+            final displayName = (user?.displayName ?? '').trim();
+            final displayEmail = user?.email ?? '';
+            return Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: dark ? const Color(0xFF14211B) : Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppTheme.gold.withOpacity(.7)),
+                boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.06), blurRadius: 14, offset: const Offset(0, 4))],
+              ),
+              child: Row(children: [
+                CircleAvatar(
+                  radius: 31,
+                  backgroundColor: AppTheme.gold.withOpacity(.22),
+                  backgroundImage: user?.photoURL != null ? NetworkImage(user!.photoURL!) : null,
+                  child: user?.photoURL == null ? const Icon(Icons.person_rounded, size: 34, color: AppTheme.emerald) : null,
+                ),
+                const SizedBox(width: 13),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(displayName.isEmpty ? (hi ? 'ग्राहक' : 'Customer') : displayName,
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 18, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 4),
+                  Text(displayEmail, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: muted, fontSize: 12)),
+                ])),
+              ]),
+            );
+          }),
           const SizedBox(height: 20),
           section(hi ? 'आपका खाता' : 'YOUR ACCOUNT', [
             ListTile(
@@ -120,6 +166,15 @@ class CustomerSettingsScreen extends StatelessWidget {
             ),
           ]),
           section(hi ? 'ऐप की पसंद' : 'APP PREFERENCES', [
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
+              leading: _settingIcon(Icons.translate_rounded),
+              title: Text(hi ? 'भाषा' : 'Language', style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text(AppSettings.instance.language.value == 'en' ? 'English' : 'हिंदी', style: const TextStyle(fontSize: 11)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _chooseLanguage(context),
+            ),
+
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
               leading: _settingIcon(Icons.brightness_6_rounded),
