@@ -155,7 +155,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                   Row(
                     children: [
                       Expanded(child: Text(hi ? 'आपके लिए सेवाएँ' : 'Explore services', style: TextStyle(color: textColor, fontSize: 19, fontWeight: FontWeight.w900))),
-                      Text(hi ? '07 सेवाएँ' : '07 SERVICES', style: TextStyle(color: dark ? AppTheme.gold : AppTheme.muted, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .8)),
+                      Text(hi ? '7 सेवाएँ + सरकारी योजनाएँ' : '7 SERVICES + GOVERNMENT SCHEMES', style: TextStyle(color: dark ? AppTheme.gold : AppTheme.muted, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .8)),
                     ],
                   ),
                   const SizedBox(height: 4),
@@ -304,6 +304,13 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
           const CustomerProfileAvatar(size: 48),
           const SizedBox(width: 9),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text((FirebaseAuth.instance.currentUser?.displayName?.trim().isNotEmpty == true)
+                  ? FirebaseAuth.instance.currentUser!.displayName!.trim()
+                  : ((FirebaseAuth.instance.currentUser?.email?.contains('@') == true)
+                      ? FirebaseAuth.instance.currentUser!.email!.split('@').first
+                      : (hi ? 'प्रिय ग्राहक' : 'Valued Customer')),
+              style: const TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 15)),
+            const SizedBox(height: 3),
             Text(hi ? 'डिजिटल सदस्यता कार्ड' : 'DIGITAL MEMBERSHIP CARD',
               style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
             const SizedBox(height: 5),
