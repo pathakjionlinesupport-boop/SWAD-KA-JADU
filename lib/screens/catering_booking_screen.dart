@@ -13,7 +13,8 @@ import '../widgets/service_brand_poster.dart';
 
 class CateringBookingScreen extends StatefulWidget {
   final String serviceType;
-  CateringBookingScreen({super.key, this.serviceType = 'भंडारा / कार्यक्रम कैटरिंग'});
+  final String brand;
+  CateringBookingScreen({super.key, this.serviceType = 'भंडारा / कार्यक्रम कैटरिंग', this.brand = 'daawat'});
   @override
   State<CateringBookingScreen> createState() => _CateringBookingScreenState();
 }
@@ -540,7 +541,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const ServiceBrandPoster(brand: 'daawat'),
+            const ServiceBrandPoster(brand: widget.brand),
             AnimatedSwitcher(
             duration: Duration(milliseconds: 220),
             child: KeyedSubtree(key: ValueKey<int>(_step), child: _currentStep()),
