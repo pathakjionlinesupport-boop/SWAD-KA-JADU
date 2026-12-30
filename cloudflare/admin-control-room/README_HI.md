@@ -1,35 +1,48 @@
 # SEVA SANGAM Admin Control — Cloudflare Free
 
-यह Worker अभी ढाँचा मात्र है; इसे Deploy या ऐप से जोड़ना बाकी है। ऐप में कोई Cloudflare URL या secret नहीं जोड़ा गया है।
+यह Worker ऐप के Admin Chat के लिए सुरक्षित सर्वर आधार है। Firebase Spark और Cloudflare Free के बाहर कोई paid service, Firebase Blaze, billing या custom domain आवश्यक नहीं है।
 
-## मुफ्त सीमा
+## बिना domain के ईमेल सत्यापन
 
-- Workers Free: रोज़ 100,000 requests और हर invocation में 10 ms CPU सीमा।
-- D1 Free: रोज़ 5 million rows read, 100,000 rows written और कुल 5 GB storage।
-- Email Sending Free: केवल Cloudflare खाते में पहले से verified destination address पर। Admin Gmail को verify करना होगा। किसी भी ग्राहक के पते पर भेजना Free plan में उपलब्ध नहीं है।
-- Firebase Blaze, Functions या भुगतान वाली सेवा इस परियोजना में नहीं जोड़ी गई है।
+- गलत PIN की तीसरी कोशिश पर Worker Admin कमांड लॉक करता है और 10 मिनट के लिए एक बार उपयोग होने वाला unlock nonce बनाता है।
+- ऐप Firebase Authentication के मौजूदा Email Link सिस्टम से Admin के उसी सत्यापित ईमेल पर sign-in link भेजता है।
+- Firebase link के लिए project का मौजूदा `https://swad-ka-jadu.firebaseapp.com` domain इस्तेमाल होता है; नया domain खरीदना नहीं पड़ता।
+- ऐप link को Firebase से verify कराता है और ID token के साथ nonce Worker को देता है।
+- Worker Firebase token का signature, project audience, issuer, email_verified और Admin email जाँचता है। इसके बाद भी नया PIN बनाने से पहले ऐप device biometric prompt माँगता है।
+- Firebase की Spark सीमा के अनुसार अधिकतम 5 Email Link ईमेल प्रतिदिन मानकर चलें। सीमा खत्म होने, नेटवर्क या Firebase error पर ऐप स्पष्ट error दिखाएगा; ईमेल भेजने का झूठा success नहीं दिखाएगा।
+- Cloudflare Email Sending binding की जरूरत नहीं है; इसलिए verified sender domain की जरूरत भी नहीं।
 
-## Cloudflare खाता बनाना
+## Free setup
 
-1. https://dash.cloudflare.com/sign-up खोलें।
-2. अपना ईमेल और पासवर्ड डालकर Free account बनाएँ।
-3. ईमेल में आए लिंक से खाता सत्यापित करें।
-4. Dashboard में Workers & Pages खोलें।
-5. D1 SQL Database बनाएँ; नाम seva-sangam-admin-control रखें।
-6. इस फ़ोल्डर की migrations/0001_owner_security.sql चलाएँ।
-7. Email Service में sending domain जोड़ें और अपना Admin Gmail verified destination बनाएँ।
-8. Worker बनाएँ; wrangler.toml में D1 database ID, verified Admin email और sender address भरें।
-9. Cloudflare Worker Secrets में PIN_PEPPER, ADMIN_EMAIL, ADMIN_BOOTSTRAP_SECRET, GEMINI_API_KEY, GITHUB_TOKEN और RESET_BASE_URL रखें। असली मान GitHub या ऐप में न डालें।
-10. wrangler deploy से Worker deploy करें। किसी भी secret को chat या source file में न लिखें।
+1. https://dash.cloudflare.com/sign-up पर Free account बनाएँ। कोई payment method या billing चालू न करें।
+2. Workers & Pages में नया Worker बनाएँ: `seva-sangam-admin-control`।
+3. D1 Database बनाएँ: `seva-sangam-admin-control`।
+4. `migrations/0001_owner_security.sql` चलाएँ।
+5. `wrangler.toml` में D1 database ID भरें और Worker deploy करें।
+6. Cloudflare Worker Secrets सेट करें:
+   - `ADMIN_EMAIL` — वही Admin email जो Firebase में verified है।
+   - `PIN_PEPPER` — लंबा, random secret; PIN नहीं।
+   - `GEMINI_API_KEY` — Gemini Free Tier key।
+7. Worker का `https://<worker-name>.<account-subdomain>.workers.dev` URL लें।
+8. GitHub repository में Actions → Variables में `SEVA_ADMIN_WORKER_URL` बनाएँ और Worker URL दें। इसे Secret नहीं होना चाहिए; इसमें कोई credential नहीं है।
+9. नया APK Build होने के बाद Worker का health endpoint `/health` जाँचें।
 
-## सुरक्षा की वर्तमान स्थिति
+## ऐप API
 
-- पुराना hard-coded कमांड PIN ऐप से रद्द किया जा रहा है।
-- Worker PIN का HMAC hash रखता है; plain PIN D1 में नहीं रखा जाता।
-- तीन गलत प्रयास पर lockout होता है और Admin email alert भेजने की कोशिश होती है।
-- Free Email Sending केवल verified Admin Gmail पर काम करेगा।
-- Reset email link 10 मिनट में समाप्त होता है।
-- महत्वपूर्ण अधूरा भाग: ईमेल लिंक के बाद नया PIN बनाने से पहले hardware-backed Android Keystore key से fingerprint-gated signature सत्यापन ऐप में जोड़ना बाकी है। Worker इस सुविधा के बिना लॉक को reset नहीं करता; वह fail-closed रहता है। इसलिए इसे production में चालू न करें।
-- Gemini/GitHub secrets के लिए स्थान तैयार है, लेकिन app chat → Worker → Draft Box → GitHub PR → Build → approval → merge की पूरी workflow अभी integrate और test नहीं हुई है।
+- `POST /chat` — Firebase verified Admin session के साथ बिना PIN सामान्य सवाल-जवाब।
+- `POST /pin/bootstrap` — पहली बार PIN बनाना।
+- `POST /pin/verify` — PIN सत्यापन और गलत प्रयासों की गिनती।
+- `POST /pin/command` — PIN और ऐप biometric prompt के बाद कमांड अधिकृत करना।
+- `POST /pin/change` — पुराना PIN + biometric prompt + नया PIN।
+- `POST /pin/unlock` — Firebase Email Link से सत्यापित Admin token और unlock nonce।
+- `POST /pin/reset` — ईमेल सत्यापन और biometric prompt के बाद नया PIN।
 
-किसी भी कदम में card, billing या paid plan माँगा जाए तो आगे न बढ़ें। इस README के आधार पर Worker deploy न करें जब तक app-side device-key registration और end-to-end tests पूरे न हों।
+## सुरक्षा की सीमाएँ जिन्हें छिपाया नहीं जाएगा
+
+- PIN केवल HMAC hash के रूप में D1 में रहता है; plain PIN ऐप इतिहास या चैट में नहीं भेजना चाहिए।
+- Firebase ID token Worker पर verify होता है; केवल `email_verified=true` और configured Admin email स्वीकार होते हैं।
+- ऐप `local_auth` से device biometric prompt माँगता है। यह अभी server-attested Android Keystore signature नहीं है; इसलिए इसे hardware-backed biometric attestation न समझें।
+- GitHub PR/Build dispatch, Draft sync और rollback endpoints अभी अलग integration चरण में हैं; इन्हें तैयार/परीक्षित बताए बिना चालू नहीं मानना है।
+- Cloudflare Worker deploy और Firebase Email Link end-to-end verification बिना वास्तविक account पर जाँचे हुए नहीं माने जाएँगे।
+
+किसी भी चरण में paid plan, card या billing माँगा जाए तो रुकें। PIN, Gemini key, PIN_PEPPER या GitHub token चैट में न भेजें।
