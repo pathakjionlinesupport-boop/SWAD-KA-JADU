@@ -19,6 +19,7 @@ const Map<String, String> _english = {
   'Gmail में आई सत्यापन लिंक खोलें।': 'Open the verification link sent to your Gmail.',
   'लॉगिन लिंक भेजें': 'Send login link',
   'ग्राहक प्रोफाइल फिर से सुरक्षित करें': 'Save customer profile again',
+  'प्रोफाइल फिर से सुरक्षित करें': 'Save profile again',
   'आपका खाता सुरक्षित है। सदस्यता और प्रोफाइल पहले की तरह उपलब्ध हैं।': 'Your existing account, membership and profile are available.',
   'इस Gmail से पुराना ग्राहक खाता नहीं मिला। नया खाता बनाने के लिए पंजीकरण चुनें।': 'No existing customer account was found for this Gmail. Choose registration to create a new account.',
   'लॉगिन सफल हुआ। आपका पुराना खाता और सदस्यता कार्ड खुल गया है।': 'Login successful. Your existing account and membership card are ready.',
