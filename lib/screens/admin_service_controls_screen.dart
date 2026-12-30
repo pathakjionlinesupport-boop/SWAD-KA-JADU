@@ -45,6 +45,10 @@ class AdminServiceControlsScreen extends StatelessWidget {
                   why: 'Owner ने automation चालू/बंद किया', result: enabled ? 'Intelligent ON' : 'Intelligent OFF',
                   status: 'success', safeDetails: {'enabled': enabled});
               } catch (e) {
+                try { await IntelligentDiaryService.instance.record(
+                  action: 'Intelligent switch change failed', how: 'Manual Setting → serviceControls',
+                  why: 'Owner automation mode change', result: e.toString(), status: 'failed',
+                  workDone: 0, workRemaining: 1); } catch (_) {}
                 if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text('Intelligent setting सेव नहीं हुई: $e')),
                 );
@@ -69,6 +73,10 @@ class AdminServiceControlsScreen extends StatelessWidget {
                     why: 'Owner ने सेवा चालू/बंद की', result: '${entry.value}: ${enabled ? 'चालू' : 'बंद'}',
                     status: 'success', safeDetails: {'service': entry.key, 'enabled': enabled});
                 } catch (e) {
+                  try { await IntelligentDiaryService.instance.record(
+                    action: 'Service switch change failed', how: 'Manual Setting → serviceControls',
+                    why: 'Owner service availability change', result: e.toString(), status: 'failed',
+                    workDone: 0, workRemaining: 1, safeDetails: {'service': entry.key}); } catch (_) {}
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('सेटिंग सेव नहीं हुई: ' + e.toString())));
                 }
               },
