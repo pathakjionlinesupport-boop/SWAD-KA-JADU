@@ -237,7 +237,209 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
               Text(isJob ? 'सरकारी नौकरी' : 'सरकारी योजना', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               if (department.isNotEmpty) detail('विभाग', department),
               if (isJob) ...[
-                detail('पद', data['posts']),
+                detail('पद', (data['posts'] ?? '').toString().replaceAll(RegExp(r'\s*पद\s*
+                detail('पढ़ाई', data['education']),
+                detail('उम्र', data['age']),
+                detail('फीस', data['fee']),
+                detail('फॉर्म शुरू', data['formStart']),
+                detail('अंतिम तारीख', '${data['deadline'] ?? 'उपलब्ध नहीं'} ${data['deadlineTime'] ?? ''}'.trim()),
+              ] else ...[
+                detail('लाभ', data['benefit']),
+                detail('कौन ले सकता है', data['eligibility']),
+                detail('कहाँ आवेदन करें', data['howToApply']),
+              ],
+              detail('जरूरी कागज़', data['documents']),
+              const SizedBox(height: 14),
+              Wrap(spacing: 10, runSpacing: 8, children: [
+                if (sourceUrl.startsWith('https://')) OutlinedButton.icon(onPressed: () => launchUrl(Uri.parse(sourceUrl), mode: LaunchMode.externalApplication), icon: const Icon(Icons.account_balance_outlined), label: const Text('सरकारी स्रोत खोलें', style: TextStyle(fontSize: 16))),
+                if (apply.startsWith('https://') && apply != sourceUrl) FilledButton.tonalIcon(onPressed: () => launchUrl(Uri.parse(apply), mode: LaunchMode.externalApplication), icon: const Icon(Icons.open_in_new), label: const Text('Apply लिंक खोलें', style: TextStyle(fontSize: 16))),
+              ]),
+              const SizedBox(height: 18),
+              const Divider(),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                FilledButton(onPressed: () => _acceptGovernmentDraft(doc), child: const Text('Accept')),
+                OutlinedButton(onPressed: () => _rejectGovernmentDraft(doc), child: const Text('Reject')),
+                OutlinedButton(onPressed: () => _alternativeGovernmentDraft(doc), child: const Text('दूसरा विकल्प')),
+              ]),
+            ]),
+          ));
+        }),
+      ]);
+    },
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final pending = _drafts.where((d) => d.status == 'pending').length;
+    final applied = _drafts.where((d) => d.status == 'applied').length;
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('governmentSchemeDrafts').orderBy('createdAt', descending: true).snapshots(),
+      builder: (context, governmentSnapshot) {
+        final governmentCount = (governmentSnapshot.data?.docs ?? []).where((doc) {
+          final data = doc.data();
+          final required = data['type'] == 'job'
+              ? ['name','nameHindi','posts','education','age','fee','formStart','deadline','documents','applyUrl','notificationUrl']
+              : ['name','benefit','eligibility','documents','howToApply','applyUrl','sourceUrl'];
+          return required.every((key) {
+            final value = (data[key] ?? '').toString().trim();
+            return value.isNotEmpty && value != 'उपलब्ध नहीं' && value.toLowerCase() != 'not available';
+          });
+        }).length;
+        return Scaffold(
+          appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('DRAFT BOX · इतिहास', maxLines: 1, overflow: TextOverflow.ellipsis))])),
+          floatingActionButton: FloatingActionButton.extended(onPressed: _create, icon: const Icon(Icons.add), label: const Text('नया Draft')),
+          floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+          body: _loading ? const Center(child: CircularProgressIndicator()) : RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 190), children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppTheme.forest, AppTheme.emerald]),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppTheme.gold, width: 1.1),
+                  boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.14), blurRadius: 14, offset: const Offset(0, 5))],
+                ),
+                child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+                  _count('सरकारी Draft', governmentCount, AppTheme.gold),
+                  _count('लंबित', pending, const Color(0xFFFFD98A)),
+                  _count('लागू', applied, const Color(0xFFB8F0C8)),
+                ]),
+              ),
+              _matchingDraftsEntry(),
+              _governmentDrafts(),
+              ..._drafts.map(_card),
+              if (_drafts.isEmpty && governmentCount == 0)
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(12, 30, 12, 24),
+                  child: Column(children: [
+                    Icon(Icons.drafts_outlined, size: 58, color: AppTheme.muted),
+                    SizedBox(height: 14),
+                    Text('अभी कोई प्रस्ताव या इतिहास नहीं है।', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                    SizedBox(height: 6),
+                    Text('नए प्रस्ताव और उनका पूरा इतिहास यहीं दिखाई देगा।', textAlign: TextAlign.center),
+                  ]),
+                ),
+            ]),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _matchingDraftsEntry() => Card(
+    margin: const EdgeInsets.only(bottom: 14),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: AppTheme.gold.withOpacity(.65))),
+    child: ListTile(
+      leading: Icon(Icons.favorite_rounded, color: AppTheme.emerald, size: 30),
+      title: Text('विवाह और सेवा मिलान प्रस्ताव', style: TextStyle(fontWeight: FontWeight.bold)),
+      subtitle: Text('Gemini के सुझाव, दोनों पक्षों की समीक्षा और सहमति के बाद Accept — सब यहीं से खोलें।'),
+      trailing: Icon(Icons.chevron_right_rounded),
+      onTap: _openMatchingDrafts,
+    ),
+  );
+
+  Widget _count(String label, int value, Color color) => Column(children: [
+    Text('$value', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, color: color)),
+    Text(label, style: TextStyle(fontSize: 12, color: Colors.white70)),
+  ]);
+
+  Widget _card(AdminDraft draft) {
+    final busy = _busyDraftIds.contains(draft.id);
+    return Card(
+    margin: const EdgeInsets.only(bottom: 12),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: AppTheme.gold.withOpacity(.55))),
+    child: Padding(
+      padding: const EdgeInsets.all(15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Expanded(child: Text(draft.title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold))),
+            Chip(
+              label: Text(draft.status == 'applied' ? 'लागू' : (draft.status == 'approved' ? 'मंजूर' : (draft.status == 'selected' ? 'AI ने चुना' : 'लंबित'))),
+              backgroundColor: (draft.status == 'applied' || draft.status == 'approved') ? Colors.green.shade100 : (draft.status == 'selected' ? Colors.blue.shade100 : AppTheme.gold.withOpacity(0.18)),
+            ),
+          ]),
+          SizedBox(height: 6),
+          if (draft.agentName != null) ...[
+            Text('तैयारकर्ता: ${draft.agentName}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.adaptiveTextColor(AppTheme.emerald))),
+            SizedBox(height: 6),
+          ],
+          if (draft.imagePath != null && draft.imagePath!.isNotEmpty) ...[
+            SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.file(
+                File(draft.imagePath!),
+                width: double.infinity,
+                height: 300,
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) => Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Text('पोस्टर की तस्वीर इस समय नहीं खुल सकी।'),
+                ),
+              ),
+            ),
+            SizedBox(height: 10),
+          ],
+          SelectableText(draft.details),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              icon: Icon(Icons.copy_rounded),
+              label: Text('टेक्स्ट कॉपी करें'),
+              onPressed: () async {
+                try {
+                  await Clipboard.setData(ClipboardData(text: draft.details));
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('ड्राफ्ट का टेक्स्ट कॉपी हो गया।')),
+                    );
+                  }
+                } catch (_) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('कॉपी नहीं हुआ। दोबारा प्रयास करें।')),
+                    );
+                  }
+                }
+              },
+            ),
+          ),
+          Divider(height: 22),
+          Text('विभाग: ${draft.category}'),
+          Text('लागत: ${draft.costType} · ₹${draft.cost}'),
+          Text('तारीख: ${draft.createdAt.toLocal().toString().substring(0, 16)}', style: TextStyle(fontSize: 11, color: AppTheme.adaptiveTextColor(AppTheme.muted))),
+          SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              ElevatedButton.icon(
+                onPressed: busy || draft.status == 'applied' ? null : () => _approve(draft),
+                icon: Icon(Icons.check_circle_outline),
+                label: Text(busy ? 'प्रतीक्षा…' : (draft.status == 'applied' ? 'लागू हो चुका' : 'Accept')),
+              ),
+              OutlinedButton.icon(
+                onPressed: busy || draft.status == 'applied' ? null : () => _reject(draft),
+                icon: Icon(Icons.delete_outline),
+                label: Text('Reject'),
+              ),
+              OutlinedButton.icon(
+                onPressed: busy ? null : () => _alternative(draft),
+                icon: Icon(Icons.auto_awesome),
+                label: Text('दूसरा विकल्प'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+  }
+}), '').trim()),
                 detail('पढ़ाई', data['education']),
                 detail('उम्र', data['age']),
                 detail('फीस', data['fee']),
@@ -273,42 +475,58 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
   Widget build(BuildContext context) {
     final pending = _drafts.where((d) => d.status == 'pending').length;
     final applied = _drafts.where((d) => d.status == 'applied').length;
-    return Scaffold(
-      appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('DRAFT BOX · इतिहास', maxLines: 1, overflow: TextOverflow.ellipsis))])),
-      floatingActionButton: FloatingActionButton.extended(onPressed: _create, icon: Icon(Icons.add), label: Text('नया Draft')),
-      body: _loading ? Center(child: CircularProgressIndicator()) : RefreshIndicator(
-        onRefresh: _load,
-        child: _drafts.isEmpty
-          ? ListView(padding: const EdgeInsets.all(24), children: [
-              _matchingDraftsEntry(),
-              _governmentDrafts(),
-              SizedBox(height: 150),
-              Icon(Icons.drafts_outlined, size: 58, color: AppTheme.adaptiveTextColor(AppTheme.muted)),
-              SizedBox(height: 14),
-              Text('अभी कोई प्रस्ताव या इतिहास नहीं है।', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-              SizedBox(height: 6),
-              Text('Gemini के प्रस्ताव और उनका पूरा इतिहास यहीं दिखाई देगा।', textAlign: TextAlign.center),
-            ])
-          : ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 150), children: [
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('governmentSchemeDrafts').orderBy('createdAt', descending: true).snapshots(),
+      builder: (context, governmentSnapshot) {
+        final governmentCount = (governmentSnapshot.data?.docs ?? []).where((doc) {
+          final data = doc.data();
+          final required = data['type'] == 'job'
+              ? ['name','nameHindi','posts','education','age','fee','formStart','deadline','documents','applyUrl','notificationUrl']
+              : ['name','benefit','eligibility','documents','howToApply','applyUrl','sourceUrl'];
+          return required.every((key) {
+            final value = (data[key] ?? '').toString().trim();
+            return value.isNotEmpty && value != 'उपलब्ध नहीं' && value.toLowerCase() != 'not available';
+          });
+        }).length;
+        return Scaffold(
+          appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('DRAFT BOX · इतिहास', maxLines: 1, overflow: TextOverflow.ellipsis))])),
+          floatingActionButton: FloatingActionButton.extended(onPressed: _create, icon: const Icon(Icons.add), label: const Text('नया Draft')),
+          floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+          body: _loading ? const Center(child: CircularProgressIndicator()) : RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 190), children: [
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppTheme.forest, AppTheme.emerald]),
+                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppTheme.forest, AppTheme.emerald]),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppTheme.gold.withOpacity(.75)),
-                  boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.14), blurRadius: 14, offset: Offset(0, 5))],
+                  border: Border.all(color: AppTheme.gold, width: 1.1),
+                  boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.14), blurRadius: 14, offset: const Offset(0, 5))],
                 ),
                 child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-                  _count('कुल रिकॉर्ड', _drafts.length, AppTheme.gold),
-                  _count('लंबित', pending, Color(0xFFFFD98A)),
-                  _count('लागू', applied, Color(0xFFB8F0C8)),
+                  _count('सरकारी Draft', governmentCount, AppTheme.gold),
+                  _count('लंबित', pending, const Color(0xFFFFD98A)),
+                  _count('लागू', applied, const Color(0xFFB8F0C8)),
                 ]),
               ),
               _matchingDraftsEntry(),
               _governmentDrafts(),
               ..._drafts.map(_card),
+              if (_drafts.isEmpty && governmentCount == 0)
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(12, 30, 12, 24),
+                  child: Column(children: [
+                    Icon(Icons.drafts_outlined, size: 58, color: AppTheme.muted),
+                    SizedBox(height: 14),
+                    Text('अभी कोई प्रस्ताव या इतिहास नहीं है।', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                    SizedBox(height: 6),
+                    Text('नए प्रस्ताव और उनका पूरा इतिहास यहीं दिखाई देगा।', textAlign: TextAlign.center),
+                  ]),
+                ),
             ]),
-      ),
+          ),
+        );
+      },
     );
   }
 
