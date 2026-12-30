@@ -140,7 +140,6 @@ class RestaurantMarketplaceScreen extends StatelessWidget {
       ]),
     ));
   }
-}
 
   Widget _foodCategory(String label, IconData icon) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
