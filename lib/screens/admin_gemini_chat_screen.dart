@@ -68,7 +68,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
     setState(() { _checkingReadiness = true; _readinessError = null; });
     try {
       if (!await GeminiApiService.instance.hasApiKey()) {
-        throw StateError('Gemini API Key इस डिवाइस के सुरक्षित स्टोरेज में उपलब्ध नहीं है। पहले Admin Gemini Settings में key सेव करें।');
+        throw StateError('सुरक्षित Cloudflare Worker अभी ऐप से जुड़ा नहीं है। कोई PIN या API key इस फोन में सेव नहीं होगी।');
       }
       final saved = await _storage.read(key: _readyKey);
       if (saved == 'yes') {
