@@ -289,8 +289,9 @@ async function createGithubDraftPr(request, env) {
   const allowedPath = (path) => path === "pubspec.yaml" || path === "README.md" ||
     path.startsWith("lib/") || path.startsWith("test/") || path.startsWith("assets/") || path.startsWith("docs/");
   const clean = [];
+  const protectedPaths = new Set(["lib/screens/customer_flow.dart", "lib/screens/customer_services_screen.dart", "lib/screens/restaurant_marketplace_screen.dart", "lib/screens/catering_booking_screen.dart", "lib/services/owner_security_service.dart", "lib/services/admin_worker_client.dart", "lib/screens/admin_gemini_chat_screen.dart", "lib/services/customer_order_submission_service.dart"]);
   for (const file of files) {
-    if (!file || typeof file.path !== "string" || !allowedPath(file.path) ||
+    if (!file || typeof file.path !== "string" || !allowedPath(file.path) || protectedPaths.has(file.path) ||
         file.path.includes("..") || file.path.startsWith("/") ||
         typeof file.content !== "string" || file.content.length < 1 || file.content.length > 180000) {
       return json({ error: "Draft में अमान्य file path या content है।" }, 400);
