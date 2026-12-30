@@ -197,7 +197,7 @@ class CustomerSettingsScreen extends StatelessWidget {
               contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
               leading: _settingIcon(Icons.shield_rounded),
               title: Text(hi ? 'अतिरिक्त सुरक्षा' : 'Extra security', style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text(hi ? 'फिंगरप्रिंट, Authenticator और बैकअप कोड' : 'Biometrics, authenticator and backup codes', style: const TextStyle(fontSize: 11)),
+              subtitle: Text(hi ? 'फिंगरप्रिंट, सुरक्षा कोड ऐप और बैकअप कोड' : 'Biometrics, authenticator and backup codes', style: const TextStyle(fontSize: 11)),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () {
                 final uid = FirebaseAuth.instance.currentUser?.uid ?? 'local';
