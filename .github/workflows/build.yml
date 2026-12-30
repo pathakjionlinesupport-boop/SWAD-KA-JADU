@@ -25,6 +25,9 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      - name: Validate Cloudflare Worker JavaScript syntax
+        run: node --check cloudflare/admin-control-room/src/index.js
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
