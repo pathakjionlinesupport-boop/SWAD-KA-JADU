@@ -218,7 +218,7 @@ class AdminOrdersScreen extends StatelessWidget {
                           ListTile(
                             leading: CircleAvatar(child: Icon(entry.icon)),
                             title: Text('$title • $name'),
-                            subtitle: Text('यूनिक ID: $uniqueId\nस्थिति: $status'
+                            subtitle: Text('ऑर्डर / बुकिंग ID: $uniqueId\nस्थिति: $status'
                               + (data['paymentAmount'] is num ? '\nराशि: ₹${(data['paymentAmount'] as num).toStringAsFixed(2)}' : '')),
                             trailing: const Icon(Icons.receipt_long),
                             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ServiceReceiptScreen(collection: entry.collection, id: entry.id, prefix: entry.prefix))),
@@ -277,7 +277,7 @@ class AdminOrdersScreen extends StatelessWidget {
       },
     );
     if (embedded) return inbox;
-    return Scaffold(appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('सभी ऑर्डर और बुकिंग', maxLines: 1, overflow: TextOverflow.ellipsis))])), body: inbox);
+    return Scaffold(appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('SMART ORDER BOX · सभी ऑर्डर और बुकिंग', maxLines: 1, overflow: TextOverflow.ellipsis))])), body: inbox);
   }
   static Widget _error(String label,Object? error)=>Center(child:Padding(padding:const EdgeInsets.all(16),child:Text('$label लोड नहीं हुआ।\n$error',textAlign:TextAlign.center)));
 }
