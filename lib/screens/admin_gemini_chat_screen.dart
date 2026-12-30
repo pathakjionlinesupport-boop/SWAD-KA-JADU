@@ -176,9 +176,21 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         }
       } else {
         final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
+        await IntelligentDiaryService.instance.record(
+          action: 'Admin general chat answered',
+          how: 'PIN-free informational Gemini conversation; message content is not copied into diary',
+          why: 'Admin ने जानकारी / मार्गदर्शन माँगा',
+          result: 'जवाब तैयार करके चैट में दिखाया गया।',
+          status: 'success', workDone: 1, workRemaining: 0);
         if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
       }
     } catch (error) {
+      try {
+        await IntelligentDiaryService.instance.record(
+          action: 'Admin Chat failed', how: 'Chat request / authorization / AI response',
+          why: 'Admin chat request could not complete', result: error.toString(),
+          status: 'failed', workDone: 0, workRemaining: 1);
+      } catch (_) {}
       if (mounted) setState(() => _messages.add({'role': 'error', 'text': error.toString()}));
     } finally {
       if (mounted) {
