@@ -16,6 +16,7 @@ class CateringServicesScreen extends StatelessWidget {
   static const _services = <({String title, String detail, String image, String tag, IconData icon})>[
     (title: 'भंडारा और लंगर सेवा', detail: 'श्रद्धा से परोसा भोजन, सेवा का सच्चा आनंद।', image: 'assets/images/20_bhandara_langar.jpg', tag: 'सेवा और श्रद्धा', icon: Icons.volunteer_activism_rounded),
     (title: 'कार्यक्रम कैटरिंग', detail: 'आपके खास आयोजन में स्वाद की यादगार खुशबू।', image: 'assets/images/21_event_catering.jpg', tag: 'खास आयोजन', icon: Icons.celebration_rounded),
+    (title: 'प्रसाद वितरण', detail: 'श्रद्धा के साथ प्रसाद वितरण की व्यवस्था।', image: 'assets/images/services/daawat_prasad_distribution.jpg', tag: 'धार्मिक सेवा', icon: Icons.temple_hindu_rounded),
   ];
 
   void _openRequest(BuildContext context, String service) {
