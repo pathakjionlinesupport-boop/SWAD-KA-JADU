@@ -138,6 +138,25 @@ class OwnerSecurityService {
     });
   }
 
+  Future<Map<String, dynamic>> acceptGithubDraft({
+    required String pin,
+    required String draftId,
+    required String title,
+    required String details,
+    required List<Map<String, dynamic>> files,
+  }) async {
+    _validatePin(pin);
+    await _requireBiometric();
+    return AdminWorkerClient.instance.post('/github/draft/accept', {
+      'pin': pin,
+      'biometricConfirmed': true,
+      'draftId': draftId,
+      'title': title,
+      'details': details,
+      'files': files,
+    });
+  }
+
   Future<Map<String, dynamic>> fetchBuilds() =>
       AdminWorkerClient.instance.get('/github/builds');
 
