@@ -149,8 +149,9 @@ Payment/payment verification, booking acceptance, matching, contact disclosure, 
           for (final item in files) {
             if (item is! Map) return null;
             final path = item['path'], content = item['content'];
+            const protectedPaths = {'lib/screens/customer_flow.dart', 'lib/screens/customer_services_screen.dart', 'lib/screens/restaurant_marketplace_screen.dart', 'lib/screens/catering_booking_screen.dart', 'lib/services/owner_security_service.dart', 'lib/services/admin_worker_client.dart', 'lib/screens/admin_gemini_chat_screen.dart', 'lib/services/customer_order_submission_service.dart'};
             if (path is! String || content is! String || content.isEmpty || content.length > 180000 ||
-                path.contains('..') || path.startsWith('/') ||
+                protectedPaths.contains(path) || path.contains('..') || path.startsWith('/') ||
                 !(path == 'pubspec.yaml' || path == 'README.md' || path.startsWith('lib/') ||
                   path.startsWith('test/') || path.startsWith('assets/') || path.startsWith('docs/'))) return null;
             if (RegExp(r'(AIza[0-9A-Za-z_-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|PIN_PEPPER|GITHUB_TOKEN|ADMIN_BOOTSTRAP_SECRET)', caseSensitive: false).hasMatch(content)) return null;
