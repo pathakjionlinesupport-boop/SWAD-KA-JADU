@@ -209,8 +209,24 @@ async function geminiChat(request, env) {
     headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
     body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 2400 } }),
   });
-  const data = await response.json();
-  if (!response.ok) return json({ error: "Gemini API ने अनुरोध स्वीकार नहीं किया।", status: response.status, details: data.error?.message || "" }, response.status === 429 ? 429 : 502);
+  let data = {};
+  try {
+    data = await response.json();
+  } catch (_) {
+    data = {};
+  }
+  if (!response.ok) {
+    const providerCode = data.error?.status || data.error?.code || "UNKNOWN";
+    const providerMessage = data.error?.message || "Google ने कोई विवरण नहीं भेजा।";
+    const safeMessage = String(providerMessage).replace(/[\\r\\n\\t]+/g, " ").slice(0, 700);
+    return json({
+      error: "Gemini API विफल: HTTP " + response.status + " (" + providerCode + ") — " + safeMessage,
+      providerStatus: response.status,
+      providerCode,
+      details: safeMessage,
+      model
+    }, response.status === 429 ? 429 : 502);
+  }
   const answer = (data.candidates?.[0]?.content?.parts || []).map((part) => part.text || "").join("").trim();
   if (!answer) return json({ error: "Gemini ने खाली जवाब दिया।" }, 502);
   return json({ ok: true, answer });
