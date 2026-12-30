@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../widgets/brand_identity.dart';
 import '../services/gemini_matching_service.dart';
+import '../services/intelligent_diary_service.dart';
 
 class AdminServiceMatchingScreen extends StatelessWidget {
   const AdminServiceMatchingScreen({super.key});
@@ -53,6 +54,12 @@ class AdminServiceMatchingScreen extends StatelessWidget {
         });
         await batch.commit();
       }
+      await IntelligentDiaryService.instance.record(
+        action: decision == 'approved' ? 'Admin approved provider matching proposal' : 'Admin rejected provider matching proposal',
+        how: 'Manual decision in Smart Draft Box / provider proposal review',
+        why: 'AI provider proposal का अंतिम Admin निर्णय',
+        result: decision == 'approved' ? 'मंजूरी के बाद provider booking से जोड़ा गया।' : 'प्रस्ताव अस्वीकार करके मौजूदा प्रक्रिया के अनुसार हटाया गया।',
+        status: 'success', safeDetails: {'proposalId': proposal.id, 'decision': decision});
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(decision == 'approved'
