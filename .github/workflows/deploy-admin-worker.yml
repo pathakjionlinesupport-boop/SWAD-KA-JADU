@@ -40,14 +40,14 @@ jobs:
           import re
 
           raw_token = os.environ.get("CLOUDFLARE_API_TOKEN", "")
-          token = re.sub(r"\\s+", "", raw_token)
+          token = re.sub(r"\s+", "", raw_token)
           if not token:
               print("::error::CLOUDFLARE_API_TOKEN is missing or empty after whitespace cleanup.")
               raise SystemExit(1)
           print(f"::add-mask::{token}")
           print(f"Normalized CLOUDFLARE_API_TOKEN length: {len(token)} characters")
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
-              env_file.write(f"CLOUDFLARE_API_TOKEN={token}\\n")
+              env_file.write(f"CLOUDFLARE_API_TOKEN={token}\n")
           PY
 
       - name: Validate Cloudflare setup without enabling billing
