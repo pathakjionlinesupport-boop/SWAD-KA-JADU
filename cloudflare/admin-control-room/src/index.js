@@ -126,7 +126,7 @@ async function geminiChat(request, env) {
   const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
   if (!prompt || prompt.length > 12000) return json({ error: "सवाल खाली है या बहुत लंबा है।" }, 400);
   if (!env.GEMINI_API_KEY) return json({ error: "Cloudflare Worker में GEMINI_API_KEY secret सेट नहीं है।" }, 503);
-  const model = env.GEMINI_MODEL || "gemini-2.5-flash-lite";
+  const model = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
