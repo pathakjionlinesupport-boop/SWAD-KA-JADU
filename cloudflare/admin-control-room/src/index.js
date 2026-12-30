@@ -47,13 +47,81 @@ async function parseBody(request) {
   return body;
 }
 function validPin(pin) { return typeof pin === "string" && /^\d{6,12}$/.test(pin); }
+
+function decodeBase64(value) {
+  const raw = atob(value);
+  return Uint8Array.from(raw, (character) => character.charCodeAt(0));
+}
+function derEcdsaToRaw(der) {
+  let offset = 0;
+  if (der[offset++] !== 0x30) throw new Error("Invalid ECDSA signature sequence");
+  let sequenceLength = der[offset++];
+  if (sequenceLength & 0x80) {
+    const count = sequenceLength & 0x7f;
+    sequenceLength = 0;
+    for (let i = 0; i < count; i++) sequenceLength = (sequenceLength << 8) | der[offset++];
+  }
+  if (der[offset++] !== 0x02) throw new Error("Invalid ECDSA R value");
+  const rLength = der[offset++];
+  let r = der.slice(offset, offset + rLength); offset += rLength;
+  if (der[offset++] !== 0x02) throw new Error("Invalid ECDSA S value");
+  const sLength = der[offset++];
+  let ss = der.slice(offset, offset + sLength);
+  while (r.length > 32 && r[0] === 0) r = r.slice(1);
+  while (ss.length > 32 && ss[0] === 0) ss = ss.slice(1);
+  if (r.length > 32 || ss.length > 32) throw new Error("ECDSA signature component too long");
+  const raw = new Uint8Array(64);
+  raw.set(r, 32 - r.length);
+  raw.set(ss, 64 - ss.length);
+  return raw;
+}
+async function createDeviceChallenge(request, env) {
+  await adminClaims(request, env);
+  const challengeId = randomHex(16);
+  const challenge = randomHex(32);
+  await env.DB.prepare("INSERT INTO owner_challenges (challenge_id, challenge_hash, expires_at, used) VALUES (?, ?, ?, 0)")
+    .bind(challengeId, await hmac(challenge, env.PIN_PEPPER), Math.floor(Date.now() / 1000) + 120).run();
+  return json({ ok: true, challengeId, challenge });
+}
+async function verifyDeviceProof(body, env, useProvidedKey = false) {
+  const challengeId = typeof body.challengeId === "string" ? body.challengeId : "";
+  const challenge = typeof body.challenge === "string" ? body.challenge : "";
+  const signature = typeof body.signature === "string" ? body.signature : "";
+  if (!challengeId || !challenge || !signature) throw new Error("Fingerprint-bound device signature missing");
+  const row = await env.DB.prepare("SELECT challenge_hash, expires_at, used FROM owner_challenges WHERE challenge_id = ?").bind(challengeId).first();
+  if (!row || row.used !== 0 || row.expires_at < Math.floor(Date.now() / 1000) ||
+      await hmac(challenge, env.PIN_PEPPER) !== row.challenge_hash) throw new Error("Device challenge invalid or expired");
+  let publicKeySpki;
+  if (useProvidedKey) {
+    publicKeySpki = typeof body.publicKeySpki === "string" ? body.publicKeySpki : "";
+  } else {
+    const registered = await env.DB.prepare("SELECT public_key_jwk FROM owner_device_keys WHERE id = 1").first();
+    publicKeySpki = registered?.public_key_jwk || "";
+  }
+  if (!publicKeySpki) throw new Error("Admin hardware device key is not registered");
+  const publicKey = await crypto.subtle.importKey("spki", decodeBase64(publicKeySpki),
+    { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+  const valid = await crypto.subtle.verify(
+    { name: "ECDSA", hash: "SHA-256" },
+    publicKey,
+    derEcdsaToRaw(decodeBase64(signature)),
+    enc.encode(challenge)
+  );
+  if (!valid) throw new Error("Android Keystore biometric signature rejected");
+  await env.DB.prepare("UPDATE owner_challenges SET used = 1 WHERE challenge_id = ?").bind(challengeId).run();
+  return publicKeySpki;
+}
+
 async function bootstrap(request, env) {
   await adminClaims(request, env);
   const body = await parseBody(request);
   if (!validPin(body.pin)) return json({ error: "PIN 6 से 12 अंकों का होना चाहिए।" }, 400);
   const existing = await env.DB.prepare("SELECT pin_hash FROM owner_security WHERE id = 1").first();
   if (existing?.pin_hash) return json({ error: "PIN पहले ही सेट है; बदलने के लिए पुराना PIN जरूरी है।" }, 409);
+  const publicKeySpki = await verifyDeviceProof(body, env, true);
   const pinHash = await hmac(body.pin, env.PIN_PEPPER);
+  await env.DB.prepare("INSERT INTO owner_device_keys (id, public_key_jwk, registered_at) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET public_key_jwk = excluded.public_key_jwk, registered_at = excluded.registered_at")
+    .bind(publicKeySpki, Math.floor(Date.now() / 1000)).run();
   await env.DB.prepare("UPDATE owner_security SET pin_hash = ?, failed_attempts = 0, locked = 0, reset_token_hash = NULL, reset_expires_at = NULL, reset_email_verified = 0 WHERE id = 1").bind(pinHash).run();
   return json({ ok: true, message: "पहला PIN सर्वर पर सुरक्षित रूप से सेट हुआ।" });
 }
@@ -84,7 +152,7 @@ async function verifyPin(request, env, command = false) {
   await adminClaims(request, env);
   const body = await parseBody(request);
   if (!validPin(body.pin)) return json({ error: "PIN गलत है।" }, 400);
-  if (command && body.biometricConfirmed !== true) return json({ error: "संवेदनशील कमांड से पहले डिवाइस फिंगरप्रिंट जरूरी है।" }, 403);
+  if (command) await verifyDeviceProof(body, env);
   const checked = await verifyPinValue(body.pin, env);
   if (checked.response) return checked.response;
   await env.DB.prepare("UPDATE owner_security SET failed_attempts = 0 WHERE id = 1").run();
@@ -103,9 +171,11 @@ async function unlockEmail(request, env) {
 async function resetPin(request, env) {
   await adminClaims(request, env);
   const body = await parseBody(request);
-  if (!validPin(body.newPin) || body.biometricConfirmed !== true) return json({ error: "नया PIN 6-12 अंक और डिवाइस फिंगरप्रिंट पुष्टि जरूरी है।" }, 400);
+  if (!validPin(body.newPin)) return json({ error: "नया PIN 6-12 अंक का होना चाहिए।" }, 400);
+  const publicKeySpki = await verifyDeviceProof(body, env, true);
   const row = await env.DB.prepare("SELECT reset_email_verified, reset_expires_at FROM owner_security WHERE id = 1").first();
   if (row?.reset_email_verified !== 1 || !row.reset_expires_at || row.reset_expires_at < Math.floor(Date.now() / 1000)) return json({ error: "पहले Firebase ईमेल लिंक सत्यापित करें।" }, 403);
+  await env.DB.prepare("UPDATE owner_device_keys SET public_key_jwk = ?, registered_at = ? WHERE id = 1").bind(publicKeySpki, Math.floor(Date.now() / 1000)).run();
   await env.DB.prepare("UPDATE owner_security SET pin_hash = ?, failed_attempts = 0, locked = 0, reset_token_hash = NULL, reset_expires_at = NULL, reset_email_verified = 0 WHERE id = 1")
     .bind(await hmac(body.newPin, env.PIN_PEPPER)).run();
   return json({ ok: true, message: "नया PIN सेट हुआ और लॉक खुल गया।" });
@@ -113,7 +183,8 @@ async function resetPin(request, env) {
 async function changePin(request, env) {
   await adminClaims(request, env);
   const body = await parseBody(request);
-  if (!validPin(body.oldPin) || !validPin(body.newPin) || body.biometricConfirmed !== true) return json({ error: "पुराना PIN, नया PIN और फिंगरप्रिंट पुष्टि जरूरी है।" }, 400);
+  if (!validPin(body.oldPin) || !validPin(body.newPin)) return json({ error: "पुराना PIN और नया PIN जरूरी है।" }, 400);
+  await verifyDeviceProof(body, env);
   const checked = await verifyPinValue(body.oldPin, env);
   if (checked.response) return checked.response;
   await env.DB.prepare("UPDATE owner_security SET pin_hash = ?, failed_attempts = 0 WHERE id = 1")
@@ -174,9 +245,10 @@ async function githubRollback(request, env) {
   await adminClaims(request, env);
   if (!env.GITHUB_TOKEN) return json({ error: "Cloudflare Worker में GITHUB_TOKEN secret सेट नहीं है।" }, 503);
   const body = await parseBody(request);
-  if (!/^([0-9a-f]{40})$/.test(body.targetCommit || "") || !validPin(body.pin) || body.biometricConfirmed !== true) {
-    return json({ error: "Rollback के लिए Build commit SHA, Admin PIN और fingerprint पुष्टि जरूरी है।" }, 400);
+  if (!/^([0-9a-f]{40})$/.test(body.targetCommit || "") || !validPin(body.pin)) {
+    return json({ error: "Rollback के लिए Build commit SHA और Admin PIN जरूरी है।" }, 400);
   }
+  await verifyDeviceProof(body, env);
   const checked = await verifyPinValue(body.pin, env);
   if (checked.response) return checked.response;
   const dispatch = await fetch("https://api.github.com/repos/pathakjionlinesupport-boop/SWAD-KA-JADU/actions/workflows/admin-rollback.yml/dispatches", {
@@ -202,7 +274,8 @@ async function githubRollback(request, env) {
 async function createGithubDraftPr(request, env) {
   await adminClaims(request, env);
   const body = await parseBody(request);
-  if (!validPin(body.pin) || body.biometricConfirmed !== true) return json({ error: "Draft Accept के लिए PIN और fingerprint पुष्टि जरूरी है।" }, 400);
+  if (!validPin(body.pin)) return json({ error: "Draft Accept के लिए Admin PIN जरूरी है।" }, 400);
+  await verifyDeviceProof(body, env);
   const checked = await verifyPinValue(body.pin, env);
   if (checked.response) return checked.response;
   const files = body.files;
@@ -268,7 +341,7 @@ export default {
     const url = new URL(request.url);
     try {
       if (request.method === "GET" && url.pathname === "/health") return json({ ok: true, service: "seva-sangam-admin-control", mode: "firebase-authenticated" });
-      if (request.method === "POST" && url.pathname === "/chat") return await geminiChat(request, env);
+      if (request.method === "POST" && url.pathname === "/chat") return await geminiChat(request, env);\n      if (request.method === "POST" && url.pathname === "/device/challenge") return await createDeviceChallenge(request, env);
       if (request.method === "POST" && url.pathname === "/pin/bootstrap") return await bootstrap(request, env);
       if (request.method === "POST" && url.pathname === "/pin/verify") return await verifyPin(request, env);
       if (request.method === "POST" && url.pathname === "/pin/command") return await verifyPin(request, env, true);
