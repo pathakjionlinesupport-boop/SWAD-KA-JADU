@@ -43,12 +43,12 @@ jobs:
           if not token:
               print("::error::CLOUDFLARE_API_TOKEN secret is missing.")
               raise SystemExit(1)
-          if re.search(r"\\s", token):
+          if re.search(r"\s", token):
               print("::error::CLOUDFLARE_API_TOKEN contains internal whitespace.")
               raise SystemExit(1)
           print(f"::add-mask::{token}")
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
-              env_file.write(f"CLOUDFLARE_API_TOKEN={token}\\n")
+              env_file.write(f"CLOUDFLARE_API_TOKEN={token}\n")
           PY
 
       - name: Validate Cloudflare setup without enabling billing
