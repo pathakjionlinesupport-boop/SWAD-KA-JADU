@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../widgets/brand_identity.dart';
+import '../services/intelligent_diary_service.dart';
 
 class AdminFoodCityControlsScreen extends StatefulWidget {
   const AdminFoodCityControlsScreen({super.key});
@@ -26,6 +27,11 @@ class _AdminFoodCityControlsScreenState extends State<AdminFoodCityControlsScree
       await FirebaseFirestore.instance.collection('foodCityControls').doc(_id(city)).set({
         'city': city, 'enabled': enabled, 'updatedAt': FieldValue.serverTimestamp(),
       });
+      await IntelligentDiaryService.instance.record(
+        action: 'Food city availability changed', how: 'Manual Setting → foodCityControls',
+        why: 'खाद्य सेवा की शहर-वार उपलब्धता नियंत्रित करना',
+        result: '${city}: ${enabled ? 'चालू' : 'बंद'}', status: 'success',
+        safeDetails: {'city': city, 'enabled': enabled});
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(city + ': ' + (enabled ? 'चालू' : 'बंद'))));
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('सेटिंग सेव नहीं हुई: ' + e.toString())));
