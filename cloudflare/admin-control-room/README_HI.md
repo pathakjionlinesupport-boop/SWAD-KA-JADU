@@ -26,7 +26,17 @@
    - `GITHUB_TOKEN` — repository contents:write, pull_requests:write और actions:write अधिकार वाला सीमित token।
 7. Worker का `https://<worker-name>.<account-subdomain>.workers.dev` URL लें।
 8. GitHub repository में Actions → Variables में `SEVA_ADMIN_WORKER_URL` बनाएँ और Worker URL दें। इसे Secret नहीं होना चाहिए; इसमें कोई credential नहीं है।
-9. नया APK Build होने के बाद Worker का health endpoint `/health` जाँचें।
+9. GitHub repository → Settings → Secrets and variables → Actions में ये Secrets बनाएँ:
+   - `CLOUDFLARE_API_TOKEN` — Workers Scripts Edit और D1 Edit permissions वाला token।
+   - `CLOUDFLARE_ACCOUNT_ID` — Cloudflare Account ID।
+   - `D1_DATABASE_ID` — बनाए गए D1 database की ID।
+   - `ADMIN_EMAIL` — Firebase में सत्यापित Admin Gmail।
+   - `PIN_PEPPER` — मजबूत random secret।
+   - `GEMINI_API_KEY` — Gemini Free Tier key।
+   - `ADMIN_GITHUB_TOKEN` — इस repository के Contents: Read/Write, Pull requests: Read/Write और Actions: Read/Write अधिकार वाला सीमित token।
+10. Actions → Deploy SEVA SANGAM Admin Worker → Run workflow चलाएँ। केवल Free-only पुष्टि चुनें।
+11. Worker deploy होने के बाद उसका `workers.dev` URL लें और Settings → Secrets and variables → Actions → Variables में `SEVA_ADMIN_WORKER_URL` सेट करें।
+12. नया APK Build होने के बाद Worker का health endpoint `/health` जाँचें।
 
 ## ऐप API
 
