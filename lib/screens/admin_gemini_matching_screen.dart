@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../widgets/brand_identity.dart';
 import 'package:flutter/services.dart';
 import '../services/gemini_matching_service.dart';
+import '../services/intelligent_diary_service.dart';
 import '../theme/app_theme.dart';
 
 class AdminGeminiMatchingScreen extends StatefulWidget {
@@ -129,10 +130,20 @@ class _AdminGeminiMatchingScreenState extends State<AdminGeminiMatchingScreen>{
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
+      await IntelligentDiaryService.instance.record(
+        action: 'Manual matching proposal created',
+        how: 'Manual Setting / Smart Draft Box → Admin selected source and candidate → matchingDrafts',
+        why: 'Admin ने खुद उम्मीदवार चुना; अंतिम Match से पहले दोनों पक्षों की सहमति जरूरी',
+        result: 'Manual matching Draft सेव हुआ।', status: 'success',
+        safeDetails: {'serviceType': selection['type'] ?? ''});
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Manual matching Draft बन गया। दोनों पक्षों की सहमति के बाद ही Accept करें。')),
       );
     } catch (error) {
+      try { await IntelligentDiaryService.instance.record(
+        action: 'Manual matching proposal creation failed', how: 'Admin selected source and candidate',
+        why: 'Manual matching Draft बनाना', result: error.toString(), status: 'failed',
+        workDone: 0, workRemaining: 1); } catch (_) {}
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Manual matching Draft नहीं बना: $error')),
       );
