@@ -51,6 +51,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         }));
         _loaded = true;
       });
+      _saveHistory();
       _scrollToBottom();
     } catch (_) {
       if (mounted) {
@@ -125,8 +126,702 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   Future<void> _send() async {
     final prompt = _input.text.trim();
     if (prompt.isEmpty || _sending || !_loaded || !_intelligentReady || _checkingReadiness) return;
+    final hasPinSuffix = RegExp(r'\d{6}\s*
+    _saveHistory();
+    _scrollToBottom();
+    try {
+      // The former hard-coded PIN is revoked. Until the Cloudflare Worker
+      // and device-bound biometric proof are configured, no command can create a Draft.
+      if (RegExp(r'\d{6}\s*
+        if (mounted) setState(() => _messages.add({
+          'role': 'error',
+          'text': 'पुराना कमांड PIN रद्द कर दिया गया है। नया PIN अभी सेट नहीं है; कोई Draft नहीं बना और कोई बदलाव नहीं हुआ।'
+        }));
+        return;
+      }
+      final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
+      if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
+      return;
+    } catch (e) {
+      if (mounted) setState(() => _messages.add({'role': 'error', 'text': e.toString()}));
+    } finally {
+      if (mounted) { setState(() => _sending = false); _saveHistory(); _scrollToBottom(); }
+    }
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) _scroll.animateTo(_scroll.position.maxScrollExtent, duration: Duration(milliseconds: 250), curve: Curves.easeOut);
+    });
+  }
+
+  Widget _bubble(Map<String, String> message) {
+    final role = message['role'];
+    final isUser = role == 'user';
+    final isError = role == 'error';
+    final content = message['text'] ?? '';
+    return Align(
+      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.88),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isUser ? AppTheme.forest : (isError ? (AppTheme.isDarkMode ? Colors.black : Colors.red.shade50) : AppTheme.adaptiveSurfaceColor),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: isError ? Colors.red.shade200 : AppTheme.border),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(isUser ? 'आप' : (isError ? 'कनेक्शन समस्या' : 'SEVA SANGAM · स्मार्ट सहायक'),
+            style: TextStyle(fontWeight: FontWeight.bold, color: isUser ? Colors.white : (isError ? Colors.red.shade700 : AppTheme.adaptiveTextColor(AppTheme.emerald)))),
+          SizedBox(height: 6),
+          SelectableText(content, style: TextStyle(color: isUser ? Colors.white : AppTheme.adaptiveTextColor(AppTheme.ink), height: 1.45)),
+        ]),
+      ),
+    );
+  }
+
+  @override
+  void dispose() { _input.dispose(); _scroll.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    final chatBody = Column(children: [
+      Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 8), child: Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_intelligentReady ? Icons.verified_rounded : Icons.lock_clock_rounded, color: _intelligentReady ? AppTheme.emerald : AppTheme.gold), SizedBox(width: 8),
+          Expanded(child: Text('मॉडल: ${AiProviderDefaults.requestedDefaultModelId}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+          if (_checkingReadiness || _sending) SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+        ]),
+        SizedBox(height: 6),
+        Text(_intelligentReady ? 'I AM READY · आदेश की प्रतीक्षा में' : (_checkingReadiness ? 'स्थायी जानकारी पढ़ी जा रही है…' : 'तैयारी पूरी नहीं हुई'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _intelligentReady ? AppTheme.emerald : AppTheme.adaptiveTextColor(AppTheme.ink))),
+        if (_readinessError != null) ...[
+          SizedBox(height: 6),
+          Text(_readinessError!, style: TextStyle(fontSize: 12, color: Colors.red)),
+          Align(alignment: Alignment.centerRight, child: TextButton(onPressed: _checkingReadiness ? null : _initializeIntelligent, child: Text('दोबारा जाँचें'))),
+        ],
+      ])))),
+      Expanded(child: _messages.isEmpty
+        ? Center(child: Padding(padding: EdgeInsets.all(28), child: Text('SEVA SANGAM की सेवाओं के बारे में सवाल पूछें। PIN-सुरक्षित कमांड सेवा तैयार होने तक कोई बदलाव नहीं होगा।', textAlign: TextAlign.center, style: TextStyle(height: 1.5))))
+        : ListView.builder(controller: _scroll, padding: const EdgeInsets.fromLTRB(14, 8, 14, 12), itemCount: _messages.length, itemBuilder: (context, index) => _bubble(_messages[index]))),
+      SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(child: TextField(controller: _input, enabled: _intelligentReady && !_checkingReadiness, minLines: 4, maxLines: 9, textInputAction: TextInputAction.newline, decoration: InputDecoration(hintText: _intelligentReady ? 'अपना सवाल लिखें…' : 'I AM READY के बाद ही आदेश दे सकेंगे…', border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), filled: true))),
+        SizedBox(width: 8),
+        IconButton.filled(onPressed: _sending || !_loaded || !_intelligentReady || _checkingReadiness ? null : _send, icon: Icon(Icons.send_rounded), style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white)),
+      ]))),
+    ]);
+    if (widget.embedded) return chatBody;
+    return Scaffold(
+      appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('SEVA SANGAM · INTELLIGENT', maxLines: 1, overflow: TextOverflow.ellipsis))])),
+      body: chatBody,
+    );
+  }
+}
+).hasMatch(prompt)) {
+        if (mounted) setState(() => _messages.add({
+          'role': 'error',
+          'text': 'पुराना कमांड PIN रद्द कर दिया गया है। नया PIN अभी सेट नहीं है; कोई Draft नहीं बना और कोई बदलाव नहीं हुआ।'
+        }));
+        return;
+      }
+      final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
+      if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
+      return;
+    } catch (e) {
+      if (mounted) setState(() => _messages.add({'role': 'error', 'text': e.toString()}));
+    } finally {
+      if (mounted) { setState(() => _sending = false); _saveHistory(); _scrollToBottom(); }
+    }
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) _scroll.animateTo(_scroll.position.maxScrollExtent, duration: Duration(milliseconds: 250), curve: Curves.easeOut);
+    });
+  }
+
+  Widget _bubble(Map<String, String> message) {
+    final role = message['role'];
+    final isUser = role == 'user';
+    final isError = role == 'error';
+    final content = message['text'] ?? '';
+    return Align(
+      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.88),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isUser ? AppTheme.forest : (isError ? (AppTheme.isDarkMode ? Colors.black : Colors.red.shade50) : AppTheme.adaptiveSurfaceColor),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: isError ? Colors.red.shade200 : AppTheme.border),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(isUser ? 'आप' : (isError ? 'कनेक्शन समस्या' : 'SEVA SANGAM · स्मार्ट सहायक'),
+            style: TextStyle(fontWeight: FontWeight.bold, color: isUser ? Colors.white : (isError ? Colors.red.shade700 : AppTheme.adaptiveTextColor(AppTheme.emerald)))),
+          SizedBox(height: 6),
+          SelectableText(content, style: TextStyle(color: isUser ? Colors.white : AppTheme.adaptiveTextColor(AppTheme.ink), height: 1.45)),
+        ]),
+      ),
+    );
+  }
+
+  @override
+  void dispose() { _input.dispose(); _scroll.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    final chatBody = Column(children: [
+      Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 8), child: Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_intelligentReady ? Icons.verified_rounded : Icons.lock_clock_rounded, color: _intelligentReady ? AppTheme.emerald : AppTheme.gold), SizedBox(width: 8),
+          Expanded(child: Text('मॉडल: ${AiProviderDefaults.requestedDefaultModelId}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+          if (_checkingReadiness || _sending) SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+        ]),
+        SizedBox(height: 6),
+        Text(_intelligentReady ? 'I AM READY · आदेश की प्रतीक्षा में' : (_checkingReadiness ? 'स्थायी जानकारी पढ़ी जा रही है…' : 'तैयारी पूरी नहीं हुई'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _intelligentReady ? AppTheme.emerald : AppTheme.adaptiveTextColor(AppTheme.ink))),
+        if (_readinessError != null) ...[
+          SizedBox(height: 6),
+          Text(_readinessError!, style: TextStyle(fontSize: 12, color: Colors.red)),
+          Align(alignment: Alignment.centerRight, child: TextButton(onPressed: _checkingReadiness ? null : _initializeIntelligent, child: Text('दोबारा जाँचें'))),
+        ],
+      ])))),
+      Expanded(child: _messages.isEmpty
+        ? Center(child: Padding(padding: EdgeInsets.all(28), child: Text('SEVA SANGAM की सेवाओं के बारे में सवाल पूछें। PIN-सुरक्षित कमांड सेवा तैयार होने तक कोई बदलाव नहीं होगा।', textAlign: TextAlign.center, style: TextStyle(height: 1.5))))
+        : ListView.builder(controller: _scroll, padding: const EdgeInsets.fromLTRB(14, 8, 14, 12), itemCount: _messages.length, itemBuilder: (context, index) => _bubble(_messages[index]))),
+      SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(child: TextField(controller: _input, enabled: _intelligentReady && !_checkingReadiness, minLines: 4, maxLines: 9, textInputAction: TextInputAction.newline, decoration: InputDecoration(hintText: _intelligentReady ? 'अपना सवाल लिखें…' : 'I AM READY के बाद ही आदेश दे सकेंगे…', border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), filled: true))),
+        SizedBox(width: 8),
+        IconButton.filled(onPressed: _sending || !_loaded || !_intelligentReady || _checkingReadiness ? null : _send, icon: Icon(Icons.send_rounded), style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white)),
+      ]))),
+    ]);
+    if (widget.embedded) return chatBody;
+    return Scaffold(
+      appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('SEVA SANGAM · INTELLIGENT', maxLines: 1, overflow: TextOverflow.ellipsis))])),
+      body: chatBody,
+    );
+  }
+}
+).hasMatch(prompt)) {
+        if (mounted) setState(() => _messages.add({
+          'role': 'error',
+          'text': 'पुराना कमांड PIN रद्द कर दिया गया है। नया PIN अभी सेट नहीं है; कोई Draft नहीं बना और कोई बदलाव नहीं हुआ।'
+        }));
+        return;
+      }
+      final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
+      if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
+      return;
+    } catch (e) {
+      if (mounted) setState(() => _messages.add({'role': 'error', 'text': e.toString()}));
+    } finally {
+      if (mounted) { setState(() => _sending = false); _saveHistory(); _scrollToBottom(); }
+    }
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) _scroll.animateTo(_scroll.position.maxScrollExtent, duration: Duration(milliseconds: 250), curve: Curves.easeOut);
+    });
+  }
+
+  Widget _bubble(Map<String, String> message) {
+    final role = message['role'];
+    final isUser = role == 'user';
+    final isError = role == 'error';
+    final content = message['text'] ?? '';
+    return Align(
+      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.88),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isUser ? AppTheme.forest : (isError ? (AppTheme.isDarkMode ? Colors.black : Colors.red.shade50) : AppTheme.adaptiveSurfaceColor),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: isError ? Colors.red.shade200 : AppTheme.border),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(isUser ? 'आप' : (isError ? 'कनेक्शन समस्या' : 'SEVA SANGAM · स्मार्ट सहायक'),
+            style: TextStyle(fontWeight: FontWeight.bold, color: isUser ? Colors.white : (isError ? Colors.red.shade700 : AppTheme.adaptiveTextColor(AppTheme.emerald)))),
+          SizedBox(height: 6),
+          SelectableText(content, style: TextStyle(color: isUser ? Colors.white : AppTheme.adaptiveTextColor(AppTheme.ink), height: 1.45)),
+        ]),
+      ),
+    );
+  }
+
+  @override
+  void dispose() { _input.dispose(); _scroll.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    final chatBody = Column(children: [
+      Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 8), child: Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_intelligentReady ? Icons.verified_rounded : Icons.lock_clock_rounded, color: _intelligentReady ? AppTheme.emerald : AppTheme.gold), SizedBox(width: 8),
+          Expanded(child: Text('मॉडल: ${AiProviderDefaults.requestedDefaultModelId}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+          if (_checkingReadiness || _sending) SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+        ]),
+        SizedBox(height: 6),
+        Text(_intelligentReady ? 'I AM READY · आदेश की प्रतीक्षा में' : (_checkingReadiness ? 'स्थायी जानकारी पढ़ी जा रही है…' : 'तैयारी पूरी नहीं हुई'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _intelligentReady ? AppTheme.emerald : AppTheme.adaptiveTextColor(AppTheme.ink))),
+        if (_readinessError != null) ...[
+          SizedBox(height: 6),
+          Text(_readinessError!, style: TextStyle(fontSize: 12, color: Colors.red)),
+          Align(alignment: Alignment.centerRight, child: TextButton(onPressed: _checkingReadiness ? null : _initializeIntelligent, child: Text('दोबारा जाँचें'))),
+        ],
+      ])))),
+      Expanded(child: _messages.isEmpty
+        ? Center(child: Padding(padding: EdgeInsets.all(28), child: Text('SEVA SANGAM की सेवाओं के बारे में सवाल पूछें। PIN-सुरक्षित कमांड सेवा तैयार होने तक कोई बदलाव नहीं होगा।', textAlign: TextAlign.center, style: TextStyle(height: 1.5))))
+        : ListView.builder(controller: _scroll, padding: const EdgeInsets.fromLTRB(14, 8, 14, 12), itemCount: _messages.length, itemBuilder: (context, index) => _bubble(_messages[index]))),
+      SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(child: TextField(controller: _input, enabled: _intelligentReady && !_checkingReadiness, minLines: 4, maxLines: 9, textInputAction: TextInputAction.newline, decoration: InputDecoration(hintText: _intelligentReady ? 'अपना सवाल लिखें…' : 'I AM READY के बाद ही आदेश दे सकेंगे…', border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), filled: true))),
+        SizedBox(width: 8),
+        IconButton.filled(onPressed: _sending || !_loaded || !_intelligentReady || _checkingReadiness ? null : _send, icon: Icon(Icons.send_rounded), style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white)),
+      ]))),
+    ]);
+    if (widget.embedded) return chatBody;
+    return Scaffold(
+      appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('SEVA SANGAM · INTELLIGENT', maxLines: 1, overflow: TextOverflow.ellipsis))])),
+      body: chatBody,
+    );
+  }
+}
+).hasMatch(prompt)) {
+        if (mounted) setState(() => _messages.add({
+          'role': 'error',
+          'text': 'पुराना कमांड PIN रद्द कर दिया गया है। नया PIN अभी सेट नहीं है; कोई Draft नहीं बना और कोई बदलाव नहीं हुआ।'
+        }));
+        return;
+      }
+      final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
+      if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
+      return;
+    } catch (e) {
+      if (mounted) setState(() => _messages.add({'role': 'error', 'text': e.toString()}));
+    } finally {
+      if (mounted) { setState(() => _sending = false); _saveHistory(); _scrollToBottom(); }
+    }
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) _scroll.animateTo(_scroll.position.maxScrollExtent, duration: Duration(milliseconds: 250), curve: Curves.easeOut);
+    });
+  }
+
+  Widget _bubble(Map<String, String> message) {
+    final role = message['role'];
+    final isUser = role == 'user';
+    final isError = role == 'error';
+    final content = message['text'] ?? '';
+    return Align(
+      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.88),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isUser ? AppTheme.forest : (isError ? (AppTheme.isDarkMode ? Colors.black : Colors.red.shade50) : AppTheme.adaptiveSurfaceColor),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: isError ? Colors.red.shade200 : AppTheme.border),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(isUser ? 'आप' : (isError ? 'कनेक्शन समस्या' : 'SEVA SANGAM · स्मार्ट सहायक'),
+            style: TextStyle(fontWeight: FontWeight.bold, color: isUser ? Colors.white : (isError ? Colors.red.shade700 : AppTheme.adaptiveTextColor(AppTheme.emerald)))),
+          SizedBox(height: 6),
+          SelectableText(content, style: TextStyle(color: isUser ? Colors.white : AppTheme.adaptiveTextColor(AppTheme.ink), height: 1.45)),
+        ]),
+      ),
+    );
+  }
+
+  @override
+  void dispose() { _input.dispose(); _scroll.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    final chatBody = Column(children: [
+      Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 8), child: Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_intelligentReady ? Icons.verified_rounded : Icons.lock_clock_rounded, color: _intelligentReady ? AppTheme.emerald : AppTheme.gold), SizedBox(width: 8),
+          Expanded(child: Text('मॉडल: ${AiProviderDefaults.requestedDefaultModelId}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+          if (_checkingReadiness || _sending) SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+        ]),
+        SizedBox(height: 6),
+        Text(_intelligentReady ? 'I AM READY · आदेश की प्रतीक्षा में' : (_checkingReadiness ? 'स्थायी जानकारी पढ़ी जा रही है…' : 'तैयारी पूरी नहीं हुई'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _intelligentReady ? AppTheme.emerald : AppTheme.adaptiveTextColor(AppTheme.ink))),
+        if (_readinessError != null) ...[
+          SizedBox(height: 6),
+          Text(_readinessError!, style: TextStyle(fontSize: 12, color: Colors.red)),
+          Align(alignment: Alignment.centerRight, child: TextButton(onPressed: _checkingReadiness ? null : _initializeIntelligent, child: Text('दोबारा जाँचें'))),
+        ],
+      ])))),
+      Expanded(child: _messages.isEmpty
+        ? Center(child: Padding(padding: EdgeInsets.all(28), child: Text('SEVA SANGAM की सेवाओं के बारे में सवाल पूछें। PIN-सुरक्षित कमांड सेवा तैयार होने तक कोई बदलाव नहीं होगा।', textAlign: TextAlign.center, style: TextStyle(height: 1.5))))
+        : ListView.builder(controller: _scroll, padding: const EdgeInsets.fromLTRB(14, 8, 14, 12), itemCount: _messages.length, itemBuilder: (context, index) => _bubble(_messages[index]))),
+      SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(child: TextField(controller: _input, enabled: _intelligentReady && !_checkingReadiness, minLines: 4, maxLines: 9, textInputAction: TextInputAction.newline, decoration: InputDecoration(hintText: _intelligentReady ? 'अपना सवाल लिखें…' : 'I AM READY के बाद ही आदेश दे सकेंगे…', border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), filled: true))),
+        SizedBox(width: 8),
+        IconButton.filled(onPressed: _sending || !_loaded || !_intelligentReady || _checkingReadiness ? null : _send, icon: Icon(Icons.send_rounded), style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white)),
+      ]))),
+    ]);
+    if (widget.embedded) return chatBody;
+    return Scaffold(
+      appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('SEVA SANGAM · INTELLIGENT', maxLines: 1, overflow: TextOverflow.ellipsis))])),
+      body: chatBody,
+    );
+  }
+}
+).hasMatch(prompt);
+    final safePrompt = hasPinSuffix ? prompt.replaceFirst(RegExp(r'\s*\d{6}\s*
+    _saveHistory();
+    _scrollToBottom();
+    try {
+      // The former hard-coded PIN is revoked. Until the Cloudflare Worker
+      // and device-bound biometric proof are configured, no command can create a Draft.
+      if (RegExp(r'\d{6}\s*
+        if (mounted) setState(() => _messages.add({
+          'role': 'error',
+          'text': 'पुराना कमांड PIN रद्द कर दिया गया है। नया PIN अभी सेट नहीं है; कोई Draft नहीं बना और कोई बदलाव नहीं हुआ।'
+        }));
+        return;
+      }
+      final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
+      if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
+      return;
+    } catch (e) {
+      if (mounted) setState(() => _messages.add({'role': 'error', 'text': e.toString()}));
+    } finally {
+      if (mounted) { setState(() => _sending = false); _saveHistory(); _scrollToBottom(); }
+    }
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) _scroll.animateTo(_scroll.position.maxScrollExtent, duration: Duration(milliseconds: 250), curve: Curves.easeOut);
+    });
+  }
+
+  Widget _bubble(Map<String, String> message) {
+    final role = message['role'];
+    final isUser = role == 'user';
+    final isError = role == 'error';
+    final content = message['text'] ?? '';
+    return Align(
+      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.88),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isUser ? AppTheme.forest : (isError ? (AppTheme.isDarkMode ? Colors.black : Colors.red.shade50) : AppTheme.adaptiveSurfaceColor),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: isError ? Colors.red.shade200 : AppTheme.border),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(isUser ? 'आप' : (isError ? 'कनेक्शन समस्या' : 'SEVA SANGAM · स्मार्ट सहायक'),
+            style: TextStyle(fontWeight: FontWeight.bold, color: isUser ? Colors.white : (isError ? Colors.red.shade700 : AppTheme.adaptiveTextColor(AppTheme.emerald)))),
+          SizedBox(height: 6),
+          SelectableText(content, style: TextStyle(color: isUser ? Colors.white : AppTheme.adaptiveTextColor(AppTheme.ink), height: 1.45)),
+        ]),
+      ),
+    );
+  }
+
+  @override
+  void dispose() { _input.dispose(); _scroll.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    final chatBody = Column(children: [
+      Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 8), child: Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_intelligentReady ? Icons.verified_rounded : Icons.lock_clock_rounded, color: _intelligentReady ? AppTheme.emerald : AppTheme.gold), SizedBox(width: 8),
+          Expanded(child: Text('मॉडल: ${AiProviderDefaults.requestedDefaultModelId}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+          if (_checkingReadiness || _sending) SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+        ]),
+        SizedBox(height: 6),
+        Text(_intelligentReady ? 'I AM READY · आदेश की प्रतीक्षा में' : (_checkingReadiness ? 'स्थायी जानकारी पढ़ी जा रही है…' : 'तैयारी पूरी नहीं हुई'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _intelligentReady ? AppTheme.emerald : AppTheme.adaptiveTextColor(AppTheme.ink))),
+        if (_readinessError != null) ...[
+          SizedBox(height: 6),
+          Text(_readinessError!, style: TextStyle(fontSize: 12, color: Colors.red)),
+          Align(alignment: Alignment.centerRight, child: TextButton(onPressed: _checkingReadiness ? null : _initializeIntelligent, child: Text('दोबारा जाँचें'))),
+        ],
+      ])))),
+      Expanded(child: _messages.isEmpty
+        ? Center(child: Padding(padding: EdgeInsets.all(28), child: Text('SEVA SANGAM की सेवाओं के बारे में सवाल पूछें। PIN-सुरक्षित कमांड सेवा तैयार होने तक कोई बदलाव नहीं होगा।', textAlign: TextAlign.center, style: TextStyle(height: 1.5))))
+        : ListView.builder(controller: _scroll, padding: const EdgeInsets.fromLTRB(14, 8, 14, 12), itemCount: _messages.length, itemBuilder: (context, index) => _bubble(_messages[index]))),
+      SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(child: TextField(controller: _input, enabled: _intelligentReady && !_checkingReadiness, minLines: 4, maxLines: 9, textInputAction: TextInputAction.newline, decoration: InputDecoration(hintText: _intelligentReady ? 'अपना सवाल लिखें…' : 'I AM READY के बाद ही आदेश दे सकेंगे…', border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), filled: true))),
+        SizedBox(width: 8),
+        IconButton.filled(onPressed: _sending || !_loaded || !_intelligentReady || _checkingReadiness ? null : _send, icon: Icon(Icons.send_rounded), style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white)),
+      ]))),
+    ]);
+    if (widget.embedded) return chatBody;
+    return Scaffold(
+      appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('SEVA SANGAM · INTELLIGENT', maxLines: 1, overflow: TextOverflow.ellipsis))])),
+      body: chatBody,
+    );
+  }
+}
+).hasMatch(prompt)) {
+        if (mounted) setState(() => _messages.add({
+          'role': 'error',
+          'text': 'पुराना कमांड PIN रद्द कर दिया गया है। नया PIN अभी सेट नहीं है; कोई Draft नहीं बना और कोई बदलाव नहीं हुआ।'
+        }));
+        return;
+      }
+      final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
+      if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
+      return;
+    } catch (e) {
+      if (mounted) setState(() => _messages.add({'role': 'error', 'text': e.toString()}));
+    } finally {
+      if (mounted) { setState(() => _sending = false); _saveHistory(); _scrollToBottom(); }
+    }
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) _scroll.animateTo(_scroll.position.maxScrollExtent, duration: Duration(milliseconds: 250), curve: Curves.easeOut);
+    });
+  }
+
+  Widget _bubble(Map<String, String> message) {
+    final role = message['role'];
+    final isUser = role == 'user';
+    final isError = role == 'error';
+    final content = message['text'] ?? '';
+    return Align(
+      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.88),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isUser ? AppTheme.forest : (isError ? (AppTheme.isDarkMode ? Colors.black : Colors.red.shade50) : AppTheme.adaptiveSurfaceColor),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: isError ? Colors.red.shade200 : AppTheme.border),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(isUser ? 'आप' : (isError ? 'कनेक्शन समस्या' : 'SEVA SANGAM · स्मार्ट सहायक'),
+            style: TextStyle(fontWeight: FontWeight.bold, color: isUser ? Colors.white : (isError ? Colors.red.shade700 : AppTheme.adaptiveTextColor(AppTheme.emerald)))),
+          SizedBox(height: 6),
+          SelectableText(content, style: TextStyle(color: isUser ? Colors.white : AppTheme.adaptiveTextColor(AppTheme.ink), height: 1.45)),
+        ]),
+      ),
+    );
+  }
+
+  @override
+  void dispose() { _input.dispose(); _scroll.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    final chatBody = Column(children: [
+      Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 8), child: Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_intelligentReady ? Icons.verified_rounded : Icons.lock_clock_rounded, color: _intelligentReady ? AppTheme.emerald : AppTheme.gold), SizedBox(width: 8),
+          Expanded(child: Text('मॉडल: ${AiProviderDefaults.requestedDefaultModelId}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+          if (_checkingReadiness || _sending) SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+        ]),
+        SizedBox(height: 6),
+        Text(_intelligentReady ? 'I AM READY · आदेश की प्रतीक्षा में' : (_checkingReadiness ? 'स्थायी जानकारी पढ़ी जा रही है…' : 'तैयारी पूरी नहीं हुई'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _intelligentReady ? AppTheme.emerald : AppTheme.adaptiveTextColor(AppTheme.ink))),
+        if (_readinessError != null) ...[
+          SizedBox(height: 6),
+          Text(_readinessError!, style: TextStyle(fontSize: 12, color: Colors.red)),
+          Align(alignment: Alignment.centerRight, child: TextButton(onPressed: _checkingReadiness ? null : _initializeIntelligent, child: Text('दोबारा जाँचें'))),
+        ],
+      ])))),
+      Expanded(child: _messages.isEmpty
+        ? Center(child: Padding(padding: EdgeInsets.all(28), child: Text('SEVA SANGAM की सेवाओं के बारे में सवाल पूछें। PIN-सुरक्षित कमांड सेवा तैयार होने तक कोई बदलाव नहीं होगा।', textAlign: TextAlign.center, style: TextStyle(height: 1.5))))
+        : ListView.builder(controller: _scroll, padding: const EdgeInsets.fromLTRB(14, 8, 14, 12), itemCount: _messages.length, itemBuilder: (context, index) => _bubble(_messages[index]))),
+      SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(child: TextField(controller: _input, enabled: _intelligentReady && !_checkingReadiness, minLines: 4, maxLines: 9, textInputAction: TextInputAction.newline, decoration: InputDecoration(hintText: _intelligentReady ? 'अपना सवाल लिखें…' : 'I AM READY के बाद ही आदेश दे सकेंगे…', border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), filled: true))),
+        SizedBox(width: 8),
+        IconButton.filled(onPressed: _sending || !_loaded || !_intelligentReady || _checkingReadiness ? null : _send, icon: Icon(Icons.send_rounded), style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white)),
+      ]))),
+    ]);
+    if (widget.embedded) return chatBody;
+    return Scaffold(
+      appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('SEVA SANGAM · INTELLIGENT', maxLines: 1, overflow: TextOverflow.ellipsis))])),
+      body: chatBody,
+    );
+  }
+}
+).hasMatch(prompt)) {
+        if (mounted) setState(() => _messages.add({
+          'role': 'error',
+          'text': 'पुराना कमांड PIN रद्द कर दिया गया है। नया PIN अभी सेट नहीं है; कोई Draft नहीं बना और कोई बदलाव नहीं हुआ।'
+        }));
+        return;
+      }
+      final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
+      if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
+      return;
+    } catch (e) {
+      if (mounted) setState(() => _messages.add({'role': 'error', 'text': e.toString()}));
+    } finally {
+      if (mounted) { setState(() => _sending = false); _saveHistory(); _scrollToBottom(); }
+    }
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) _scroll.animateTo(_scroll.position.maxScrollExtent, duration: Duration(milliseconds: 250), curve: Curves.easeOut);
+    });
+  }
+
+  Widget _bubble(Map<String, String> message) {
+    final role = message['role'];
+    final isUser = role == 'user';
+    final isError = role == 'error';
+    final content = message['text'] ?? '';
+    return Align(
+      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.88),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isUser ? AppTheme.forest : (isError ? (AppTheme.isDarkMode ? Colors.black : Colors.red.shade50) : AppTheme.adaptiveSurfaceColor),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: isError ? Colors.red.shade200 : AppTheme.border),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(isUser ? 'आप' : (isError ? 'कनेक्शन समस्या' : 'SEVA SANGAM · स्मार्ट सहायक'),
+            style: TextStyle(fontWeight: FontWeight.bold, color: isUser ? Colors.white : (isError ? Colors.red.shade700 : AppTheme.adaptiveTextColor(AppTheme.emerald)))),
+          SizedBox(height: 6),
+          SelectableText(content, style: TextStyle(color: isUser ? Colors.white : AppTheme.adaptiveTextColor(AppTheme.ink), height: 1.45)),
+        ]),
+      ),
+    );
+  }
+
+  @override
+  void dispose() { _input.dispose(); _scroll.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    final chatBody = Column(children: [
+      Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 8), child: Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_intelligentReady ? Icons.verified_rounded : Icons.lock_clock_rounded, color: _intelligentReady ? AppTheme.emerald : AppTheme.gold), SizedBox(width: 8),
+          Expanded(child: Text('मॉडल: ${AiProviderDefaults.requestedDefaultModelId}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+          if (_checkingReadiness || _sending) SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+        ]),
+        SizedBox(height: 6),
+        Text(_intelligentReady ? 'I AM READY · आदेश की प्रतीक्षा में' : (_checkingReadiness ? 'स्थायी जानकारी पढ़ी जा रही है…' : 'तैयारी पूरी नहीं हुई'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _intelligentReady ? AppTheme.emerald : AppTheme.adaptiveTextColor(AppTheme.ink))),
+        if (_readinessError != null) ...[
+          SizedBox(height: 6),
+          Text(_readinessError!, style: TextStyle(fontSize: 12, color: Colors.red)),
+          Align(alignment: Alignment.centerRight, child: TextButton(onPressed: _checkingReadiness ? null : _initializeIntelligent, child: Text('दोबारा जाँचें'))),
+        ],
+      ])))),
+      Expanded(child: _messages.isEmpty
+        ? Center(child: Padding(padding: EdgeInsets.all(28), child: Text('SEVA SANGAM की सेवाओं के बारे में सवाल पूछें। PIN-सुरक्षित कमांड सेवा तैयार होने तक कोई बदलाव नहीं होगा।', textAlign: TextAlign.center, style: TextStyle(height: 1.5))))
+        : ListView.builder(controller: _scroll, padding: const EdgeInsets.fromLTRB(14, 8, 14, 12), itemCount: _messages.length, itemBuilder: (context, index) => _bubble(_messages[index]))),
+      SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(child: TextField(controller: _input, enabled: _intelligentReady && !_checkingReadiness, minLines: 4, maxLines: 9, textInputAction: TextInputAction.newline, decoration: InputDecoration(hintText: _intelligentReady ? 'अपना सवाल लिखें…' : 'I AM READY के बाद ही आदेश दे सकेंगे…', border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), filled: true))),
+        SizedBox(width: 8),
+        IconButton.filled(onPressed: _sending || !_loaded || !_intelligentReady || _checkingReadiness ? null : _send, icon: Icon(Icons.send_rounded), style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white)),
+      ]))),
+    ]);
+    if (widget.embedded) return chatBody;
+    return Scaffold(
+      appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('SEVA SANGAM · INTELLIGENT', maxLines: 1, overflow: TextOverflow.ellipsis))])),
+      body: chatBody,
+    );
+  }
+}
+).hasMatch(prompt)) {
+        if (mounted) setState(() => _messages.add({
+          'role': 'error',
+          'text': 'पुराना कमांड PIN रद्द कर दिया गया है। नया PIN अभी सेट नहीं है; कोई Draft नहीं बना और कोई बदलाव नहीं हुआ।'
+        }));
+        return;
+      }
+      final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
+      if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
+      return;
+    } catch (e) {
+      if (mounted) setState(() => _messages.add({'role': 'error', 'text': e.toString()}));
+    } finally {
+      if (mounted) { setState(() => _sending = false); _saveHistory(); _scrollToBottom(); }
+    }
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) _scroll.animateTo(_scroll.position.maxScrollExtent, duration: Duration(milliseconds: 250), curve: Curves.easeOut);
+    });
+  }
+
+  Widget _bubble(Map<String, String> message) {
+    final role = message['role'];
+    final isUser = role == 'user';
+    final isError = role == 'error';
+    final content = message['text'] ?? '';
+    return Align(
+      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.88),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isUser ? AppTheme.forest : (isError ? (AppTheme.isDarkMode ? Colors.black : Colors.red.shade50) : AppTheme.adaptiveSurfaceColor),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: isError ? Colors.red.shade200 : AppTheme.border),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(isUser ? 'आप' : (isError ? 'कनेक्शन समस्या' : 'SEVA SANGAM · स्मार्ट सहायक'),
+            style: TextStyle(fontWeight: FontWeight.bold, color: isUser ? Colors.white : (isError ? Colors.red.shade700 : AppTheme.adaptiveTextColor(AppTheme.emerald)))),
+          SizedBox(height: 6),
+          SelectableText(content, style: TextStyle(color: isUser ? Colors.white : AppTheme.adaptiveTextColor(AppTheme.ink), height: 1.45)),
+        ]),
+      ),
+    );
+  }
+
+  @override
+  void dispose() { _input.dispose(); _scroll.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    final chatBody = Column(children: [
+      Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 8), child: Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_intelligentReady ? Icons.verified_rounded : Icons.lock_clock_rounded, color: _intelligentReady ? AppTheme.emerald : AppTheme.gold), SizedBox(width: 8),
+          Expanded(child: Text('मॉडल: ${AiProviderDefaults.requestedDefaultModelId}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+          if (_checkingReadiness || _sending) SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+        ]),
+        SizedBox(height: 6),
+        Text(_intelligentReady ? 'I AM READY · आदेश की प्रतीक्षा में' : (_checkingReadiness ? 'स्थायी जानकारी पढ़ी जा रही है…' : 'तैयारी पूरी नहीं हुई'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _intelligentReady ? AppTheme.emerald : AppTheme.adaptiveTextColor(AppTheme.ink))),
+        if (_readinessError != null) ...[
+          SizedBox(height: 6),
+          Text(_readinessError!, style: TextStyle(fontSize: 12, color: Colors.red)),
+          Align(alignment: Alignment.centerRight, child: TextButton(onPressed: _checkingReadiness ? null : _initializeIntelligent, child: Text('दोबारा जाँचें'))),
+        ],
+      ])))),
+      Expanded(child: _messages.isEmpty
+        ? Center(child: Padding(padding: EdgeInsets.all(28), child: Text('SEVA SANGAM की सेवाओं के बारे में सवाल पूछें। PIN-सुरक्षित कमांड सेवा तैयार होने तक कोई बदलाव नहीं होगा।', textAlign: TextAlign.center, style: TextStyle(height: 1.5))))
+        : ListView.builder(controller: _scroll, padding: const EdgeInsets.fromLTRB(14, 8, 14, 12), itemCount: _messages.length, itemBuilder: (context, index) => _bubble(_messages[index]))),
+      SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(child: TextField(controller: _input, enabled: _intelligentReady && !_checkingReadiness, minLines: 4, maxLines: 9, textInputAction: TextInputAction.newline, decoration: InputDecoration(hintText: _intelligentReady ? 'अपना सवाल लिखें…' : 'I AM READY के बाद ही आदेश दे सकेंगे…', border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), filled: true))),
+        SizedBox(width: 8),
+        IconButton.filled(onPressed: _sending || !_loaded || !_intelligentReady || _checkingReadiness ? null : _send, icon: Icon(Icons.send_rounded), style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white)),
+      ]))),
+    ]);
+    if (widget.embedded) return chatBody;
+    return Scaffold(
+      appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('SEVA SANGAM · INTELLIGENT', maxLines: 1, overflow: TextOverflow.ellipsis))])),
+      body: chatBody,
+    );
+  }
+}
+), '').trimRight() : prompt;
     _input.clear();
-    setState(() { _messages.add({'role': 'user', 'text': prompt}); _sending = true; });
+    setState(() { _messages.add({'role': 'user', 'text': safePrompt}); _sending = true; });
     _saveHistory();
     _scrollToBottom();
     try {
