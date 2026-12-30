@@ -290,8 +290,8 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
         Row(children: [
           const Icon(Icons.workspace_premium_rounded, color: Color(0xFFFFD978), size: 30),
           const SizedBox(width: 9),
-          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(hi ? 'सेवा संगम' : 'SEVA SANGAM', style: const TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 17, letterSpacing: .7)),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(hi ? 'सेवा संगम' : 'SEVA SANGAM, style: const TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 17, letterSpacing: .7)),
           ])),
           Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
             decoration: BoxDecoration(color: const Color(0xFFFFE7A8), borderRadius: BorderRadius.circular(20)),
