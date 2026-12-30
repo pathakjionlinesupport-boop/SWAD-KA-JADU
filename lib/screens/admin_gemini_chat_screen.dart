@@ -126,13 +126,18 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   Future<void> _send() async {
     final prompt = _input.text.trim();
     if (prompt.isEmpty || _sending || !_loaded || !_intelligentReady || _checkingReadiness) return;
-    final hasPinSuffix = RegExp(r'\d{6}\s*
+    final hasPinSuffix = RegExp(r'\d{6}\s*$').hasMatch(prompt);
+    final safePrompt = hasPinSuffix
+        ? prompt.replaceFirst(RegExp(r'\s*\d{6}\s*$'), '').trimRight()
+        : prompt;
+    _input.clear();
+    setState(() { _messages.add({'role': 'user', 'text': safePrompt}); _sending = true; });
     _saveHistory();
     _scrollToBottom();
     try {
       // The former hard-coded PIN is revoked. Until the Cloudflare Worker
       // and device-bound biometric proof are configured, no command can create a Draft.
-      if (RegExp(r'\d{6}\s*
+      if (hasPinSuffix) {
         if (mounted) setState(() => _messages.add({
           'role': 'error',
           'text': 'पुराना कमांड PIN रद्द कर दिया गया है। नया PIN अभी सेट नहीं है; कोई Draft नहीं बना और कोई बदलाव नहीं हुआ।'
@@ -141,18 +146,11 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
       }
       final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
       if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
-      return;
     } catch (e) {
       if (mounted) setState(() => _messages.add({'role': 'error', 'text': e.toString()}));
     } finally {
       if (mounted) { setState(() => _sending = false); _saveHistory(); _scrollToBottom(); }
     }
-  }
-
-  void _scrollToBottom() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) _scroll.animateTo(_scroll.position.maxScrollExtent, duration: Duration(milliseconds: 250), curve: Curves.easeOut);
-    });
   }
 
   Widget _bubble(Map<String, String> message) {
