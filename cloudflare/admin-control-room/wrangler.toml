@@ -8,13 +8,12 @@ binding = "DB"
 database_name = "seva-sangam-admin-control"
 database_id = "CREATE_D1_DATABASE_BEFORE_DEPLOY"
 
-[[send_email]]
-name = "EMAIL"
-allowed_destination_addresses = ["SET_ADMIN_EMAIL_AFTER_CLOUDFLARE_SETUP"]
-allowed_sender_addresses = ["SET_VERIFIED_SENDER_ADDRESS"]
-
 [vars]
 APP_NAME = "SEVA SANGAM"
+FIREBASE_PROJECT_ID = "swad-ka-jadu"
+GEMINI_MODEL = "gemini-2.5-flash-lite"
 
-[secrets]
-required = ["PIN_PEPPER", "ADMIN_EMAIL", "ADMIN_BOOTSTRAP_SECRET", "GEMINI_API_KEY", "GITHUB_TOKEN", "RESET_BASE_URL", "ALERT_FROM"]
+# Set these with: npx wrangler secret put ADMIN_EMAIL
+# npx wrangler secret put PIN_PEPPER
+# npx wrangler secret put GEMINI_API_KEY
+# GitHub token is only needed when the PR/Build dispatch endpoints are deployed.
