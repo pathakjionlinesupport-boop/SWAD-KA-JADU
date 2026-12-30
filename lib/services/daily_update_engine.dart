@@ -562,7 +562,7 @@ class _DailyUpdateHomePanelState extends State<DailyUpdateHomePanel>{
   @override void initState(){super.initState();_future=DailyUpdateEngine.instance.loadHomeCards();}
   @override Widget build(BuildContext context)=>FutureBuilder<Map<String,String>>(future:_future,builder:(context,snapshot){
     final data=snapshot.data??const <String,String>{};
-    final visible=<String>['तिथि','हिंदी महीना','त्यौहार अलर्ट','मौसम','मंडी भाव','सोना-चाँदी','पेट्रोल','सुविचार','नौकरी अलर्ट','स्कीम अलर्ट'].where(data.containsKey).toList();
+    final visible=<String>['तिथि','हिंदी महीना','त्यौहार अलर्ट','सुविचार','कहानी','पहेली','श्लोक','चौपाई','सरकारी कागज','घरेलू नुस्खा'].where(data.containsKey).toList();
     if(visible.isEmpty)return const SizedBox.shrink();
     return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Row(children:[const Expanded(child:Text('आज की जानकारी',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900))),IconButton(tooltip:'फिर से अपडेट करें',onPressed:()=>setState(()=>_future=DailyUpdateEngine.instance.loadHomeCards()),icon:const Icon(Icons.refresh))]),
