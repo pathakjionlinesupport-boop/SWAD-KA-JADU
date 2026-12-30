@@ -170,7 +170,7 @@ class CustomerSettingsScreen extends StatelessWidget {
               contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
               leading: _settingIcon(Icons.translate_rounded),
               title: Text(hi ? 'भाषा' : 'Language', style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text(AppSettings.instance.language.value == 'en' ? 'English' : 'हिंदी', style: const TextStyle(fontSize: 11)),
+              subtitle: Text(hi ? 'हिंदी' : 'English', style: const TextStyle(fontSize: 11)),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _chooseLanguage(context),
             ),
