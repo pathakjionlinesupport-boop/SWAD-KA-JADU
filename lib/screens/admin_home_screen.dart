@@ -5,9 +5,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../services/app_update_service.dart';
 import '../services/gemini_matching_service.dart';
-import 'admin_draft_manager_screen.dart';
+import '../services/intelligent_diary_service.dart';
 import 'admin_government_schemes_screen.dart';
-import 'admin_orders_screen.dart';
 import 'admin_gemini_chat_screen.dart';
 import 'admin_gemini_settings_screen.dart';
 import 'admin_local_security_screen.dart';
@@ -21,6 +20,9 @@ import 'admin_provider_approval_screen.dart';
 import 'admin_service_matching_screen.dart';
 import 'admin_gemini_matching_screen.dart';
 import 'admin_service_controls_screen.dart';
+import 'admin_smart_draft_box_screen.dart';
+import 'admin_manual_settings_screen.dart';
+import 'admin_smart_order_box_screen.dart';
 import '../widgets/brand_identity.dart';
 
 class AdminHomeScreen extends StatefulWidget {
@@ -97,6 +99,13 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       } while (_providerMatchingQueued && mounted && !_locking);
     } catch (error) {
       debugPrint('Automatic provider matching deferred: $error');
+      try {
+        await IntelligentDiaryService.instance.record(
+          action: 'Automatic provider matching failed',
+          how: 'Admin app Firestore listener → Gemini provider matching batch',
+          why: 'Pending vehicle/room/catering booking matching',
+          result: error.toString(), status: 'failed', workDone: 0, workRemaining: 1);
+      } catch (_) {}
     } finally {
       _providerMatchingRunning = false;
       if (_providerMatchingQueued && mounted && !_locking) _queueProviderMatching();
@@ -124,6 +133,13 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       } while (_serviceMatchingQueued && mounted && !_locking);
     } catch (error) {
       debugPrint('Automatic service/marriage matching deferred: $error');
+      try {
+        await IntelligentDiaryService.instance.record(
+          action: 'Automatic service/marriage matching failed',
+          how: 'Admin app Firestore listener → Gemini service/marriage matching batch',
+          why: 'Pending special service or approved marriage profile matching',
+          result: error.toString(), status: 'failed', workDone: 0, workRemaining: 1);
+      } catch (_) {}
     } finally {
       _serviceMatchingRunning = false;
       if (_serviceMatchingQueued && mounted && !_locking) _queueServiceMatching();
@@ -169,6 +185,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     if (mounted) setState(() {});
   }
 
+  // ignore: unused_element
   void _openApplicationOption(String value) {
     switch (value) {
       case 'government_schemes': _open(const AdminGovernmentSchemesScreen()); break;
@@ -194,38 +211,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     appBar: AppBar(
       title: Row(mainAxisSize: MainAxisSize.min, children: [BrandEmblem(size: 34), const SizedBox(width: 9), Flexible(child: BrandWordmark(compact: true))]),
       actions: [
-        PopupMenuButton<String>(
-          tooltip: 'एप्लिकेशन सेटिंग',
-          icon: const Icon(Icons.tune_rounded),
-          onSelected: _openApplicationOption,
-          itemBuilder: (context) => const [
-            PopupMenuItem(value: 'government_schemes', child: Text('सरकारी स्कीम अपडेट करो')),
-            PopupMenuItem(value: 'platform', child: Text('केंद्रीय ऐप और संपर्क सेटिंग')),
-            PopupMenuItem(value: 'food_cities', child: Text('खाना: शहर चालू / बंद')),
-            PopupMenuItem(value: 'provider_approvals', child: Text('Worker / Restaurant / Product मंजूरी')),
-            PopupMenuItem(value: 'service_matching', child: Text('गाड़ी / कमरा / Catering Match')),
-            PopupMenuItem(value: 'gemini_matching', child: Text('सेवा / विवाह Matching Draft')),
-            PopupMenuItem(value: 'service_controls', child: Text('सभी सेवाएँ चालू / बंद')),
-            PopupMenuItem(value: 'payment', child: Text('पेमेंट और QR सेटिंग')),
-            PopupMenuItem(value: 'customers', child: Text('पंजीकृत ग्राहक जानकारी')),
-            PopupMenuItem(value: 'membership', child: Text('सदस्यता कार्ड सेटिंग')),
-            PopupMenuItem(value: 'gemini', child: Text('Gemini API Key सेटिंग')),
-            PopupMenuItem(value: 'security', child: Text('एडमिन सुरक्षा सेटिंग')),
-            PopupMenuItem(value: 'gemini_chat', child: Text('Gemini कमांड चैट')),
-            PopupMenuItem(value: 'app_update', child: Text('ऐप अपडेट जाँचें')),
-            PopupMenuItem(value: 'work_registry', child: Text('काम का बँटवारा: Admin / Automatic')),
-          ],
-        ),
-        PopupMenuButton<String>(
-          tooltip: 'ऑर्डर और ड्राफ्ट',
-          icon: const Icon(Icons.receipt_long_rounded),
-          onSelected: (value) {
-            if (value == 'drafts') _open(AdminDraftManagerScreen());
-          },
-          itemBuilder: (context) => const [
-            PopupMenuItem(value: 'drafts', child: Text('ड्राफ्ट बॉक्स')),
-          ],
-        ),
         IconButton(
           tooltip: 'लॉगआउट करें',
           onPressed: _locking ? null : _lockAdmin,
@@ -235,16 +220,31 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     ),
     body: SafeArea(child: Column(children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
         child: Row(children: [
-          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('सभी ऑर्डर और बुकिंग', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-            Text('खाना • कैटरिंग • यात्रा • विशेष काम', style: TextStyle(fontSize: 11)),
-          ])),
-          const Icon(Icons.inbox_rounded),
+          const Expanded(child: Text('SMART CHAT BOX', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
+          IconButton(
+            tooltip: 'Smart Draft Box',
+            visualDensity: VisualDensity.compact,
+            onPressed: () => _open(const AdminSmartDraftBoxScreen()),
+            icon: const Icon(Icons.inventory_2_outlined),
+          ),
+          IconButton(
+            tooltip: 'Smart Order Box',
+            visualDensity: VisualDensity.compact,
+            onPressed: () => _open(const AdminSmartOrderBoxScreen()),
+            icon: const Icon(Icons.receipt_long_outlined),
+          ),
+          IconButton(
+            tooltip: 'Manual Setting',
+            visualDensity: VisualDensity.compact,
+            onPressed: () => _open(const AdminManualSettingsScreen()),
+            icon: const Icon(Icons.settings_outlined),
+          ),
         ]),
       ),
-      Expanded(child: AdminOrdersScreen(embedded: true)),
+      const Divider(height: 1),
+      Expanded(child: AdminGeminiChatScreen(embedded: true)),
     ])),
   );
 }

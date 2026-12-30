@@ -1,6 +1,7 @@
 import 'dart:convert';
 import '../services/admin_draft_store.dart';
 import 'admin_draft_action_service.dart';
+import 'intelligent_diary_service.dart';
 import 'gemini_api_service.dart';
 
 class AiAgentRunResult {
@@ -55,32 +56,69 @@ class AiCommandOrchestrator {
       try {
         catalogue = await AdminDraftActionService.instance.readCatalogueForAdmin();
       } catch (_) {
-        // Text-only proposals remain possible, but no executable action is attached.
+        // Catalogue access is optional for a text-only response.
       }
       final answer = await GeminiApiService.instance.sendTextOnlyMessage('''
-आप SEVA SANGAM के Admin Intelligent सहायक हैं। यह मालिक का अधिकृत आदेश है।
-मूल आदेश:
+आप SEVA SANGAM के Admin Intelligent सहायक हैं। यह मालिक का PIN + device authorization के बाद अधिकृत कमांड है।
+आदेश:
 $command
 
-मौजूदा Firestore उत्पाद कैटलॉग (केवल exact IDs पर प्रस्ताव बनाएँ):
+मौजूदा उत्पाद कैटलॉग:
 ${catalogue.take(120).toList()}
 
-सिर्फ नीचे के 5 Action प्रकार अनुमत हैं:
-1) update_product: केवल ऊपर की exact productId; fields price (>0), available (boolean), discountPercent (0..100 integer), name, description, categoryId इनमें से exact हो: breakfast, indian, fast_food, chinese, south_indian, snacks, chaat_street_food, paratha_kulcha। नया उत्पाद/delete/imageUrl नहीं।
-2) set_category_visibility: categoryId इनमें से exact हो: breakfast, indian, fast_food, chinese, south_indian, snacks, chaat_street_food, paratha_kulcha; visible true/false।
-3) update_global_settings: केवल मौजूदा customer contact settings के title, message, phone, whatsapp, email, website, facebook, instagram, youtube, telegram, other और showPhone/showWhatsapp/showEmail/showWebsite/showFacebook/showInstagram/showYoutube/showTelegram/showOther fields। Admin निजी जानकारी, auth, payment या security settings नहीं।
-4) publish_poster: title, headline, message और theme (food/temple/festival/service) दें। यह मौजूदा offline vector poster generator से image बनाकर customer app के current poster स्थान पर प्रकाशित करेगा; 500 KB सीमा से बड़ी image सुरक्षित रूप से reject होगी।\n5) github_patch: केवल तब जब आदेश में code change स्पष्ट हो और पूरा, संदर्भ-संगत file content बनाया जा सके। files में path और पूरा content दें; केवल lib/, test/, assets/, docs/, pubspec.yaml या README.md स्वीकार होंगे। Secret, login, payment, Firebase rules, Firestore data, सात सेवाओं के मूल व्यवहार या security bypass को न बदलें।
-Payment/payment verification, booking acceptance, matching, contact disclosure, security, customer deletion या कोई अन्य Action कभी न बनाएँ।
-यदि कमांड इन सीमाओं में न हो या जानकारी अधूरी हो तो ACTION_JSON: {"type":"none"} लिखें।
-अंत में एक पंक्ति अनिवार्य: ACTION_JSON: {"type":"none"}
-- पहले आसान हिंदी में Draft दें: क्या, क्यों, Accept पर वास्तविक असर, जोखिम, जाँच और rollback।
-- अभी कोई live कार्रवाई न करें और सफलता का दावा न करें।
+स्पष्ट, सीमित और कम-जोखिम वाले काम सीधे करने के लिए केवल ये Action बनाएं:
+1) update_product: ऊपर दिए गए exact productId पर price (>0), available (boolean), discountPercent (0..100 integer), name, description या categoryId बदलें। categoryId केवल breakfast, indian, fast_food, chinese, south_indian, snacks, chaat_street_food, paratha_kulcha में हो।
+2) set_category_visibility: exact categoryId और visible true/false।
+3) update_global_settings: केवल customer contact settings के title, message, phone, whatsapp, email, website, facebook, instagram, youtube, telegram, other और show* fields।
+4) publish_poster: title, headline, message और theme food/temple/festival/service।
+इन चार में कमांड स्पष्ट हो तो एक सही ACTION_JSON दें। PIN + device authorization पहले हो चुका है; app allow-list validate करके action सीधे apply और read-back verify करेगी। इस स्थिति में Draft नहीं बनाना।
+
+Code change, नई सुविधा/स्क्रीन, GitHub patch या बड़ा जोखिम वाला बदलाव हो तो github_patch JSON बनाएं। files में path और पूरा content दें; केवल lib/, test/, assets/, docs/, pubspec.yaml या README.md। Secret, login, payment methods, Firestore data, Firebase rules, सात सेवाओं के मूल व्यवहार या security bypass न बदलें।
+Payment/UTR verification, booking accept/reject, provider assignment, matching approval, contact disclosure, security, customer deletion या अन्य high-risk काम सीधे न करें। ऐसे काम के लिए बताएं कि Admin को Smart Order Box या Manual Setting में निर्णय करना होगा।
+अस्पष्ट, अधूरी या allow-list से बाहर कमांड पर ACTION_JSON: {"type":"none"} दें और कोई Draft न बनाएं।
+उत्तर आसान हिंदी में दें। सीधा action हो तो बदलाव और verification बताएँ। github_patch हो तो प्रस्ताव, असर, जोखिम, परीक्षण और rollback बताएँ।
+अंत में केवल एक ACTION_JSON line दें: direct action का सही JSON, code change के लिए github_patch JSON, अन्यथा {"type":"none"}।
 ''');
       final actionPayload = _extractActionPayload(answer);
       final details = answer.replaceFirst(
         RegExp(r'\n?ACTION_JSON:\s*\{.*\}\s*$', dotAll: true),
         '',
       ).trim();
+
+      if (actionPayload != null && actionPayload['type'] != 'github_patch') {
+        final applied = await AdminDraftActionService.instance.apply(actionPayload);
+        final summary = 'सीधा सुरक्षित बदलाव पूरा और दोबारा पढ़कर सत्यापित: ${applied.join(', ')}';
+        await IntelligentDiaryService.instance.record(
+          action: 'Admin Chat direct action',
+          how: 'PIN + device authorization → allow-list validation → Firestore apply → read-back verification',
+          why: 'मालिक ने अधिकृत सुरक्षित बदलाव कमांड दिया',
+          result: summary,
+          status: 'success',
+          workDone: applied.length,
+          workRemaining: 0,
+          actor: 'Intelligent (Admin command)',
+          safeDetails: {'actionType': actionPayload['type']},
+        );
+        return AiAgentRunResult(agentName: agentName, success: true, summary: summary);
+      }
+
+      if (actionPayload == null) {
+        final summary = details.isEmpty
+            ? 'यह कमांड सुरक्षित सीधे-कार्रवाई सूची में नहीं है। कोई बदलाव नहीं किया गया। आवश्यक निर्णय Smart Order Box या Manual Setting में Admin करेगा।'
+            : details;
+        await IntelligentDiaryService.instance.record(
+          action: 'Admin Chat command reviewed',
+          how: 'PIN authorization → AI classification; no allow-listed live action found',
+          why: 'मालिक की कमांड का सुरक्षित वर्गीकरण',
+          result: summary,
+          status: 'pending',
+          workDone: 0,
+          workRemaining: 1,
+          actor: 'Intelligent',
+        );
+        return AiAgentRunResult(agentName: agentName, success: true, summary: summary);
+      }
+
       final id = '${commandId}_online';
       await AdminDraftStore.instance.add(AdminDraft(
         id: id,
@@ -94,21 +132,31 @@ Payment/payment verification, booking acceptance, matching, contact disclosure, 
         agentName: agentName,
         actionPayload: actionPayload,
       ));
+      await IntelligentDiaryService.instance.record(
+        action: 'Admin Chat created approval Draft',
+        how: 'PIN authorization → bounded GitHub patch proposal → local Draft Store',
+        why: 'Code change के लिए मालिक की अलग मंजूरी आवश्यक है',
+        result: 'Draft तैयार है; कोई live code change लागू नहीं हुआ।',
+        status: 'pending',
+        workDone: 0,
+        workRemaining: 1,
+        actor: 'Intelligent',
+        safeDetails: {'draftId': id},
+      );
       return AiAgentRunResult(agentName: agentName, success: true, draftId: id, summary: details);
     } catch (error) {
-      final id = '${commandId}_online';
-      await AdminDraftStore.instance.add(AdminDraft(
-        id: id,
-        title: 'Gemini — ${_titleFrom(command)}',
-        details: 'ऑनलाइन ड्राफ्ट तैयार नहीं हो सका।\nकारण: $error\nस्थिति: असफल; कोई बदलाव लागू नहीं हुआ।',
-        category: 'AI प्रस्ताव',
-        cost: '0',
-        costType: 'मुफ्त',
-        createdAt: DateTime.now(),
-        sourceCommandId: commandId,
-        agentName: agentName,
-      ));
-      return AiAgentRunResult(agentName: agentName, success: false, draftId: id, error: error.toString());
+      try {
+        await IntelligentDiaryService.instance.record(
+          action: 'Admin Chat command failed',
+          how: 'PIN authorization → Intelligent command classification / safe action attempt',
+          why: 'अधिकृत कमांड पूरी नहीं हो सकी',
+          result: error.toString(),
+          status: 'failed',
+          workDone: 0,
+          workRemaining: 1,
+        );
+      } catch (_) {}
+      return AiAgentRunResult(agentName: agentName, success: false, error: error.toString());
     }
   }
 

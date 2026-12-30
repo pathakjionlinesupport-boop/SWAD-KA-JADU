@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'gemini_api_service.dart';
+import 'intelligent_diary_service.dart';
 
 /// Gemini suggests candidates; only an authenticated admin can disclose contacts or confirm.
 class GeminiMatchingService {
@@ -65,6 +66,13 @@ class GeminiMatchingService {
       if (!fresh.any((g) => g.id == id)) continue;
       await _save('marriage', bride.id, id!, result); count++;
     }
+    await IntelligentDiaryService.instance.record(
+      action: 'Automatic service / marriage matching batch',
+      how: 'Firestore pending requests and approved profiles → Gemini candidate evaluation → matchingDrafts proposal',
+      why: 'योग्य सेवा कर्मी और विवाह उम्मीदवारों के प्रस्ताव तैयार करना; कोई booking/contact auto-confirm नहीं',
+      result: 'इस batch में $count matching प्रस्ताव बनाए गए।',
+      status: 'success', workDone: count, workRemaining: 0, actor: 'Intelligent',
+    );
     return count;
   }
 
@@ -181,6 +189,13 @@ class GeminiMatchingService {
     final catering = await db.collection('cateringBookings')
         .where('bookingStatus', isEqualTo: 'pending').limit(80).get();
     await matchRequests('cateringBookings', catering.docs, 'catering');
+    await IntelligentDiaryService.instance.record(
+      action: 'Automatic vehicle / room / catering provider matching batch',
+      how: 'Pending bookings + approved serviceProviders → Gemini evaluation → serviceMatchProposals',
+      why: 'ग्राहक की pending request के लिए उपयुक्त provider proposal देना; booking अपने-आप confirm नहीं',
+      result: 'इस batch में $created provider प्रस्ताव बनाए गए।',
+      status: 'success', workDone: created, workRemaining: 0, actor: 'Intelligent',
+    );
     return created;
   }
 
@@ -241,7 +256,13 @@ class GeminiMatchingService {
     if(!a.exists||!b.exists) throw Exception('एक पक्ष का रिकॉर्ड उपलब्ध नहीं है।');
     return {'a':a.data()!,'b':b.data()!};
   }
-  Future<void> reject(String id) => _db.collection('matchingDrafts').doc(id).delete();
+  Future<void> reject(String id) async {
+    await _db.collection('matchingDrafts').doc(id).delete();
+    await IntelligentDiaryService.instance.record(
+      action: 'Admin rejected matching proposal', how: 'Admin decision in matching review',
+      why: 'AI matching proposal का Admin निर्णय', result: 'Matching proposal अस्वीकार किया गया।',
+      status: 'success', safeDetails: {'proposalId': id});
+  }
   Future<void> accept(String id,Map<String,dynamic> d,Map<String,dynamic> parties) async {
     final a=parties['a'] as Map<String,dynamic>, b=parties['b'] as Map<String,dynamic>;
     final auid=(a['uid']??'').toString(), buid=(b['uid']??'').toString();
@@ -266,6 +287,12 @@ class GeminiMatchingService {
       'updatedAt':FieldValue.serverTimestamp(),
     });
     await batch.commit();
+    await IntelligentDiaryService.instance.record(
+      action: 'Admin accepted matching proposal',
+      how: 'Both party records loaded → Admin verified consent → atomic Firestore confirmation',
+      why: 'दोनों पक्षों की सहमति के बाद अंतिम Match निर्णय',
+      result: 'Matching confirmed; contact disclosure is controlled by existing consent workflow.',
+      status: 'success', safeDetails: {'proposalId': id, 'serviceType': d['serviceType']});
   }
   Map<String,dynamic> _marriageInfo(Map<String,dynamic> d)=>{'profileType':d['profileType']??'','age':d['age']??'','education':d['education']??'','profession':d['profession']??'','city':d['city']??'','about':d['about']??''};
   Map<String,dynamic> _bookingInfo(Map<String,dynamic> d)=>{'category':d['workType']??d['serviceCategory']??'','description':d['description']??'','area':d['serviceAddress']??''};

@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../services/intelligent_diary_service.dart';
 
 class AdminGovernmentSchemesScreen extends StatefulWidget {
   const AdminGovernmentSchemesScreen({super.key});
@@ -23,8 +24,17 @@ class _AdminGovernmentSchemesScreenState extends State<AdminGovernmentSchemesScr
         'requestedBy': user.uid, 'status': 'queued', 'createdAt': FieldValue.serverTimestamp(),
         'scope': ['central', 'punjab'], 'domains': ['pib.gov.in', 'india.gov.in', 'upsc.gov.in', 'ibps.in'],
       });
+      await IntelligentDiaryService.instance.record(
+        action: 'Government schemes update requested', how: 'Manual Setting → governmentSchemeRequests queue',
+        why: 'नए सरकारी स्कीम और नौकरी रिकॉर्ड लाने का अनुरोध',
+        result: 'Request queue में दर्ज हुई; Worker अगले run में उठाएगा।',
+        status: 'success', workDone: 1, workRemaining: 1);
       setState(() => status = 'माँग queue में दर्ज है। Worker इसे अगले run में उठाएगा। Draft मुख्य Admin Draft Box में दिखाई देगा।');
     } catch (error) {
+      try { await IntelligentDiaryService.instance.record(
+        action: 'Government schemes request failed', how: 'Manual Setting → governmentSchemeRequests queue',
+        why: 'नए सरकारी स्कीम और नौकरी रिकॉर्ड माँगना', result: error.toString(), status: 'failed',
+        workDone: 0, workRemaining: 1); } catch (_) {}
       setState(() => status = 'माँग दर्ज नहीं हुई: $error');
     } finally {
       if (mounted) setState(() => busy = false);

@@ -3,6 +3,7 @@ import '../widgets/brand_identity.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../services/local_security_service.dart';
+import '../services/intelligent_diary_service.dart';
 import '../theme/app_theme.dart';
 import 'admin_home_screen.dart';
 
@@ -42,7 +43,14 @@ class _AdminLocalSecurityScreenState extends State<AdminLocalSecurityScreen> {
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text('कोड सुरक्षित कर लिए'))],
       ));
       if(mounted)_enter();
-    }catch(e){if(mounted)setState(()=>error=e.toString().replaceFirst('Bad state: ',''));}
+    }catch(e){
+      await IntelligentDiaryService.instance.record(
+        action: 'Admin additional security setup failed',
+        how: 'Local secure security setup validation / save',
+        why: 'Admin account की अतिरिक्त सुरक्षा सेट करना',
+        result: e.toString(), status: 'failed', workDone: 0, workRemaining: 1);
+      if(mounted)setState(()=>error=e.toString().replaceFirst('Bad state: ',''));
+    }
     finally{if(mounted)setState(()=>busy=false);}
   }
   Future<void> _bioLogin() async {

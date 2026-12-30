@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../widgets/brand_identity.dart';
+import '../services/intelligent_diary_service.dart';
 
 class AdminProviderApprovalScreen extends StatelessWidget {
   const AdminProviderApprovalScreen({super.key});
@@ -16,8 +17,16 @@ class AdminProviderApprovalScreen extends StatelessWidget {
     if (collection == 'restaurantPartners') update['reviewNote'] = '';
     try {
       await FirebaseFirestore.instance.collection(collection).doc(id).update(update);
+      await IntelligentDiaryService.instance.record(
+        action: 'Provider / product approval status changed', how: 'Manual Setting → approval review',
+        why: 'आवेदन की Admin जाँच और स्थिति तय करना', result: '${collection}: ${status}',
+        status: 'success', safeDetails: {'collection': collection, 'recordId': id, 'status': status});
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('स्थिति अपडेट हो गई।')));
     } catch (e) {
+      try { await IntelligentDiaryService.instance.record(
+        action: 'Provider / product approval failed', how: 'Manual Setting → approval review',
+        why: 'आवेदन की Admin स्थिति बदलना', result: e.toString(), status: 'failed',
+        workDone: 0, workRemaining: 1, safeDetails: {'collection': collection, 'recordId': id, 'status': status}); } catch (_) {}
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('अपडेट नहीं हुआ: ' + e.toString())));
     }
   }

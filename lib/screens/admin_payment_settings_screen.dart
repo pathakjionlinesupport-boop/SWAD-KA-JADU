@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../widgets/brand_identity.dart';
+import '../services/intelligent_diary_service.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -83,10 +84,18 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
         'paypalAccountEmail': _paypalAccount.text.trim(),
         'paypalPaymentLink': _paypalLink.text.trim(),
       });
+      await IntelligentDiaryService.instance.record(
+        action: 'Payment instructions / QR updated', how: 'Manual Setting → paymentSettings/current',
+        why: 'मौजूदा payment instructions को Admin ने बदला', result: 'पेमेंट सेटिंग सेव हुई; UPI/QR/बैंक/PayPal मान डायरी में नहीं लिखे गए।',
+        status: 'success', workDone: 1, workRemaining: 0);
       if (!mounted) return;
       setState(() => _qr = bytes);
       _message('QR फोटो सर्वर पर सेव हुई। प्राप्तकर्ता जाँचें।');
-    } catch (_) {
+    } catch (error) {
+      try { await IntelligentDiaryService.instance.record(
+        action: 'Payment QR update failed', how: 'Manual Setting → paymentSettings/current',
+        why: 'Admin ने QR update करने की कोशिश की', result: error.toString(), status: 'failed',
+        workDone: 0, workRemaining: 1); } catch (_) {}
       if (mounted) _message('QR फोटो सेव नहीं हुई।');
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -113,8 +122,16 @@ class _AdminPaymentSettingsScreenState extends State<AdminPaymentSettingsScreen>
         'paypalAccountEmail': _paypalAccount.text.trim(),
         'paypalPaymentLink': _paypalLink.text.trim(),
       });
+      await IntelligentDiaryService.instance.record(
+        action: 'Payment instructions updated', how: 'Manual Setting → paymentSettings/current',
+        why: 'मौजूदा payment instructions को Admin ने बदला', result: 'पेमेंट सेटिंग सेव हुई; संवेदनशील payment मान डायरी में नहीं लिखे गए।',
+        status: 'success', workDone: 1, workRemaining: 0);
       if (mounted) _message('UPI ID सर्वर पर सेव हुई।');
-    } catch (_) {
+    } catch (error) {
+      try { await IntelligentDiaryService.instance.record(
+        action: 'Payment instructions update failed', how: 'Manual Setting → paymentSettings/current',
+        why: 'Admin ने payment instructions update करने की कोशिश की', result: error.toString(), status: 'failed',
+        workDone: 0, workRemaining: 1); } catch (_) {}
       if (mounted) _message('UPI ID सेव नहीं हुई।');
     } finally {
       if (mounted) setState(() => _busy = false);

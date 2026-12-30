@@ -2,9 +2,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../widgets/brand_identity.dart';
 import '../services/gemini_matching_service.dart';
+import '../services/intelligent_diary_service.dart';
 
 class AdminServiceMatchingScreen extends StatelessWidget {
-  const AdminServiceMatchingScreen({super.key});
+  const AdminServiceMatchingScreen({super.key, this.embedded = false});
+  final bool embedded;
 
   Future<void> _decideProposal(
     BuildContext context,
@@ -53,6 +55,12 @@ class AdminServiceMatchingScreen extends StatelessWidget {
         });
         await batch.commit();
       }
+      await IntelligentDiaryService.instance.record(
+        action: decision == 'approved' ? 'Admin approved provider matching proposal' : 'Admin rejected provider matching proposal',
+        how: 'Manual decision in Smart Draft Box / provider proposal review',
+        why: 'AI provider proposal का अंतिम Admin निर्णय',
+        result: decision == 'approved' ? 'मंजूरी के बाद provider booking से जोड़ा गया।' : 'प्रस्ताव अस्वीकार करके मौजूदा प्रक्रिया के अनुसार हटाया गया।',
+        status: 'success', safeDetails: {'proposalId': proposal.id, 'decision': decision});
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(decision == 'approved'
@@ -61,6 +69,10 @@ class AdminServiceMatchingScreen extends StatelessWidget {
         ));
       }
     } catch (error) {
+      try { await IntelligentDiaryService.instance.record(
+        action: 'Provider proposal decision failed', how: 'Smart Draft Box → provider proposal review',
+        why: 'AI provider proposal पर Admin निर्णय', result: error.toString(), status: 'failed',
+        workDone: 0, workRemaining: 1, safeDetails: {'proposalId': proposal.id, 'decision': decision}); } catch (_) {}
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('निर्णय लागू नहीं हुआ: $error')));
       }
@@ -106,7 +118,7 @@ class AdminServiceMatchingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
+    appBar: embedded ? null : AppBar(
       title: Row(children: [
         BrandEmblem(size: 30),
         const SizedBox(width: 9),
@@ -123,6 +135,10 @@ class AdminServiceMatchingScreen extends StatelessWidget {
                 content: Text(count == 0 ? 'कोई नया उपयुक्त प्रस्ताव नहीं मिला।' : '$count प्रस्ताव Admin समीक्षा में आए।'),
               ));
             } catch (error) {
+              try { await IntelligentDiaryService.instance.record(
+                action: 'Manual provider matching failed', how: 'Smart Draft Box → run provider batch',
+                why: 'Pending vehicle/room/catering bookings के लिए matching', result: error.toString(),
+                status: 'failed', workDone: 0, workRemaining: 1); } catch (_) {}
               if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text('AI matching नहीं हो सकी: $error')),
               );

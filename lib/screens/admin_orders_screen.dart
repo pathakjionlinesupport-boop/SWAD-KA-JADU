@@ -6,6 +6,7 @@ import '../widgets/brand_identity.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
 import 'service_receipt_screen.dart';
+import '../services/intelligent_diary_service.dart';
 
 class AdminOrdersScreen extends StatelessWidget {
   const AdminOrdersScreen({super.key, this.embedded = false});
@@ -43,11 +44,21 @@ class AdminOrdersScreen extends StatelessWidget {
         'paymentAmount': amount,
         'updatedAt': FieldValue.serverTimestamp(),
       });
+      await IntelligentDiaryService.instance.record(
+        action: 'Order/booking quotation updated', how: 'Admin Smart Order Box changed the quote',
+        why: 'ग्राहक के लिए सेवा की राशि तय करना', result: 'कोटेशन राशि सेव हुई।',
+        status: 'success', safeDetails: {'collection': entry.collection, 'recordId': entry.id, 'amount': amount});
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कोटेशन राशि सेव हो गई। ग्राहक को बुकिंग कन्फर्म होने पर भुगतान विकल्प दिखेगा।')));
       }
     } catch (error) {
       debugPrint('Service quote update failed: $error');
+      try {
+        await IntelligentDiaryService.instance.record(
+          action: 'Order/booking quotation update failed', how: 'Admin Smart Order Box quote save',
+          why: 'सेवा राशि तय करना', result: error.toString(), status: 'failed',
+          workDone: 0, workRemaining: 1, safeDetails: {'collection': entry.collection, 'recordId': entry.id});
+      } catch (_) {}
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कोटेशन सेव नहीं हुआ। Firestore अनुमति जाँचें।')));
       }
@@ -59,8 +70,18 @@ class AdminOrdersScreen extends StatelessWidget {
       await FirebaseFirestore.instance.collection(entry.collection).doc(entry.id).update({
         ...changes, 'updatedAt': FieldValue.serverTimestamp(),
       });
+      await IntelligentDiaryService.instance.record(
+        action: 'Order/booking status updated', how: 'Admin action in Smart Order Box',
+        why: 'बुकिंग/सेवा की स्थिति का Admin निर्णय', result: 'स्थिति अपडेट हुई: ${changes.keys.join(', ')}',
+        status: 'success', safeDetails: {'collection': entry.collection, 'recordId': entry.id, 'fields': changes.keys.join(', ')});
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('सेवा स्थिति अपडेट हुई।')));
     } catch (e) {
+      try {
+        await IntelligentDiaryService.instance.record(
+          action: 'Order/booking status update failed', how: 'Admin Smart Order Box status save',
+          why: 'बुकिंग स्थिति बदलना', result: e.toString(), status: 'failed',
+          workDone: 0, workRemaining: 1, safeDetails: {'collection': entry.collection, 'recordId': entry.id});
+      } catch (_) {}
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('स्थिति अपडेट नहीं हुई: ' + e.toString())));
     }
   }
@@ -146,12 +167,21 @@ class AdminOrdersScreen extends StatelessWidget {
         'assignedProviderRate': (provider['expectedRate'] ?? '').toString(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
+      await IntelligentDiaryService.instance.record(
+        action: 'Approved provider assigned', how: 'Admin selected an approved provider in Smart Order Box',
+        why: 'लंबित सेवा बुकिंग के लिए उपयुक्त प्रदाता चुनना',
+        result: 'प्रदाता जोड़ा गया; अंतिम बुकिंग पुष्टि अलग से Admin करेगा।',
+        status: 'success', safeDetails: {'collection': entry.collection, 'recordId': entry.id, 'providerType': providerType});
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('प्रदाता जोड़ दिया गया। बुकिंग की अंतिम पुष्टि Admin अलग से करेगा।')),
         );
       }
     } catch (error) {
+      try { await IntelligentDiaryService.instance.record(
+        action: 'Approved provider assignment failed', how: 'Admin Smart Order Box → provider selection',
+        why: 'Pending booking के लिए approved provider चुनना', result: error.toString(), status: 'failed',
+        workDone: 0, workRemaining: 1, safeDetails: {'collection': entry.collection, 'recordId': entry.id, 'providerType': providerType}); } catch (_) {}
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('प्रदाता नहीं जोड़ा गया: ' + error.toString())),
@@ -184,17 +214,17 @@ class AdminOrdersScreen extends StatelessWidget {
                     if (!work.hasData) return const Center(child: CircularProgressIndicator());
                     final rows = <_ReceiptEntry>[];
                     for (final d in food.data!.docs) {
-                      if (d.data()['orderStatus'] != 'rejected') rows.add(_ReceiptEntry('FOOD', 'orders', d.id, d.data(), Icons.restaurant));
+                      rows.add(_ReceiptEntry('FOOD', 'orders', d.id, d.data(), Icons.restaurant));
                     }
                     for (final d in cat.data!.docs) {
-                      if (d.data()['bookingStatus'] != 'rejected') rows.add(_ReceiptEntry('CAT', 'cateringBookings', d.id, d.data(), Icons.restaurant_menu));
+                      rows.add(_ReceiptEntry('CAT', 'cateringBookings', d.id, d.data(), Icons.restaurant_menu));
                     }
                     for (final d in travel.data!.docs) {
                       final vehicle = d.data()['bookingType'] == 'vehicle';
-                      if (d.data()['bookingStatus'] != 'rejected') rows.add(_ReceiptEntry(vehicle ? 'VEH' : 'ROOM', 'haridwarTravelBookings', d.id, d.data(), vehicle ? Icons.local_taxi : Icons.home));
+                      rows.add(_ReceiptEntry(vehicle ? 'VEH' : 'ROOM', 'haridwarTravelBookings', d.id, d.data(), vehicle ? Icons.local_taxi : Icons.home));
                     }
                     for (final d in work.data!.docs) {
-                      if (d.data()['bookingStatus'] != 'rejected') rows.add(_ReceiptEntry('WORK', 'specialServiceBookings', d.id, d.data(), Icons.handyman_rounded));
+                      rows.add(_ReceiptEntry('WORK', 'specialServiceBookings', d.id, d.data(), Icons.handyman_rounded));
                     }
                     rows.sort((a, b) => b.time.compareTo(a.time));
                     if (rows.isEmpty) return const Center(child: Text('अभी कोई ऑर्डर या बुकिंग नहीं है।'));
@@ -218,7 +248,7 @@ class AdminOrdersScreen extends StatelessWidget {
                           ListTile(
                             leading: CircleAvatar(child: Icon(entry.icon)),
                             title: Text('$title • $name'),
-                            subtitle: Text('यूनिक ID: $uniqueId\nस्थिति: $status'
+                            subtitle: Text('ऑर्डर / बुकिंग ID: $uniqueId\nस्थिति: $status'
                               + (data['paymentAmount'] is num ? '\nराशि: ₹${(data['paymentAmount'] as num).toStringAsFixed(2)}' : '')),
                             trailing: const Icon(Icons.receipt_long),
                             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ServiceReceiptScreen(collection: entry.collection, id: entry.id, prefix: entry.prefix))),
@@ -277,7 +307,7 @@ class AdminOrdersScreen extends StatelessWidget {
       },
     );
     if (embedded) return inbox;
-    return Scaffold(appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('सभी ऑर्डर और बुकिंग', maxLines: 1, overflow: TextOverflow.ellipsis))])), body: inbox);
+    return Scaffold(appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('SMART ORDER BOX · सभी ऑर्डर और बुकिंग', maxLines: 1, overflow: TextOverflow.ellipsis))])), body: inbox);
   }
   static Widget _error(String label,Object? error)=>Center(child:Padding(padding:const EdgeInsets.all(16),child:Text('$label लोड नहीं हुआ।\n$error',textAlign:TextAlign.center)));
 }
@@ -313,8 +343,17 @@ class AdminOrderDetailScreen extends StatelessWidget {
           'updatedAt': FieldValue.serverTimestamp(),
         });
       });
+      await IntelligentDiaryService.instance.record(
+        action: 'Food order decision updated', how: 'Admin used order detail controls',
+        why: 'ऑर्डर और भुगतान की स्थिति का मानवीय निर्णय',
+        result: 'ऑर्डर रिकॉर्ड अपडेट हुआ: ${changes.keys.join(', ')}',
+        status: 'success', safeDetails: {'recordId': orderId, 'fields': changes.keys.join(', ')});
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('ऑर्डर स्थिति अपडेट हुई।')));
-    } catch (_) {
+    } catch (error) {
+      try { await IntelligentDiaryService.instance.record(
+        action: 'Food order decision failed', how: 'Admin order detail controls',
+        why: 'ऑर्डर/भुगतान स्थिति का Admin निर्णय', result: error.toString(), status: 'failed',
+        workDone: 0, workRemaining: 1, safeDetails: {'recordId': orderId}); } catch (_) {}
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('स्थिति अपडेट नहीं हुई।')));
     }
   }

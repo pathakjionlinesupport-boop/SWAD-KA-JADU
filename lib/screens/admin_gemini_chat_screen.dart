@@ -5,10 +5,11 @@ import 'package:flutter/material.dart';
 import '../widgets/brand_identity.dart';
 import 'package:flutter/services.dart';
 import '../services/gemini_api_service.dart';
-import '../services/ai_command_orchestrator.dart';
+import '../services/ai_command_orchestrator.dart' show AiCommandOrchestrator;
 import '../services/admin_draft_store.dart';
+import '../services/intelligent_diary_service.dart';
 import '../services/auth_link_inbox.dart';
-import 'admin_draft_manager_screen.dart';
+import 'admin_smart_draft_box_screen.dart';
 import '../services/owner_security_service.dart';
 import '../ai/ai_provider_defaults.dart';
 import '../ai/ai_handover_context.dart';
@@ -36,7 +37,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   bool _intelligentReady = false;
   bool _checkingReadiness = false;
   String? _readinessError;
-  String get _readyKey => 'seva_sangam_intelligent_ready_${AiHandoverContext.version}';
+  String get _readyKey => 'seva_sangam_intelligent_ready_${AiHandoverContext.version}_diary_v1';
   static const _storage = FlutterSecureStorage();
   static const _historyKey = 'swad_admin_chat_history_v1';
   Future<void> _writes = Future<void>.value();
@@ -102,14 +103,29 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
       if (manual.trim().length < 3000) {
         throw StateError('स्थायी Intelligent जानकारी अधूरी या पढ़ने योग्य नहीं है।');
       }
+      final diaryEntries = await IntelligentDiaryService.instance.readRecent(limit: 80);
+      final diarySummary = diaryEntries.map((entry) => {
+        'action': entry['action'], 'how': entry['how'], 'who': entry['who'],
+        'why': entry['why'], 'result': entry['result'], 'status': entry['status'],
+        'workDone': entry['workDone'], 'workRemaining': entry['workRemaining'],
+        'createdAt': entry['createdAt']?.toString(),
+      }).toList();
       final answer = await GeminiApiService.instance.sendTextOnlyMessage(
-        'आपका नया Intelligent onboarding है। नीचे दिया गया पूरा SEVA SANGAM operating manual शुरू से अंत तक पढ़ें। ऐप के उद्देश्य, सभी मॉड्यूल, वास्तविक सीमाएँ, डेटा कहाँ सेव/डिलीट होता है, Draft Box नियम और Admin के सुरक्षित 5% काम को समझें। अभी कोई आदेश न चलाएँ, कोई Draft न बनाएँ और कोई कार्रवाई न करें। पूरा manual पढ़ने और समझने के बाद केवल ठीक यही उत्तर दें, बिना किसी अन्य शब्द के: I AM READY\n\nपूरा स्थायी मैनुअल:\n$manual',
+        'आपका नया Intelligent onboarding है। नीचे दिया गया पूरा SEVA SANGAM operating manual शुरू से अंत तक पढ़ें। ऐप के उद्देश्य, सभी मॉड्यूल, वास्तविक सीमाएँ, Draft नियम और Admin के सुरक्षित काम समझें। इसके बाद वास्तविक operational diary के records भी पढ़ें: क्या हुआ, कैसे हुआ, किसने किया, क्यों किया, सफल/फेल और कितना काम बाकी है। पुराने असफल कामों को सफलता न मानें। PIN, API Key, Token या Password कभी न माँगें और न दोहराएँ। अभी कोई आदेश न चलाएँ और कोई कार्रवाई न करें। पूरा manual और उपलब्ध diary पढ़ने के बाद केवल ठीक यही उत्तर दें: I AM READY\n\nपूरा स्थायी मैन्युअल:\n$manual\n\nवास्तविक काम की डायरी:\n$diarySummary',
         maxOutputTokens: 80,
       );
       if (answer.trim() != 'I AM READY') {
         throw StateError('Intelligent ने readiness की पुष्टि ठीक निर्धारित रूप में नहीं की। मिला जवाब: $answer');
       }
       await _storage.write(key: _readyKey, value: 'yes');
+      try {
+        await IntelligentDiaryService.instance.record(
+          action: 'New Intelligent read manual and operational diary',
+          how: 'App startup onboarding → read operating manual + latest Firestore diary records',
+          why: 'नई Intelligent session को पिछला काम और सुरक्षित सीमाएँ समझाना',
+          result: 'Intelligent ने I AM READY की पुष्टि की।',
+          status: 'success', workDone: diaryEntries.length + 1, workRemaining: 0, actor: 'Intelligent');
+      } catch (_) {}
       if (!mounted) return;
       setState(() { _intelligentReady = true; _readinessError = null; });
       _messages.add({'role': 'model', 'text': 'I AM READY'});
@@ -160,21 +176,36 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         final results = await AiCommandOrchestrator.instance.dispatch(commandId: commandId, command: prompt);
         if (results.isEmpty) throw StateError('कमांड से कोई Draft परिणाम नहीं मिला।');
         final result = results.first;
-        if (result.success) {
+        if (result.success && result.draftId == null) {
+          if (mounted) setState(() => _messages.add({'role': 'model',
+            'text': 'PIN और device जाँच सफल।\n' + (result.summary ?? 'कमांड जाँची गई।')}));
+        } else if (result.success) {
           final drafts = await AdminDraftStore.instance.load();
           final found = drafts.where((item) => item.id == result.draftId).toList();
           final title = found.isEmpty ? (result.draftId ?? 'नया Draft') : found.first.title;
           if (mounted) setState(() => _messages.add({'role': 'model',
-            'text': 'PIN और fingerprint जाँच सफल। Draft तैयार है: ' + title + '.\nअभी कोई बदलाव लाइव नहीं हुआ। Draft Box खोलकर जाँचें और Accept करें।'}));
+            'text': 'PIN और device जाँच सफल। मंजूरी वाला Draft तैयार है: ' + title + '.\nकोई live बदलाव नहीं हुआ। Smart Draft Box में जाँचें और Accept करें।'}));
         } else {
           if (mounted) setState(() => _messages.add({'role': 'error',
-            'text': 'कमांड अधिकृत हुई, लेकिन Draft नहीं बन सका: ' + (result.error ?? 'अज्ञात त्रुटि')}));
+            'text': 'कमांड पूरी नहीं हुई: ' + (result.error ?? 'अज्ञात त्रुटि')}));
         }
       } else {
         final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
+        await IntelligentDiaryService.instance.record(
+          action: 'Admin general chat answered',
+          how: 'PIN-free informational Gemini conversation; message content is not copied into diary',
+          why: 'Admin ने जानकारी / मार्गदर्शन माँगा',
+          result: 'जवाब तैयार करके चैट में दिखाया गया।',
+          status: 'success', workDone: 1, workRemaining: 0, actor: 'Intelligent');
         if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
       }
     } catch (error) {
+      try {
+        await IntelligentDiaryService.instance.record(
+          action: 'Admin Chat failed', how: 'Chat request / authorization / AI response',
+          why: 'Admin chat request could not complete', result: error.toString(),
+          status: 'failed', workDone: 0, workRemaining: 1);
+      } catch (_) {}
       if (mounted) setState(() => _messages.add({'role': 'error', 'text': error.toString()}));
     } finally {
       if (mounted) {
@@ -419,11 +450,11 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
             const ListTile(dense: true, leading: Icon(Icons.chat_bubble_outline),
               title: Text('सामान्य सवाल-जवाब — PIN नहीं')),
             const ListTile(dense: true, leading: Icon(Icons.lock_outline),
-              title: Text('कमांड लिखकर Draft बनाना — छिपा PIN + fingerprint')),
+              title: Text('सुरक्षित कमांड सीधे · जरूरी मंजूरी पर Draft — PIN + fingerprint')),
             ListTile(dense: true, leading: const Icon(Icons.inventory_2_outlined),
-              title: const Text('Draft Box जाँचना / Accept / Reject'),
+              title: const Text('Smart Draft Box जाँचना / Accept / Reject'),
               trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 15),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AdminDraftManagerScreen()))),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminSmartDraftBoxScreen()))),
             ListTile(dense: true, leading: const Icon(Icons.terminal_rounded),
               title: const Text('GitHub Build की खबर चैट में'), onTap: _checkBuilds),
             ListTile(dense: true, leading: const Icon(Icons.restore_rounded),

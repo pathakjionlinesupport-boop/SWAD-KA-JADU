@@ -6,13 +6,15 @@ import 'package:flutter/material.dart';
 import '../widgets/brand_identity.dart';
 import 'package:flutter/services.dart';
 import '../services/admin_draft_store.dart';
-import '../services/ai_command_orchestrator.dart';
+import '../services/intelligent_diary_service.dart';
+import '../services/ai_command_orchestrator.dart' show AiCommandOrchestrator;
 import '../services/owner_security_service.dart';
 import '../theme/app_theme.dart';
 import 'admin_gemini_matching_screen.dart';
 
 class AdminDraftManagerScreen extends StatefulWidget {
-  AdminDraftManagerScreen({super.key});
+  AdminDraftManagerScreen({super.key, this.embedded = false});
+  final bool embedded;
   @override
   State<AdminDraftManagerScreen> createState() => _AdminDraftManagerScreenState();
 }
@@ -98,6 +100,12 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
       } else {
         await AdminDraftStore.instance.update(updated);
       }
+      await IntelligentDiaryService.instance.record(
+        action: existing == null ? 'Manual Draft created' : 'Manual Draft edited',
+        how: 'Manual Setting / Smart Draft Box → local AdminDraftStore',
+        why: 'Admin ने स्वयं प्रस्ताव दर्ज या संशोधित किया',
+        result: existing == null ? 'नया Draft सेव हुआ; कोई live बदलाव नहीं हुआ।' : 'Draft अपडेट हुआ; कोई live बदलाव नहीं हुआ।',
+        status: 'success', safeDetails: {'draftId': updated.id, 'category': updated.category});
       await _load();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(existing == null ? 'प्रस्ताव सेव हो गया। अभी कोई बदलाव लाइव नहीं हुआ।' : 'Draft अपडेट हुआ। अभी कोई बदलाव लाइव नहीं हुआ।')));
     }
@@ -134,6 +142,12 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
           final result = await OwnerSecurityService.instance.acceptGithubDraft(
             pin: pin.text.trim(), draftId: draft.id, title: draft.title, details: draft.details, files: files);
           await AdminDraftStore.instance.update(draft.copyWith(status: 'github_pr_created'));
+          await IntelligentDiaryService.instance.record(
+            action: 'Admin approved GitHub code Draft',
+            how: 'Smart Draft Box → PIN + fingerprint → GitHub PR creation workflow',
+            why: draft.title, result: 'GitHub PR #${result['prNumber']} बनाया गया; merge नहीं किया गया।',
+            status: 'success', workDone: 1, workRemaining: 1,
+            safeDetails: {'draftId': draft.id});
           await _load();
           if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text('GitHub PR #${result['prNumber']} बन गया। Build सफल होने तक merge नहीं होगा।'),
@@ -148,10 +162,20 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
         if (!mounted) return;
         if (result.success) {
           await AdminDraftStore.instance.update(draft.copyWith(status: 'applied'));
+          await IntelligentDiaryService.instance.record(
+            action: 'Admin accepted and applied Draft',
+            how: 'Smart Draft Box → owner security confirmation → allow-listed action → read-back',
+            why: draft.title, result: result.message, status: 'success',
+            safeDetails: {'draftId': draft.id, 'category': draft.category});
           await _load();
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('बदलाव लागू और सत्यापित हुआ: ${result.appliedActions.join(', ')}')));
         } else {
+          await IntelligentDiaryService.instance.record(
+            action: 'Admin Draft apply failed',
+            how: 'Smart Draft Box → secure approval → action validation/apply',
+            why: draft.title, result: result.message, status: 'failed',
+            workDone: 0, workRemaining: 1, safeDetails: {'draftId': draft.id});
           await _load();
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result.message), duration: const Duration(seconds: 7)));
@@ -170,6 +194,14 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('एक बिल्कुल नया विकल्प तैयार हो रहा है…')));
     try {
       final result = await AiCommandOrchestrator.instance.createAlternative(draft);
+      await IntelligentDiaryService.instance.record(
+        action: 'Alternative Draft generated',
+        how: 'Smart Draft Box → Gemini alternative generation',
+        why: 'Admin ने मूल प्रस्ताव का दूसरा विकल्प माँगा',
+        result: result.success ? 'नया विकल्प Draft में सेव हुआ।' : 'विकल्प असफल: ${result.error ?? 'अज्ञात त्रुटि'}',
+        status: result.success ? 'success' : 'failed',
+        workDone: result.success ? 1 : 0, workRemaining: result.success ? 0 : 1,
+        safeDetails: {'draftId': draft.id});
       if (!mounted) return;
       if (result.success) await _load();
       if (!mounted) return;
@@ -186,6 +218,10 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
       setState(() => _busyDraftIds.add(draft.id));
       try {
         await AdminDraftStore.instance.delete(draft.id);
+        await IntelligentDiaryService.instance.record(
+          action: 'Admin rejected Draft', how: 'Smart Draft Box Reject action',
+          why: draft.title, result: 'Draft अस्वीकार करके मौजूदा नीति के अनुसार हटाया गया।',
+          status: 'success', safeDetails: {'draftId': draft.id});
         await _load();
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Draft रद्द करके हटा दिया गया।')));
       } catch (error) {
@@ -204,11 +240,20 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
       'deleteAfter': deadline == null ? null : Timestamp.fromDate(deadline.add(const Duration(days: 7))),
     });
     await draft.reference.delete();
+    await IntelligentDiaryService.instance.record(
+      action: 'Government scheme Draft accepted', how: 'Smart Draft Box → publish approved government scheme',
+      why: 'Admin ने योजना/नौकरी विवरण और स्रोत जाँचे',
+      result: 'मंजूर रिकॉर्ड ग्राहक की published schemes collection में भेजा गया।',
+      status: 'success', safeDetails: {'draftId': draft.id});
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Draft मंजूर करके ग्राहक वाली स्कीम में भेजा गया।')));
   }
 
   Future<void> _rejectGovernmentDraft(QueryDocumentSnapshot<Map<String, dynamic>> draft) async {
     await draft.reference.delete();
+    await IntelligentDiaryService.instance.record(
+      action: 'Government scheme Draft rejected', how: 'Smart Draft Box → Reject',
+      why: 'Admin ने प्रस्ताव अस्वीकार किया', result: 'सरकारी Draft मौजूदा Reject प्रक्रिया से हटाया गया।',
+      status: 'success', safeDetails: {'draftId': draft.id});
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Draft हटाया गया।')));
   }
 
@@ -223,6 +268,11 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
       'scope': ['central', 'punjab'], 'domains': ['pib.gov.in', 'india.gov.in', 'upsc.gov.in', 'ibps.in'],
       'alternativeFor': draft.id,
     });
+    await IntelligentDiaryService.instance.record(
+      action: 'Government scheme alternative requested', how: 'Smart Draft Box → governmentSchemeRequests queue',
+      why: 'मौजूदा योजना/नौकरी प्रस्ताव का दूसरा विकल्प चाहिए',
+      result: 'दूसरा विकल्प queue में भेजा गया।', status: 'success',
+      safeDetails: {'draftId': draft.id});
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('दूसरा विकल्प माँगा गया है। Worker इसे queue से उठाएगा।')));
   }
 
@@ -315,7 +365,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
           });
         }).length;
         return Scaffold(
-          appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('DRAFT BOX · इतिहास', maxLines: 1, overflow: TextOverflow.ellipsis))])),
+          appBar: widget.embedded ? null : AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('DRAFT BOX · इतिहास', maxLines: 1, overflow: TextOverflow.ellipsis))])),
           floatingActionButton: FloatingActionButton.extended(onPressed: _create, icon: const Icon(Icons.add), label: const Text('नया Draft')),
           floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
           body: _loading ? const Center(child: CircularProgressIndicator()) : RefreshIndicator(
@@ -335,7 +385,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
                   _count('लागू', applied, const Color(0xFFB8F0C8)),
                 ]),
               ),
-              _matchingDraftsEntry(),
+              if (!widget.embedded) _matchingDraftsEntry(),
               _governmentDrafts(),
               ..._drafts.map(_card),
               if (_drafts.isEmpty && governmentCount == 0)
