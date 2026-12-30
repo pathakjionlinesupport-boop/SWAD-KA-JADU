@@ -452,7 +452,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
             const ListTile(dense: true, leading: Icon(Icons.lock_outline),
               title: Text('सुरक्षित कमांड सीधे · जरूरी मंजूरी पर Draft — PIN + fingerprint')),
             ListTile(dense: true, leading: const Icon(Icons.inventory_2_outlined),
-              title: const Text('Draft Box जाँचना / Accept / Reject'),
+              title: const Text('Smart Draft Box जाँचना / Accept / Reject'),
               trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 15),
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminSmartDraftBoxScreen()))),
             ListTile(dense: true, leading: const Icon(Icons.terminal_rounded),
