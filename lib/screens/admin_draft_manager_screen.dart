@@ -135,6 +135,12 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
           final result = await OwnerSecurityService.instance.acceptGithubDraft(
             pin: pin.text.trim(), draftId: draft.id, title: draft.title, details: draft.details, files: files);
           await AdminDraftStore.instance.update(draft.copyWith(status: 'github_pr_created'));
+          await IntelligentDiaryService.instance.record(
+            action: 'Admin approved GitHub code Draft',
+            how: 'Smart Draft Box → PIN + fingerprint → GitHub PR creation workflow',
+            why: draft.title, result: 'GitHub PR #${result['prNumber']} बनाया गया; merge नहीं किया गया।',
+            status: 'success', workDone: 1, workRemaining: 1,
+            safeDetails: {'draftId': draft.id});
           await _load();
           if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text('GitHub PR #${result['prNumber']} बन गया। Build सफल होने तक merge नहीं होगा।'),
@@ -219,11 +225,20 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
       'deleteAfter': deadline == null ? null : Timestamp.fromDate(deadline.add(const Duration(days: 7))),
     });
     await draft.reference.delete();
+    await IntelligentDiaryService.instance.record(
+      action: 'Government scheme Draft accepted', how: 'Smart Draft Box → publish approved government scheme',
+      why: 'Admin ने योजना/नौकरी विवरण और स्रोत जाँचे',
+      result: 'मंजूर रिकॉर्ड ग्राहक की published schemes collection में भेजा गया।',
+      status: 'success', safeDetails: {'draftId': draft.id});
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Draft मंजूर करके ग्राहक वाली स्कीम में भेजा गया।')));
   }
 
   Future<void> _rejectGovernmentDraft(QueryDocumentSnapshot<Map<String, dynamic>> draft) async {
     await draft.reference.delete();
+    await IntelligentDiaryService.instance.record(
+      action: 'Government scheme Draft rejected', how: 'Smart Draft Box → Reject',
+      why: 'Admin ने प्रस्ताव अस्वीकार किया', result: 'सरकारी Draft मौजूदा Reject प्रक्रिया से हटाया गया।',
+      status: 'success', safeDetails: {'draftId': draft.id});
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Draft हटाया गया।')));
   }
 
@@ -238,6 +253,11 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
       'scope': ['central', 'punjab'], 'domains': ['pib.gov.in', 'india.gov.in', 'upsc.gov.in', 'ibps.in'],
       'alternativeFor': draft.id,
     });
+    await IntelligentDiaryService.instance.record(
+      action: 'Government scheme alternative requested', how: 'Smart Draft Box → governmentSchemeRequests queue',
+      why: 'मौजूदा योजना/नौकरी प्रस्ताव का दूसरा विकल्प चाहिए',
+      result: 'दूसरा विकल्प queue में भेजा गया।', status: 'success',
+      safeDetails: {'draftId': draft.id});
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('दूसरा विकल्प माँगा गया है। Worker इसे queue से उठाएगा।')));
   }
 
