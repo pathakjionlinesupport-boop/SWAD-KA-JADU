@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 import 'admin_worker_client.dart';
 
@@ -14,6 +15,7 @@ class OwnerSecurityService {
   static const String _unlockNonceKey = 'seva_owner_unlock_nonce_v1';
   static const String _pendingEmailKey = 'swad_customer_pending_email_v1';
   final LocalAuthentication _localAuth = LocalAuthentication();
+  static const MethodChannel _deviceChannel = MethodChannel('seva_sangam/admin_biometric');
 
   Future<void> purgeLegacyLocalPin() async {
     await _storage.delete(key: _pinKey);
@@ -36,6 +38,27 @@ class OwnerSecurityService {
     if (!passed) throw StateError('फिंगरप्रिंट सत्यापन पूरा नहीं हुआ। कोई कार्रवाई नहीं हुई।');
   }
 
+  Future<Map<String, dynamic>> _deviceProof({bool includePublicKey = false}) async {
+    final keyInfo = await _deviceChannel.invokeMapMethod<String, dynamic>('getOrCreateKey');
+    if (keyInfo == null || keyInfo['secureHardware'] != true ||
+        keyInfo['publicKeySpki'] is! String || (keyInfo['publicKeySpki'] as String).isEmpty) {
+      throw StateError('Hardware-backed Android Keystore key उपलब्ध नहीं है; Admin कार्रवाई बंद है।');
+    }
+    final challenge = await AdminWorkerClient.instance.post('/device/challenge', const {});
+    final challengeId = challenge['challengeId']?.toString() ?? '';
+    final value = challenge['challenge']?.toString() ?? '';
+    if (challengeId.isEmpty || value.isEmpty) throw StateError('सुरक्षा challenge नहीं मिला।');
+    await _requireBiometric();
+    final signature = await _deviceChannel.invokeMethod<String>('signChallenge', {'challenge': value});
+    if (signature == null || signature.isEmpty) throw StateError('Fingerprint-bound device signature नहीं बन सका।');
+    return <String, dynamic>{
+      'challengeId': challengeId,
+      'challenge': value,
+      'signature': signature,
+      if (includePublicKey) 'publicKeySpki': keyInfo['publicKeySpki'],
+    };
+  }
+
   void _validatePin(String pin) {
     if (!RegExp(r'^\d{6,12}.hasMatch(pin)) {
       throw ArgumentError('PIN 6 से 12 अंकों का होना चाहिए।');
@@ -46,8 +69,8 @@ class OwnerSecurityService {
 
   Future<void> setupFirstPin(String pin) async {
     _validatePin(pin);
-    await _requireBiometric();
-    await AdminWorkerClient.instance.post('/pin/bootstrap', {'pin': pin});
+    final proof = await _deviceProof(includePublicKey: true);
+    await AdminWorkerClient.instance.post('/pin/bootstrap', {'pin': pin, ...proof});
   }
 
   Future<void> _handleLockedResponse(AdminWorkerException error) async {
@@ -71,12 +94,12 @@ class OwnerSecurityService {
   Future<void> authorizeCommand(String pin, String command) async {
     _validatePin(pin);
     if (command.trim().isEmpty || command.length > 12000) throw ArgumentError('कमांड खाली या बहुत लंबा है।');
-    await _requireBiometric();
+    final proof = await _deviceProof();
     try {
       await AdminWorkerClient.instance.post('/pin/command', {
         'pin': pin,
         'command': command.trim(),
-        'biometricConfirmed': true,
+        ...proof,
       });
     } on AdminWorkerException catch (error) {
       await _handleLockedResponse(error);
@@ -87,12 +110,12 @@ class OwnerSecurityService {
     _validatePin(oldPin);
     _validatePin(newPin);
     if (oldPin == newPin) throw ArgumentError('नया PIN पुराने PIN से अलग होना चाहिए।');
-    await _requireBiometric();
+    final proof = await _deviceProof();
     try {
       await AdminWorkerClient.instance.post('/pin/change', {
         'oldPin': oldPin,
         'newPin': newPin,
-        'biometricConfirmed': true,
+        ...proof,
       });
     } on AdminWorkerException catch (error) {
       await _handleLockedResponse(error);
@@ -145,10 +168,10 @@ class OwnerSecurityService {
 
   Future<void> resetPinAfterEmail(String newPin) async {
     _validatePin(newPin);
-    await _requireBiometric();
+    final proof = await _deviceProof(includePublicKey: true);
     await AdminWorkerClient.instance.post('/pin/reset', {
       'newPin': newPin,
-      'biometricConfirmed': true,
+      ...proof,
     });
   }
 
@@ -160,10 +183,10 @@ class OwnerSecurityService {
     required List<Map<String, dynamic>> files,
   }) async {
     _validatePin(pin);
-    await _requireBiometric();
+    final proof = await _deviceProof();
     return AdminWorkerClient.instance.post('/github/draft/accept', {
       'pin': pin,
-      'biometricConfirmed': true,
+      ...proof,
       'draftId': draftId,
       'title': title,
       'details': details,
@@ -204,9 +227,9 @@ class OwnerSecurityService {
   }
 }
 ).hasMatch(targetCommit)) throw ArgumentError('Build commit SHA सही नहीं है।');
-    await _requireBiometric();
+    final proof = await _deviceProof();
     return AdminWorkerClient.instance.post('/github/rollback', {
-      'pin': pin, 'targetCommit': targetCommit, 'biometricConfirmed': true,
+      'pin': pin, 'targetCommit': targetCommit, ...proof,
     });
   }
 
