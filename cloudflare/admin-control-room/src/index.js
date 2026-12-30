@@ -150,7 +150,7 @@ async function verifyPinValue(pin, env) {
       return { response: json({ locked: true, emailVerificationRequired: true, unlockNonce: nonce,
         message: "तीन गलत PIN प्रयास। कमांड लॉक है। Admin के सत्यापित Firebase ईमेल पर लिंक भेजें।" }, 423) };
     }
-    return { response: json({ ok: false, attemptsRemaining: 3 - (state?.failed_attempts || 0) }, 401) };
+    return { response: json({ ok: false, error: "Admin PIN मेल नहीं खाता। PIN दोबारा जाँचें।", attemptsRemaining: Math.max(0, 3 - (state?.failed_attempts || 0)), failedAttempts: state?.failed_attempts || 0 }, 401) };
   }
   return { ok: true };
 }
