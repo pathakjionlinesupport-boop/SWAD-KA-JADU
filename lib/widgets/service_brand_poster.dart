@@ -2,23 +2,25 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
 class ServiceBrand {
-  const ServiceBrand(this.name, this.hindi, this.english, this.icon, this.artwork);
+  const ServiceBrand(this.name, this.hindi, this.english, this.icon, this.artwork, this.color, this.dark);
   final String name;
   final String hindi;
   final String english;
   final IconData icon;
   final IconData artwork;
+  final Color color;
+  final Color dark;
 }
 
 const Map<String, ServiceBrand> serviceBrands = {
-  'food': ServiceBrand('Swad Ka Jadu', 'शुद्ध शाकाहारी स्वाद', 'Pure vegetarian dining', Icons.restaurant_rounded, Icons.ramen_dining_rounded),
-  'ghar': ServiceBrand('Ghar Seva', 'भरोसेमंद घर की सेवाएँ', 'Trusted home services', Icons.home_rounded, Icons.handyman_rounded),
-  'sanskar': ServiceBrand('Sanskar Seva', 'हर संस्कार, सही विधि से', 'Traditions, beautifully cared for', Icons.temple_hindu_rounded, Icons.local_florist_rounded),
-  'vivah': ServiceBrand('Vivah Sangam', 'रिश्तों की नई शुरुआत', 'Where meaningful bonds begin', Icons.favorite_rounded, Icons.diversity_3_rounded),
-  'daawat': ServiceBrand('Daawat', 'यादगार आयोजनों का स्वाद', 'Food for memorable occasions', Icons.room_service_rounded, Icons.dinner_dining_rounded),
-  'yatra': ServiceBrand('Haridwar Yatra', 'सुकून भरी पावन यात्रा', 'A smoother sacred journey', Icons.directions_car_filled_rounded, Icons.temple_buddhist_rounded),
-  'rozgar': ServiceBrand('Rozgar Sangam', 'हुनर से अवसर तक', 'Turning skills into opportunity', Icons.work_rounded, Icons.work_history_rounded),
-  'government': ServiceBrand('Government Schemes', 'योजनाएँ और रोजगार के अवसर', 'Public schemes and career opportunities', Icons.account_balance_rounded, Icons.account_balance_rounded),
+  'food': ServiceBrand('Swad Ka Jadu', 'शुद्ध शाकाहारी स्वाद', 'Pure vegetarian dining', Icons.restaurant_rounded, Icons.ramen_dining_rounded, Color(0xFFB46A24), Color(0xFF63310F)),
+  'ghar': ServiceBrand('Ghar Seva', 'भरोसेमंद घर की सेवाएँ', 'Trusted home services', Icons.home_rounded, Icons.handyman_rounded, Color(0xFF16845B), Color(0xFF073A2B)),
+  'sanskar': ServiceBrand('Sanskar Seva', 'हर संस्कार, सही विधि से', 'Traditions, beautifully cared for', Icons.temple_hindu_rounded, Icons.local_florist_rounded, Color(0xFFD19A32), Color(0xFF56300A)),
+  'vivah': ServiceBrand('Vivah Sangam', 'रिश्तों की नई शुरुआत', 'Where meaningful bonds begin', Icons.favorite_rounded, Icons.diversity_3_rounded, Color(0xFFC94D70), Color(0xFF57182F)),
+  'daawat': ServiceBrand('Daawat', 'यादगार आयोजनों का स्वाद', 'Food for memorable occasions', Icons.room_service_rounded, Icons.dinner_dining_rounded, Color(0xFFE06A35), Color(0xFF76240F)),
+  'yatra': ServiceBrand('Haridwar Yatra', 'सुकून भरी पावन यात्रा', 'A smoother sacred journey', Icons.directions_car_filled_rounded, Icons.temple_buddhist_rounded, Color(0xFF3688C7), Color(0xFF102D59)),
+  'rozgar': ServiceBrand('Rozgar Sangam', 'हुनर से अवसर तक', 'Turning skills into opportunity', Icons.work_rounded, Icons.work_history_rounded, Color(0xFF087E8B), Color(0xFF073B43)),
+  'government': ServiceBrand('Government Schemes', 'योजनाएँ और रोजगार के अवसर', 'Public schemes and career opportunities', Icons.account_balance_rounded, Icons.account_balance_rounded, Color(0xFFB38A32), Color(0xFF49360E)),
 };
 
 class ServiceAppIcon extends StatelessWidget {
