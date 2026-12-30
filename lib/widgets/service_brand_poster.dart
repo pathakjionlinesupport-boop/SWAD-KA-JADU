@@ -65,15 +65,15 @@ class ServiceBrandPoster extends StatelessWidget {
     final item = serviceBrands[brand] ?? serviceBrands['food']!;
     final english = Localizations.localeOf(context).languageCode == 'en';
     final displayName = titleOverride ?? (brand == 'food' && !english ? 'स्वाद का जादू' : item.name);
-    final imageAsset = switch (brand) {
+    final String? imageAsset = switch (brand) {
       'food' => 'assets/images/15_thali_meals.jpg',
-      'ghar' => 'assets/images/22_main_services.jpg',
-      'sanskar' => 'assets/images/22_main_services.jpg',
-      'vivah' => 'assets/images/22_main_services.jpg',
+      'ghar' => null,
+      'sanskar' => null,
+      'vivah' => null,
       'daawat' => 'assets/images/21_event_catering.jpg',
-      'yatra' => 'assets/images/10_hotel_room_booking.jpg',
-      'rozgar' => 'assets/images/22_main_services.jpg',
-      _ => 'assets/images/22_main_services.jpg',
+      'yatra' => null,
+      'rozgar' => null,
+      _ => null,
     };
     final tight = compact || MediaQuery.sizeOf(context).width < 360;
     final gold = const Color(0xFFFFD978);
@@ -92,9 +92,10 @@ class ServiceBrandPoster extends StatelessWidget {
           boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 15, offset: Offset(0, 6))],
         ),
         child: Stack(children: [
-          Positioned.fill(child: Image.asset(imageAsset, fit: BoxFit.cover,
-            color: Colors.black.withOpacity(.34), colorBlendMode: BlendMode.darken,
-            errorBuilder: (_, __, ___) => const SizedBox.shrink())),
+          if (imageAsset != null)
+            Positioned.fill(child: Image.asset(imageAsset, fit: BoxFit.cover,
+              color: Colors.black.withOpacity(.34), colorBlendMode: BlendMode.darken,
+              errorBuilder: (_, __, ___) => const SizedBox.shrink())),
           Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
             gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight,
               colors: [const Color(0xFF06271D).withOpacity(.88), const Color(0xFF06271D).withOpacity(.48)]),
