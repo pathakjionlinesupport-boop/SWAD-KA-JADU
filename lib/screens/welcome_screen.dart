@@ -67,7 +67,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Color(0xFFFFD978), fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
                 const SizedBox(height: 10),
-                Text(hi ? 'हर जरूरत के लिए, एक भरोसेमंद जगह' : 'One trusted destination for everyday needs',
+                Text(hi ? 'हर सेवा, एक ही जगह' : 'Every Service, One Destination',
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 42),
