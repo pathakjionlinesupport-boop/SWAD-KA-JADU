@@ -42,6 +42,8 @@ jobs:
           cp lib/main.dart /tmp/main.dart
           flutter create --platforms=android --project-name swad_ka_jadu --org com.swadkajadu .
           cp /tmp/main.dart lib/main.dart
+          mkdir -p android/app/src/main/kotlin/com/swadkajadu/swad_ka_jadu
+          cp tool/android/MainActivity.kt android/app/src/main/kotlin/com/swadkajadu/swad_ka_jadu/MainActivity.kt
           # Recreate the branded Android launcher icon and native launch screen
           # after flutter create, which regenerates the Android project resources.
           python3 - <<'PY'
