@@ -5,8 +5,7 @@ import '../widgets/brand_identity.dart';
 import 'customer_flow.dart' show CustomerLoginScreen;
 
 class WelcomeScreen extends StatefulWidget {
-  WelcomeScreen({super.key});
-
+  const WelcomeScreen({super.key});
   @override
   State<WelcomeScreen> createState() => _WelcomeScreenState();
 }
@@ -33,129 +32,93 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final hindi = _language == 'hi';
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final hi = _language == 'hi';
     return Scaffold(
-      backgroundColor: AppTheme.adaptiveSurfaceColor,
+      backgroundColor: const Color(0xFF082F24),
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(18, 22, 18, 26),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight - 36),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(20, 27, 20, 25),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [AppTheme.forest, AppTheme.emerald, AppTheme.crimson],
-                      ),
-                      borderRadius: BorderRadius.circular(30),
-                      border: Border.all(color: AppTheme.gold.withOpacity(.9), width: 1.3),
-                      boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.2), blurRadius: 22, offset: Offset(0, 9))],
-                    ),
-                    child: Stack(
-                      children: [
-                        Positioned(right: -22, top: -25,
-                          child: Icon(Icons.auto_awesome_rounded, size: 125, color: Colors.white.withOpacity(.07))),
-                        Column(children: [
-                          Container(width: 82, height: 82,
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(colors: [Colors.white, AppTheme.gold]),
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white.withOpacity(.9), width: 2),
-                              boxShadow: [BoxShadow(color: Colors.black.withOpacity(.18), blurRadius: 13, offset: Offset(0, 5))],
-                            ),
-                            child: BrandEmblem(size: 70)),
-                          SizedBox(height: 15),
-                          Text(hindi ? 'सेवा संगम' : 'SEVA SANGAM', textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: 1.35)),
-                          SizedBox(height: 8),
-                          SizedBox(height: 12),
-
-                          Text(hindi ? 'हर सेवा, एक ही जगह' : 'Every Service, One Destination',
-                            style: TextStyle(color: Color(0xFFFFD978), fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: .25)),
-                          SizedBox(height: 8),
-                          Text(hindi ? 'सेवाएँ • अवसर • परिचय' : 'SERVICES • OPPORTUNITIES • INTRODUCTIONS',
-                            style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: .7)),
-                          SizedBox(height: 5),
-                          Text(hindi ? 'काम देने और पाने से लेकर भरोसेमंद बुकिंग और रिश्तों तक।' : 'Connecting work, bookings and meaningful relationships.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.white.withOpacity(.9), fontSize: 14, height: 1.5)),
-                        ]),
-                      ],
-                    ),
+        child: LayoutBuilder(builder: (context, constraints) => SingleChildScrollView(
+          padding: const EdgeInsets.all(18),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight - 36),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(22, 28, 22, 26),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft, end: Alignment.bottomRight,
+                  colors: [Color(0xFF0C4935), Color(0xFF073326), Color(0xFF0B241C)],
+                ),
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(color: AppTheme.gold, width: 1.5),
+                boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 28, offset: Offset(0, 12))],
+              ),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Container(
+                  width: 104, height: 104,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [Colors.white, Color(0xFFFFD978)]),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppTheme.gold, width: 3),
                   ),
-                  SizedBox(height: 24),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(22),
-                    decoration: BoxDecoration(
-                      color: dark ? Colors.black : Colors.white,
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: AppTheme.gold.withOpacity(.55)),
-                      boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.07), blurRadius: 16, offset: Offset(0, 6))],
+                  child: BrandEmblem(size: 88),
+                ),
+                const SizedBox(height: 22),
+                Text(hi ? 'सेवा संगम' : 'SEVA SANGAM',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Color(0xFFFFD978), fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+                const SizedBox(height: 10),
+                Text(hi ? 'हर सेवा, एक ही जगह' : 'Every Service, One Destination',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 42),
+                Text(hi ? 'अपनी भाषा चुनें' : 'CHOOSE YOUR LANGUAGE',
+                  style: const TextStyle(color: Color(0xFFFFD978), fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: .8)),
+                const SizedBox(height: 14),
+                Row(children: [
+                  Expanded(child: _languageButton('हिंदी', 'hi')),
+                  const SizedBox(width: 12),
+                  Expanded(child: _languageButton('English', 'en')),
+                ]),
+                const SizedBox(height: 30),
+                SizedBox(
+                  width: double.infinity, height: 60,
+                  child: ElevatedButton(
+                    onPressed: _continue,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFFFD978),
+                      foregroundColor: const Color(0xFF073326),
+                      elevation: 10,
+                      shadowColor: AppTheme.gold.withOpacity(.55),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                     ),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Text(hindi ? 'आपका स्वागत है' : 'WELCOME',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 22, fontWeight: FontWeight.w900)),
-                      SizedBox(height: 6),
-                      Text(hindi ? 'अपनी भाषा चुनें' : 'Choose your language to continue.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 14)),
-                      SizedBox(height: 17),
-                      Text(hindi ? 'भाषा चुनें' : 'SELECT LANGUAGE',
-                        style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: .6)),
-                      SizedBox(height: 8),
-                      DropdownButtonFormField<String>(
-                        value: _language,
-                        isExpanded: true,
-                        decoration: InputDecoration(
-                          filled: true,
-                          fillColor: Theme.of(context).inputDecorationTheme.fillColor,
-                          prefixIcon: Icon(Icons.translate_rounded),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                        ),
-                        items: [
-                          DropdownMenuItem(value: 'hi', child: Text(_language == 'en' ? 'Hindi' : 'हिन्दी')),
-                          DropdownMenuItem(value: 'en', child: Text(_language == 'hi' ? 'अंग्रेज़ी' : 'English')),
-                        ],
-                        onChanged: (value) => setState(() => _language = value ?? 'hi'),
-                      ),
-                      SizedBox(height: 17),
-                      SizedBox(
-                        height: 54,
-                        child: ElevatedButton(
-                          onPressed: _continue,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.forest,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-                          ),
-                          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            Text(hindi ? 'आगे बढ़ें' : 'GET STARTED',
-                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: .4)),
-                            SizedBox(width: 9),
-                            Icon(Icons.arrow_forward_rounded, size: 20),
-                          ]),
-                        ),
-                      ),
+                    child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Text(hi ? 'आगे बढ़ें' : 'GET STARTED',
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: .4)),
+                      const SizedBox(width: 10),
+                      const Icon(Icons.arrow_forward_rounded, size: 22),
                     ]),
                   ),
-                  SizedBox(height: 18),
-                ],
-              ),
+                ),
+              ]),
             ),
           ),
-        ),
+        )),
       ),
+    );
+  }
+
+  Widget _languageButton(String label, String code) {
+    final selected = _language == code;
+    return OutlinedButton(
+      onPressed: () => setState(() => _language = code),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(54),
+        backgroundColor: selected ? const Color(0xFFFFD978) : Colors.white.withOpacity(.07),
+        foregroundColor: selected ? const Color(0xFF073326) : Colors.white,
+        side: BorderSide(color: selected ? AppTheme.gold : Colors.white54, width: selected ? 2 : 1),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+      ),
+      child: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
     );
   }
 }

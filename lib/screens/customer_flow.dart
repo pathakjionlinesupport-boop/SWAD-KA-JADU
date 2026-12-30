@@ -210,7 +210,7 @@ class CustomerOrderHistoryStore {
 }
 
 class CustomerLoginScreen extends StatefulWidget {
-  CustomerLoginScreen({super.key});
+  const CustomerLoginScreen({super.key});
   @override
   State<CustomerLoginScreen> createState() => _CustomerLoginScreenState();
 }
@@ -219,34 +219,11 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
   final name = TextEditingController();
   final phone = TextEditingController();
   final email = TextEditingController();
-  final cashbackUpi = TextEditingController();
-  String? _cashbackQrBase64;
-  bool _pickingCashbackQr = false;
-
-  Future<void> _pickCashbackQr() async {
-    if (_pickingCashbackQr) return;
-    setState(() => _pickingCashbackQr = true);
-    try {
-      final image = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 900, maxHeight: 900, imageQuality: 75);
-      if (image == null) return;
-      final bytes = await image.readAsBytes();
-      if (bytes.length > 300000) {
-        _showMessage('कृपया छोटी QR फोटो चुनें।');
-        return;
-      }
-      if (mounted) setState(() => _cashbackQrBase64 = base64Encode(bytes));
-    } catch (_) {
-      _showMessage('QR फोटो नहीं चुनी जा सकी।');
-    } finally {
-      if (mounted) setState(() => _pickingCashbackQr = false);
-    }
-  }
-  DateTime? _dateOfBirth;
-  String? _gender;
   static const _secureStorage = FlutterSecureStorage();
   static const _pendingEmailKey = 'swad_customer_pending_email_v1';
   final _auth = FirebaseAuth.instance;
   StreamSubscription<Uri>? _linkSubscription;
+  bool _loginMode = false;
   bool _sendingLink = false;
   bool _checkingLink = false;
   bool _linkSent = false;
@@ -274,7 +251,6 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
     name.dispose();
     phone.dispose();
     email.dispose();
-    cashbackUpi.dispose();
     super.dispose();
   }
 
@@ -283,56 +259,35 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  String _formatDate(DateTime date) => '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
-
-  Future<void> _pickDateOfBirth() async {
-    final today = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _dateOfBirth ?? DateTime(today.year - 18, today.month, today.day),
-      firstDate: DateTime(1900),
-      lastDate: today,
-      helpText: 'जन्मतिथि चुनें',
-    );
-    if (picked != null && mounted) setState(() => _dateOfBirth = picked);
-  }
-
   Future<void> _sendEmailLink() async {
     final customerName = name.text.trim();
     final mobile = phone.text.trim();
     final customerEmail = email.text.trim().toLowerCase();
-    if (customerName.isEmpty ||
-        !RegExp(r'^[6-9][0-9]{9}$').hasMatch(mobile) ||
-        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(customerEmail) ||
-        _dateOfBirth == null || _gender == null) {
-      _showMessage('नाम, सही मोबाइल, ईमेल, जन्मतिथि और जेंडर सभी भरें।');
-      return;
-    }
-    if (cashbackUpi.text.trim().isNotEmpty &&
-        !RegExp(r'^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$').hasMatch(cashbackUpi.text.trim())) {
-      _showMessage('कृपया सही UPI ID भरें या इसे खाली छोड़ें।');
+    if (!RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$').hasMatch(customerEmail) ||
+        (!_loginMode && (customerName.isEmpty || !RegExp(r'^[6-9][0-9]{9}$').hasMatch(mobile)))) {
+      _showMessage(_loginMode
+        ? 'सही Gmail / ईमेल पता भरें।'
+        : 'पूरा नाम, सही 10 अंकों का मोबाइल और Gmail भरें।');
       return;
     }
     if (Firebase.apps.isEmpty) {
-      _showMessage('Firebase अभी उपलब्ध नहीं है। कृपया कुछ देर बाद पुनः प्रयास करें।');
+      _showMessage('सेवा अभी उपलब्ध नहीं है। कृपया कुछ देर बाद प्रयास करें।');
       return;
     }
-    setState(() {
-      _sendingLink = true;
-      _linkSent = false;
-    });
+    setState(() { _sendingLink = true; _linkSent = false; });
     try {
-      if (_cashbackQrBase64 == null) {
-        await _secureStorage.delete(key: 'swad_customer_pending_cashback_qr_v1');
-      } else {
-        await _secureStorage.write(key: 'swad_customer_pending_cashback_qr_v1', value: _cashbackQrBase64!);
-      }
-      await _secureStorage.write(key: 'swad_customer_pending_cashback_upi_v1', value: cashbackUpi.text.trim());
       await _secureStorage.write(key: _pendingEmailKey, value: customerEmail);
-      await _secureStorage.write(key: 'swad_customer_pending_name_v1', value: customerName);
-      await _secureStorage.write(key: 'swad_customer_pending_phone_v1', value: mobile);
-      await _secureStorage.write(key: 'swad_customer_pending_dob_v1', value: _dateOfBirth!.toIso8601String());
-      await _secureStorage.write(key: 'swad_customer_pending_gender_v1', value: _gender!);
+      if (!_loginMode) {
+        await _secureStorage.write(key: 'swad_customer_pending_name_v1', value: customerName);
+        await _secureStorage.write(key: 'swad_customer_pending_phone_v1', value: mobile);
+        await _secureStorage.write(key: 'swad_customer_pending_dob_v1', value: '');
+        await _secureStorage.write(key: 'swad_customer_pending_gender_v1', value: '');
+      } else {
+        await _secureStorage.delete(key: 'swad_customer_pending_name_v1');
+        await _secureStorage.delete(key: 'swad_customer_pending_phone_v1');
+        await _secureStorage.delete(key: 'swad_customer_pending_dob_v1');
+        await _secureStorage.delete(key: 'swad_customer_pending_gender_v1');
+      }
       await _auth.sendSignInLinkToEmail(
         email: customerEmail,
         actionCodeSettings: ActionCodeSettings(
@@ -345,12 +300,14 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
       );
       if (!mounted) return;
       setState(() => _linkSent = true);
-      _showMessage('सत्यापन लिंक आपके ईमेल पर भेज दी गई है। उसी ईमेल में लिंक खोलें।');
+      _showMessage(_loginMode
+        ? 'लॉगिन लिंक आपके Gmail पर भेज दी गई है। उसी ईमेल से लिंक खोलें।'
+        : 'सत्यापन लिंक आपके Gmail पर भेज दी गई है। उसी ईमेल से लिंक खोलें।');
     } on FirebaseAuthException catch (error) {
-      _showMessage(error.message ?? 'ईमेल लिंक नहीं भेजी जा सकी। Firebase सेटिंग जाँचें।');
+      _showMessage(error.message ?? 'Gmail लिंक नहीं भेजी जा सकी।');
     } catch (error) {
-      debugPrint('Email-link send failed: $error');
-      _showMessage('ईमेल लिंक भेजने में समस्या आई। इंटरनेट और Firebase सेटिंग जाँचें।');
+      debugPrint('Customer email-link send failed: $error');
+      _showMessage('लिंक भेजने में समस्या आई। इंटरनेट जाँचकर फिर प्रयास करें।');
     } finally {
       if (mounted) setState(() => _sendingLink = false);
     }
@@ -359,8 +316,21 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
   Future<void> _restorePendingProfileSaveState() async {
     if (Firebase.apps.isEmpty || _auth.currentUser == null) return;
     final pendingEmail = await _secureStorage.read(key: _pendingEmailKey);
-    if (pendingEmail != null && mounted) {
+    final pendingName = await _secureStorage.read(key: 'swad_customer_pending_name_v1');
+    if (pendingEmail != null && pendingName != null && mounted) {
       setState(() => _profileSavePending = true);
+    }
+  }
+
+  Future<void> _clearPendingRegistration() async {
+    for (final key in [
+      _pendingEmailKey,
+      'swad_customer_pending_name_v1',
+      'swad_customer_pending_phone_v1',
+      'swad_customer_pending_dob_v1',
+      'swad_customer_pending_gender_v1',
+    ]) {
+      await _secureStorage.delete(key: key);
     }
   }
 
@@ -368,49 +338,22 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
     final customerEmail = await _secureStorage.read(key: _pendingEmailKey) ?? user.email ?? '';
     final customerName = await _secureStorage.read(key: 'swad_customer_pending_name_v1') ?? name.text.trim();
     final savedPhone = await _secureStorage.read(key: 'swad_customer_pending_phone_v1');
-    final savedDob = await _secureStorage.read(key: 'swad_customer_pending_dob_v1');
-    final savedGender = await _secureStorage.read(key: 'swad_customer_pending_gender_v1');
-    if (customerEmail.isEmpty || customerName.isEmpty || savedPhone == null ||
-        savedDob == null || savedGender == null) {
+    if (customerEmail.isEmpty || customerName.isEmpty || savedPhone == null || savedPhone.isEmpty) {
       throw StateError('पंजीकरण की जानकारी अधूरी है।');
     }
-
     final customerId = await CustomerProfileStore.instance.createOrGetProfile(
       uid: user.uid,
       email: customerEmail,
       name: customerName,
       phone: savedPhone,
-      dateOfBirth: savedDob,
-      gender: savedGender,
+      dateOfBirth: '',
+      gender: '',
     );
-
     await user.updateDisplayName(customerName);
     await _secureStorage.write(key: 'swad_customer_profile_name_v1', value: customerName);
     await _secureStorage.write(key: 'swad_customer_profile_phone_v1', value: savedPhone);
-    await _secureStorage.write(key: 'swad_customer_profile_dob_v1', value: savedDob);
-    await _secureStorage.write(key: 'swad_customer_profile_gender_v1', value: savedGender);
     await _secureStorage.write(key: 'swad_customer_profile_id_v1', value: customerId);
-    final pendingUpi = await _secureStorage.read(key: 'swad_customer_pending_cashback_upi_v1');
-    final pendingQrForCloud = await _secureStorage.read(key: 'swad_customer_pending_cashback_qr_v1');
-    await CustomerProfileStore.instance.saveCashbackPaymentDetails(
-      uid: user.uid,
-      upiId: pendingUpi ?? '',
-      qrBase64: pendingQrForCloud ?? '',
-    );
-    if (pendingUpi != null && pendingUpi.isNotEmpty) {
-      await _secureStorage.write(key: 'swad_customer_cashback_upi_v1_${user.uid}', value: pendingUpi);
-    }
-    final pendingQr = await _secureStorage.read(key: 'swad_customer_pending_cashback_qr_v1');
-    if (pendingQr != null && pendingQr.isNotEmpty) {
-      await _secureStorage.write(key: 'swad_customer_cashback_qr_v1_${user.uid}', value: pendingQr);
-    }
-    await _secureStorage.delete(key: 'swad_customer_pending_cashback_qr_v1');
-    await _secureStorage.delete(key: 'swad_customer_pending_cashback_upi_v1');
-    await _secureStorage.delete(key: _pendingEmailKey);
-    await _secureStorage.delete(key: 'swad_customer_pending_name_v1');
-    await _secureStorage.delete(key: 'swad_customer_pending_phone_v1');
-    await _secureStorage.delete(key: 'swad_customer_pending_dob_v1');
-    await _secureStorage.delete(key: 'swad_customer_pending_gender_v1');
+    await _clearPendingRegistration();
     return customerId;
   }
 
@@ -422,14 +365,14 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
     }
     setState(() => _checkingLink = true);
     try {
-      final customerId = await _saveVerifiedCustomerProfile(user);
+      await _saveVerifiedCustomerProfile(user);
       if (!mounted) return;
       setState(() => _profileSavePending = false);
-      _showMessage('ग्राहक प्रोफ़ाइल सुरक्षित हुई। आपकी ग्राहक आईडी $customerId है।');
+      _showMessage('आपका खाता सुरक्षित है। सदस्यता और प्रोफाइल पहले की तरह उपलब्ध हैं।');
       Navigator.pushReplacementNamed(context, '/home');
     } catch (error) {
-      debugPrint('Customer cloud profile retry failed: $error');
-      _showMessage('प्रोफ़ाइल अभी सुरक्षित नहीं हुई। इंटरनेट और Firestore सेटिंग जाँचकर फिर प्रयास करें।');
+      debugPrint('Customer profile save retry failed: $error');
+      _showMessage('प्रोफाइल सुरक्षित नहीं हुई। इंटरनेट जाँचकर फिर प्रयास करें।');
     } finally {
       if (mounted) setState(() => _checkingLink = false);
     }
@@ -441,30 +384,57 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
     if (!_auth.isSignInWithEmailLink(link)) return;
     setState(() => _checkingLink = true);
     try {
-      final savedEmail = await _secureStorage.read(key: _pendingEmailKey);
-      final customerEmail = savedEmail ?? email.text.trim().toLowerCase();
+      final customerEmail = (await _secureStorage.read(key: _pendingEmailKey) ??
+        email.text.trim()).toLowerCase();
       if (customerEmail.isEmpty) {
-        _showMessage('सुरक्षा के लिए उसी डिवाइस पर पंजीकृत ईमेल पता दर्ज करें।');
+        _showMessage('सुरक्षा के लिए अपना वही Gmail पता भरें जिस पर लिंक आया है।');
         return;
       }
-      final credential = await _auth.signInWithEmailLink(
-        email: customerEmail,
-        emailLink: link,
-      );
-      final customerId = await _saveVerifiedCustomerProfile(credential.user!);
-      if (!mounted) return;
-      setState(() => _profileSavePending = false);
-      _showMessage('ईमेल सत्यापन सफल हुआ। आपकी ग्राहक आईडी $customerId है।');
-      Navigator.pushReplacementNamed(context, '/home');
+      final credential = await _auth.signInWithEmailLink(email: customerEmail, emailLink: link);
+      final user = credential.user!;
+      if (_loginMode || await _secureStorage.read(key: 'swad_customer_pending_name_v1') == null) {
+        final profile = await FirebaseFirestore.instance.collection('customers').doc(user.uid).get();
+        if (!profile.exists) {
+          await _auth.signOut();
+          await _secureStorage.delete(key: _pendingEmailKey);
+          _showMessage('इस Gmail से पुराना ग्राहक खाता नहीं मिला। नया खाता बनाने के लिए पंजीकरण चुनें।');
+          return;
+        }
+        final data = profile.data() ?? <String, dynamic>{};
+        final existingName = (data['name'] ?? user.displayName ?? '').toString();
+        final existingPhone = (data['phone'] ?? '').toString();
+        if (existingName.isNotEmpty) {
+          await user.updateDisplayName(existingName);
+          await _secureStorage.write(key: 'swad_customer_profile_name_v1', value: existingName);
+        }
+        if (existingPhone.isNotEmpty) {
+          await _secureStorage.write(key: 'swad_customer_profile_phone_v1', value: existingPhone);
+        }
+        final number = data['customerNumber'];
+        if (number is int && number > 0) {
+          await _secureStorage.write(key: 'swad_customer_profile_id_v1',
+            value: 'SSG-CUS-${number.toString().padLeft(6, '0')}');
+        }
+        await _secureStorage.delete(key: _pendingEmailKey);
+        if (!mounted) return;
+        _showMessage('लॉगिन सफल हुआ। आपका पुराना खाता और सदस्यता कार्ड खुल गया है।');
+        Navigator.pushReplacementNamed(context, '/home');
+      } else {
+        final customerId = await _saveVerifiedCustomerProfile(user);
+        if (!mounted) return;
+        setState(() => _profileSavePending = false);
+        _showMessage('पंजीकरण पूरा हुआ। आपकी ग्राहक आईडी $customerId है।');
+        Navigator.pushReplacementNamed(context, '/home');
+      }
     } on FirebaseAuthException catch (error) {
-      _showMessage(error.message ?? 'ईमेल सत्यापन पूरा नहीं हो सका।');
+      _showMessage(error.message ?? 'Gmail सत्यापन पूरा नहीं हो सका।');
     } catch (error) {
-      debugPrint('Email-link verification/profile save failed: $error');
+      debugPrint('Email-link verification failed: $error');
       if (_auth.currentUser != null && mounted) {
         setState(() => _profileSavePending = true);
-        _showMessage('ईमेल सत्यापित हो गया, लेकिन प्रोफ़ाइल Firestore में सुरक्षित नहीं हुई। सेटिंग जाँचकर नीचे पुनः प्रयास करें।');
+        _showMessage('ईमेल सत्यापित हुआ, लेकिन प्रोफाइल सुरक्षित नहीं हुई। नीचे फिर प्रयास करें।');
       } else {
-        _showMessage('ईमेल सत्यापन में समस्या आई। लिंक दोबारा खोलें।');
+        _showMessage('लॉगिन में समस्या आई। लिंक दोबारा खोलें।');
       }
     } finally {
       if (mounted) setState(() => _checkingLink = false);
@@ -473,114 +443,111 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppTheme.adaptiveSurfaceColor,
+    backgroundColor: const Color(0xFF082F24),
     body: SafeArea(child: Center(child: SingleChildScrollView(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.all(18),
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 460),
+        constraints: const BoxConstraints(maxWidth: 460),
         child: Container(
           padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(color: AppTheme.adaptiveSurfaceColor, borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: AppTheme.gold.withOpacity(0.42)),
-            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.16), blurRadius: 26, offset: Offset(0, 12))]),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [Color(0xFF0D4935), Color(0xFF082F24)]),
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: AppTheme.gold, width: 1.3),
+            boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 24, offset: Offset(0, 10))],
+          ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Container(
-              padding: const EdgeInsets.fromLTRB(18, 22, 18, 20),
+              padding: const EdgeInsets.fromLTRB(14, 18, 14, 18),
               decoration: BoxDecoration(
-                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-                  colors: [AppTheme.forest, AppTheme.emerald, AppTheme.crimson]),
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: AppTheme.gold.withOpacity(.85), width: 1.2),
-                boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.18), blurRadius: 18, offset: Offset(0, 7))],
+                color: const Color(0xFF0A382A),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppTheme.gold.withOpacity(.6)),
               ),
               child: Column(children: [
-                Container(width: 68, height: 68,
-                  decoration: BoxDecoration(color: AppTheme.gold, shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white.withOpacity(.85), width: 2)),
+                Container(width: 66, height: 66,
+                  decoration: const BoxDecoration(color: Color(0xFFFFD978), shape: BoxShape.circle),
                   child: BrandEmblem(size: 58)),
-                SizedBox(height: 12),
-                Text('SEVA SANGAM', textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+                const SizedBox(height: 10),
+                Text(Localizations.localeOf(context).languageCode == 'en' ? 'SEVA SANGAM' : 'सेवा संगम',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Color(0xFFFFD978), fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: .5)),
+                const SizedBox(height: 5),
+                Text(_loginMode
+                  ? serviceText(context, 'अपने पुराने खाते में सुरक्षित रूप से प्रवेश करें')
+                  : serviceText(context, 'नया ग्राहक खाता बनाएँ'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
               ]),
             ),
-            SizedBox(height: 18),
-            Text(serviceText(context, 'ग्राहक पंजीकरण'), textAlign: TextAlign.center,
-              style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 22, fontWeight: FontWeight.w900)),
-            SizedBox(height: 6),
-            Text(serviceText(context, 'अपनी जानकारी भरें और Gmail सत्यापन पूरा करें। सत्यापन लिंक ईमेल पर आएगी; मोबाइल OTP नहीं आएगा.'),
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12.5, height: 1.45)),
-            SizedBox(height: 24),
-            TextField(controller: name, textCapitalization: TextCapitalization.words,
-              textInputAction: TextInputAction.next,
-              decoration: InputDecoration(labelText: serviceText(context, 'पूरा नाम'), prefixIcon: Icon(Icons.person_outline_rounded))),
-            SizedBox(height: 14),
-            TextField(controller: phone, keyboardType: TextInputType.phone, maxLength: 10,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly], textInputAction: TextInputAction.next,
-              decoration: InputDecoration(labelText: serviceText(context, '10 अंकों का मोबाइल नंबर'),
-                prefixIcon: Icon(Icons.phone_iphone_rounded), prefixText: '+91  ', counterText: '')),
-            SizedBox(height: 14),
-            InkWell(
-              onTap: _pickDateOfBirth,
-              borderRadius: BorderRadius.circular(12),
-              child: InputDecorator(
-                decoration: InputDecoration(labelText: serviceText(context, 'जन्मतिथि'), prefixIcon: Icon(Icons.calendar_month_outlined)),
-                child: Text(_dateOfBirth == null ? serviceText(context, 'जन्मतिथि चुनें') : _formatDate(_dateOfBirth!)),
+            const SizedBox(height: 14),
+            OutlinedButton(
+              onPressed: _sendingLink || _checkingLink ? null : () => setState(() {
+                _loginMode = !_loginMode;
+                _linkSent = false;
+              }),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFFFFD978),
+                side: const BorderSide(color: Color(0xFFFFD978), width: 1.2),
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
+              child: Text(_loginMode
+                ? serviceText(context, 'नया खाता बनाएँ')
+                : serviceText(context, 'पहले से खाता है? लॉगिन करें'),
+                style: const TextStyle(fontWeight: FontWeight.w900)),
             ),
-            SizedBox(height: 14),
-            DropdownButtonFormField<String>(
-              value: _gender,
-              decoration: InputDecoration(labelText: serviceText(context, 'जेंडर'), prefixIcon: Icon(Icons.person_outline_rounded)),
-              items: [
-                DropdownMenuItem(value: 'महिला', child: Text(serviceText(context, 'महिला'))),
-                DropdownMenuItem(value: 'पुरुष', child: Text(serviceText(context, 'पुरुष'))),
-                DropdownMenuItem(value: 'अन्य', child: Text(serviceText(context, 'अन्य'))),
-                DropdownMenuItem(value: 'बताना नहीं चाहते', child: Text(serviceText(context, 'बताना नहीं चाहते'))),
-              ],
-              onChanged: (value) => setState(() => _gender = value),
-            ),
-            SizedBox(height: 14),
+            const SizedBox(height: 16),
+            if (!_loginMode) ...[
+              TextField(controller: name, textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.next,
+                decoration: InputDecoration(labelText: serviceText(context, 'पूरा नाम'), prefixIcon: const Icon(Icons.person_outline_rounded))),
+              const SizedBox(height: 12),
+              TextField(controller: phone, keyboardType: TextInputType.phone, maxLength: 10,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly], textInputAction: TextInputAction.next,
+                decoration: InputDecoration(labelText: serviceText(context, 'मोबाइल नंबर'), prefixIcon: const Icon(Icons.phone_iphone_rounded), prefixText: '+91  ', counterText: '')),
+              const SizedBox(height: 12),
+            ],
             TextField(controller: email, keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _sendEmailLink(),
-              decoration: InputDecoration(labelText: serviceText(context, 'Gmail / ईमेल पता'), prefixIcon: Icon(Icons.email_outlined))),
-            SizedBox(height: 14),
-            TextField(controller: cashbackUpi, keyboardType: TextInputType.emailAddress,
-              decoration: InputDecoration(labelText: serviceText(context, 'कैशबैक के लिए UPI ID (वैकल्पिक)'),
-                helperText: serviceText(context, 'आपके खाते में सुरक्षित रहेगी; एडमिन इसे केवल कैशबैक सत्यापन के लिए देख सकता है।'),
-                prefixIcon: Icon(Icons.account_balance_wallet_outlined))),
-            SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _pickingCashbackQr ? null : _pickCashbackQr,
-              icon: Icon(Icons.qr_code_rounded),
-              label: Text(serviceText(context, _cashbackQrBase64 == null ? 'कैशबैक QR फोटो चुनें (वैकल्पिक)' : 'QR फोटो चुनी गई — बदलें')),
+              decoration: InputDecoration(labelText: 'Gmail', prefixIcon: const Icon(Icons.email_outlined))),
+            if (_linkSent) ...[
+              const SizedBox(height: 12),
+              Text(_loginMode
+                ? serviceText(context, 'Gmail में आई लॉगिन लिंक खोलें। आपका पुराना खाता ही खुलेगा।')
+                : serviceText(context, 'Gmail में आई सत्यापन लिंक खोलें।'),
+                style: const TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w700)),
+            ],
+            if (_checkingLink) const Padding(
+              padding: EdgeInsets.symmetric(vertical: 14),
+              child: Center(child: CircularProgressIndicator(color: Color(0xFFFFD978))),
             ),
-            if (_cashbackQrBase64 != null)
-              TextButton(onPressed: () => setState(() => _cashbackQrBase64 = null), child: Text(serviceText(context, 'QR फोटो हटाएँ'))),
-            SizedBox(height: 8),
-            if (_linkSent)
-              Text(serviceText(context, 'लिंक भेज दी गई है। अपने ईमेल ऐप में वही लिंक खोलें; सत्यापन इसी डिवाइस पर पूरा होगा.'),
-                style: TextStyle(fontSize: 12, color: AppTheme.adaptiveTextColor(AppTheme.emerald), fontWeight: FontWeight.w700)),
-            if (_checkingLink)
-              Padding(padding: EdgeInsets.symmetric(vertical: 8),
-                child: Center(child: CircularProgressIndicator())),
             if (_profileSavePending) ...[
-              SizedBox(height: 8),
+              const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: _checkingLink ? null : _retryCloudProfileSave,
-                icon: Icon(Icons.cloud_upload_outlined),
-                label: Text(serviceText(context, 'ग्राहक प्रोफ़ाइल फिर से सुरक्षित करें')),
+                icon: const Icon(Icons.cloud_upload_outlined),
+                label: Text(serviceText(context, 'प्रोफाइल फिर से सुरक्षित करें')),
               ),
             ],
-            SizedBox(height: 16),
-            ElevatedButton.icon(
+            const SizedBox(height: 18),
+            SizedBox(height: 56, child: ElevatedButton.icon(
               onPressed: _sendingLink || _checkingLink ? null : _sendEmailLink,
-              icon: _sendingLink ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(Icons.mark_email_read_outlined),
-              label: Text(serviceText(context, _sendingLink ? 'लिंक भेजी जा रही है…' : 'Gmail सत्यापन लिंक भेजें'))),
-            SizedBox(height: 8),
-            Text(serviceText(context, 'अभी असली ग्राहक खाता बनाने के लिए Firebase Console में Email Link sign-in चालू होना आवश्यक है।'),
-              textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: AppTheme.adaptiveTextColor(AppTheme.muted))),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFFFD978),
+                foregroundColor: const Color(0xFF082F24),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                elevation: 8,
+              ),
+              icon: _sendingLink
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.mark_email_read_rounded),
+              label: Text(_sendingLink
+                ? serviceText(context, 'लिंक भेजी जा रही है…')
+                : _loginMode ? serviceText(context, 'लॉगिन लिंक भेजें') : serviceText(context, 'Gmail सत्यापन लिंक भेजें'),
+                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+            )),
           ]),
         ),
       ),

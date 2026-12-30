@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:async';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -7,6 +9,7 @@ import '../services/device_location_service.dart';
 import '../theme/app_theme.dart';
 import 'customer_settings_screen.dart';
 import '../widgets/customer_chat_action.dart';
+import '../widgets/brand_identity.dart';
 import '../widgets/service_brand_poster.dart';
 import 'special_services_screen.dart';
 import 'catering_services_screen.dart';
@@ -117,7 +120,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
     final textColor = dark ? Colors.white : AppTheme.forest;
     return Scaffold(
       appBar: AppBar(
-        title: Text(hi ? 'सर्विसेज' : 'Services'),
+        title: Row(mainAxisSize: MainAxisSize.min, children: [BrandEmblem(size: 30), const SizedBox(width: 9), Text(hi ? 'सेवा संगम' : 'SEVA SANGAM', style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: .3))]),
         centerTitle: false,
         actions: [
           const CustomerChatAction(),
@@ -145,6 +148,8 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                   _publishedPoster(),
                   const SizedBox(height: 14),
                   _classicCard(hi),
+                  const SizedBox(height: 12),
+                  const HomeUtilityStrip(),
                   const SizedBox(height: 18),
                   Row(
                     children: [
@@ -158,38 +163,48 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
               ),
             ),
           ),
-          SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: _serviceActionCard(icon: Icons.account_balance_rounded, title: hi ? 'सरकारी स्कीम' : 'Government Schemes', detail: hi ? 'केंद्र और पंजाब की योजनाएँ व सरकारी नौकरियाँ।' : 'Central and Punjab schemes and government jobs.', dark: dark, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerGovernmentSchemesScreen()))))),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 7),
+              child: Material(
+                color: dark ? const Color(0xFF17251E) : Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerGovernmentSchemesScreen())),
+                  child: Padding(padding: const EdgeInsets.all(8), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const ServiceBrandPoster(brand: 'government', compact: true, showBrandName: false),
+                    Padding(padding: const EdgeInsets.fromLTRB(6, 0, 6, 3),
+                      child: Text(hi ? 'सरकारी योजनाएँ' : 'Government Schemes', style: TextStyle(color: textColor, fontSize: 16, fontWeight: FontWeight.w900))),
+                  ])),
+                ),
+              ),
+            ),
+          ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
             sliver: SliverList(
               delegate: SliverChildBuilderDelegate((context, index) {
-                const brandKeys = ['food', 'ghar', 'sanskar', 'vivah', 'daawat', 'yatra', 'rozgar'];
                 final service = _services[index];
+                const brandKeys = ['food', 'ghar', 'sanskar', 'vivah', 'daawat', 'yatra', 'rozgar'];
+                const namesHi = ['स्वाद का जादू', 'घर सेवा', 'संस्कार सेवा', 'विवाह संगम', 'दावत', 'हरिद्वार यात्रा', 'रोज़गार संगम'];
                 return Padding(
-                  padding: const EdgeInsets.only(bottom: 15),
+                  padding: const EdgeInsets.only(bottom: 8),
                   child: Material(
                     color: dark ? const Color(0xFF17251E) : Colors.white,
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(20),
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(24),
+                      borderRadius: BorderRadius.circular(20),
                       onTap: () => _open(context, index),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(10, 10, 10, 13),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                          ServiceBrandPoster(brand: brandKeys[index], compact: true, showBrandName: false),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(7, 0, 7, 2),
-                            child: Row(children: [
-                              Expanded(child: Text(service.brand, style: TextStyle(color: textColor, fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: .1))),
-                              Icon(Icons.arrow_forward_rounded, color: dark ? AppTheme.gold : AppTheme.emerald, size: 23),
-                            ]),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(7, 3, 7, 0),
-                            child: Text(hi ? service.taglineHi : service.taglineEn, style: TextStyle(color: dark ? Colors.white70 : AppTheme.muted, fontSize: 13, height: 1.35)),
-                          ),
-                        ]),
-                      ),
+                      child: Padding(padding: const EdgeInsets.all(8), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        ServiceBrandPoster(brand: brandKeys[index], compact: true, showBrandName: false),
+                        Padding(padding: const EdgeInsets.fromLTRB(6, 0, 6, 3),
+                          child: Row(children: [
+                            Expanded(child: Text(hi ? namesHi[index] : service.brand,
+                              style: TextStyle(color: textColor, fontSize: 16, fontWeight: FontWeight.w900))),
+                            Icon(Icons.arrow_forward_rounded, color: dark ? AppTheme.gold : AppTheme.emerald, size: 20),
+                          ])),
+                      ])),
                     ),
                   ),
                 );
@@ -200,11 +215,9 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 26),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(hi ? 'मेरी बुकिंग' : 'My bookings', style: TextStyle(color: textColor, fontSize: 17, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 10),
-                _serviceActionCard(
+                                _serviceActionCard(
                   icon: Icons.receipt_long_rounded,
-                  title: hi ? 'मेरी बुकिंग / मेरी स्थिति' : 'My Bookings / Status',
+                  title: hi ? 'मेरी बुकिंग' : 'My Bookings',
                   detail: hi ? 'खाना, काम, विवाह, कैटरिंग और यात्रा की स्थिति देखें।' : 'Track food, work, marriage, catering and travel requests.',
                   dark: dark,
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerBookingStatusScreen())),
@@ -277,8 +290,8 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
         Row(children: [
           const Icon(Icons.workspace_premium_rounded, color: Color(0xFFFFD978), size: 30),
           const SizedBox(width: 9),
-          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('SEVA SANGAM', style: TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 17, letterSpacing: .7)),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(hi ? 'सेवा संगम' : 'SEVA SANGAM', style: const TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 17, letterSpacing: .7)),
           ])),
           Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
             decoration: BoxDecoration(color: const Color(0xFFFFE7A8), borderRadius: BorderRadius.circular(20)),
@@ -295,10 +308,10 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
             Text(hi ? 'डिजिटल सदस्यता कार्ड' : 'DIGITAL MEMBERSHIP CARD',
               style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
             const SizedBox(height: 5),
-            Text(active ? cardId : (hi ? 'एडमिन की जाँच के बाद Classic कार्ड जारी होगा' : 'Classic card will appear after admin approval'),
+            Text(active ? cardId : (hi ? 'एडमिन की जाँच के बाद क्लासिक सदस्यता कार्ड जारी होगा' : 'Classic card will appear after admin approval'),
               style: const TextStyle(color: Color(0xFFE8F1EB), fontSize: 11, height: 1.35)),
             const SizedBox(height: 5),
-            const Text('CLASSIC MEMBER', style: TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 1)),
+            Text(hi ? 'क्लासिक सदस्य' : 'CLASSIC MEMBER', style: const TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 1)),
           ])),
         ]),
         const SizedBox(height: 8),
@@ -306,7 +319,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
           Icon(active ? Icons.verified_user_rounded : Icons.pending_outlined, color: const Color(0xFFFFD978), size: 18),
           const SizedBox(width: 6),
           Expanded(child: Text(active
-            ? (hi ? 'आपका Classic कार्ड सक्रिय है • सर्विस शुल्क 0%' : 'Classic card active • 0% service fee')
+            ? (hi ? 'आपकी क्लासिक सदस्यता सक्रिय है • सेवा शुल्क 0%' : 'Classic card active • 0% service fee')
             : (hi ? 'कार्ड जारी होने तक सामान्य 20% सेवा शुल्क लागू होगा' : 'Standard 20% service fee until card activation'),
             style: const TextStyle(color: Color(0xFFE8F1EB), fontSize: 10, fontWeight: FontWeight.w600))),
           Text(active ? (hi ? 'सक्रिय' : 'ACTIVE') : (hi ? 'लंबित' : 'PENDING'),
@@ -325,4 +338,141 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
     'Request local transport, pickup, drop and accommodation.',
   ][i];
   String _englishTag(int i) => const ['Work & Workforce', 'Religious Services', 'Private Profiles', 'Food & Events', 'Travel & Stay'][i];
+}
+
+class HomeUtilityStrip extends StatefulWidget {
+  const HomeUtilityStrip({super.key});
+  @override
+  State<HomeUtilityStrip> createState() => _HomeUtilityStripState();
+}
+
+class _HomeUtilityStripState extends State<HomeUtilityStrip> {
+  static const _storage = FlutterSecureStorage();
+  String _note = '';
+  String _alarmTime = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _storage.read(key: 'seva_home_note_v1').then((value) {
+      if (mounted) setState(() => _note = value ?? '');
+    });
+    _storage.read(key: 'seva_home_alarm_v1').then((value) {
+      if (mounted) setState(() => _alarmTime = value ?? '');
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    final items = [
+      (hi ? 'मौसम' : 'Weather', Icons.wb_sunny_rounded, _weather),
+      (hi ? 'कंपास' : 'Compass', Icons.explore_rounded, _compass),
+      (hi ? 'टाइमर' : 'Timer', Icons.timer_rounded, _timer),
+      (hi ? 'अलार्म' : 'Alarm', Icons.alarm_rounded, _alarm),
+      (hi ? 'नोट्स' : 'Notes', Icons.sticky_note_2_rounded, _notes),
+    ];
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
+      decoration: BoxDecoration(
+        color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF14211B) : Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.gold.withOpacity(.55)),
+      ),
+      child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: items.map((item) =>
+        Expanded(child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: item.$3,
+          child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(item.$2, color: AppTheme.emerald, size: 23),
+            const SizedBox(height: 4),
+            Text(item.$1, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 10, fontWeight: FontWeight.w800)),
+          ])),
+        )),
+      ).toList()),
+    );
+  }
+
+  Future<void> _weather() async {
+    final uri = Uri.parse('https://www.google.com/search?q=weather+Haridwar');
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  Future<void> _compass() async {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+      title: Text(hi ? 'कंपास' : 'Compass'),
+      content: SizedBox(height: 190, child: Center(child: Stack(alignment: Alignment.center, children: [
+        Container(width: 150, height: 150, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppTheme.gold, width: 2))),
+        const Icon(Icons.navigation_rounded, size: 82, color: AppTheme.emerald),
+        Positioned(top: 4, child: Text(hi ? 'उत्तर' : 'N', style: const TextStyle(fontWeight: FontWeight.w900))),
+        Positioned(bottom: 4, child: Text(hi ? 'दक्षिण' : 'S', style: const TextStyle(fontWeight: FontWeight.w900))),
+        Positioned(left: 5, child: Text(hi ? 'पश्चिम' : 'W', style: const TextStyle(fontWeight: FontWeight.w900))),
+        Positioned(right: 5, child: Text(hi ? 'पूर्व' : 'E', style: const TextStyle(fontWeight: FontWeight.w900))),
+      ]))),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(hi ? 'बंद करें' : 'Close'))],
+    ));
+  }
+
+  Future<void> _timer() async {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    int seconds = 60;
+    Timer? ticker;
+    bool running = false;
+    await showDialog<void>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, refresh) =>
+      AlertDialog(
+        title: Text(hi ? 'टाइमर' : 'Timer'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}',
+            style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w900, color: AppTheme.emerald)),
+          Slider(value: seconds.toDouble(), min: 10, max: 600, divisions: 59,
+            onChanged: running ? null : (v) => refresh(() => seconds = v.round())),
+        ]),
+        actions: [
+          TextButton(onPressed: () { ticker?.cancel(); refresh(() { running = false; seconds = 60; }); }, child: Text(hi ? 'रीसेट' : 'Reset')),
+          ElevatedButton(onPressed: () {
+            if (running) { ticker?.cancel(); refresh(() => running = false); return; }
+            refresh(() => running = true);
+            ticker = Timer.periodic(const Duration(seconds: 1), (t) {
+              if (seconds <= 1) { t.cancel(); refresh(() { seconds = 0; running = false; }); }
+              else { refresh(() => seconds--); }
+            });
+          }, child: Text(running ? (hi ? 'रोकें' : 'Pause') : (hi ? 'शुरू करें' : 'Start'))),
+        ],
+      ),
+    )).whenComplete(() => ticker?.cancel());
+  }
+
+  Future<void> _alarm() async {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    final previous = _alarmTime;
+    final picked = await showTimePicker(context: context, initialTime: TimeOfDay.now());
+    if (picked == null) return;
+    final value = picked.format(context);
+    await _storage.write(key: 'seva_home_alarm_v1', value: value);
+    if (mounted) setState(() => _alarmTime = value);
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(hi ? 'अलार्म का समय $value सेव हुआ। पिछला समय: ${previous.isEmpty ? 'नहीं था' : previous}' : 'Alarm time $value saved. Previous: ${previous.isEmpty ? 'none' : previous}.')));
+  }
+
+  Future<void> _notes() async {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    final controller = TextEditingController(text: _note);
+    final saved = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: Text(hi ? 'मेरे नोट्स' : 'My Notes'),
+      content: TextField(controller: controller, autofocus: true, maxLines: 6,
+        decoration: InputDecoration(hintText: hi ? 'अपना नोट लिखें…' : 'Write a note…')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(hi ? 'रद्द करें' : 'Cancel')),
+        ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: Text(hi ? 'सेव करें' : 'Save')),
+      ],
+    ));
+    if (saved == true) {
+      _note = controller.text;
+      await _storage.write(key: 'seva_home_note_v1', value: _note);
+      if (mounted) setState(() {});
+    }
+    controller.dispose();
+  }
 }
