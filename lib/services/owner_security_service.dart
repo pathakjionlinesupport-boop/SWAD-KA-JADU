@@ -84,7 +84,7 @@ class OwnerSecurityService {
       await _sendFirebaseUnlockLink(nonce);
       throw StateError('तीन गलत प्रयास हुए। Firebase Email Link भेजने का अनुरोध किया गया है। लिंक खोलकर ऐप में लौटें।');
     }
-    rethrow;
+    throw error;
   }
 
   Future<void> verifyPin(String pin) async {
@@ -189,14 +189,14 @@ class OwnerSecurityService {
   }) async {
     _validatePin(pin);
     final proof = await _deviceProof();
-    return AdminWorkerClient.instance.post('/github/draft/accept', {
-      'pin': pin,
-      ...proof,
-      'draftId': draftId,
-      'title': title,
-      'details': details,
-      'files': files,
-    });
+    try {
+      return await AdminWorkerClient.instance.post('/github/draft/accept', {
+        'pin': pin, ...proof, 'draftId': draftId, 'title': title, 'details': details, 'files': files,
+      });
+    } on AdminWorkerException catch (error) {
+      await _handleLockedResponse(error);
+      rethrow;
+    }
   }
 
   Future<Map<String, dynamic>> fetchBuilds() =>
@@ -208,11 +208,14 @@ class OwnerSecurityService {
       throw ArgumentError('Build commit SHA सही नहीं है।');
     }
     final proof = await _deviceProof();
-    return AdminWorkerClient.instance.post('/github/rollback', {
-      'pin': pin,
-      'targetCommit': targetCommit,
-      ...proof,
-    });
+    try {
+      return await AdminWorkerClient.instance.post('/github/rollback', {
+        'pin': pin, 'targetCommit': targetCommit, ...proof,
+      });
+    } on AdminWorkerException catch (error) {
+      await _handleLockedResponse(error);
+      rethrow;
+    }
   }
 
   // Legacy local PIN APIs intentionally fail closed; no PIN is stored on-device.
