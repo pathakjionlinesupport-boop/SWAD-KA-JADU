@@ -221,10 +221,10 @@ class AdminOrdersScreen extends StatelessWidget {
                     }
                     for (final d in travel.data!.docs) {
                       final vehicle = d.data()['bookingType'] == 'vehicle';
-                      if (d.data()['bookingStatus'] != 'rejected') rows.add(_ReceiptEntry(vehicle ? 'VEH' : 'ROOM', 'haridwarTravelBookings', d.id, d.data(), vehicle ? Icons.local_taxi : Icons.home));
+                      rows.add(_ReceiptEntry(vehicle ? 'VEH' : 'ROOM', 'haridwarTravelBookings', d.id, d.data(), vehicle ? Icons.local_taxi : Icons.home));
                     }
                     for (final d in work.data!.docs) {
-                      if (d.data()['bookingStatus'] != 'rejected') rows.add(_ReceiptEntry('WORK', 'specialServiceBookings', d.id, d.data(), Icons.handyman_rounded));
+                      rows.add(_ReceiptEntry('WORK', 'specialServiceBookings', d.id, d.data(), Icons.handyman_rounded));
                     }
                     rows.sort((a, b) => b.time.compareTo(a.time));
                     if (rows.isEmpty) return const Center(child: Text('अभी कोई ऑर्डर या बुकिंग नहीं है।'));
