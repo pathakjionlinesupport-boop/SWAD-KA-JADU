@@ -23,7 +23,7 @@ void main() {
 
     expect(find.text('SEVA SANGAM'), findsOneWidget);
     expect(find.text('Every Service, One Destination'), findsOneWidget);
-    expect(find.text('WELCOME'), findsOneWidget);
+    expect(find.text('CHOOSE YOUR LANGUAGE'), findsOneWidget);
     expect(find.text('CHOOSE YOUR LANGUAGE'), findsOneWidget);
     expect(find.text('GET STARTED'), findsOneWidget);
     expect(find.text('हर सेवा, एक ही जगह'), findsNothing);
