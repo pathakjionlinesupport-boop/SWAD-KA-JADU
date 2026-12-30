@@ -469,7 +469,7 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
                   decoration: const BoxDecoration(color: Color(0xFFFFD978), shape: BoxShape.circle),
                   child: BrandEmblem(size: 58)),
                 const SizedBox(height: 10),
-                Text(serviceText(context, 'सेवा संगम'),
+                Text(Localizations.localeOf(context).languageCode == 'en' ? 'SEVA SANGAM' : 'सेवा संगम',
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Color(0xFFFFD978), fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: .5)),
                 const SizedBox(height: 5),
