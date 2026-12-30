@@ -210,10 +210,10 @@ class AdminOrdersScreen extends StatelessWidget {
                     if (!work.hasData) return const Center(child: CircularProgressIndicator());
                     final rows = <_ReceiptEntry>[];
                     for (final d in food.data!.docs) {
-                      if (d.data()['orderStatus'] != 'rejected') rows.add(_ReceiptEntry('FOOD', 'orders', d.id, d.data(), Icons.restaurant));
+                      rows.add(_ReceiptEntry('FOOD', 'orders', d.id, d.data(), Icons.restaurant));
                     }
                     for (final d in cat.data!.docs) {
-                      if (d.data()['bookingStatus'] != 'rejected') rows.add(_ReceiptEntry('CAT', 'cateringBookings', d.id, d.data(), Icons.restaurant_menu));
+                      rows.add(_ReceiptEntry('CAT', 'cateringBookings', d.id, d.data(), Icons.restaurant_menu));
                     }
                     for (final d in travel.data!.docs) {
                       final vehicle = d.data()['bookingType'] == 'vehicle';
