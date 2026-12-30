@@ -39,113 +39,14 @@ jobs:
             echo "::error::CLOUDFLARE_API_TOKEN secret is missing."
             exit 1
           fi
-          CLOUDFLARE_API_TOKEN="${CLOUDFLARE_API_TOKEN//        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID D1_DATABASE_ID; do
-            if [[ -z "${!name:-}" ]]; then echo "::error::$name secret is missing."; exit 1; fi
-          done
-          sed -i "s/CREATE_D1_DATABASE_BEFORE_DEPLOY/$D1_DATABASE_ID/" cloudflare/admin-control-room/wrangler.toml
-          if grep -q "CREATE_D1_DATABASE_BEFORE_DEPLOY" cloudflare/admin-control-room/wrangler.toml; then
-            echo "::error::D1 database ID placeholder was not replaced."
-            exit 1
-          fi
-          wrangler whoami
-
-      - name: Apply D1 migrations on Free database
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: wrangler d1 migrations apply seva-sangam-admin-control --remote --config cloudflare/admin-control-room/wrangler.toml
-
-      - name: Set Worker secrets
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
-          PIN_PEPPER: ${{ secrets.PIN_PEPPER }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          ADMIN_GITHUB_TOKEN: ${{ secrets.ADMIN_GITHUB_TOKEN }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          for name in ADMIN_EMAIL PIN_PEPPER GEMINI_API_KEY ADMIN_GITHUB_TOKEN; do
-            if [[ -z "${!name:-}" ]]; then echo "::error::$name secret is missing."; exit 1; fi
-          done
-          printf '%s' "$ADMIN_EMAIL" | wrangler secret put ADMIN_EMAIL --config cloudflare/admin-control-room/wrangler.toml
-          printf '%s' "$PIN_PEPPER" | wrangler secret put PIN_PEPPER --config cloudflare/admin-control-room/wrangler.toml
-          printf '%s' "$GEMINI_API_KEY" | wrangler secret put GEMINI_API_KEY --config cloudflare/admin-control-room/wrangler.toml
-          printf '%s' "$ADMIN_GITHUB_TOKEN" | wrangler secret put GITHUB_TOKEN --config cloudflare/admin-control-room/wrangler.toml
-
-      - name: Deploy Worker to workers.dev (no custom domain)
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: wrangler deploy --config cloudflare/admin-control-room/wrangler.toml
-
-      - name: Print app connection instructions
-        run: |
-          echo "Worker deployed to the account's workers.dev subdomain."
-          echo "Set GitHub Actions repository Variable SEVA_ADMIN_WORKER_URL to the workers.dev URL."
-          echo "Then run a new APK Build. No billing or custom domain is required."
-\r'/}"
-          CLOUDFLARE_API_TOKEN="${CLOUDFLARE_API_TOKEN//        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID D1_DATABASE_ID; do
-            if [[ -z "${!name:-}" ]]; then echo "::error::$name secret is missing."; exit 1; fi
-          done
-          sed -i "s/CREATE_D1_DATABASE_BEFORE_DEPLOY/$D1_DATABASE_ID/" cloudflare/admin-control-room/wrangler.toml
-          if grep -q "CREATE_D1_DATABASE_BEFORE_DEPLOY" cloudflare/admin-control-room/wrangler.toml; then
-            echo "::error::D1 database ID placeholder was not replaced."
-            exit 1
-          fi
-          wrangler whoami
-
-      - name: Apply D1 migrations on Free database
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: wrangler d1 migrations apply seva-sangam-admin-control --remote --config cloudflare/admin-control-room/wrangler.toml
-
-      - name: Set Worker secrets
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
-          PIN_PEPPER: ${{ secrets.PIN_PEPPER }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          ADMIN_GITHUB_TOKEN: ${{ secrets.ADMIN_GITHUB_TOKEN }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          for name in ADMIN_EMAIL PIN_PEPPER GEMINI_API_KEY ADMIN_GITHUB_TOKEN; do
-            if [[ -z "${!name:-}" ]]; then echo "::error::$name secret is missing."; exit 1; fi
-          done
-          printf '%s' "$ADMIN_EMAIL" | wrangler secret put ADMIN_EMAIL --config cloudflare/admin-control-room/wrangler.toml
-          printf '%s' "$PIN_PEPPER" | wrangler secret put PIN_PEPPER --config cloudflare/admin-control-room/wrangler.toml
-          printf '%s' "$GEMINI_API_KEY" | wrangler secret put GEMINI_API_KEY --config cloudflare/admin-control-room/wrangler.toml
-          printf '%s' "$ADMIN_GITHUB_TOKEN" | wrangler secret put GITHUB_TOKEN --config cloudflare/admin-control-room/wrangler.toml
-
-      - name: Deploy Worker to workers.dev (no custom domain)
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: wrangler deploy --config cloudflare/admin-control-room/wrangler.toml
-
-      - name: Print app connection instructions
-        run: |
-          echo "Worker deployed to the account's workers.dev subdomain."
-          echo "Set GitHub Actions repository Variable SEVA_ADMIN_WORKER_URL to the workers.dev URL."
-          echo "Then run a new APK Build. No billing or custom domain is required."
-\n'/}"
+          CLOUDFLARE_API_TOKEN="${CLOUDFLARE_API_TOKEN//$'\r'/}"
+          CLOUDFLARE_API_TOKEN="${CLOUDFLARE_API_TOKEN//$'\n'/}"
           if [[ "$CLOUDFLARE_API_TOKEN" =~ [[:space:]] ]]; then
             echo "::error::CLOUDFLARE_API_TOKEN contains whitespace after CR/LF cleanup."
             exit 1
           fi
           echo "::add-mask::$CLOUDFLARE_API_TOKEN"
           printf 'CLOUDFLARE_API_TOKEN=%s\n' "$CLOUDFLARE_API_TOKEN" >> "$GITHUB_ENV"
-
       - name: Validate Cloudflare setup without enabling billing
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
