@@ -151,7 +151,7 @@ async function githubRequest(env, path, options = {}) {
 }
 async function githubBuilds(request, env) {
   await adminClaims(request, env);
-  const data = await githubRequest(env, "/actions/runs?branch=main&per_page=8");
+  const data = await githubRequest(env, "/actions/runs?per_page=15");
   const runs = (data.workflow_runs || []).filter((run) =>
     (run.name || "").toLowerCase().includes("build") || (run.path || "").includes("build.yml")
   ).slice(0, 5).map((run) => ({
