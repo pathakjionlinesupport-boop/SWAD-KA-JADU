@@ -291,6 +291,10 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
         await _secureStorage.delete(key: 'swad_customer_pending_dob_v1');
         await _secureStorage.delete(key: 'swad_customer_pending_gender_v1');
       }
+      // Ask Firebase's built-in email-link template to use the customer's chosen app language.
+      await _auth.setLanguageCode(
+        Localizations.localeOf(context).languageCode == 'en' ? 'en' : 'hi',
+      );
       await _auth.sendSignInLinkToEmail(
         email: customerEmail,
         actionCodeSettings: ActionCodeSettings(
