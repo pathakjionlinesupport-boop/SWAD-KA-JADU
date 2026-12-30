@@ -22,7 +22,8 @@
 6. Cloudflare Worker Secrets सेट करें:
    - `ADMIN_EMAIL` — वही Admin email जो Firebase में verified है।
    - `PIN_PEPPER` — लंबा, random secret; PIN नहीं।
-   - `GEMINI_API_KEY` — Gemini Free Tier key।\n   - `GITHUB_TOKEN` — repository contents:write, pull_requests:write और actions:write अधिकार वाला सीमित token।
+   - `GEMINI_API_KEY` — Gemini Free Tier key।
+   - `GITHUB_TOKEN` — repository contents:write, pull_requests:write और actions:write अधिकार वाला सीमित token।
 7. Worker का `https://<worker-name>.<account-subdomain>.workers.dev` URL लें।
 8. GitHub repository में Actions → Variables में `SEVA_ADMIN_WORKER_URL` बनाएँ और Worker URL दें। इसे Secret नहीं होना चाहिए; इसमें कोई credential नहीं है।
 9. नया APK Build होने के बाद Worker का health endpoint `/health` जाँचें।
@@ -35,7 +36,10 @@
 - `POST /pin/command` — PIN और ऐप biometric prompt के बाद कमांड अधिकृत करना।
 - `POST /pin/change` — पुराना PIN + biometric prompt + नया PIN।
 - `POST /pin/unlock` — Firebase Email Link से सत्यापित Admin token और unlock nonce।
-- `POST /pin/reset` — ईमेल सत्यापन और biometric prompt के बाद नया PIN।\n- `GET /github/builds` — main branch के हाल के Build status।\n- `POST /github/draft/accept` — स्वीकृत code Draft को सीमित file allowlist के साथ GitHub PR में बदलना।\n- `POST /github/rollback` — PIN + biometric के बाद पुराना Build commit restore workflow शुरू करना।
+- `POST /pin/reset` — ईमेल सत्यापन और biometric prompt के बाद नया PIN।
+- `GET /github/builds` — main और Pull Request branches के हाल के Build status।
+- `POST /github/draft/accept` — स्वीकृत code Draft को सीमित file allowlist के साथ GitHub PR में बदलना।
+- `POST /github/rollback` — PIN + biometric के बाद पुराना Build commit restore workflow शुरू करना।
 
 ## सुरक्षा की सीमाएँ जिन्हें छिपाया नहीं जाएगा
 
