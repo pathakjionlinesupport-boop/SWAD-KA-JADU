@@ -307,7 +307,7 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
         ? 'लॉगिन लिंक आपके Gmail पर भेज दी गई है। उसी ईमेल से लिंक खोलें।'
         : 'सत्यापन लिंक आपके Gmail पर भेज दी गई है। उसी ईमेल से लिंक खोलें।');
     } on FirebaseAuthException catch (error) {
-      debugPrint('Customer email-link send failed: \${error.code}: \${error.message}');
+      debugPrint('Customer email-link send failed: ${error.code}: ${error.message}');
       final message = switch (error.code) {
         'invalid-email' => 'Firebase ने ईमेल पते को अमान्य बताया। ईमेल दोबारा जाँचें।',
         'too-many-requests' => 'बहुत अधिक प्रयास हुए हैं। कुछ समय बाद फिर कोशिश करें।',
@@ -317,7 +317,7 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
         'quota-exceeded' => 'Firebase की ईमेल भेजने की सीमा पूरी हो गई है। बाद में प्रयास करें।',
         _ => (error.message?.trim().isNotEmpty ?? false)
             ? error.message!.trim()
-            : 'Firebase त्रुटि: \${error.code}',
+            : 'Firebase त्रुटि: ${error.code}',
       };
       _showMessage(message);
     } catch (error) {
