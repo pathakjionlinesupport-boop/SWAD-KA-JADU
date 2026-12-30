@@ -191,6 +191,71 @@ async function githubRollback(request, env) {
   return json({ ok: true, message: "Rollback workflow शुरू हुआ। पूरा Build सफल होने तक ऐप का वर्तमान संस्करण नहीं बदलेगा।" });
 }
 
+
+async function createGithubDraftPr(request, env) {
+  await adminClaims(request, env);
+  const body = await parseBody(request);
+  if (!validPin(body.pin) || body.biometricConfirmed !== true) return json({ error: "Draft Accept के लिए PIN और fingerprint पुष्टि जरूरी है।" }, 400);
+  const checked = await verifyPinValue(body.pin, env);
+  if (checked.response) return checked.response;
+  const files = body.files;
+  if (!Array.isArray(files) || files.length < 1 || files.length > 12) return json({ error: "Draft में 1 से 12 code files जरूरी हैं।" }, 400);
+  const allowedPath = (path) => path === "pubspec.yaml" || path === "README.md" ||
+    path.startsWith("lib/") || path.startsWith("test/") || path.startsWith("assets/") || path.startsWith("docs/");
+  const clean = [];
+  for (const file of files) {
+    if (!file || typeof file.path !== "string" || !allowedPath(file.path) ||
+        file.path.includes("..") || file.path.startsWith("/") ||
+        typeof file.content !== "string" || file.content.length < 1 || file.content.length > 180000) {
+      return json({ error: "Draft में अमान्य file path या content है।" }, 400);
+    }
+    if (/(AIza[0-9A-Za-z_-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|PIN_PEPPER|GITHUB_TOKEN|ADMIN_BOOTSTRAP_SECRET)/i.test(file.content)) {
+      return json({ error: "Draft content में secret-जैसा data मिला; PR रोक दिया गया।" }, 400);
+    }
+    clean.push({ path: file.path, content: file.content });
+  }
+  const repo = "pathakjionlinesupport-boop/SWAD-KA-JADU";
+  const headers = {
+    "accept": "application/vnd.github+json", "authorization": "Bearer " + env.GITHUB_TOKEN,
+    "x-github-api-version": "2022-11-28", "user-agent": "SEVA-SANGAM-Admin-Control",
+    "content-type": "application/json",
+  };
+  if (!env.GITHUB_TOKEN) return json({ error: "Cloudflare Worker में GITHUB_TOKEN secret सेट नहीं है।" }, 503);
+  const gh = async (path, method = "GET", data) => {
+    const response = await fetch("https://api.github.com/repos/" + repo + path, {
+      method, headers, ...(data === undefined ? {} : { body: JSON.stringify(data) }),
+    });
+    const value = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error("GitHub API " + response.status + ": " + (value.message || "request failed"));
+    return value;
+  };
+  const main = await gh("/git/ref/heads/main");
+  const parentSha = main.object.sha;
+  const parentCommit = await gh("/git/commits/" + parentSha);
+  const treeEntries = [];
+  for (const file of clean) {
+    const blob = await gh("/git/blobs", "POST", { content: file.content, encoding: "utf-8" });
+    treeEntries.push({ path: file.path, mode: "100644", type: "blob", sha: blob.sha });
+  }
+  const tree = await gh("/git/trees", "POST", { base_tree: parentCommit.tree.sha, tree: treeEntries });
+  const commit = await gh("/git/commits", "POST", {
+    message: "Admin-approved Draft: " + String(body.title || "SEVA SANGAM change").slice(0, 100),
+    tree: tree.sha, parents: [parentSha],
+  });
+  const suffix = randomHex(4);
+  const branchName = "admin/draft-" + String(body.draftId || "approved").replace(/[^a-zA-Z0-9-]/g, "").slice(0, 28) + "-" + suffix;
+  await gh("/git/refs", "POST", { ref: "refs/heads/" + branchName, sha: commit.sha });
+  const pr = await gh("/pulls", "POST", {
+    title: String(body.title || "Admin-approved SEVA SANGAM Draft").slice(0, 200),
+    head: branchName, base: "main",
+    body: String(body.details || "Admin ने Draft स्वीकार किया। Build और सभी checks सफल होने तक merge नहीं होगा।").slice(0, 6000),
+    draft: false,
+  });
+  await env.DB.prepare("UPDATE owner_security SET failed_attempts = 0 WHERE id = 1").run();
+  return json({ ok: true, prNumber: pr.number, prUrl: pr.html_url, branch: branchName, commit: commit.sha,
+    message: "GitHub PR बन गया। Build और जाँच पूरी होने तक इसे merge नहीं किया गया।" }, 201);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -205,6 +270,7 @@ export default {
       if (request.method === "POST" && url.pathname === "/pin/reset") return await resetPin(request, env);
       if (request.method === "GET" && url.pathname === "/github/builds") return await githubBuilds(request, env);
       if (request.method === "POST" && url.pathname === "/github/rollback") return await githubRollback(request, env);
+      if (request.method === "POST" && url.pathname === "/github/draft/accept") return await createGithubDraftPr(request, env);
       return json({ error: "Not found" }, 404);
     } catch (error) {
       return json({ error: error.message || "Internal error" }, 401);
