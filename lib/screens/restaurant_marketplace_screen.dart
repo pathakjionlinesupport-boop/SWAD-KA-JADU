@@ -31,7 +31,7 @@ class RestaurantMarketplaceScreen extends StatelessWidget {
         Builder(builder: (context) => FoodCityScope.canOrderOf(context)
             ? const SizedBox.shrink()
             : const FoodServiceAvailabilityNotice()),
-        Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 0), child: const ServiceBrandPoster(brand: 'food', compact: true)),
+        Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 0), child: ServiceBrandPoster(brand: 'food', compact: true, titleOverride: hi ? 'स्वाद का जादू' : 'Swad Ka Jadu')),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
           child: Container(
