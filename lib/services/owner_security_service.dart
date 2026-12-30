@@ -1,4 +1,7 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:local_auth/local_auth.dart';
+import 'admin_worker_client.dart';
 
 class OwnerSecurityService {
   OwnerSecurityService._();
@@ -7,16 +10,135 @@ class OwnerSecurityService {
   static const String _pinKey = 'swad_owner_pin_v1';
   static const String _failedAttemptsKey = 'swad_owner_failed_attempts_v1';
   static const String _lockedUntilKey = 'swad_owner_locked_until_v1';
+  static const String _unlockEmailKey = 'seva_owner_unlock_email_v1';
+  static const String _unlockNonceKey = 'seva_owner_unlock_nonce_v1';
+  static const String _pendingEmailKey = 'swad_customer_pending_email_v1';
+  final LocalAuthentication _localAuth = LocalAuthentication();
 
-  /// Remove the retired device-local PIN and its temporary lock metadata.
-  /// PIN verification is server-only; this legacy service cannot store a PIN.
   Future<void> purgeLegacyLocalPin() async {
     await _storage.delete(key: _pinKey);
     await _storage.delete(key: _failedAttemptsKey);
     await _storage.delete(key: _lockedUntilKey);
   }
 
-  Future<bool> get isConfigured async {
+  Future<bool> get isConfigured async => AdminWorkerClient.instance.isConfigured;
+
+  Future<void> _requireBiometric() async {
+    final supported = await _localAuth.isDeviceSupported();
+    final available = await _localAuth.getAvailableBiometrics();
+    if (!supported || available.isEmpty) {
+      throw StateError('इस डिवाइस पर फिंगरप्रिंट/बायोमेट्रिक उपलब्ध नहीं है। संवेदनशील Admin काम बंद रहेगा।');
+    }
+    final passed = await _localAuth.authenticate(
+      localizedReason: 'SEVA SANGAM Admin की सुरक्षित कार्रवाई की पुष्टि करें',
+      options: const AuthenticationOptions(biometricOnly: true, stickyAuth: true),
+    );
+    if (!passed) throw StateError('फिंगरप्रिंट सत्यापन पूरा नहीं हुआ। कोई कार्रवाई नहीं हुई।');
+  }
+
+  void _validatePin(String pin) {
+    if (!RegExp(r'^\\d{6,12}$').hasMatch(pin)) {
+      throw ArgumentError('PIN 6 से 12 अंकों का होना चाहिए।');
+    }
+  }
+
+  Future<void> setupFirstPin(String pin) async {
+    _validatePin(pin);
+    await _requireBiometric();
+    await AdminWorkerClient.instance.post('/pin/bootstrap', {'pin': pin});
+  }
+
+  Future<void> verifyPin(String pin) async {
+    _validatePin(pin);
+    try {
+      await AdminWorkerClient.instance.post('/pin/verify', {'pin': pin});
+    } on AdminWorkerException catch (error) {
+      final nonce = error.data['unlockNonce'];
+      if (error.statusCode == 423 && nonce is String && nonce.isNotEmpty) {
+        await _sendFirebaseUnlockLink(nonce);
+        throw StateError('तीन गलत प्रयास हुए। Firebase Email Link आपके सत्यापित Admin ईमेल पर भेजने का अनुरोध किया गया है। लिंक खोलकर ऐप में लौटें।');
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> authorizeCommand(String pin, String command) async {
+    _validatePin(pin);
+    if (command.trim().isEmpty || command.length > 12000) throw ArgumentError('कमांड खाली या बहुत लंबा है।');
+    await _requireBiometric();
+    await AdminWorkerClient.instance.post('/pin/command', {
+      'pin': pin,
+      'command': command.trim(),
+      'biometricConfirmed': true,
+    });
+  }
+
+  Future<void> changePin(String oldPin, String newPin) async {
+    _validatePin(oldPin);
+    _validatePin(newPin);
+    if (oldPin == newPin) throw ArgumentError('नया PIN पुराने PIN से अलग होना चाहिए।');
+    await _requireBiometric();
+    await AdminWorkerClient.instance.post('/pin/change', {
+      'oldPin': oldPin,
+      'newPin': newPin,
+      'biometricConfirmed': true,
+    });
+  }
+
+  Future<void> _sendFirebaseUnlockLink(String nonce) async {
+    final user = FirebaseAuth.instance.currentUser;
+    final email = user?.email?.trim().toLowerCase() ?? '';
+    if (user == null || email.isEmpty || user.emailVerified != true) {
+      throw StateError('सत्यापित Admin Gmail सत्र नहीं मिला; Firebase Email Link नहीं भेजी जा सकी।');
+    }
+    await _storage.write(key: _unlockEmailKey, value: email);
+    await _storage.write(key: _pendingEmailKey, value: email);
+    await _storage.write(key: _unlockNonceKey, value: nonce);
+    await FirebaseAuth.instance.sendSignInLinkToEmail(
+      email: email,
+      actionCodeSettings: ActionCodeSettings(
+        url: 'https://swad-ka-jadu.firebaseapp.com',
+        handleCodeInApp: true,
+        androidPackageName: 'com.swadkajadu.swad_ka_jadu',
+        androidInstallApp: true,
+        androidMinimumVersion: '23',
+      ),
+    );
+  }
+
+  Future<bool> completeUnlockEmailLink(Uri link) async {
+    final auth = FirebaseAuth.instance;
+    final emailLink = link.toString();
+    if (!auth.isSignInWithEmailLink(emailLink)) return false;
+    final email = (await _storage.read(key: _unlockEmailKey) ?? '').trim().toLowerCase();
+    final nonce = await _storage.read(key: _unlockNonceKey);
+    if (email.isEmpty || nonce == null || nonce.isEmpty) {
+      throw StateError('PIN unlock का अनुरोध इस डिवाइस पर नहीं मिला।');
+    }
+    final credential = await auth.signInWithEmailLink(email: email, emailLink: emailLink);
+    final user = credential.user;
+    if (user == null || user.emailVerified != true) {
+      throw StateError('Firebase ने Admin ईमेल सत्यापित नहीं किया।');
+    }
+    await user.reload();
+    final token = await user.getIdToken(true);
+    if (token == null || token.isEmpty) throw StateError('Firebase सत्यापन token नहीं मिला।');
+    await AdminWorkerClient.instance.post('/pin/unlock', {'unlockNonce': nonce});
+    await _storage.delete(key: _unlockNonceKey);
+    await _storage.delete(key: _unlockEmailKey);
+    return true;
+  }
+
+  Future<void> resetPinAfterEmail(String newPin) async {
+    _validatePin(newPin);
+    await _requireBiometric();
+    await AdminWorkerClient.instance.post('/pin/reset', {
+      'newPin': newPin,
+      'biometricConfirmed': true,
+    });
+  }
+
+  Future<bool> get isConfiguredLocally async {
     await purgeLegacyLocalPin();
     return false;
   }
@@ -40,6 +162,6 @@ class OwnerSecurityService {
 
   Future<void> setPin(String pin) async {
     await purgeLegacyLocalPin();
-    throw StateError('PIN केवल सुरक्षित सर्वर पर सेट होगा; फोन में PIN सेव नहीं किया जाता।');
+    throw StateError('PIN केवल Cloudflare Worker पर सेट होगा; फोन में PIN सेव नहीं होता।');
   }
 }
