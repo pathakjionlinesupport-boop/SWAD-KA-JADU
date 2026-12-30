@@ -40,7 +40,8 @@
 
 ## ऐप API
 
-- `POST /chat` — Firebase verified Admin session के साथ बिना PIN सामान्य सवाल-जवाब।\n- `POST /device/challenge` और `/device/verify` — एक बार उपयोग होने वाला challenge और Android Keystore ECDSA signature की server-side जाँच।
+- `POST /chat` — Firebase verified Admin session के साथ बिना PIN सामान्य सवाल-जवाब।
+- `POST /device/challenge` और `/device/verify` — एक बार उपयोग होने वाला challenge और Android Keystore ECDSA signature की server-side जाँच।
 - `POST /pin/bootstrap` — पहली बार PIN बनाना।
 - `POST /pin/verify` — PIN सत्यापन और गलत प्रयासों की गिनती।
 - `POST /pin/command` — PIN और ऐप biometric prompt के बाद कमांड अधिकृत करना।
@@ -55,7 +56,8 @@
 
 - PIN केवल HMAC hash के रूप में D1 में रहता है; plain PIN ऐप इतिहास या चैट में नहीं भेजना चाहिए।
 - Firebase ID token Worker पर verify होता है; केवल `email_verified=true` और configured Admin email स्वीकार होते हैं।
-- Android ऐप P-256 signing key Android Keystore में बनाता है, hardware-backed secure storage न मिलने पर रुक जाता है, और `local_auth` fingerprint prompt के बाद challenge sign करता है। Worker ECDSA signature सत्यापित करता है।\n- Android Key Attestation certificate chain की remote जाँच अभी शामिल नहीं है; इसलिए Worker signature और registered key verify करता है, लेकिन tampered/rooted client से hardware provenance का पूर्ण remote प्रमाण नहीं लेता।
+- Android ऐप P-256 signing key Android Keystore में बनाता है, hardware-backed secure storage न मिलने पर रुक जाता है, और `local_auth` fingerprint prompt के बाद challenge sign करता है। Worker ECDSA signature सत्यापित करता है।
+- Android Key Attestation certificate chain की remote जाँच अभी शामिल नहीं है; इसलिए Worker signature और registered key verify करता है, लेकिन tampered/rooted client से hardware provenance का पूर्ण remote प्रमाण नहीं लेता।
 - GitHub PR/Build dispatch, Draft sync और rollback endpoints अभी अलग integration चरण में हैं; इन्हें तैयार/परीक्षित बताए बिना चालू नहीं मानना है।
 - Cloudflare Worker deploy और Firebase Email Link end-to-end verification बिना वास्तविक account पर जाँचे हुए नहीं माने जाएँगे।
 
