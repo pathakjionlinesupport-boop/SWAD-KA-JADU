@@ -77,7 +77,7 @@ ${catalogue.take(120).toList()}
 Payment/UTR verification, booking accept/reject, provider assignment, matching approval, contact disclosure, security, customer deletion या कोई अन्य high-risk काम सीधे न करें। इनके लिए साफ बताएं कि Smart Order Box / Manual Setting में Admin का निर्णय चाहिए।
 यदि कमांड सुरक्षित allow-list में नहीं, अधूरी या अस्पष्ट है तो ACTION_JSON: {"type":"none"} लिखें और Draft न बनाएँ।
 उत्तर आसान हिंदी में दें। सीधा Action हो तो क्या बदला और कैसे verify हुआ बताएँ। github_patch हो तो Draft का असर, जोखिम, परीक्षण और rollback बताएँ।
-अंत में एक पंक्ति अनिवार्य: ACTION_JSON: {"type":"none"}
+अंत में केवल एक ACTION_JSON पंक्ति दें: सुरक्षित सीधे बदलाव के लिए उसका सही JSON, code change के लिए github_patch JSON, अन्यथा {"type":"none"}।
 ''');
       final actionPayload = _extractActionPayload(answer);
       final details = answer.replaceFirst(
@@ -104,19 +104,15 @@ Payment/UTR verification, booking accept/reject, provider assignment, matching a
       );
       return AiAgentRunResult(agentName: agentName, success: true, draftId: id, summary: details);
     } catch (error) {
-      final id = '${commandId}_online';
-      await AdminDraftStore.instance.add(AdminDraft(
-        id: id,
-        title: 'Gemini — ${_titleFrom(command)}',
-        details: 'ऑनलाइन ड्राफ्ट तैयार नहीं हो सका।\nकारण: $error\nस्थिति: असफल; कोई बदलाव लागू नहीं हुआ।',
-        category: 'AI प्रस्ताव',
-        cost: '0',
-        costType: 'मुफ्त',
-        createdAt: DateTime.now(),
-        sourceCommandId: commandId,
-        agentName: agentName,
-      ));
-      return AiAgentRunResult(agentName: agentName, success: false, draftId: id, error: error.toString());
+      try {
+        await IntelligentDiaryService.instance.record(
+          action: 'Admin Chat command failed',
+          how: 'PIN authorization → Intelligent command classification / safe action attempt',
+          why: command, result: error.toString(), status: 'failed',
+          workDone: 0, workRemaining: 1,
+        );
+      } catch (_) {}
+      return AiAgentRunResult(agentName: agentName, success: false, error: error.toString());
     }
   }
 
