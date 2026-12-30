@@ -22,7 +22,7 @@ class AdminWorkerClient {
     if (user == null || user.emailVerified != true) {
       throw StateError('सत्यापित Admin Firebase सत्र जरूरी है।');
     }
-    final token = await user.getIdToken(true);
+    final token = await user.getIdToken(true);\n    if (token == null || token.isEmpty) throw StateError('Firebase token नहीं मिला।');
     final response = await http.post(
       Uri.parse('$_baseUrl$path'),
       headers: {'content-type': 'application/json', 'authorization': 'Bearer $token'},
