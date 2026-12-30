@@ -24,7 +24,7 @@
 
 ## सुरक्षा की वर्तमान स्थिति
 
-- पुराना 271903 कमांड PIN ऐप से रद्द किया जा रहा है।
+- पुराना hard-coded कमांड PIN ऐप से रद्द किया जा रहा है।
 - Worker PIN का HMAC hash रखता है; plain PIN D1 में नहीं रखा जाता।
 - तीन गलत प्रयास पर lockout होता है और Admin email alert भेजने की कोशिश होती है।
 - Free Email Sending केवल verified Admin Gmail पर काम करेगा।
