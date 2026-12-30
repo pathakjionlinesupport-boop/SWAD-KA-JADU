@@ -3,7 +3,7 @@ const {generateContent}=require('./gemini-config');
 const UNAVAILABLE='उपलब्ध नहीं';
 function clean(v){return String(v??'').trim();}
 function present(v){const s=clean(v);return !!s&&s!==UNAVAILABLE&&s.toLowerCase()!=='not available'&&s.toLowerCase()!=='not specified';}
-function hasHindi(v){return /[\\u0900-\\u097f]/.test(clean(v));}
+function hasHindi(v){return /[\u0900-\u097f]/.test(clean(v));}
 function specificDocuments(v){const s=clean(v).toLowerCase();if(!present(s)||/as per|according to|refer to|guidelines|check the portal|available on the portal|portal for details/.test(s))return false;return /(aadhaar|aadhar|identity|photo id|ration|passbook|bank account|income|caste|certificate|marksheet|mark sheet|degree|diploma|birth|date of birth|domicile|disability|experience|signature|photograph|photo|आधार|पहचान|राशन|पासबुक|बैंक|आय प्रमाण|जाति|प्रमाणपत्र|अंकपत्र|डिग्री|जन्म|दिव्यांग|अनुभव|हस्ताक्षर|फोटो)/i.test(s);}
 function dateValue(v){const s=clean(v);const m=s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);if(m){const d=new Date(Date.UTC(Number(m[3]),Number(m[2])-1,Number(m[1])));return d.getUTCFullYear()===Number(m[3])&&d.getUTCMonth()===Number(m[2])-1&&d.getUTCDate()===Number(m[1])?d.getTime():null;}const t=Date.parse(s);return Number.isFinite(t)?t:null;}
 function sourcePage(item,batch){return batch.pages.find(p=>p.url===item.sourceUrl||p.url===item.notificationUrl||p.url===item.pageUrl);}
