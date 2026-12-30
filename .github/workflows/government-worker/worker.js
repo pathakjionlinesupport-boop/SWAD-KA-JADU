@@ -39,7 +39,7 @@ async function saveItem(item,requestId,now){
  const id=crypto.createHash('sha256').update(item.sourceUrl+'|'+item.name).digest('hex');
  const expiry=item.deadline?new Date(new Date(item.deadline).getTime()+7*86400000):new Date('2099-12-31T00:00:00Z');
  await db.collection('governmentSchemeDrafts').doc(id).set({...item,status:'pending',createdAt:admin.firestore.FieldValue.serverTimestamp(),sourceDomain:new URL(item.sourceUrl).hostname,requestId,deleteAfter:admin.firestore.Timestamp.fromDate(expiry)},{merge:true});
- console.log('VERIFIED_DRAFT_SAVED '+JSON.stringify({id,type:item.type,name:item.name,nameHindi:item.nameHindi||'',posts:item.posts||'',education:item.education||'',age:item.age||'',fee:item.fee||'',formStart:item.formStart||'',deadline:item.deadline,documents:item.documents,applyUrl:item.applyUrl,sourceUrl:item.sourceUrl,notificationUrl:item.notificationUrl||''}));
+ console.log('VERIFIED_DRAFT_SAVED '+JSON.stringify({id,type:item.type,name:item.name,nameHindi:item.nameHindi||'',posts:item.posts||'',deadlineTime:item.deadlineTime||'',education:item.education||'',age:item.age||'',fee:item.fee||'',formStart:item.formStart||'',deadline:item.deadline,documents:item.documents,applyUrl:item.applyUrl,sourceUrl:item.sourceUrl,notificationUrl:item.notificationUrl||''}));
  return true;
 }
 async function main(){
