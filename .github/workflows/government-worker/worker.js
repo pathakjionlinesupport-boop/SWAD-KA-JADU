@@ -45,7 +45,7 @@ async function saveItem(item,requestId,now){
 async function main(){
  if(!process.env.GEMINI_API_KEY)throw Error('GEMINI_API_KEY repository secret is missing');
  await removeIncompleteDrafts();
- if(MODE==='sample-one')await refreshCompletedRequests();
+ if(MODE==='sample-one'||process.env.REFRESH_COMPLETED_REQUESTS==='true')await refreshCompletedRequests();
  const requests=await queuedRequests();
  if(!requests.length){console.log('NO_QUEUED_REQUESTS');return;}
  const now=new Date(),{pages,counts}=await crawl({sample:MODE==='sample-one'}),allBatches=batches(pages);
