@@ -178,6 +178,10 @@ class AdminOrdersScreen extends StatelessWidget {
         );
       }
     } catch (error) {
+      try { await IntelligentDiaryService.instance.record(
+        action: 'Approved provider assignment failed', how: 'Admin Smart Order Box → provider selection',
+        why: 'Pending booking के लिए approved provider चुनना', result: error.toString(), status: 'failed',
+        workDone: 0, workRemaining: 1, safeDetails: {'collection': entry.collection, 'recordId': entry.id, 'providerType': providerType}); } catch (_) {}
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('प्रदाता नहीं जोड़ा गया: ' + error.toString())),
@@ -345,7 +349,11 @@ class AdminOrderDetailScreen extends StatelessWidget {
         result: 'ऑर्डर रिकॉर्ड अपडेट हुआ: ${changes.keys.join(', ')}',
         status: 'success', safeDetails: {'recordId': orderId, 'fields': changes.keys.join(', ')});
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('ऑर्डर स्थिति अपडेट हुई।')));
-    } catch (_) {
+    } catch (error) {
+      try { await IntelligentDiaryService.instance.record(
+        action: 'Food order decision failed', how: 'Admin order detail controls',
+        why: 'ऑर्डर/भुगतान स्थिति का Admin निर्णय', result: error.toString(), status: 'failed',
+        workDone: 0, workRemaining: 1, safeDetails: {'recordId': orderId}); } catch (_) {}
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('स्थिति अपडेट नहीं हुई।')));
     }
   }
