@@ -21,6 +21,8 @@ import 'admin_provider_approval_screen.dart';
 import 'admin_service_matching_screen.dart';
 import 'admin_gemini_matching_screen.dart';
 import 'admin_service_controls_screen.dart';
+import 'admin_smart_draft_box_screen.dart';
+import 'admin_manual_settings_screen.dart';
 import '../widgets/brand_identity.dart';
 
 class AdminHomeScreen extends StatefulWidget {
@@ -194,37 +196,15 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     appBar: AppBar(
       title: Row(mainAxisSize: MainAxisSize.min, children: [BrandEmblem(size: 34), const SizedBox(width: 9), Flexible(child: BrandWordmark(compact: true))]),
       actions: [
-        PopupMenuButton<String>(
-          tooltip: 'एप्लिकेशन सेटिंग',
-          icon: const Icon(Icons.tune_rounded),
-          onSelected: _openApplicationOption,
-          itemBuilder: (context) => const [
-            PopupMenuItem(value: 'government_schemes', child: Text('सरकारी स्कीम अपडेट करो')),
-            PopupMenuItem(value: 'platform', child: Text('केंद्रीय ऐप और संपर्क सेटिंग')),
-            PopupMenuItem(value: 'food_cities', child: Text('खाना: शहर चालू / बंद')),
-            PopupMenuItem(value: 'provider_approvals', child: Text('Worker / Restaurant / Product मंजूरी')),
-            PopupMenuItem(value: 'service_matching', child: Text('गाड़ी / कमरा / Catering Match')),
-            PopupMenuItem(value: 'gemini_matching', child: Text('सेवा / विवाह Matching Draft')),
-            PopupMenuItem(value: 'service_controls', child: Text('सभी सेवाएँ चालू / बंद')),
-            PopupMenuItem(value: 'payment', child: Text('पेमेंट और QR सेटिंग')),
-            PopupMenuItem(value: 'customers', child: Text('पंजीकृत ग्राहक जानकारी')),
-            PopupMenuItem(value: 'membership', child: Text('सदस्यता कार्ड सेटिंग')),
-            PopupMenuItem(value: 'gemini', child: Text('Gemini API Key सेटिंग')),
-            PopupMenuItem(value: 'security', child: Text('एडमिन सुरक्षा सेटिंग')),
-            PopupMenuItem(value: 'gemini_chat', child: Text('Gemini कमांड चैट')),
-            PopupMenuItem(value: 'app_update', child: Text('ऐप अपडेट जाँचें')),
-            PopupMenuItem(value: 'work_registry', child: Text('काम का बँटवारा: Admin / Automatic')),
-          ],
+        IconButton(
+          tooltip: 'Smart Draft Box',
+          icon: const Icon(Icons.inventory_2_rounded),
+          onPressed: () => _open(const AdminSmartDraftBoxScreen()),
         ),
-        PopupMenuButton<String>(
-          tooltip: 'ऑर्डर और ड्राफ्ट',
-          icon: const Icon(Icons.receipt_long_rounded),
-          onSelected: (value) {
-            if (value == 'drafts') _open(AdminDraftManagerScreen());
-          },
-          itemBuilder: (context) => const [
-            PopupMenuItem(value: 'drafts', child: Text('ड्राफ्ट बॉक्स')),
-          ],
+        IconButton(
+          tooltip: 'Manual Setting और Intelligent Diary',
+          icon: const Icon(Icons.tune_rounded),
+          onPressed: () => _open(const AdminManualSettingsScreen()),
         ),
         IconButton(
           tooltip: 'लॉगआउट करें',
@@ -235,16 +215,23 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     ),
     body: SafeArea(child: Column(children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
         child: Row(children: [
-          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('सभी ऑर्डर और बुकिंग', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-            Text('खाना • कैटरिंग • यात्रा • विशेष काम', style: TextStyle(fontSize: 11)),
-          ])),
-          const Icon(Icons.inbox_rounded),
+          const Expanded(child: Text('SMART CHAT BOX', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
+          TextButton.icon(
+            onPressed: () => _open(const AdminSmartDraftBoxScreen()),
+            icon: const Icon(Icons.inventory_2_outlined, size: 18),
+            label: const Text('Drafts'),
+          ),
+          TextButton.icon(
+            onPressed: () => _open(const AdminManualSettingsScreen()),
+            icon: const Icon(Icons.settings_outlined, size: 18),
+            label: const Text('Manual'),
+          ),
         ]),
       ),
-      Expanded(child: AdminOrdersScreen(embedded: true)),
+      const Divider(height: 1),
+      Expanded(child: AdminGeminiChatScreen(embedded: true)),
     ])),
   );
 }
