@@ -143,6 +143,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
         }
         pin.dispose();
       } else {
+        await OwnerSecurityService.instance.confirmSensitiveAction();
         final result = await AiCommandOrchestrator.instance.applyApprovedDraft(draft);
         if (!mounted) return;
         if (result.success) {
