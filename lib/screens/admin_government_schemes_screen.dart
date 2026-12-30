@@ -31,6 +31,10 @@ class _AdminGovernmentSchemesScreenState extends State<AdminGovernmentSchemesScr
         status: 'success', workDone: 1, workRemaining: 1);
       setState(() => status = 'माँग queue में दर्ज है। Worker इसे अगले run में उठाएगा। Draft मुख्य Admin Draft Box में दिखाई देगा।');
     } catch (error) {
+      try { await IntelligentDiaryService.instance.record(
+        action: 'Government schemes request failed', how: 'Manual Setting → governmentSchemeRequests queue',
+        why: 'नए सरकारी स्कीम और नौकरी रिकॉर्ड माँगना', result: error.toString(), status: 'failed',
+        workDone: 0, workRemaining: 1); } catch (_) {}
       setState(() => status = 'माँग दर्ज नहीं हुई: $error');
     } finally {
       if (mounted) setState(() => busy = false);
