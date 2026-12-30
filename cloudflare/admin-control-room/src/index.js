@@ -132,6 +132,65 @@ async function geminiChat(request, env) {
   if (!answer) return json({ error: "Gemini ने खाली जवाब दिया।" }, 502);
   return json({ ok: true, answer });
 }
+
+async function githubRequest(env, path, options = {}) {
+  if (!env.GITHUB_TOKEN) throw new Error("Cloudflare Worker में GITHUB_TOKEN secret सेट नहीं है।");
+  const response = await fetch("https://api.github.com/repos/pathakjionlinesupport-boop/SWAD-KA-JADU" + path, {
+    ...options,
+    headers: {
+      "accept": "application/vnd.github+json",
+      "authorization": "Bearer " + env.GITHUB_TOKEN,
+      "x-github-api-version": "2022-11-28",
+      "user-agent": "SEVA-SANGAM-Admin-Control",
+      ...(options.headers || {}),
+    },
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error("GitHub API " + response.status + ": " + (data.message || "request failed"));
+  return data;
+}
+async function githubBuilds(request, env) {
+  await adminClaims(request, env);
+  const data = await githubRequest(env, "/actions/runs?branch=main&per_page=8");
+  const runs = (data.workflow_runs || []).filter((run) =>
+    (run.name || "").toLowerCase().includes("build") || (run.path || "").includes("build.yml")
+  ).slice(0, 5).map((run) => ({
+    runNumber: run.run_number,
+    status: run.status,
+    conclusion: run.conclusion,
+    url: run.html_url,
+    sha: run.head_sha,
+    createdAt: run.created_at,
+  }));
+  return json({ ok: true, runs });
+}
+async function githubRollback(request, env) {
+  await adminClaims(request, env);
+  const body = await parseBody(request);
+  if (!/^([0-9a-f]{40})$/.test(body.targetCommit || "") || !validPin(body.pin) || body.biometricConfirmed !== true) {
+    return json({ error: "Rollback के लिए Build commit SHA, Admin PIN और fingerprint पुष्टि जरूरी है।" }, 400);
+  }
+  const checked = await verifyPinValue(body.pin, env);
+  if (checked.response) return checked.response;
+  const dispatch = await fetch("https://api.github.com/repos/pathakjionlinesupport-boop/SWAD-KA-JADU/actions/workflows/admin-rollback.yml/dispatches", {
+    method: "POST",
+    headers: {
+      "accept": "application/vnd.github+json",
+      "authorization": "Bearer " + env.GITHUB_TOKEN,
+      "x-github-api-version": "2022-11-28",
+      "user-agent": "SEVA-SANGAM-Admin-Control",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ ref: "main", inputs: { target_commit: body.targetCommit } }),
+  });
+  if (dispatch.status !== 204) {
+    const detail = await dispatch.text();
+    return json({ error: "GitHub rollback workflow शुरू नहीं हुआ।", detail: detail.slice(0, 500) }, dispatch.status || 502);
+  }
+  await env.DB.prepare("UPDATE owner_security SET failed_attempts = 0 WHERE id = 1").run();
+  return json({ ok: true, message: "Rollback workflow शुरू हुआ। पूरा Build सफल होने तक ऐप का वर्तमान संस्करण नहीं बदलेगा।" });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -144,6 +203,8 @@ export default {
       if (request.method === "POST" && url.pathname === "/pin/change") return await changePin(request, env);
       if (request.method === "POST" && url.pathname === "/pin/unlock") return await unlockEmail(request, env);
       if (request.method === "POST" && url.pathname === "/pin/reset") return await resetPin(request, env);
+      if (request.method === "GET" && url.pathname === "/github/builds") return await githubBuilds(request, env);
+      if (request.method === "POST" && url.pathname === "/github/rollback") return await githubRollback(request, env);
       return json({ error: "Not found" }, 404);
     } catch (error) {
       return json({ error: error.message || "Internal error" }, 401);
