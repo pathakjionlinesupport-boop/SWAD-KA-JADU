@@ -10,8 +10,8 @@ void main() {
 
     expect(find.text('सेवा संगम'), findsOneWidget);
     expect(find.text('हर सेवा, एक ही जगह'), findsOneWidget);
-    expect(find.text('आपका स्वागत है'), findsOneWidget);
-    expect(find.text('अपनी भाषा चुनें'), findsOneWidget);
+    expect(find.text('हिंदी'), findsOneWidget);
+    expect(find.text('English'), findsOneWidget);
     expect(find.text('आगे बढ़ें'), findsOneWidget);
     expect(find.text('Every Service, One Destination'), findsNothing);
     expect(find.text('WELCOME'), findsNothing);
@@ -24,7 +24,7 @@ void main() {
     expect(find.text('SEVA SANGAM'), findsOneWidget);
     expect(find.text('Every Service, One Destination'), findsOneWidget);
     expect(find.text('WELCOME'), findsOneWidget);
-    expect(find.text('Choose your language to continue.'), findsOneWidget);
+    expect(find.text('CHOOSE YOUR LANGUAGE'), findsOneWidget);
     expect(find.text('GET STARTED'), findsOneWidget);
     expect(find.text('हर सेवा, एक ही जगह'), findsNothing);
     expect(find.text('आपका स्वागत है'), findsNothing);
