@@ -23,6 +23,10 @@ class AdminProviderApprovalScreen extends StatelessWidget {
         status: 'success', safeDetails: {'collection': collection, 'recordId': id, 'status': status});
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('स्थिति अपडेट हो गई।')));
     } catch (e) {
+      try { await IntelligentDiaryService.instance.record(
+        action: 'Provider / product approval failed', how: 'Manual Setting → approval review',
+        why: 'आवेदन की Admin स्थिति बदलना', result: e.toString(), status: 'failed',
+        workDone: 0, workRemaining: 1, safeDetails: {'collection': collection, 'recordId': id, 'status': status}); } catch (_) {}
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('अपडेट नहीं हुआ: ' + e.toString())));
     }
   }
