@@ -5,7 +5,8 @@ import '../services/gemini_matching_service.dart';
 import '../services/intelligent_diary_service.dart';
 
 class AdminServiceMatchingScreen extends StatelessWidget {
-  const AdminServiceMatchingScreen({super.key});
+  const AdminServiceMatchingScreen({super.key, this.embedded = false});
+  final bool embedded;
 
   Future<void> _decideProposal(
     BuildContext context,
@@ -113,7 +114,7 @@ class AdminServiceMatchingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
+    appBar: embedded ? null : AppBar(
       title: Row(children: [
         BrandEmblem(size: 30),
         const SizedBox(width: 9),
