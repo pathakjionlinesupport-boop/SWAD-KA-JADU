@@ -186,7 +186,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                           ),
                           Padding(
                             padding: const EdgeInsets.fromLTRB(7, 3, 7, 0),
-                            child: Text(service.subtitle, style: TextStyle(color: dark ? Colors.white70 : AppTheme.muted, fontSize: 13, height: 1.35)),
+                            child: Text(hi ? service.taglineHi : service.taglineEn, style: TextStyle(color: dark ? Colors.white70 : AppTheme.muted, fontSize: 13, height: 1.35)),
                           ),
                         ]),
                       ),
