@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'gemini_api_service.dart';
+import 'intelligent_diary_service.dart';
 
 /// Gemini suggests candidates; only an authenticated admin can disclose contacts or confirm.
 class GeminiMatchingService {
@@ -65,6 +66,13 @@ class GeminiMatchingService {
       if (!fresh.any((g) => g.id == id)) continue;
       await _save('marriage', bride.id, id!, result); count++;
     }
+    await IntelligentDiaryService.instance.record(
+      action: 'Automatic service / marriage matching batch',
+      how: 'Firestore pending requests and approved profiles → Gemini candidate evaluation → matchingDrafts proposal',
+      why: 'योग्य सेवा कर्मी और विवाह उम्मीदवारों के प्रस्ताव तैयार करना; कोई booking/contact auto-confirm नहीं',
+      result: 'इस batch में $count matching प्रस्ताव बनाए गए।',
+      status: 'success', workDone: count, workRemaining: 0,
+    );
     return count;
   }
 
@@ -181,6 +189,13 @@ class GeminiMatchingService {
     final catering = await db.collection('cateringBookings')
         .where('bookingStatus', isEqualTo: 'pending').limit(80).get();
     await matchRequests('cateringBookings', catering.docs, 'catering');
+    await IntelligentDiaryService.instance.record(
+      action: 'Automatic vehicle / room / catering provider matching batch',
+      how: 'Pending bookings + approved serviceProviders → Gemini evaluation → serviceMatchProposals',
+      why: 'ग्राहक की pending request के लिए उपयुक्त provider proposal देना; booking अपने-आप confirm नहीं',
+      result: 'इस batch में $created provider प्रस्ताव बनाए गए।',
+      status: 'success', workDone: created, workRemaining: 0,
+    );
     return created;
   }
 
