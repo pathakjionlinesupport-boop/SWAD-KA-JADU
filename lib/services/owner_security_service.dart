@@ -42,6 +42,8 @@ class OwnerSecurityService {
     }
   }
 
+  Future<void> confirmSensitiveAction() => _requireBiometric();
+
   Future<void> setupFirstPin(String pin) async {
     _validatePin(pin);
     await _requireBiometric();
