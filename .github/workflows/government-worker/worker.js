@@ -13,7 +13,7 @@ const MODE=process.env.WORKER_MODE||'sample-one';
 
 function valid(x,now=new Date()){
  if(!present(x.name)||!present(x.sourceUrl)||!specificDocuments(x.documents)||!present(x.applyUrl))return false;
- if(x.type==='scheme')return present(x.benefit)&&present(x.eligibility);
+ if(x.type==='scheme')return present(x.benefit)&&present(x.eligibility)&&present(x.howToApply);
  if(x.type==='job')return present(x.nameHindi)&&present(x.department)&&present(x.posts)&&present(x.education)&&present(x.age)&&present(x.fee)&&present(x.formStart)&&Date.parse(x.deadline)>now.getTime()&&present(x.notificationUrl);
  return false;
 }

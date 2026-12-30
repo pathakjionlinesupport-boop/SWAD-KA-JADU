@@ -207,7 +207,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
         final x = doc.data();
         final required = x['type'] == 'job'
           ? ['name','nameHindi','posts','education','age','fee','formStart','deadline','documents','applyUrl','notificationUrl']
-          : ['name','benefit','eligibility','documents','applyUrl','sourceUrl'];
+          : ['name','benefit','eligibility','documents','howToApply','applyUrl','sourceUrl'];
         return required.every((key) { final value = (x[key] ?? '').toString().trim(); return value.isNotEmpty && value != 'उपलब्ध नहीं' && value.toLowerCase() != 'not available'; });
       }).toList();
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
