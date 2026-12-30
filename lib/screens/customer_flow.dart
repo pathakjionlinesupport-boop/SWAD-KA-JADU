@@ -365,7 +365,7 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
     }
     setState(() => _checkingLink = true);
     try {
-      final customerId = await _saveVerifiedCustomerProfile(user);
+      await _saveVerifiedCustomerProfile(user);
       if (!mounted) return;
       setState(() => _profileSavePending = false);
       _showMessage('आपका खाता सुरक्षित है। सदस्यता और प्रोफाइल पहले की तरह उपलब्ध हैं।');
