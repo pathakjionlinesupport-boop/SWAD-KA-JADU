@@ -64,7 +64,11 @@ class _AdminMembershipCardsScreenState extends State<AdminMembershipCardsScreen>
         why: 'तीनों membership tiers के नाम, टैगलाइन और लाभ अपडेट', result: 'कार्ड डिज़ाइन सेव हुआ।',
         status: 'success', workDone: 1, workRemaining: 0);
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('तीनों कार्ड का डिज़ाइन और लाभ सेव हो गए।')));
-    } catch (_) {
+    } catch (error) {
+      try { await IntelligentDiaryService.instance.record(
+        action: 'Membership card design save failed', how: 'Manual Setting → membershipCardSettings/current',
+        why: 'Membership card design update', result: error.toString(), status: 'failed',
+        workDone: 0, workRemaining: 1); } catch (_) {}
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('सेव नहीं हुआ। एडमिन अनुमति और इंटरनेट जाँचें।')));
     } finally { if (mounted) setState(() => _saving = false); }
   }
@@ -99,7 +103,11 @@ class _AdminMembershipCardsScreenState extends State<AdminMembershipCardsScreen>
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(created ? 'Classic कार्ड जारी हो गया।' : 'इस सदस्य का कार्ड पहले से मौजूद है।')));
         setState(() {});
       }
-    } catch (_) {
+    } catch (error) {
+      try { await IntelligentDiaryService.instance.record(
+        action: 'Classic membership card issue failed', how: 'Manual Setting → membership card issue',
+        why: 'पात्र ग्राहक को Classic card जारी करना', result: error.toString(), status: 'failed',
+        workDone: 0, workRemaining: 1); } catch (_) {}
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कार्ड जारी नहीं हुआ। एडमिन अनुमति और इंटरनेट जाँचें।')));
     }
   }
