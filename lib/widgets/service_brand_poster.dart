@@ -12,6 +12,7 @@ class ServiceBrand {
 }
 
 const Map<String, ServiceBrand> serviceBrands = {
+  'seva': ServiceBrand('SEVA SANGAM', 'हर सेवा, एक ही जगह', 'Every Service, One Destination', Icons.hub_rounded, Color(0xFF16815E), Color(0xFF123D32)),
   'food': ServiceBrand('Swad Ka Jadu', 'शुद्ध स्वाद, हर निवाले में', 'Pure Taste In Every Bite', Icons.restaurant_rounded, Color(0xFFB46A24), Color(0xFF63310F)),
   'ghar': ServiceBrand('Ghar Seva', 'भरोसे के कारीगर, आपके द्वार', 'Trusted Experts At Your Door', Icons.home_repair_service_rounded, Color(0xFF16845B), Color(0xFF073A2B)),
   'sanskar': ServiceBrand('Sanskar Seva', 'हर संस्कार, सही विधि के साथ', 'Every Ritual, Done The Right Way', Icons.temple_hindu_rounded, Color(0xFFD19A32), Color(0xFF56300A)),
