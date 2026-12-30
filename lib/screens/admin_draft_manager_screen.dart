@@ -7,7 +7,7 @@ import '../widgets/brand_identity.dart';
 import 'package:flutter/services.dart';
 import '../services/admin_draft_store.dart';
 import '../services/intelligent_diary_service.dart';
-import '../services/ai_command_orchestrator.dart';
+import '../services/ai_command_orchestrator.dart' show AiCommandOrchestrator;
 import '../services/owner_security_service.dart';
 import '../theme/app_theme.dart';
 import 'admin_gemini_matching_screen.dart';
