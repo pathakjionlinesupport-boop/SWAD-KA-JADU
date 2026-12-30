@@ -86,7 +86,7 @@ class _AdminIntelligentDiaryScreenState extends State<AdminIntelligentDiaryScree
             return Card(child: ListTile(
               leading: Icon(ok ? Icons.check_circle_rounded : Icons.error_outline_rounded, color: ok ? Colors.green : Colors.orange),
               title: Text((e['action'] ?? 'काम').toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text('किसने: ${e['who'] ?? '—'}\\nकैसे: ${e['how'] ?? '—'}\\nक्यों: ${e['why'] ?? '—'}\\nपरिणाम: ${e['result'] ?? '—'}\\nपूरा: ${e['workDone'] ?? 0} · बाकी: ${e['workRemaining'] ?? 0}\\n${_date(e['createdAt'])}'),
+              subtitle: Text('किसने: ${e['who'] ?? '—'}\nकैसे: ${e['how'] ?? '—'}\nक्यों: ${e['why'] ?? '—'}\nपरिणाम: ${e['result'] ?? '—'}\nपूरा: ${e['workDone'] ?? 0} · बाकी: ${e['workRemaining'] ?? 0}\n${_date(e['createdAt'])}'),
             ));
           },
         )),
