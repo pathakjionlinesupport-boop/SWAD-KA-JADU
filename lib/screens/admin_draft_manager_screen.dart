@@ -439,38 +439,6 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
     ),
   );
   }
-}), '').trim()),
-                detail('पढ़ाई', data['education']),
-                detail('उम्र', data['age']),
-                detail('फीस', data['fee']),
-                detail('आवेदन शुरू', data['formStart']),
-                detail('अंतिम तारीख', '${data['deadline'] ?? 'उपलब्ध नहीं'} ${data['deadlineTime'] ?? ''}'.trim()),
-              ] else ...[
-                detail('लाभ', data['benefit']),
-                detail('कौन ले सकता है', data['eligibility']),
-                detail('कहाँ और कैसे आवेदन करें', data['howToApply']),
-              ],
-              detail('जरूरी कागज़', data['documents']),
-              const SizedBox(height: 14),
-              Wrap(spacing: 10, runSpacing: 8, children: [
-                if (sourceUrl.startsWith('https://')) OutlinedButton.icon(onPressed: () => launchUrl(Uri.parse(sourceUrl), mode: LaunchMode.externalApplication), icon: const Icon(Icons.account_balance_outlined), label: const Text('सरकारी स्रोत खोलें', style: TextStyle(fontSize: 16))),
-                if (apply.startsWith('https://') && apply != sourceUrl) FilledButton.tonalIcon(onPressed: () => launchUrl(Uri.parse(apply), mode: LaunchMode.externalApplication), icon: const Icon(Icons.open_in_new), label: const Text('Apply लिंक खोलें', style: TextStyle(fontSize: 16))),
-              ]),
-              const SizedBox(height: 18),
-              const Divider(),
-              const SizedBox(height: 8),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                FilledButton(onPressed: () => _acceptGovernmentDraft(doc), child: const Text('Accept')),
-                OutlinedButton(onPressed: () => _rejectGovernmentDraft(doc), child: const Text('Reject')),
-                OutlinedButton(onPressed: () => _alternativeGovernmentDraft(doc), child: const Text('दूसरा विकल्प')),
-              ]),
-            ]),
-          ));
-        }),
-      ]);
-    },
-  );
-
   @override
   Widget build(BuildContext context) {
     final pending = _drafts.where((d) => d.status == 'pending').length;
