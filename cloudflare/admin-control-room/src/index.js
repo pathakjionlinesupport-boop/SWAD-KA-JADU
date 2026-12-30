@@ -243,7 +243,8 @@ async function githubBuilds(request, env) {
     conclusion: run.conclusion,
     url: run.html_url,
     sha: run.head_sha,
-    createdAt: run.created_at,\n    branch: run.head_branch,
+    createdAt: run.created_at,
+    branch: run.head_branch,
   }));
   return json({ ok: true, runs });
 }
