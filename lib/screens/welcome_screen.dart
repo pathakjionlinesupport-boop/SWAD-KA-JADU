@@ -40,7 +40,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
+            padding: const EdgeInsets.fromLTRB(18, 22, 18, 26),
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: constraints.maxHeight - 36),
               child: Column(
@@ -55,7 +55,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         end: Alignment.bottomRight,
                         colors: [AppTheme.forest, AppTheme.emerald, AppTheme.crimson],
                       ),
-                      borderRadius: BorderRadius.circular(28),
+                      borderRadius: BorderRadius.circular(30),
                       border: Border.all(color: AppTheme.gold.withOpacity(.9), width: 1.3),
                       boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.2), blurRadius: 22, offset: Offset(0, 9))],
                     ),
@@ -74,7 +74,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             child: BrandEmblem(size: 70)),
                           SizedBox(height: 15),
                           Text(hindi ? 'सेवा संगम' : 'SEVA SANGAM', textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: 1.25)),
+                            style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: 1.35)),
                           SizedBox(height: 8),
                           SizedBox(height: 12),
 
@@ -86,7 +86,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                           SizedBox(height: 5),
                           Text(hindi ? 'काम देने और पाने से लेकर भरोसेमंद बुकिंग और रिश्तों तक।' : 'Connecting work, bookings and meaningful relationships.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.white.withOpacity(.9), fontSize: 12, height: 1.4)),
+                            style: TextStyle(color: Colors.white.withOpacity(.9), fontSize: 14, height: 1.5)),
                         ]),
                       ],
                     ),
@@ -94,7 +94,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   SizedBox(height: 24),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(18),
+                    padding: const EdgeInsets.all(22),
                     decoration: BoxDecoration(
                       color: dark ? Colors.black : Colors.white,
                       borderRadius: BorderRadius.circular(22),
@@ -108,10 +108,10 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       SizedBox(height: 6),
                       Text(hindi ? 'अपनी भाषा चुनें' : 'Choose your language to continue.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 12.5)),
+                        style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 14)),
                       SizedBox(height: 17),
                       Text(hindi ? 'भाषा चुनें' : 'SELECT LANGUAGE',
-                        style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: .6)),
+                        style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: .6)),
                       SizedBox(height: 8),
                       DropdownButtonFormField<String>(
                         value: _language,
