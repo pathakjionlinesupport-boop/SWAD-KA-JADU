@@ -42,8 +42,6 @@ jobs:
           cp lib/main.dart /tmp/main.dart
           flutter create --platforms=android --project-name swad_ka_jadu --org com.swadkajadu .
           cp /tmp/main.dart lib/main.dart
-          mkdir -p android/app/src/main/kotlin/com/swadkajadu/swad_ka_jadu
-          cp tool/android/MainActivity.kt android/app/src/main/kotlin/com/swadkajadu/swad_ka_jadu/MainActivity.kt
           # Recreate the branded Android launcher icon and native launch screen
           # after flutter create, which regenerates the Android project resources.
           python3 - <<'PY'
@@ -153,13 +151,7 @@ jobs:
           if len(kotlin_files) != 1:
               raise SystemExit("Could not uniquely locate generated MainActivity.kt")
           activity = kotlin_files[0]
-          activity_source = activity.read_text(encoding="utf-8")
-          activity_source = activity_source.replace(
-              "import io.flutter.embedding.android.FlutterActivity",
-              "import io.flutter.embedding.android.FlutterFragmentActivity",
-          ).replace("class MainActivity: FlutterActivity()", "class MainActivity: FlutterFragmentActivity()")
-          if "FlutterFragmentActivity" not in activity_source:
-              raise SystemExit("Could not configure MainActivity for biometric authentication")
+          activity_source = Path("tool/android/MainActivity.kt").read_text(encoding="utf-8")
           activity.write_text(activity_source, encoding="utf-8")
           PY
 
