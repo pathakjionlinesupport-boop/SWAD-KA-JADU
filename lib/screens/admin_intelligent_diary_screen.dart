@@ -56,6 +56,7 @@ class _AdminIntelligentDiaryScreenState extends State<AdminIntelligentDiaryScree
     DateTime? date;
     if (value is DateTime) date = value;
     if (value is Timestamp) date = value.toDate();
+    if (value is String) date = DateTime.tryParse(value);
     return date?.toLocal().toString() ?? 'समय उपलब्ध नहीं';
   }
 
