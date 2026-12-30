@@ -229,7 +229,8 @@ class _ServiceFormIntro extends StatelessWidget {
 }
 
 class SpecialServicesScreen extends StatelessWidget {
-  const SpecialServicesScreen({super.key});
+  const SpecialServicesScreen({super.key, this.initialCategory});
+  final String? initialCategory;
 
   static const _homeServices = <({String title, String category, IconData icon, Color color})>[
     (title: 'इलेक्ट्रिशियन', category: 'इलेक्ट्रिशियन', icon: Icons.electrical_services_rounded, color: Color(0xFFD99A18)),
@@ -259,6 +260,10 @@ class SpecialServicesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (initialCategory != null) return Scaffold(
+      appBar: AppBar(title: Text(serviceText(context, initialCategory!)), actions: const [CustomerChatAction()]),
+      body: _WorkBookingForm(initialCategory: initialCategory),
+    );
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(title: Text(serviceText(context, 'घर और दुकान की सेवाएँ')), actions: const [CustomerChatAction()]),
@@ -330,27 +335,30 @@ class SpecialServicesScreen extends StatelessWidget {
 }
 
 class PanditBookingScreen extends StatelessWidget {
-  const PanditBookingScreen({super.key});
+  const PanditBookingScreen({super.key, this.initialWork});
+  final String? initialWork;
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(serviceText(context, 'पंडित / पुरोहित बुकिंग')), actions: const [CustomerChatAction()]),
-    body: const _WorkBookingForm(panditOnly: true),
+    body: _WorkBookingForm(panditOnly: true, initialWork: initialWork),
   );
 }
 
 class MarriageIntroductionScreen extends StatelessWidget {
-  const MarriageIntroductionScreen({super.key});
+  const MarriageIntroductionScreen({super.key, this.initialGender});
+  final String? initialGender;
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(serviceText(context, 'विवाह परिचय • वर-वधू पंजीकरण')), actions: const [CustomerChatAction()]),
-    body: const _MarriageProfileForm(),
+    body: _MarriageProfileForm(initialGender: initialGender),
   );
 }
 
 class _WorkBookingForm extends StatefulWidget {
-  const _WorkBookingForm({this.panditOnly = false, this.initialCategory});
+  const _WorkBookingForm({this.panditOnly = false, this.initialCategory, this.initialWork});
   final bool panditOnly;
   final String? initialCategory;
+  final String? initialWork;
   @override State<_WorkBookingForm> createState() => _WorkBookingFormState();
 }
 class _WorkBookingFormState extends State<_WorkBookingForm> {
@@ -360,7 +368,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
   DateTime? _date;
   bool _saving = false;
   bool _termsAccepted = false;
-  @override void initState() { super.initState(); _category = widget.initialCategory ?? _workTypes.first; _loadProfile(); }
+  @override void initState() { super.initState(); _category = widget.initialCategory ?? _workTypes.first; _work = widget.initialWork ?? _panditWork.first; _loadProfile(); }
   Future<void> _loadProfile() async {
     final user = FirebaseAuth.instance.currentUser;
     String name = '', phone = '';
@@ -570,13 +578,14 @@ class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
 }
 
 class _MarriageProfileForm extends StatefulWidget {
-  const _MarriageProfileForm();
+  const _MarriageProfileForm({this.initialGender});
+  final String? initialGender;
   @override State<_MarriageProfileForm> createState() => _MarriageProfileFormState();
 }
 class _MarriageProfileFormState extends State<_MarriageProfileForm> {
   final _name = TextEditingController(), _phone = TextEditingController(), _age = TextEditingController(),
     _education = TextEditingController(), _profession = TextEditingController(), _city = TextEditingController(), _about = TextEditingController();
-  String _gender = 'वर';
+  late String _gender = widget.initialGender ?? 'वर';
   bool _saving = false;
   @override void initState() { super.initState(); _load(); }
   Future<void> _load() async {
