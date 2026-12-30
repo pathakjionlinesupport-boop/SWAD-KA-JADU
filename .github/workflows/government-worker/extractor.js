@@ -38,7 +38,7 @@ async function extractBatch(batch,now=new Date()){
    console.warn('JOB_REJECTED reason=missing_or_unverified_required_fields name='+JSON.stringify(y.name||'')+' fields='+missing.join(',')+' startRaw='+JSON.stringify(y.startDate||'')+' deadlineRaw='+JSON.stringify(y.deadline||'')+' startDateValid='+!!startDate+' deadlineValid='+!!deadline+' deadlineFuture='+(!!deadline&&deadline>now.getTime())+' deadlineEvidence='+hasApplicationDeadline(p?.text||'')+' apply='+!!applyUrl);
    continue;
   }
-  const deadlineTime=/1800\\s*HRS/i.test(p.text)?'शाम 6 बजे':(/18:00/.test(p.text)?'शाम 6 बजे':'');jobs.push({type:'job',name:clean(y.name),nameHindi:clean(y.nameHindi),department:clean(y.department),posts:clean(y.posts),deadlineTime,education:clean(y.education),age:clean(y.age),fee:clean(y.fee),formStart:clean(y.startDate),deadline:clean(y.deadline),examDate:present(y.examDate)?clean(y.examDate):'',documents:clean(y.documents),applyUrl,sourceUrl:p.url,notificationUrl:p.url,region:present(y.region)?clean(y.region):'central',category:'सरकारी नौकरी',priority:Number(y.priority)||0});
+  const deadlineTime=/1800\s*HRS/i.test(p.text)?'शाम 6 बजे':(/18:00/.test(p.text)?'शाम 6 बजे':'');jobs.push({type:'job',name:clean(y.name),nameHindi:clean(y.nameHindi),department:clean(y.department),posts:clean(y.posts),deadlineTime,education:clean(y.education),age:clean(y.age),fee:clean(y.fee),formStart:clean(y.startDate),deadline:clean(y.deadline),examDate:present(y.examDate)?clean(y.examDate):'',documents:clean(y.documents),applyUrl,sourceUrl:p.url,notificationUrl:p.url,region:present(y.region)?clean(y.region):'central',category:'सरकारी नौकरी',priority:Number(y.priority)||0});
  }
  return{schemes,jobs};
 }
