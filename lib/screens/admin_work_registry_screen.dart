@@ -108,7 +108,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
           BrandEmblem(size: 30),
           const SizedBox(width: 9),
           const Expanded(
-              child: Text('काम का बँटवारा',
+              child: Text('INTELLIGENT DIARY · काम का रिकॉर्ड',
                   maxLines: 1, overflow: TextOverflow.ellipsis)),
         ]),
       ),
@@ -119,7 +119,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('काम की स्थिति',
+                  const Text('Intelligent की कार्य-डायरी',
                       style:
                           TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
                   const SizedBox(height: 8),
@@ -130,7 +130,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text('मौजूदा 16 workflows में Automatic $automaticActive/16 (25%) और Admin $adminActive/16 (75%) हैं। लक्ष्य 95% Intelligent / 5% Admin है; यह अभी पूरा नहीं हुआ।'),
                   const SizedBox(height: 8),
-                  const Text('“चालू” का अर्थ है कि संबंधित code path मौजूद है; इसका अर्थ यह नहीं कि हर वास्तविक Customer/Admin flow का end-to-end परीक्षण पास हो चुका है।',
+                  const Text('यह कार्य-डायरी code में दर्ज workflows और बाकी काम दिखाती है; इसे वास्तविक समय की execution history न समझें। “चालू” का अर्थ code path मौजूद होना है, हर वास्तविक flow का end-to-end परीक्षण पास होना नहीं।',
                       style: TextStyle(fontSize: 12)),
                   const SizedBox(height: 8),
                   const Text('Matching के मौजूदा automatic triggers Admin ऐप के Firestore listeners में चलते हैं। इसलिए Admin ऐप बंद / offline हो तो नया matching draft उसी समय नहीं बनेगा। किसी matching से booking अपने-आप confirm नहीं होती।',
