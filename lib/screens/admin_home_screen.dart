@@ -239,20 +239,23 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
         child: Row(children: [
           const Expanded(child: Text('SMART CHAT BOX', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
-          TextButton.icon(
+          IconButton(
+            tooltip: 'Smart Draft Box',
+            visualDensity: VisualDensity.compact,
             onPressed: () => _open(const AdminSmartDraftBoxScreen()),
-            icon: const Icon(Icons.inventory_2_outlined, size: 18),
-            label: const Text('Drafts'),
+            icon: const Icon(Icons.inventory_2_outlined),
           ),
-          TextButton.icon(
+          IconButton(
+            tooltip: 'Smart Order Box',
+            visualDensity: VisualDensity.compact,
             onPressed: () => _open(const AdminSmartOrderBoxScreen()),
-            icon: const Icon(Icons.receipt_long_outlined, size: 18),
-            label: const Text('Orders'),
+            icon: const Icon(Icons.receipt_long_outlined),
           ),
-          TextButton.icon(
+          IconButton(
+            tooltip: 'Manual Setting',
+            visualDensity: VisualDensity.compact,
             onPressed: () => _open(const AdminManualSettingsScreen()),
-            icon: const Icon(Icons.settings_outlined, size: 18),
-            label: const Text('Manual'),
+            icon: const Icon(Icons.settings_outlined),
           ),
         ]),
       ),
