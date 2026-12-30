@@ -83,7 +83,7 @@ class ServiceBrandPoster extends StatelessWidget {
             decoration: BoxDecoration(shape: BoxShape.circle,
               border: Border.all(color: gold.withOpacity(.10), width: 15)),
           )),
-          Positioned(right: 14, bottom: -tight * 24, child: Icon(item.artwork,
+          Positioned(right: 14, bottom: tight ? -24 : -36, child: Icon(item.artwork,
             size: tight ? 108 : 150, color: gold.withOpacity(.16))),
           Positioned(right: tight ? 50 : 76, bottom: tight ? -18 : -25,
             child: Icon(item.artwork, size: tight ? 62 : 88, color: Colors.white.withOpacity(.10))),
