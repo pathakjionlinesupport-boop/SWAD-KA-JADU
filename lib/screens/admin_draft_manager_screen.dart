@@ -218,22 +218,46 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
           final isJob = data['type'] == 'job';
           final source = (data['sourceUrl'] ?? '').toString();
           final applyUrl = (data['applyUrl'] ?? '').toString();
-          return Card(margin: const EdgeInsets.only(bottom: 12), child: Padding(
-            padding: const EdgeInsets.all(14),
+          Widget detail(String label, Object? value) => Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text.rich(TextSpan(children: [
+              TextSpan(text: '$label: ', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 19)),
+              TextSpan(text: (value ?? 'उपलब्ध नहीं').toString(), style: const TextStyle(fontSize: 19, height: 1.45)),
+            ])),
+          );
+          final title = (data['nameHindi'] ?? data['name'] ?? 'नाम उपलब्ध नहीं').toString();
+          final department = (data['department'] ?? '').toString().trim();
+          final sourceUrl = source.trim();
+          final apply = applyUrl.trim();
+          return Card(margin: const EdgeInsets.only(bottom: 20), child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text((data['nameHindi'] ?? data['name'] ?? 'नाम उपलब्ध नहीं').toString(), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              Text(isJob ? 'सरकारी नौकरी' : 'सरकारी योजना · ${data['category'] ?? ''}'),
-              Text('विभाग: ${data['department'] ?? 'उपलब्ध नहीं'}'),
-              if (isJob) Text('पद: ${data['posts'] ?? 'उपलब्ध नहीं'}\nपढ़ाई/अनुभव: ${data['education'] ?? 'उपलब्ध नहीं'}\nउम्र: ${data['age'] ?? 'उपलब्ध नहीं'}\nफीस: ${data['fee'] ?? 'उपलब्ध नहीं'}\nआवेदन शुरू: ${data['formStart'] ?? 'उपलब्ध नहीं'}\nअंतिम तारीख: ${data['deadline'] ?? 'उपलब्ध नहीं'} ${data['deadlineTime'] ?? ''}'),
-              if (!isJob) ...[Text('लाभ: ${data['benefit'] ?? 'उपलब्ध नहीं'}'),Text('कौन ले सकता है: ${data['eligibility'] ?? 'उपलब्ध नहीं'}'),Text('कहाँ और कैसे आवेदन करें: ${data['howToApply'] ?? 'सरकारी पोर्टल पर दिए निर्देशों के अनुसार आवेदन करें।'}')],
-              Text('जरूरी कागज़: ${data['documents'] ?? 'उपलब्ध नहीं'}'),
-              if (isJob) Text('मूल नोटिफिकेशन PDF: ${(data['notificationUrl'] ?? source).toString()}'),
-              Text('सरकारी स्रोत: ${source.isEmpty ? 'उपलब्ध नहीं' : source}'),
-              Text('सरकारी Apply लिंक: ${applyUrl.isEmpty ? 'उपलब्ध नहीं' : applyUrl}'),
-              if (source.startsWith('https://')) TextButton(onPressed: () => launchUrl(Uri.parse(source), mode: LaunchMode.externalApplication), child: const Text('सरकारी स्रोत खोलें')),
-              if (applyUrl.startsWith('https://')) TextButton(onPressed: () => launchUrl(Uri.parse(applyUrl), mode: LaunchMode.externalApplication), child: const Text('Apply लिंक खोलें')),
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 27, height: 1.25)),
+              const SizedBox(height: 10),
+              Text(isJob ? 'सरकारी नौकरी' : 'सरकारी योजना', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              if (department.isNotEmpty) detail('विभाग', department),
+              if (isJob) ...[
+                detail('पद', data['posts']),
+                detail('पढ़ाई', data['education']),
+                detail('उम्र', data['age']),
+                detail('फीस', data['fee']),
+                detail('आवेदन शुरू', data['formStart']),
+                detail('अंतिम तारीख', '${data['deadline'] ?? 'उपलब्ध नहीं'} ${data['deadlineTime'] ?? ''}'.trim()),
+              ] else ...[
+                detail('लाभ', data['benefit']),
+                detail('कौन ले सकता है', data['eligibility']),
+                detail('कहाँ और कैसे आवेदन करें', data['howToApply']),
+              ],
+              detail('जरूरी कागज़', data['documents']),
+              const SizedBox(height: 14),
+              Wrap(spacing: 10, runSpacing: 8, children: [
+                if (sourceUrl.startsWith('https://')) OutlinedButton.icon(onPressed: () => launchUrl(Uri.parse(sourceUrl), mode: LaunchMode.externalApplication), icon: const Icon(Icons.account_balance_outlined), label: const Text('सरकारी स्रोत खोलें', style: TextStyle(fontSize: 16))),
+                if (apply.startsWith('https://') && apply != sourceUrl) FilledButton.tonalIcon(onPressed: () => launchUrl(Uri.parse(apply), mode: LaunchMode.externalApplication), icon: const Icon(Icons.open_in_new), label: const Text('Apply लिंक खोलें', style: TextStyle(fontSize: 16))),
+              ]),
+              const SizedBox(height: 18),
               const Divider(),
-              Wrap(spacing: 8, children: [
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
                 FilledButton(onPressed: () => _acceptGovernmentDraft(doc), child: const Text('Accept')),
                 OutlinedButton(onPressed: () => _rejectGovernmentDraft(doc), child: const Text('Reject')),
                 OutlinedButton(onPressed: () => _alternativeGovernmentDraft(doc), child: const Text('दूसरा विकल्प')),
@@ -258,14 +282,14 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
           ? ListView(padding: const EdgeInsets.all(24), children: [
               _matchingDraftsEntry(),
               _governmentDrafts(),
-              SizedBox(height: 90),
+              SizedBox(height: 150),
               Icon(Icons.drafts_outlined, size: 58, color: AppTheme.adaptiveTextColor(AppTheme.muted)),
               SizedBox(height: 14),
               Text('अभी कोई प्रस्ताव या इतिहास नहीं है।', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
               SizedBox(height: 6),
               Text('Gemini के प्रस्ताव और उनका पूरा इतिहास यहीं दिखाई देगा।', textAlign: TextAlign.center),
             ])
-          : ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 90), children: [
+          : ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 150), children: [
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
