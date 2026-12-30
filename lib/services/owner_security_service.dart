@@ -48,17 +48,21 @@ class OwnerSecurityService {
     await AdminWorkerClient.instance.post('/pin/bootstrap', {'pin': pin});
   }
 
+  Future<void> _handleLockedResponse(AdminWorkerException error) async {
+    final nonce = error.data['unlockNonce'];
+    if (error.statusCode == 423 && nonce is String && nonce.isNotEmpty) {
+      await _sendFirebaseUnlockLink(nonce);
+      throw StateError('तीन गलत प्रयास हुए। Firebase Email Link भेजने का अनुरोध किया गया है। लिंक खोलकर ऐप में लौटें।');
+    }
+    rethrow;
+  }
+
   Future<void> verifyPin(String pin) async {
     _validatePin(pin);
     try {
       await AdminWorkerClient.instance.post('/pin/verify', {'pin': pin});
     } on AdminWorkerException catch (error) {
-      final nonce = error.data['unlockNonce'];
-      if (error.statusCode == 423 && nonce is String && nonce.isNotEmpty) {
-        await _sendFirebaseUnlockLink(nonce);
-        throw StateError('तीन गलत प्रयास हुए। Firebase Email Link आपके सत्यापित Admin ईमेल पर भेजने का अनुरोध किया गया है। लिंक खोलकर ऐप में लौटें।');
-      }
-      rethrow;
+      await _handleLockedResponse(error);
     }
   }
 
@@ -66,11 +70,15 @@ class OwnerSecurityService {
     _validatePin(pin);
     if (command.trim().isEmpty || command.length > 12000) throw ArgumentError('कमांड खाली या बहुत लंबा है।');
     await _requireBiometric();
-    await AdminWorkerClient.instance.post('/pin/command', {
-      'pin': pin,
-      'command': command.trim(),
-      'biometricConfirmed': true,
-    });
+    try {
+      await AdminWorkerClient.instance.post('/pin/command', {
+        'pin': pin,
+        'command': command.trim(),
+        'biometricConfirmed': true,
+      });
+    } on AdminWorkerException catch (error) {
+      await _handleLockedResponse(error);
+    }
   }
 
   Future<void> changePin(String oldPin, String newPin) async {
@@ -78,11 +86,15 @@ class OwnerSecurityService {
     _validatePin(newPin);
     if (oldPin == newPin) throw ArgumentError('नया PIN पुराने PIN से अलग होना चाहिए।');
     await _requireBiometric();
-    await AdminWorkerClient.instance.post('/pin/change', {
-      'oldPin': oldPin,
-      'newPin': newPin,
-      'biometricConfirmed': true,
-    });
+    try {
+      await AdminWorkerClient.instance.post('/pin/change', {
+        'oldPin': oldPin,
+        'newPin': newPin,
+        'biometricConfirmed': true,
+      });
+    } on AdminWorkerException catch (error) {
+      await _handleLockedResponse(error);
+    }
   }
 
   Future<void> _sendFirebaseUnlockLink(String nonce) async {
