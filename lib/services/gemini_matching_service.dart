@@ -71,7 +71,7 @@ class GeminiMatchingService {
       how: 'Firestore pending requests and approved profiles → Gemini candidate evaluation → matchingDrafts proposal',
       why: 'योग्य सेवा कर्मी और विवाह उम्मीदवारों के प्रस्ताव तैयार करना; कोई booking/contact auto-confirm नहीं',
       result: 'इस batch में $count matching प्रस्ताव बनाए गए।',
-      status: 'success', workDone: count, workRemaining: 0,
+      status: 'success', workDone: count, workRemaining: 0, actor: 'Intelligent',
     );
     return count;
   }
@@ -194,7 +194,7 @@ class GeminiMatchingService {
       how: 'Pending bookings + approved serviceProviders → Gemini evaluation → serviceMatchProposals',
       why: 'ग्राहक की pending request के लिए उपयुक्त provider proposal देना; booking अपने-आप confirm नहीं',
       result: 'इस batch में $created provider प्रस्ताव बनाए गए।',
-      status: 'success', workDone: created, workRemaining: 0,
+      status: 'success', workDone: created, workRemaining: 0, actor: 'Intelligent',
     );
     return created;
   }
