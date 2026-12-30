@@ -53,6 +53,12 @@ class AdminOrdersScreen extends StatelessWidget {
       }
     } catch (error) {
       debugPrint('Service quote update failed: $error');
+      try {
+        await IntelligentDiaryService.instance.record(
+          action: 'Order/booking quotation update failed', how: 'Admin Smart Order Box quote save',
+          why: 'सेवा राशि तय करना', result: error.toString(), status: 'failed',
+          workDone: 0, workRemaining: 1, safeDetails: {'collection': entry.collection, 'recordId': entry.id});
+      } catch (_) {}
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कोटेशन सेव नहीं हुआ। Firestore अनुमति जाँचें।')));
       }
@@ -70,6 +76,12 @@ class AdminOrdersScreen extends StatelessWidget {
         status: 'success', safeDetails: {'collection': entry.collection, 'recordId': entry.id, 'fields': changes.keys.join(', ')});
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('सेवा स्थिति अपडेट हुई।')));
     } catch (e) {
+      try {
+        await IntelligentDiaryService.instance.record(
+          action: 'Order/booking status update failed', how: 'Admin Smart Order Box status save',
+          why: 'बुकिंग स्थिति बदलना', result: e.toString(), status: 'failed',
+          workDone: 0, workRemaining: 1, safeDetails: {'collection': entry.collection, 'recordId': entry.id});
+      } catch (_) {}
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('स्थिति अपडेट नहीं हुई: ' + e.toString())));
     }
   }
