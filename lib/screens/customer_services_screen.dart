@@ -176,7 +176,10 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                   child: Padding(padding: const EdgeInsets.all(8), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     const ServiceBrandPoster(brand: 'government', compact: true, showBrandName: false),
                     Padding(padding: const EdgeInsets.fromLTRB(6, 0, 6, 3),
-                      child: Text(hi ? 'सरकारी योजनाएँ' : 'Government Schemes', style: TextStyle(color: textColor, fontSize: 16, fontWeight: FontWeight.w900))),
+                      child: Row(children: [
+                        Expanded(child: Text(hi ? 'सरकारी योजनाएँ' : 'Government Schemes', style: TextStyle(color: textColor, fontSize: 16, fontWeight: FontWeight.w900))),
+                        Icon(Icons.arrow_forward_rounded, color: dark ? AppTheme.gold : AppTheme.emerald, size: 20),
+                      ])),
                   ])),
                 ),
               ),
