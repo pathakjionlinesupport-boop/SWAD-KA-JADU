@@ -35,7 +35,7 @@ async function extractBatch(batch,now=new Date()){
   const missing=required.filter(k=>!present(y[k]));for(const k of ['nameHindi','department','education','age','fee','documents'])if(!hasHindi(y[k]))missing.push(k+'_hindi');
   const startDate=dateValue(y.startDate),deadline=dateValue(y.deadline);
   if(!p||missing.length||!specificDocuments(y.documents)||!applyUrl||!startDate||!deadline||deadline<=now.getTime()||!hasApplicationDeadline(p.text)){
-   console.warn('JOB_REJECTED reason=missing_or_unverified_required_fields name='+JSON.stringify(y.name||'')+' fields='+missing.join(',')+' startDateValid='+!!startDate+' deadlineValid='+!!deadline+' deadlineFuture='+(!!deadline&&deadline>now.getTime())+' deadlineEvidence='+hasApplicationDeadline(p?.text||'')+' apply='+!!applyUrl);
+   console.warn('JOB_REJECTED reason=missing_or_unverified_required_fields name='+JSON.stringify(y.name||'')+' fields='+missing.join(',')+' startRaw='+JSON.stringify(y.startDate||'')+' deadlineRaw='+JSON.stringify(y.deadline||'')+' startDateValid='+!!startDate+' deadlineValid='+!!deadline+' deadlineFuture='+(!!deadline&&deadline>now.getTime())+' deadlineEvidence='+hasApplicationDeadline(p?.text||'')+' apply='+!!applyUrl);
    continue;
   }
   jobs.push({type:'job',name:clean(y.name),nameHindi:clean(y.nameHindi),department:clean(y.department),posts:clean(y.posts),education:clean(y.education),age:clean(y.age),fee:clean(y.fee),formStart:clean(y.startDate),deadline:clean(y.deadline),examDate:present(y.examDate)?clean(y.examDate):'',documents:clean(y.documents),applyUrl,sourceUrl:p.url,notificationUrl:p.url,region:present(y.region)?clean(y.region):'central',category:'सरकारी नौकरी',priority:Number(y.priority)||0});
