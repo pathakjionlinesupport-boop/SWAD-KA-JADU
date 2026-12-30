@@ -1,5 +1,4 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'owner_pin_policy.dart';
 
 class OwnerSecurityService {
   OwnerSecurityService._();
@@ -8,8 +7,6 @@ class OwnerSecurityService {
   static const String _pinKey = 'swad_owner_pin_v1';
   static const String _failedAttemptsKey = 'swad_owner_failed_attempts_v1';
   static const String _lockedUntilKey = 'swad_owner_locked_until_v1';
-  static const int _maximumAttempts = 5;
-  static const Duration _lockDuration = Duration(minutes: 1);
 
   /// Remove the retired device-local PIN and its temporary lock metadata.
   /// PIN verification is server-only; this legacy service cannot store a PIN.
