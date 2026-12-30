@@ -37,7 +37,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   bool _intelligentReady = false;
   bool _checkingReadiness = false;
   String? _readinessError;
-  String get _readyKey => 'seva_sangam_intelligent_ready_${AiHandoverContext.version}';
+  String get _readyKey => 'seva_sangam_intelligent_ready_${AiHandoverContext.version}_diary_v1';
   static const _storage = FlutterSecureStorage();
   static const _historyKey = 'swad_admin_chat_history_v1';
   Future<void> _writes = Future<void>.value();
@@ -103,14 +103,29 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
       if (manual.trim().length < 3000) {
         throw StateError('स्थायी Intelligent जानकारी अधूरी या पढ़ने योग्य नहीं है।');
       }
+      final diaryEntries = await IntelligentDiaryService.instance.readRecent(limit: 80);
+      final diarySummary = diaryEntries.map((entry) => {
+        'action': entry['action'], 'how': entry['how'], 'who': entry['who'],
+        'why': entry['why'], 'result': entry['result'], 'status': entry['status'],
+        'workDone': entry['workDone'], 'workRemaining': entry['workRemaining'],
+        'createdAt': entry['createdAt']?.toString(),
+      }).toList();
       final answer = await GeminiApiService.instance.sendTextOnlyMessage(
-        'आपका नया Intelligent onboarding है। नीचे दिया गया पूरा SEVA SANGAM operating manual शुरू से अंत तक पढ़ें। ऐप के उद्देश्य, सभी मॉड्यूल, वास्तविक सीमाएँ, डेटा कहाँ सेव/डिलीट होता है, Draft Box नियम और Admin के सुरक्षित 5% काम को समझें। अभी कोई आदेश न चलाएँ, कोई Draft न बनाएँ और कोई कार्रवाई न करें। पूरा manual पढ़ने और समझने के बाद केवल ठीक यही उत्तर दें, बिना किसी अन्य शब्द के: I AM READY\n\nपूरा स्थायी मैनुअल:\n$manual',
+        'आपका नया Intelligent onboarding है। नीचे दिया गया पूरा SEVA SANGAM operating manual शुरू से अंत तक पढ़ें। ऐप के उद्देश्य, सभी मॉड्यूल, वास्तविक सीमाएँ, Draft नियम और Admin के सुरक्षित काम समझें। इसके बाद वास्तविक operational diary के records भी पढ़ें: क्या हुआ, कैसे हुआ, किसने किया, क्यों किया, सफल/फेल और कितना काम बाकी है। पुराने असफल कामों को सफलता न मानें। PIN, API Key, Token या Password कभी न माँगें और न दोहराएँ। अभी कोई आदेश न चलाएँ और कोई कार्रवाई न करें। पूरा manual और उपलब्ध diary पढ़ने के बाद केवल ठीक यही उत्तर दें: I AM READY\\n\\nपूरा स्थायी मैन्युअल:\\n$manual\\n\\nवास्तविक काम की डायरी:\\n$diarySummary',
         maxOutputTokens: 80,
       );
       if (answer.trim() != 'I AM READY') {
         throw StateError('Intelligent ने readiness की पुष्टि ठीक निर्धारित रूप में नहीं की। मिला जवाब: $answer');
       }
       await _storage.write(key: _readyKey, value: 'yes');
+      try {
+        await IntelligentDiaryService.instance.record(
+          action: 'New Intelligent read manual and operational diary',
+          how: 'App startup onboarding → read operating manual + latest Firestore diary records',
+          why: 'नई Intelligent session को पिछला काम और सुरक्षित सीमाएँ समझाना',
+          result: 'Intelligent ने I AM READY की पुष्टि की।',
+          status: 'success', workDone: diaryEntries.length + 1, workRemaining: 0);
+      } catch (_) {}
       if (!mounted) return;
       setState(() { _intelligentReady = true; _readinessError = null; });
       _messages.add({'role': 'model', 'text': 'I AM READY'});
