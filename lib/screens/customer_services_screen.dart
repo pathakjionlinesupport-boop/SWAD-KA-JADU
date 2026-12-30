@@ -15,6 +15,7 @@ import '../widgets/customer_profile_avatar.dart';
 import '../widgets/food_city_access_gate.dart';
 import 'special_services_screen.dart';
 import 'catering_services_screen.dart';
+import 'catering_booking_screen.dart';
 import 'haridwar_travel_booking_screen.dart';
 import 'customer_booking_status_screen.dart';
 import 'service_provider_jobs_screen.dart';
