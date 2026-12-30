@@ -148,10 +148,20 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
         if (!mounted) return;
         if (result.success) {
           await AdminDraftStore.instance.update(draft.copyWith(status: 'applied'));
+          await IntelligentDiaryService.instance.record(
+            action: 'Admin accepted and applied Draft',
+            how: 'Smart Draft Box → owner security confirmation → allow-listed action → read-back',
+            why: draft.title, result: result.message, status: 'success',
+            safeDetails: {'draftId': draft.id, 'category': draft.category});
           await _load();
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('बदलाव लागू और सत्यापित हुआ: ${result.appliedActions.join(', ')}')));
         } else {
+          await IntelligentDiaryService.instance.record(
+            action: 'Admin Draft apply failed',
+            how: 'Smart Draft Box → secure approval → action validation/apply',
+            why: draft.title, result: result.message, status: 'failed',
+            workDone: 0, workRemaining: 1, safeDetails: {'draftId': draft.id});
           await _load();
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result.message), duration: const Duration(seconds: 7)));
@@ -186,6 +196,10 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
       setState(() => _busyDraftIds.add(draft.id));
       try {
         await AdminDraftStore.instance.delete(draft.id);
+        await IntelligentDiaryService.instance.record(
+          action: 'Admin rejected Draft', how: 'Smart Draft Box Reject action',
+          why: draft.title, result: 'Draft अस्वीकार करके मौजूदा नीति के अनुसार हटाया गया।',
+          status: 'success', safeDetails: {'draftId': draft.id});
         await _load();
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Draft रद्द करके हटा दिया गया।')));
       } catch (error) {
