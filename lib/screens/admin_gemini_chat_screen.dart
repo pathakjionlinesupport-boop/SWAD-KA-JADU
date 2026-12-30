@@ -111,7 +111,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         'createdAt': entry['createdAt']?.toString(),
       }).toList();
       final answer = await GeminiApiService.instance.sendTextOnlyMessage(
-        'आपका नया Intelligent onboarding है। नीचे दिया गया पूरा SEVA SANGAM operating manual शुरू से अंत तक पढ़ें। ऐप के उद्देश्य, सभी मॉड्यूल, वास्तविक सीमाएँ, Draft नियम और Admin के सुरक्षित काम समझें। इसके बाद वास्तविक operational diary के records भी पढ़ें: क्या हुआ, कैसे हुआ, किसने किया, क्यों किया, सफल/फेल और कितना काम बाकी है। पुराने असफल कामों को सफलता न मानें। PIN, API Key, Token या Password कभी न माँगें और न दोहराएँ। अभी कोई आदेश न चलाएँ और कोई कार्रवाई न करें। पूरा manual और उपलब्ध diary पढ़ने के बाद केवल ठीक यही उत्तर दें: I AM READY\\n\\nपूरा स्थायी मैन्युअल:\\n$manual\\n\\nवास्तविक काम की डायरी:\\n$diarySummary',
+        'आपका नया Intelligent onboarding है। नीचे दिया गया पूरा SEVA SANGAM operating manual शुरू से अंत तक पढ़ें। ऐप के उद्देश्य, सभी मॉड्यूल, वास्तविक सीमाएँ, Draft नियम और Admin के सुरक्षित काम समझें। इसके बाद वास्तविक operational diary के records भी पढ़ें: क्या हुआ, कैसे हुआ, किसने किया, क्यों किया, सफल/फेल और कितना काम बाकी है। पुराने असफल कामों को सफलता न मानें। PIN, API Key, Token या Password कभी न माँगें और न दोहराएँ। अभी कोई आदेश न चलाएँ और कोई कार्रवाई न करें। पूरा manual और उपलब्ध diary पढ़ने के बाद केवल ठीक यही उत्तर दें: I AM READY\n\nपूरा स्थायी मैन्युअल:\n$manual\n\nवास्तविक काम की डायरी:\n$diarySummary',
         maxOutputTokens: 80,
       );
       if (answer.trim() != 'I AM READY') {
