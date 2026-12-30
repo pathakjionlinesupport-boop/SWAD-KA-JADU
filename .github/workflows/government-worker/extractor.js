@@ -12,7 +12,7 @@ function schemeKey(name){const n=String(name||'').normalize('NFKC').toLowerCase(
 const ACTIVE_SCHEME_KEYS=new Set(['pm-kisan','ayushman-pmjay','ujjwala','mudra','vishwakarma','pm-awas','oldagepension']);
 function currentScheme(x){const key=schemeKey(x.name),closed=/पुरानी|बंद हो चुकी|समाप्त|expired|discontinued|closed/i.test([x.name,x.benefit,x.eligibility].join(' '));return !closed&&ACTIVE_SCHEME_KEYS.has(key);}
 async function extractBatch(batch,now=new Date()){
- const schemeSource=['pib.gov.in','india.gov.in','punjab.gov.in'].includes(batch.domain),jobSource=['upsc.gov.in','ibps.in','ssc.gov.in','rrbcdg.gov.in','punjabpolice.gov.in','indiapost.gov.in','ludhiana.dcourts.gov.in'].includes(batch.domain);
+ const schemeSource=['pib.gov.in','india.gov.in','punjab.gov.in','pmkisan.gov.in','pmjay.gov.in','pmuy.gov.in','pmvishwakarma.gov.in','pmayg.nic.in','pmay-urban.gov.in','pmsvanidhi.mohua.gov.in'].includes(batch.domain),jobSource=['upsc.gov.in','ibps.in','ssc.gov.in','rrbcdg.gov.in','punjabpolice.gov.in','indiapost.gov.in','ludhiana.dcourts.gov.in'].includes(batch.domain);
  if(!schemeSource&&!jobSource)return{schemes:[],jobs:[]};
  const sourcePages=jobSource?batch.pages.filter(p=>p.isNotificationPdf):batch.pages;if(jobSource&&!sourcePages.length)return{schemes:[],jobs:[]};
  const prompt=schemeSource
