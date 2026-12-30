@@ -547,7 +547,8 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const ServiceBrandPoster(brand: widget.brand),
+            if (widget.foodOnly && !FoodCityScope.canOrderOf(context)) const FoodServiceAvailabilityNotice(),
+            ServiceBrandPoster(brand: widget.brand),
             AnimatedSwitcher(
             duration: Duration(milliseconds: 220),
             child: KeyedSubtree(key: ValueKey<int>(_step), child: _currentStep()),
@@ -577,7 +578,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
               Expanded(
                 flex: 2,
                 child: ElevatedButton.icon(
-                  onPressed: _submitting ? null : _next,
+                  onPressed: _submitting || (widget.foodOnly && !FoodCityScope.canOrderOf(context) && _step == 7) ? null : _next,
                   icon: _submitting ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(_step == 7 ? Icons.send_rounded : Icons.arrow_forward_rounded, size: 18),
                   label: Text(serviceText(context, _submitting ? 'सेव हो रहा है…' : (_step == 7 ? 'अनुरोध भेजें' : 'आगे बढ़ें'))),
                   style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(54), elevation: 2),
