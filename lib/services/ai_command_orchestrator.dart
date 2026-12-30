@@ -65,14 +65,14 @@ $command
 मौजूदा Firestore उत्पाद कैटलॉग (केवल exact IDs पर प्रस्ताव बनाएँ):
 ${catalogue.take(120).toList()}
 
-सिर्फ नीचे के 4 Action प्रकार अनुमत हैं:
+सिर्फ नीचे के 5 Action प्रकार अनुमत हैं:
 1) update_product: केवल ऊपर की exact productId; fields price (>0), available (boolean), discountPercent (0..100 integer), name, description, categoryId इनमें से exact हो: breakfast, indian, fast_food, chinese, south_indian, snacks, chaat_street_food, paratha_kulcha। नया उत्पाद/delete/imageUrl नहीं।
 2) set_category_visibility: categoryId इनमें से exact हो: breakfast, indian, fast_food, chinese, south_indian, snacks, chaat_street_food, paratha_kulcha; visible true/false।
 3) update_global_settings: केवल मौजूदा customer contact settings के title, message, phone, whatsapp, email, website, facebook, instagram, youtube, telegram, other और showPhone/showWhatsapp/showEmail/showWebsite/showFacebook/showInstagram/showYoutube/showTelegram/showOther fields। Admin निजी जानकारी, auth, payment या security settings नहीं।
-4) publish_poster: title, headline, message और theme (food/temple/festival/service) दें। यह मौजूदा offline vector poster generator से image बनाकर customer app के current poster स्थान पर प्रकाशित करेगा; 500 KB सीमा से बड़ी image सुरक्षित रूप से reject होगी।
+4) publish_poster: title, headline, message और theme (food/temple/festival/service) दें। यह मौजूदा offline vector poster generator से image बनाकर customer app के current poster स्थान पर प्रकाशित करेगा; 500 KB सीमा से बड़ी image सुरक्षित रूप से reject होगी।\n5) github_patch: केवल तब जब आदेश में code change स्पष्ट हो और पूरा, संदर्भ-संगत file content बनाया जा सके। files में path और पूरा content दें; केवल lib/, test/, assets/, docs/, pubspec.yaml या README.md स्वीकार होंगे। Secret, login, payment, Firebase rules, Firestore data, सात सेवाओं के मूल व्यवहार या security bypass को न बदलें।
 Payment/payment verification, booking acceptance, matching, contact disclosure, security, customer deletion या कोई अन्य Action कभी न बनाएँ।
 यदि कमांड इन सीमाओं में न हो या जानकारी अधूरी हो तो ACTION_JSON: {"type":"none"} लिखें।
-अंत में एक पंक्ति अनिवार्य: ACTION_JSON: {"type":"update_product","productId":"exact-id","price":123,"discountPercent":10,"available":true}
+अंत में एक पंक्ति अनिवार्य: ACTION_JSON: {"type":"none"}
 - पहले आसान हिंदी में Draft दें: क्या, क्यों, Accept पर वास्तविक असर, जोखिम, जाँच और rollback।
 - अभी कोई live कार्रवाई न करें और सफलता का दावा न करें।
 ''');
@@ -141,6 +141,23 @@ Payment/payment verification, booking acceptance, matching, contact disclosure, 
           const fields = {'type','title','message','phone','whatsapp','email','website','facebook','instagram','youtube','telegram','other','showPhone','showWhatsapp','showEmail','showWebsite','showFacebook','showInstagram','showYoutube','showTelegram','showOther'};
           if (payload.keys.any((k) => !fields.contains(k)) || payload.length < 2) return null;
           return payload;
+        case 'github_patch':
+          if (payload.keys.any((k) => !{'type','files'}.contains(k))) return null;
+          final files = payload['files'];
+          if (files is! List || files.isEmpty || files.length > 12) return null;
+          final clean = <Map<String, dynamic>>[];
+          for (final item in files) {
+            if (item is! Map) return null;
+            final path = item['path'], content = item['content'];
+            const protectedPaths = {'lib/screens/customer_flow.dart', 'lib/screens/customer_services_screen.dart', 'lib/screens/restaurant_marketplace_screen.dart', 'lib/screens/catering_booking_screen.dart', 'lib/services/owner_security_service.dart', 'lib/services/admin_worker_client.dart', 'lib/screens/admin_gemini_chat_screen.dart', 'lib/services/customer_order_submission_service.dart'};
+            if (path is! String || content is! String || content.isEmpty || content.length > 180000 ||
+                protectedPaths.contains(path) || path.contains('..') || path.startsWith('/') ||
+                !(path == 'pubspec.yaml' || path == 'README.md' || path.startsWith('lib/') ||
+                  path.startsWith('test/') || path.startsWith('assets/') || path.startsWith('docs/'))) return null;
+            if (RegExp(r'(AIza[0-9A-Za-z_-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|PIN_PEPPER|GITHUB_TOKEN|ADMIN_BOOTSTRAP_SECRET)', caseSensitive: false).hasMatch(content)) return null;
+            clean.add({'path': path, 'content': content});
+          }
+          return {'type': 'github_patch', 'files': clean};
         case 'publish_poster':
           if (payload.keys.any((k) => !{'type','title','headline','message','theme'}.contains(k))) return null;
           if ([payload['title'],payload['headline'],payload['message']].any((v) => v is! String || v.trim().isEmpty)) return null;

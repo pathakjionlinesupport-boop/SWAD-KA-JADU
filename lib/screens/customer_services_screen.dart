@@ -12,10 +12,13 @@ import '../widgets/customer_chat_action.dart';
 import '../widgets/brand_identity.dart';
 import '../widgets/service_brand_poster.dart';
 import '../widgets/customer_profile_avatar.dart';
+import '../widgets/food_city_access_gate.dart';
 import 'special_services_screen.dart';
 import 'catering_services_screen.dart';
+import 'catering_booking_screen.dart';
 import 'haridwar_travel_booking_screen.dart';
 import 'customer_booking_status_screen.dart';
+import 'service_provider_jobs_screen.dart';
 import 'restaurant_marketplace_screen.dart';
 import 'customer_government_schemes_screen.dart';
 
@@ -60,6 +63,168 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
 
   static List<String> get serviceBrandOrder =>
       _services.map((service) => service.brand).toList(growable: false);
+
+  List<({String title, IconData icon})> _subServices(int index) => switch (index) {
+    0 => const [
+      (title: 'टिफिन सर्विस', icon: Icons.lunch_dining_rounded),
+      (title: 'बल्क ऑर्डर', icon: Icons.groups_rounded),
+      (title: 'कस्टम थाली', icon: Icons.dinner_dining_rounded),
+      (title: 'कस्टम नाश्ता', icon: Icons.free_breakfast_rounded),
+      (title: 'मेन्यू और व्यंजन', icon: Icons.restaurant_menu_rounded),
+    ],
+    1 => const [
+      (title: 'इलेक्ट्रिशियन', icon: Icons.electrical_services_rounded),
+      (title: 'प्लंबर', icon: Icons.plumbing_rounded),
+      (title: 'बढ़ई / फर्नीचर', icon: Icons.chair_alt_rounded),
+      (title: 'पेंटर / पुताई', icon: Icons.format_paint_rounded),
+      (title: 'राजमिस्त्री', icon: Icons.foundation_rounded),
+      (title: 'AC / फ्रिज रिपेयर', icon: Icons.ac_unit_rounded),
+      (title: 'RO रिपेयर', icon: Icons.water_drop_rounded),
+      (title: 'घर की सफाई', icon: Icons.cleaning_services_rounded),
+      (title: 'घर का कुक', icon: Icons.soup_kitchen_rounded),
+      (title: 'धुलाई / प्रेस', icon: Icons.local_laundry_service_rounded),
+      (title: 'माली', icon: Icons.yard_rounded),
+      (title: 'कीट नियंत्रण', icon: Icons.pest_control_rounded),
+      (title: 'पैकिंग / शिफ्टिंग', icon: Icons.inventory_2_rounded),
+      (title: 'सिक्योरिटी गार्ड', icon: Icons.security_rounded),
+      (title: 'कार / बाइक मैकेनिक', icon: Icons.car_repair_rounded),
+      (title: 'दर्जी', icon: Icons.design_services_rounded),
+      (title: 'ब्यूटी / मेकअप', icon: Icons.face_retouching_natural_rounded),
+      (title: 'ड्राइवर', icon: Icons.directions_car_filled_rounded),
+      (title: 'ऑफिस / दुकान सफाई', icon: Icons.store_mall_directory_rounded),
+      (title: 'CCTV / नेटवर्क', icon: Icons.cable_rounded),
+    ],
+    2 => const [
+      (title: 'शादी / विवाह संस्कार', icon: Icons.favorite_rounded),
+      (title: 'सगाई / तिलक', icon: Icons.celebration_rounded),
+      (title: 'मुंडन संस्कार', icon: Icons.child_care_rounded),
+      (title: 'नामकरण संस्कार', icon: Icons.child_friendly_rounded),
+      (title: 'गृह प्रवेश / वास्तु पूजा', icon: Icons.home_rounded),
+      (title: 'पूजा / हवन', icon: Icons.local_fire_department_rounded),
+      (title: 'सत्यनारायण कथा', icon: Icons.menu_book_rounded),
+      (title: 'भागवत कथा', icon: Icons.auto_stories_rounded),
+      (title: 'श्राद्ध / पितृ कर्म', icon: Icons.spa_rounded),
+      (title: 'जनेऊ / उपनयन संस्कार', icon: Icons.self_improvement_rounded),
+      (title: 'दैनिक पूजा', icon: Icons.temple_hindu_rounded),
+      (title: 'अन्य धार्मिक कार्यक्रम', icon: Icons.more_horiz_rounded),
+    ],
+    3 => const [
+      (title: 'वर परिचय', icon: Icons.person_rounded),
+      (title: 'वधू परिचय', icon: Icons.person_2_rounded),
+    ],
+    4 => const [
+      (title: 'भंडारा', icon: Icons.volunteer_activism_rounded),
+      (title: 'लंगर सेवा', icon: Icons.soup_kitchen_rounded),
+      (title: 'प्रसाद वितरण', icon: Icons.temple_hindu_rounded),
+      (title: 'कैटरिंग सेवा', icon: Icons.room_service_rounded),
+      (title: 'कथा / सत्संग भोजन', icon: Icons.menu_book_rounded),
+      (title: 'तीर्थयात्री समूह भोजन', icon: Icons.groups_rounded),
+      (title: 'शादी / विवाह भोजन', icon: Icons.favorite_rounded),
+      (title: 'जन्मदिन / पार्टी', icon: Icons.cake_rounded),
+      (title: 'सगाई / सालगिरह', icon: Icons.celebration_rounded),
+      (title: 'अन्य आयोजन', icon: Icons.more_horiz_rounded),
+    ],
+    5 => const [
+      (title: 'लोकल गाड़ी / टैक्सी', icon: Icons.local_taxi_rounded),
+      (title: 'कमरा / ठहराव', icon: Icons.hotel_rounded),
+    ],
+    _ => const [
+      (title: 'कारीगर पंजीकरण', icon: Icons.engineering_rounded),
+      (title: 'मेरे असाइन किए काम', icon: Icons.assignment_turned_in_rounded),
+    ],
+  };
+
+  void _openSubService(BuildContext context, int serviceIndex, String title) {
+    final Widget page = switch (serviceIndex) {
+      0 => title == 'मेन्यू और व्यंजन'
+        ? const RestaurantMarketplaceScreen()
+        : FoodCityAccessGate(child: CateringBookingScreen(
+            serviceType: switch (title) {
+              'कस्टम थाली' => 'कस्टमाइज्ड थाली',
+              'कस्टम नाश्ता' => 'कस्टमाइज्ड नाश्ता',
+              _ => title,
+            },
+            brand: 'food', foodOnly: true,
+          )),
+      1 => SpecialServicesScreen(initialCategory: switch (title) {
+        'बढ़ई / फर्नीचर' => 'बढ़ई / फर्नीचर निर्माता',
+        'AC / फ्रिज रिपेयर' => 'AC / फ्रिज मैकेनिक',
+        'RO रिपेयर' => 'RO / वाटर प्यूरिफायर मैकेनिक',
+        'घर की सफाई' => 'घर की सफाई कर्मचारी',
+        'घर का कुक' => 'घर में खाना बनाने वाला / कुक',
+        'धुलाई / प्रेस' => 'कपड़े धोने / प्रेस करने वाला',
+        'माली' => 'माली / गार्डनर',
+        'कीट नियंत्रण' => 'कीट नियंत्रण सेवा',
+        'पैकिंग / शिफ्टिंग' => 'पैकिंग / शिफ्टिंग मजदूर',
+        'कार / बाइक मैकेनिक' => 'कार / बाइक मैकेनिक',
+        'दर्जी' => 'दर्जी / कपड़ा सिलाई',
+        'ब्यूटी / मेकअप' => 'ब्यूटी / मेकअप सेवा',
+        'ड्राइवर' => 'ड्राइवर (कार)',
+        'ऑफिस / दुकान सफाई' => 'ऑफिस / दुकान सफाई कर्मचारी',
+        'CCTV / नेटवर्क' => 'नेटवर्क / CCTV तकनीशियन',
+        _ => title,
+      }),
+      2 => PanditBookingScreen(initialWork: title),
+      3 => MarriageIntroductionScreen(initialGender: title == 'वधू परिचय' ? 'वधू' : 'वर'),
+      4 => CateringBookingScreen(serviceType: switch (title) {
+        'भंडारा' => 'भंडारा',
+        'लंगर सेवा' => 'लंगर सेवा',
+        'प्रसाद वितरण' => 'प्रसाद वितरण',
+        'कैटरिंग सेवा' => 'भंडारा / कार्यक्रम कैटरिंग',
+        'कथा / सत्संग भोजन' => 'कथा / सत्संग / धार्मिक आयोजन',
+        'तीर्थयात्री समूह भोजन' => 'तीर्थयात्री समूह का भोजन',
+        'शादी / विवाह भोजन' => 'शादी / विवाह',
+        'जन्मदिन / पार्टी' => 'जन्मदिन / पार्टी',
+        'सगाई / सालगिरह' => 'सगाई / सालगिरह',
+        _ => 'अन्य',
+      }),
+      5 => HaridwarTravelBookingScreen(initialKind: title == 'कमरा / ठहराव' ? 'room' : 'vehicle'),
+      _ => title == 'मेरे असाइन किए काम'
+        ? const ServiceProviderJobsScreen()
+        : const WorkerRegistrationScreen(),
+    };
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+  }
+
+  Widget _subServiceRail(BuildContext context, int serviceIndex, bool hi, bool dark) {
+    final options = _subServices(serviceIndex);
+    return SizedBox(
+      height: 78,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        itemCount: options.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 9),
+        itemBuilder: (context, index) {
+          final item = options[index];
+          return Material(
+            color: dark ? const Color(0xFF203329) : const Color(0xFFF5F8F1),
+            borderRadius: BorderRadius.circular(15),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(15),
+              onTap: () => _openSubService(context, serviceIndex, item.title),
+              child: Container(
+                width: 112,
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: AppTheme.gold.withOpacity(.65)),
+                ),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(item.icon, size: 23, color: dark ? AppTheme.gold : AppTheme.emerald),
+                  const SizedBox(height: 5),
+                  Text(item.title, textAlign: TextAlign.center, maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, height: 1.1, fontWeight: FontWeight.w800,
+                      color: dark ? Colors.white : AppTheme.forest)),
+                ]),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 
   Widget _publishedPoster() => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
     stream: FirebaseFirestore.instance.doc('publishedPosters/current').snapshots(),
@@ -155,7 +320,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                   Row(
                     children: [
                       Expanded(child: Text(hi ? 'आपके लिए सेवाएँ' : 'Explore services', style: TextStyle(color: textColor, fontSize: 19, fontWeight: FontWeight.w900))),
-                      Text(hi ? '07 सेवाएँ' : '07 SERVICES', style: TextStyle(color: dark ? AppTheme.gold : AppTheme.muted, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .8)),
+                      Text(hi ? '7 सेवाएँ + सरकारी योजनाएँ' : '7 SERVICES + GOVERNMENT SCHEMES', style: TextStyle(color: dark ? AppTheme.gold : AppTheme.muted, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .8)),
                     ],
                   ),
                   const SizedBox(height: 4),
@@ -176,7 +341,10 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                   child: Padding(padding: const EdgeInsets.all(8), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     const ServiceBrandPoster(brand: 'government', compact: true, showBrandName: false),
                     Padding(padding: const EdgeInsets.fromLTRB(6, 0, 6, 3),
-                      child: Text(hi ? 'सरकारी योजनाएँ' : 'Government Schemes', style: TextStyle(color: textColor, fontSize: 16, fontWeight: FontWeight.w900))),
+                      child: Row(children: [
+                        Expanded(child: Text(hi ? 'सरकारी योजनाएँ' : 'Government Schemes', style: TextStyle(color: textColor, fontSize: 16, fontWeight: FontWeight.w900))),
+                        Icon(Icons.arrow_forward_rounded, color: dark ? AppTheme.gold : AppTheme.emerald, size: 20),
+                      ])),
                   ])),
                 ),
               ),
@@ -205,6 +373,10 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                               style: TextStyle(color: textColor, fontSize: 16, fontWeight: FontWeight.w900))),
                             Icon(Icons.arrow_forward_rounded, color: dark ? AppTheme.gold : AppTheme.emerald, size: 20),
                           ])),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(6, 8, 6, 5),
+                          child: _subServiceRail(context, index, hi, dark),
+                        ),
                       ])),
                     ),
                   ),
@@ -304,6 +476,15 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
           const CustomerProfileAvatar(size: 48),
           const SizedBox(width: 9),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(((card?['customerName'] ?? card?['name'])?.toString().trim().isNotEmpty == true)
+                  ? (card?['customerName'] ?? card?['name']).toString().trim()
+                  : ((FirebaseAuth.instance.currentUser?.displayName?.trim().isNotEmpty == true)
+                      ? FirebaseAuth.instance.currentUser!.displayName!.trim()
+                      : ((FirebaseAuth.instance.currentUser?.email?.contains('@') == true)
+                          ? FirebaseAuth.instance.currentUser!.email!.split('@').first
+                          : (hi ? 'प्रिय ग्राहक' : 'Valued Customer'))),
+              style: const TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 15)),
+            const SizedBox(height: 3),
             Text(hi ? 'डिजिटल सदस्यता कार्ड' : 'DIGITAL MEMBERSHIP CARD',
               style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
             const SizedBox(height: 5),

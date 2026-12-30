@@ -1,39 +1,39 @@
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'admin_worker_client.dart';
 
-/// Gemini credentials are intentionally not stored or used by the mobile app.
-/// Government information collection runs in GitHub Actions using repository secrets.
+/// Gemini credentials stay in Cloudflare Worker Secrets, never in the APK.
 class GeminiApiService {
   GeminiApiService._();
   static final GeminiApiService instance = GeminiApiService._();
-  static const FlutterSecureStorage _storage = FlutterSecureStorage();
-  static const String _keyName = 'swad_gemini_api_key_v1';
 
-  Future<bool> hasApiKey() async => false;
+  Future<bool> hasApiKey() async => AdminWorkerClient.instance.isConfigured;
 
   Future<void> saveApiKey(String key) async {
-    await deleteApiKey();
-    throw StateError('Gemini API Key मोबाइल ऐप में सेव नहीं की जा सकती। GitHub Actions Secret इस्तेमाल करें।');
+    throw StateError('Gemini API Key मोबाइल ऐप में सेव नहीं होगी। इसे Cloudflare Worker Secret में रखें।');
   }
 
-  Future<void> deleteApiKey() => _storage.delete(key: _keyName);
+  Future<void> deleteApiKey() async {}
 
   Future<String> sendCustomerMessage(String prompt, {List<Map<String, String>> history = const []}) async {
-    await deleteApiKey();
-    throw StateError('मोबाइल ऐप से Gemini API कॉल बंद है।');
+    return sendTextOnlyMessage(prompt, history: history);
   }
 
   Future<String> sendTextOnlyMessage(String prompt, {List<Map<String, String>> history = const [], int maxOutputTokens = 2400}) async {
-    await deleteApiKey();
-    throw StateError('मोबाइल ऐप से Gemini API कॉल बंद है।');
+    final transcript = history.map((entry) =>
+      (entry['role'] ?? 'user') + ': ' + (entry['text'] ?? '')).join('\n');
+    final fullPrompt = transcript.isEmpty ? prompt : 'पिछली बातचीत:\n$transcript\n\nनया सवाल:\n$prompt';
+    final result = await AdminWorkerClient.instance.post('/chat', {'prompt': fullPrompt});
+    final answer = result['answer'];
+    if (answer is! String || answer.trim().isEmpty) {
+      throw StateError('Cloudflare Worker से Gemini का जवाब नहीं मिला।');
+    }
+    return answer.trim();
   }
 
   Future<String> sendMessage(String prompt, {List<Map<String, String>> history = const [], Set<String>? allowedActionNames}) async {
-    await deleteApiKey();
-    throw StateError('मोबाइल ऐप से Gemini API कॉल बंद है।');
+    return sendTextOnlyMessage(prompt, history: history);
   }
 
   Future<String> generateWithKey(String key, String prompt, {List<Map<String, String>> history = const [], Set<String>? allowedActionNames}) async {
-    await deleteApiKey();
-    throw StateError('मोबाइल ऐप से Gemini API कॉल बंद है।');
+    return sendTextOnlyMessage(prompt, history: history);
   }
 }

@@ -23,6 +23,8 @@ const Map<String, ServiceBrand> serviceBrands = {
   'government': ServiceBrand('Government Schemes', 'योजनाएँ और रोजगार के अवसर', 'Public schemes and career opportunities', Icons.account_balance_rounded, Icons.account_balance_rounded, Color(0xFFB38A32), Color(0xFF49360E)),
 };
 
+const ServiceBrand _genericServiceBrand = ServiceBrand('Seva Sangam', 'सेवा का भरोसा', 'Trusted service support', Icons.volunteer_activism_rounded, Icons.handshake_rounded, Color(0xFF16845B), Color(0xFF073A2B));
+
 class ServiceAppIcon extends StatelessWidget {
   const ServiceAppIcon({super.key, required this.brand, this.size = 58});
   final String brand;
@@ -30,7 +32,7 @@ class ServiceAppIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final item = serviceBrands[brand] ?? serviceBrands['food']!;
+    final item = serviceBrands[brand] ?? _genericServiceBrand;
     return Container(
       width: size, height: size,
       padding: EdgeInsets.all(size * .10),
@@ -53,6 +55,70 @@ class ServiceAppIcon extends StatelessWidget {
   }
 }
 
+
+class RozgarJobPosterSlider extends StatefulWidget {
+  const RozgarJobPosterSlider({super.key});
+  @override
+  State<RozgarJobPosterSlider> createState() => _RozgarJobPosterSliderState();
+}
+
+class _RozgarJobPosterSliderState extends State<RozgarJobPosterSlider> {
+  final PageController _controller = PageController(viewportFraction: .92);
+  int _page = 0;
+  static const _slides = <({String asset, String title, String subtitle, IconData icon})>[
+    (asset: 'assets/images/services/rozgar_job_slider_01.jpg', title: 'नौकरी के नए अवसर', subtitle: 'योग्यता के अनुसार काम खोजें।', icon: Icons.work_outline_rounded),
+    (asset: 'assets/images/services/rozgar_job_slider_02.jpg', title: 'सरकारी और निजी भर्ती', subtitle: 'आवेदन से पहले आधिकारिक सूचना जाँचें।', icon: Icons.account_balance_rounded),
+    (asset: 'assets/images/services/rozgar_job_slider_03.jpg', title: 'कारीगर और स्थानीय काम', subtitle: 'अपना हुनर दर्ज करें और अवसर पाएँ।', icon: Icons.engineering_rounded),
+  ];
+
+  @override
+  void dispose() { _controller.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    SizedBox(height: 142, child: PageView.builder(
+      controller: _controller,
+      itemCount: _slides.length,
+      onPageChanged: (value) => setState(() => _page = value),
+      itemBuilder: (context, index) {
+        final item = _slides[index];
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: Stack(fit: StackFit.expand, children: [
+              Image.asset(item.asset, fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                  decoration: const BoxDecoration(gradient: LinearGradient(
+                    begin: Alignment.topLeft, end: Alignment.bottomRight,
+                    colors: [Color(0xFF0B4935), Color(0xFF073126), Color(0xFF08243C)])),
+                  child: Center(child: Icon(item.icon, size: 64, color: const Color(0xFFFFD978).withOpacity(.35))),
+                )),
+              Container(decoration: BoxDecoration(gradient: LinearGradient(
+                begin: Alignment.centerLeft, end: Alignment.centerRight,
+                colors: [const Color(0xFF06271D).withOpacity(.92), const Color(0xFF06271D).withOpacity(.18)]))),
+              Padding(padding: const EdgeInsets.all(16), child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(item.title, style: const TextStyle(color: Color(0xFFFFD978), fontSize: 17, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 5),
+                  Text(item.subtitle, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                ],
+              )),
+            ]),
+          ),
+        );
+      },
+    )),
+    const SizedBox(height: 7),
+    Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(_slides.length, (index) =>
+      AnimatedContainer(duration: const Duration(milliseconds: 180), margin: const EdgeInsets.symmetric(horizontal: 3),
+        width: _page == index ? 18 : 6, height: 6,
+        decoration: BoxDecoration(color: _page == index ? AppTheme.gold : AppTheme.muted.withOpacity(.5),
+          borderRadius: BorderRadius.circular(8))))),
+  ]);
+}
+
 class ServiceBrandPoster extends StatelessWidget {
   const ServiceBrandPoster({super.key, required this.brand, this.compact = false, this.showBrandName = true, this.titleOverride});
   final String brand;
@@ -65,15 +131,16 @@ class ServiceBrandPoster extends StatelessWidget {
     final item = serviceBrands[brand] ?? serviceBrands['food']!;
     final english = Localizations.localeOf(context).languageCode == 'en';
     final displayName = titleOverride ?? (brand == 'food' && !english ? 'स्वाद का जादू' : item.name);
-    final imageAsset = switch (brand) {
+    final String? imageAsset = switch (brand) {
       'food' => 'assets/images/15_thali_meals.jpg',
-      'ghar' => 'assets/images/22_main_services.jpg',
-      'sanskar' => 'assets/images/22_main_services.jpg',
-      'vivah' => 'assets/images/22_main_services.jpg',
+      'ghar' => 'assets/images/services/ghar_seva_hero.jpg',
+      'sanskar' => 'assets/images/services/sanskar_seva_hero.jpg',
+      'vivah' => 'assets/images/services/vivah_sangam_hero.jpg',
       'daawat' => 'assets/images/21_event_catering.jpg',
-      'yatra' => 'assets/images/10_hotel_room_booking.jpg',
-      'rozgar' => 'assets/images/22_main_services.jpg',
-      _ => 'assets/images/22_main_services.jpg',
+      'yatra' => 'assets/images/services/haridwar_yatra_hero.jpg',
+      'rozgar' => 'assets/images/services/rozgar_sangam_hero.jpg',
+      'government' => 'assets/images/services/sarkari_yojana_hero.jpg',
+      _ => null,
     };
     final tight = compact || MediaQuery.sizeOf(context).width < 360;
     final gold = const Color(0xFFFFD978);
@@ -92,9 +159,10 @@ class ServiceBrandPoster extends StatelessWidget {
           boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 15, offset: Offset(0, 6))],
         ),
         child: Stack(children: [
-          Positioned.fill(child: Image.asset(imageAsset, fit: BoxFit.cover,
-            color: Colors.black.withOpacity(.34), colorBlendMode: BlendMode.darken,
-            errorBuilder: (_, __, ___) => const SizedBox.shrink())),
+          if (imageAsset != null)
+            Positioned.fill(child: Image.asset(imageAsset, fit: BoxFit.cover,
+              color: Colors.black.withOpacity(.34), colorBlendMode: BlendMode.darken,
+              errorBuilder: (_, __, ___) => const SizedBox.shrink())),
           Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
             gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight,
               colors: [const Color(0xFF06271D).withOpacity(.88), const Color(0xFF06271D).withOpacity(.48)]),

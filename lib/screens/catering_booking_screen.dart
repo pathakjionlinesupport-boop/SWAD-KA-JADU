@@ -10,10 +10,13 @@ import '../services/device_location_service.dart';
 import 'map_location_picker_screen.dart';
 import '../widgets/customer_chat_action.dart';
 import '../widgets/service_brand_poster.dart';
+import '../widgets/food_city_access_gate.dart';
 
 class CateringBookingScreen extends StatefulWidget {
   final String serviceType;
-  CateringBookingScreen({super.key, this.serviceType = 'भंडारा / कार्यक्रम कैटरिंग'});
+  final String brand;
+  final bool foodOnly;
+  CateringBookingScreen({super.key, this.serviceType = 'भंडारा / कार्यक्रम कैटरिंग', this.brand = 'daawat', this.foodOnly = false});
   @override
   State<CateringBookingScreen> createState() => _CateringBookingScreenState();
 }
@@ -138,6 +141,10 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
   bool _submitting = false;
 
   Future<void> _submit() async {
+    if (widget.foodOnly && !FoodCityAccessGate.isOrderAllowed) {
+      _showError('अभी ऑर्डर केवल हरिद्वार में उपलब्ध है।');
+      return;
+    }
     if (_submitting) return;
     final user = FirebaseAuth.instance.currentUser;
     if (_name.text.trim().isEmpty || _phone.text.trim().isEmpty) {
@@ -540,7 +547,8 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const ServiceBrandPoster(brand: 'daawat'),
+            if (widget.foodOnly && !FoodCityAccessGate.isOrderAllowed) const FoodServiceAvailabilityNotice(),
+            ServiceBrandPoster(brand: widget.brand),
             AnimatedSwitcher(
             duration: Duration(milliseconds: 220),
             child: KeyedSubtree(key: ValueKey<int>(_step), child: _currentStep()),
@@ -570,7 +578,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
               Expanded(
                 flex: 2,
                 child: ElevatedButton.icon(
-                  onPressed: _submitting ? null : _next,
+                  onPressed: _submitting || (widget.foodOnly && !FoodCityAccessGate.isOrderAllowed && _step == 7) ? null : _next,
                   icon: _submitting ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(_step == 7 ? Icons.send_rounded : Icons.arrow_forward_rounded, size: 18),
                   label: Text(serviceText(context, _submitting ? 'सेव हो रहा है…' : (_step == 7 ? 'अनुरोध भेजें' : 'आगे बढ़ें'))),
                   style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(54), elevation: 2),

@@ -25,6 +25,9 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      - name: Validate Cloudflare Worker JavaScript syntax
+        run: node --check cloudflare/admin-control-room/src/index.js
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -151,13 +154,7 @@ jobs:
           if len(kotlin_files) != 1:
               raise SystemExit("Could not uniquely locate generated MainActivity.kt")
           activity = kotlin_files[0]
-          activity_source = activity.read_text(encoding="utf-8")
-          activity_source = activity_source.replace(
-              "import io.flutter.embedding.android.FlutterActivity",
-              "import io.flutter.embedding.android.FlutterFragmentActivity",
-          ).replace("class MainActivity: FlutterActivity()", "class MainActivity: FlutterFragmentActivity()")
-          if "FlutterFragmentActivity" not in activity_source:
-              raise SystemExit("Could not configure MainActivity for biometric authentication")
+          activity_source = Path("tool/android/MainActivity.kt").read_text(encoding="utf-8")
           activity.write_text(activity_source, encoding="utf-8")
           PY
 
@@ -453,7 +450,7 @@ jobs:
         run: flutter test
 
       - name: Build Signed Release APK
-        run: flutter build apk --release --build-number "${{ github.run_number }}"
+        run: flutter build apk --release --build-number "${{ github.run_number }}" --dart-define=SEVA_ADMIN_WORKER_URL="${{ vars.SEVA_ADMIN_WORKER_URL }}"
 
       # Keep the universal app-release.apk as the existing in-app updater target.
       # Also create per-architecture APKs so users can install a much smaller
@@ -463,7 +460,7 @@ jobs:
           set -euo pipefail
           UNIVERSAL="/tmp/swad-ka-jadu-universal.apk"
           cp build/app/outputs/flutter-apk/app-release.apk "$UNIVERSAL"
-          flutter build apk --release --split-per-abi --build-number "${{ github.run_number }}"
+          flutter build apk --release --split-per-abi --build-number "${{ github.run_number }}" --dart-define=SEVA_ADMIN_WORKER_URL="${{ vars.SEVA_ADMIN_WORKER_URL }}"
           mkdir -p build/app/outputs/abi-apks
           cp build/app/outputs/flutter-apk/app-*-release.apk build/app/outputs/abi-apks/
           cp "$UNIVERSAL" build/app/outputs/flutter-apk/app-release.apk
@@ -539,7 +536,7 @@ jobs:
           manifest.write_text(source, encoding="utf-8")
           print("Play Store variant excludes sideload installer permission; APK build above remains unchanged.")
           PY
-          flutter build appbundle --release --build-number "${{ github.run_number }}" --dart-define=APP_DISTRIBUTION=play
+          flutter build appbundle --release --build-number "${{ github.run_number }}" --dart-define=APP_DISTRIBUTION=play --dart-define=SEVA_ADMIN_WORKER_URL="${{ vars.SEVA_ADMIN_WORKER_URL }}"
 
       - name: Verify Play AAB Signature and Output
         run: |

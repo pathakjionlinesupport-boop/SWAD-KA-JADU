@@ -7,6 +7,7 @@ import '../widgets/brand_identity.dart';
 import 'package:flutter/services.dart';
 import '../services/admin_draft_store.dart';
 import '../services/ai_command_orchestrator.dart';
+import '../services/owner_security_service.dart';
 import '../theme/app_theme.dart';
 import 'admin_gemini_matching_screen.dart';
 
@@ -104,7 +105,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
   }
 
   Future<void> _approve(AdminDraft draft) async {
-    if (_busyDraftIds.contains(draft.id)) return;
+    if (_busyDraftIds.contains(draft.id) || draft.status == 'github_pr_created') return;
     final ok = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
       title: Text('प्रस्ताव लागू करें?'),
       content: Text('“${draft.title}” को Admin की मंज़ूरी दें? मंज़ूरी के बाद ऐप केवल उपलब्ध और सत्यापित action ही चला सकता है। यदि इस काम का action मौजूद नहीं है, तो कोई लाइव बदलाव नहीं होगा और कारण साफ दिखेगा। डिजाइन, नई स्क्रीन या कोड बदलाव इस बटन से सीधे लागू नहीं होंगे।'),
@@ -117,17 +118,44 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
     setState(() => _busyDraftIds.add(draft.id));
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('मंज़ूरी के बाद उपलब्ध action की जाँच हो रही है…')));
     try {
-      final result = await AiCommandOrchestrator.instance.applyApprovedDraft(draft);
-      if (!mounted) return;
-      if (result.success) {
-        await AdminDraftStore.instance.update(draft.copyWith(status: 'applied'));
-        await _load();
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('बदलाव लागू और सत्यापित हुआ: ${result.appliedActions.join(', ')}')));
+      if (draft.actionPayload?['type'] == 'github_patch') {
+        final pin = TextEditingController();
+        final accepted = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+          title: const Text('GitHub PR बनाने की मंजूरी'),
+          content: TextField(controller: pin, obscureText: true, keyboardType: TextInputType.number, maxLength: 12,
+            decoration: const InputDecoration(labelText: 'Admin PIN')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('रद्द करें')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('PIN + Fingerprint')),
+          ],
+        ));
+        if (accepted == true) {
+          final files = (draft.actionPayload!['files'] as List).map((item) => Map<String, dynamic>.from(item as Map)).toList();
+          final result = await OwnerSecurityService.instance.acceptGithubDraft(
+            pin: pin.text.trim(), draftId: draft.id, title: draft.title, details: draft.details, files: files);
+          await AdminDraftStore.instance.update(draft.copyWith(status: 'github_pr_created'));
+          await _load();
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('GitHub PR #${result['prNumber']} बन गया। Build सफल होने तक merge नहीं होगा।'),
+            action: SnackBarAction(label: 'PR खोलें', onPressed: () => launchUrl(Uri.parse(result['prUrl'] as String))),
+            duration: const Duration(seconds: 10),
+          ));
+        }
+        pin.dispose();
       } else {
-        await _load();
+        await OwnerSecurityService.instance.confirmSensitiveAction();
+        final result = await AiCommandOrchestrator.instance.applyApprovedDraft(draft);
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result.message), duration: Duration(seconds: 7)));
+        if (result.success) {
+          await AdminDraftStore.instance.update(draft.copyWith(status: 'applied'));
+          await _load();
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('बदलाव लागू और सत्यापित हुआ: ${result.appliedActions.join(', ')}')));
+        } else {
+          await _load();
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result.message), duration: const Duration(seconds: 7)));
+        }
       }
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('कार्रवाई विफल: $error')));
@@ -358,8 +386,8 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
           Row(children: [
             Expanded(child: Text(draft.title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold))),
             Chip(
-              label: Text(draft.status == 'applied' ? 'लागू' : (draft.status == 'approved' ? 'मंजूर' : (draft.status == 'selected' ? 'AI ने चुना' : 'लंबित'))),
-              backgroundColor: (draft.status == 'applied' || draft.status == 'approved') ? Colors.green.shade100 : (draft.status == 'selected' ? Colors.blue.shade100 : AppTheme.gold.withOpacity(0.18)),
+              label: Text(draft.status == 'applied' ? 'लागू' : (draft.status == 'github_pr_created' ? 'GitHub PR बना' : (draft.status == 'approved' ? 'मंजूर' : (draft.status == 'selected' ? 'AI ने चुना' : 'लंबित')))),
+              backgroundColor: (draft.status == 'applied' || draft.status == 'approved') ? Colors.green.shade100 : ((draft.status == 'selected' || draft.status == 'github_pr_created') ? Colors.blue.shade100 : AppTheme.gold.withOpacity(0.18)),
             ),
           ]),
           SizedBox(height: 6),

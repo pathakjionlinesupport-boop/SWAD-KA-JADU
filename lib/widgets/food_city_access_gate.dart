@@ -101,7 +101,7 @@ class FoodServiceAvailabilityNotice extends StatelessWidget {
       child: Text(
         isEnglish
             ? 'This service will start at your place in some time. Ordering is currently available only in Haridwar.'
-            : 'यह सेवा आपके स्थान पर कुछ समय में चालू होगी। अभी order केवल हरिद्वार में है।',
+            : 'यह सेवा आपके स्थान पर कुछ समय में चालू होगी। अभी ऑर्डर केवल हरिद्वार में है।',
         textAlign: TextAlign.center,
         style: const TextStyle(color: Color(0xFF654600), fontWeight: FontWeight.w800, height: 1.35),
       ),
