@@ -1,9 +1,14 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/material.dart';
 import '../widgets/brand_identity.dart';
 import 'package:flutter/services.dart';
 import '../services/gemini_api_service.dart';
+import '../services/ai_command_orchestrator.dart';
+import '../services/admin_draft_store.dart';
+import '../services/auth_link_inbox.dart';
+import 'admin_draft_manager_screen.dart';
 import '../services/owner_security_service.dart';
 import '../ai/ai_provider_defaults.dart';
 import '../ai/ai_handover_context.dart';
@@ -18,6 +23,10 @@ class AdminGeminiChatScreen extends StatefulWidget {
 
 class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   final _input = TextEditingController();
+  final _pinInput = TextEditingController();
+  StreamSubscription<Uri>? _authLinkSubscription;
+  bool _pinMode = false;
+  bool _showPin = false;
   final _scroll = ScrollController();
   final List<Map<String, String>> _messages = [];
   bool _sending = false;
@@ -34,6 +43,10 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   void initState() {
     super.initState();
     OwnerSecurityService.instance.purgeLegacyLocalPin();
+    AuthLinkInbox.instance.initialize();
+    _authLinkSubscription = AuthLinkInbox.instance.links.listen(_handleUnlockLink);
+    final pendingLink = AuthLinkInbox.instance.takePending();
+    if (pendingLink != null) WidgetsBinding.instance.addPostFrameCallback((_) => _handleUnlockLink(pendingLink));
     _loadHistory().then((_) => _initializeIntelligent());
   }
 
@@ -126,31 +139,115 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   Future<void> _send() async {
     final prompt = _input.text.trim();
     if (prompt.isEmpty || _sending || !_loaded || !_intelligentReady || _checkingReadiness) return;
-    final hasPinSuffix = RegExp(r'\d{6}\s*$').hasMatch(prompt);
-    final safePrompt = hasPinSuffix
-        ? prompt.replaceFirst(RegExp(r'\s*\d{6}\s*$'), '').trimRight()
-        : prompt;
+    final pin = _pinInput.text.trim();
+    if (_pinMode && !RegExp(r'^\\d{6,12}$').hasMatch(pin)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कमांड के लिए 6 से 12 अंकों का PIN भरें।')));
+      return;
+    }
     _input.clear();
-    setState(() { _messages.add({'role': 'user', 'text': safePrompt}); _sending = true; });
+    if (_pinMode) _pinInput.clear();
+    setState(() { _messages.add({'role': 'user', 'text': prompt}); _sending = true; });
     _saveHistory();
     _scrollToBottom();
     try {
-      // The former hard-coded PIN is revoked. Until Cloudflare and biometric
-      // device-key verification are configured, commands fail closed.
-      if (hasPinSuffix) {
-        if (mounted) setState(() => _messages.add({
-          'role': 'error',
-          'text': 'पुराना कमांड PIN रद्द है। नया PIN अभी सेट नहीं है; कोई Draft नहीं बना और कोई बदलाव नहीं हुआ।'
-        }));
-        return;
+      if (_pinMode) {
+        await OwnerSecurityService.instance.authorizeCommand(pin, prompt);
+        final commandId = DateTime.now().microsecondsSinceEpoch.toString();
+        final results = await AiCommandOrchestrator.instance.dispatch(commandId: commandId, command: prompt);
+        final result = results.first;
+        if (result.success) {
+          final drafts = await AdminDraftStore.instance.load();
+          final found = drafts.where((item) => item.id == result.draftId).toList();
+          final title = found.isEmpty ? (result.draftId ?? 'नया Draft') : found.first.title;
+          if (mounted) setState(() => _messages.add({'role': 'model',
+            'text': 'PIN और फिंगरप्रिंट जाँच सफल। Draft तैयार है: ' + title + '.\\nअभी कोई बदलाव लाइव नहीं हुआ। Draft Box खोलकर जाँचें और Accept करें।'}));
+        } else {
+          if (mounted) setState(() => _messages.add({'role': 'error', 'text': 'कमांड अधिकृत हुई, लेकिन Draft नहीं बन सका: ' + (result.error ?? 'अज्ञात त्रुटि')}));
+        }
+      } else {
+        final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
+        if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
       }
-      final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
-      if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
     } catch (e) {
       if (mounted) setState(() => _messages.add({'role': 'error', 'text': e.toString()}));
     } finally {
       if (mounted) { setState(() => _sending = false); _saveHistory(); _scrollToBottom(); }
     }
+  }
+
+  Future<void> _handleUnlockLink(Uri uri) async {
+    try {
+      final completed = await OwnerSecurityService.instance.completeUnlockEmailLink(uri);
+      if (!completed || !mounted) return;
+      setState(() => _messages.add({'role': 'model', 'text': 'Firebase ईमेल सत्यापन सफल हुआ। अब फिंगरप्रिंट के बाद नया PIN बनाएँ।'}));
+      _saveHistory();
+      await _showResetPinDialog();
+    } catch (error) {
+      if (mounted) setState(() => _messages.add({'role': 'error', 'text': 'ईमेल सत्यापन पूरा नहीं हुआ: ' + error.toString()}));
+    }
+  }
+
+  Future<void> _showPinSetupDialog() async {
+    final oldPin = TextEditingController();
+    final newPin = TextEditingController();
+    final confirmPin = TextEditingController();
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('Admin PIN सेट / बदलें'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: oldPin, obscureText: true, keyboardType: TextInputType.number, maxLength: 12,
+          decoration: const InputDecoration(labelText: 'पुराना PIN (पहली बार खाली छोड़ें)')),
+        TextField(controller: newPin, obscureText: true, keyboardType: TextInputType.number, maxLength: 12,
+          decoration: const InputDecoration(labelText: 'नया PIN')),
+        TextField(controller: confirmPin, obscureText: true, keyboardType: TextInputType.number, maxLength: 12,
+          decoration: const InputDecoration(labelText: 'नया PIN दोबारा')),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('रद्द')),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('सुरक्षित करें')),
+      ],
+    ));
+    if (saved == true) {
+      try {
+        if (newPin.text != confirmPin.text) throw ArgumentError('दोनों नए PIN एक जैसे नहीं हैं।');
+        if (oldPin.text.trim().isEmpty) {
+          await OwnerSecurityService.instance.setupFirstPin(newPin.text.trim());
+        } else {
+          await OwnerSecurityService.instance.changePin(oldPin.text.trim(), newPin.text.trim());
+        }
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('PIN सुरक्षित रूप से Worker पर सेट हुआ।')));
+      } catch (error) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('PIN सेट नहीं हुआ: ' + error.toString())));
+      }
+    }
+    oldPin.dispose(); newPin.dispose(); confirmPin.dispose();
+  }
+
+  Future<void> _showResetPinDialog() async {
+    final next = TextEditingController();
+    final confirm = TextEditingController();
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('नया Admin PIN बनाएँ'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: next, obscureText: true, keyboardType: TextInputType.number, maxLength: 12,
+          decoration: const InputDecoration(labelText: 'नया PIN')),
+        TextField(controller: confirm, obscureText: true, keyboardType: TextInputType.number, maxLength: 12,
+          decoration: const InputDecoration(labelText: 'नया PIN दोबारा')),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('बाद में')),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('PIN बदलें')),
+      ],
+    ));
+    if (saved == true) {
+      try {
+        if (next.text != confirm.text) throw ArgumentError('दोनों नए PIN एक जैसे नहीं हैं।');
+        await OwnerSecurityService.instance.resetPinAfterEmail(next.text.trim());
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('नया PIN बन गया और लॉक खुल गया।')));
+      } catch (error) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('नया PIN सेट नहीं हुआ: ' + error.toString())));
+      }
+    }
+    next.dispose(); confirm.dispose();
   }
 
   void _scrollToBottom() {
@@ -186,7 +283,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   }
 
   @override
-  void dispose() { _input.dispose(); _scroll.dispose(); super.dispose(); }
+  void dispose() { _authLinkSubscription?.cancel(); _input.dispose(); _pinInput.dispose(); _scroll.dispose(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) {
@@ -205,13 +302,47 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
           Align(alignment: Alignment.centerRight, child: TextButton(onPressed: _checkingReadiness ? null : _initializeIntelligent, child: Text('दोबारा जाँचें'))),
         ],
       ])))),
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: Card(child: ExpansionTile(
+        leading: const Icon(Icons.list_alt_rounded),
+        title: const Text('चैट से उपलब्ध काम'),
+        subtitle: const Text('सवाल बिना PIN · बदलाव के लिए PIN + फिंगरप्रिंट'),
+        children: [
+          const ListTile(dense: true, leading: Icon(Icons.chat_bubble_outline), title: Text('सामान्य सवाल-जवाब — PIN नहीं')),
+          const ListTile(dense: true, leading: Icon(Icons.lock_outline), title: Text('कमांड लिखकर Draft बनाना — छिपा PIN + फिंगरप्रिंट')),
+          ListTile(dense: true, leading: const Icon(Icons.inventory_2_outlined), title: const Text('Draft Box जाँचना / Accept / Reject'),
+            trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 15),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AdminDraftManagerScreen()))),
+          const ListTile(dense: true, leading: Icon(Icons.history_rounded), title: Text('Build / rollback — GitHub Worker integration बाकी')),
+        ],
+      ))),
       Expanded(child: _messages.isEmpty
-        ? Center(child: Padding(padding: EdgeInsets.all(28), child: Text('SEVA SANGAM की सेवाओं के बारे में सवाल पूछें। PIN-सुरक्षित कमांड सेवा तैयार होने तक कोई बदलाव नहीं होगा।', textAlign: TextAlign.center, style: TextStyle(height: 1.5))))
+        ? Center(child: Padding(padding: EdgeInsets.all(28), child: Text('सामान्य सवाल बिना PIN पूछें। बदलाव के लिए PIN मोड चुनें।', textAlign: TextAlign.center, style: TextStyle(height: 1.5))))
         : ListView.builder(controller: _scroll, padding: const EdgeInsets.fromLTRB(14, 8, 14, 12), itemCount: _messages.length, itemBuilder: (context, index) => _bubble(_messages[index]))),
-      SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Expanded(child: TextField(controller: _input, enabled: _intelligentReady && !_checkingReadiness, minLines: 4, maxLines: 9, textInputAction: TextInputAction.newline, decoration: InputDecoration(hintText: _intelligentReady ? 'अपना सवाल लिखें…' : 'I AM READY के बाद ही आदेश दे सकेंगे…', border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), filled: true))),
-        SizedBox(width: 8),
-        IconButton.filled(onPressed: _sending || !_loaded || !_intelligentReady || _checkingReadiness ? null : _send, icon: Icon(Icons.send_rounded), style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white)),
+      SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Column(mainAxisSize: MainAxisSize.min, children: [
+        if (_pinMode) Row(children: [
+          Expanded(child: TextField(controller: _pinInput, enabled: _intelligentReady && !_checkingReadiness,
+            obscureText: !_showPin, keyboardType: TextInputType.number, maxLength: 12,
+            decoration: InputDecoration(labelText: 'गोपनीय Admin PIN', counterText: '',
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+              suffixIcon: IconButton(onPressed: () => setState(() => _showPin = !_showPin),
+                icon: Icon(_showPin ? Icons.visibility_off : Icons.visibility))))),
+        ]),
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          IconButton.filledTonal(
+            tooltip: _pinMode ? 'PIN मोड बंद करें' : 'PIN कमांड मोड',
+            onPressed: () => setState(() { _pinMode = !_pinMode; _showPin = false; _pinInput.clear(); }),
+            icon: Icon(_pinMode ? Icons.lock_open_rounded : Icons.lock_rounded)),
+          IconButton(onPressed: _showPinSetupDialog, tooltip: 'PIN सेट / बदलें', icon: const Icon(Icons.password_rounded)),
+          Expanded(child: TextField(controller: _input, enabled: _intelligentReady && !_checkingReadiness,
+            minLines: 3, maxLines: 7, textInputAction: TextInputAction.newline,
+            decoration: InputDecoration(hintText: _pinMode ? 'PIN के साथ कमांड लिखें…' : 'अपना सवाल लिखें…',
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), filled: true))),
+          const SizedBox(width: 8),
+          IconButton.filled(onPressed: _sending || !_loaded || !_intelligentReady || _checkingReadiness ? null : _send,
+            icon: const Icon(Icons.send_rounded),
+            style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white)),
+        ]),
       ]))),
     ]);
     if (widget.embedded) return chatBody;
