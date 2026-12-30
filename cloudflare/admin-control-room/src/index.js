@@ -166,6 +166,7 @@ async function githubBuilds(request, env) {
 }
 async function githubRollback(request, env) {
   await adminClaims(request, env);
+  if (!env.GITHUB_TOKEN) return json({ error: "Cloudflare Worker में GITHUB_TOKEN secret सेट नहीं है।" }, 503);
   const body = await parseBody(request);
   if (!/^([0-9a-f]{40})$/.test(body.targetCommit || "") || !validPin(body.pin) || body.biometricConfirmed !== true) {
     return json({ error: "Rollback के लिए Build commit SHA, Admin PIN और fingerprint पुष्टि जरूरी है।" }, 400);
