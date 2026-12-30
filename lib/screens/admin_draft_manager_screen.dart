@@ -222,9 +222,8 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
             padding: const EdgeInsets.all(14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text((data['nameHindi'] ?? data['name'] ?? 'नाम उपलब्ध नहीं').toString(), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              if (isJob) Text((data['name'] ?? '').toString(), style: const TextStyle(fontSize: 13)),
               Text(isJob ? 'सरकारी नौकरी' : 'सरकारी योजना · ${data['category'] ?? ''}'),
-              Text((data['benefit'] ?? data['department'] ?? '').toString()),
+              Text('विभाग: ${data['department'] ?? 'उपलब्ध नहीं'}'),
               if (isJob) Text('पद: ${data['posts'] ?? 'उपलब्ध नहीं'}\nपढ़ाई/अनुभव: ${data['education'] ?? 'उपलब्ध नहीं'}\nउम्र: ${data['age'] ?? 'उपलब्ध नहीं'}\nफीस: ${data['fee'] ?? 'उपलब्ध नहीं'}\nआवेदन शुरू: ${data['formStart'] ?? 'उपलब्ध नहीं'}\nअंतिम तारीख: ${data['deadline'] ?? 'उपलब्ध नहीं'}'),
               if (!isJob) ...[Text('लाभ: ${data['benefit'] ?? 'उपलब्ध नहीं'}'),Text('कौन ले सकता है: ${data['eligibility'] ?? 'उपलब्ध नहीं'}'),Text('कहाँ और कैसे आवेदन करें: ${data['howToApply'] ?? 'सरकारी पोर्टल पर दिए निर्देशों के अनुसार आवेदन करें।'}')],
               Text('जरूरी कागज़: ${data['documents'] ?? 'उपलब्ध नहीं'}'),
