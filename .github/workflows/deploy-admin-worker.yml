@@ -29,24 +29,28 @@ jobs:
       - name: Install Wrangler
         run: npm install --global wrangler
 
-      - name: Normalize Cloudflare API token line endings
+      - name: Normalize Cloudflare API token whitespace
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "${CLOUDFLARE_API_TOKEN:-}" ]]; then
-            echo "::error::CLOUDFLARE_API_TOKEN secret is missing."
-            exit 1
-          fi
-          CLOUDFLARE_API_TOKEN="${CLOUDFLARE_API_TOKEN//$'\r'/}"
-          CLOUDFLARE_API_TOKEN="${CLOUDFLARE_API_TOKEN//$'\n'/}"
-          if [[ "$CLOUDFLARE_API_TOKEN" =~ [[:space:]] ]]; then
-            echo "::error::CLOUDFLARE_API_TOKEN contains whitespace after CR/LF cleanup."
-            exit 1
-          fi
-          echo "::add-mask::$CLOUDFLARE_API_TOKEN"
-          printf 'CLOUDFLARE_API_TOKEN=%s\n' "$CLOUDFLARE_API_TOKEN" >> "$GITHUB_ENV"
+          python3 - <<'PY'
+          import os
+          import re
+
+          token = os.environ.get("CLOUDFLARE_API_TOKEN", "").strip()
+          if not token:
+              print("::error::CLOUDFLARE_API_TOKEN secret is missing.")
+              raise SystemExit(1)
+          if re.search(r"\\s", token):
+              print("::error::CLOUDFLARE_API_TOKEN contains internal whitespace.")
+              raise SystemExit(1)
+          print(f"::add-mask::{token}")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
+              env_file.write(f"CLOUDFLARE_API_TOKEN={token}\\n")
+          PY
+
       - name: Validate Cloudflare setup without enabling billing
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
