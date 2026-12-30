@@ -10,6 +10,8 @@ async function hmac(value, secret) {
 async function bootstrap(request, env) {
   const auth = request.headers.get("authorization") || "";
   if (!env.ADMIN_BOOTSTRAP_SECRET || auth !== "Bearer " + env.ADMIN_BOOTSTRAP_SECRET) return json({ error: "अनुमति नहीं।" }, 401);
+  const existing = await env.DB.prepare("SELECT pin_hash FROM owner_security WHERE id = 1").first();
+  if (existing?.pin_hash) return json({ error: "पहला PIN पहले ही सेट है; bootstrap बंद है।" }, 409);
   const body = await request.json();
   if (typeof body.pin !== "string" || !/^\d{6,}$/.test(body.pin)) return json({ error: "PIN कम-से-कम 6 अंक का होना चाहिए।" }, 400);
   const pinHash = await hmac(body.pin, env.PIN_PEPPER);
