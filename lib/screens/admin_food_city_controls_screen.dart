@@ -34,6 +34,10 @@ class _AdminFoodCityControlsScreenState extends State<AdminFoodCityControlsScree
         safeDetails: {'city': city, 'enabled': enabled});
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(city + ': ' + (enabled ? 'चालू' : 'बंद'))));
     } catch (e) {
+      try { await IntelligentDiaryService.instance.record(
+        action: 'Food city availability change failed', how: 'Manual Setting → foodCityControls',
+        why: 'खाद्य सेवा शहर की उपलब्धता बदलना', result: e.toString(), status: 'failed',
+        workDone: 0, workRemaining: 1, safeDetails: {'city': city}); } catch (_) {}
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('सेटिंग सेव नहीं हुई: ' + e.toString())));
     } finally { if (mounted) setState(() => _saving = false); }
   }
