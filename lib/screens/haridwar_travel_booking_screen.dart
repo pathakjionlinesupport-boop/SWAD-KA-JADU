@@ -10,7 +10,8 @@ import '../utils/service_localization.dart';
 import 'service_provider_registration_screen.dart';
 
 class HaridwarTravelBookingScreen extends StatefulWidget {
-  const HaridwarTravelBookingScreen({super.key});
+  const HaridwarTravelBookingScreen({super.key, this.initialKind = 'vehicle'});
+  final String initialKind;
   @override
   State<HaridwarTravelBookingScreen> createState() => _HaridwarTravelBookingScreenState();
 }
@@ -27,7 +28,7 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
   bool _saving = false, _locating = false;
 
   @override
-  void initState() { super.initState(); _loadCustomer(); }
+  void initState() { super.initState(); _kind = widget.initialKind == 'room' ? 'room' : 'vehicle'; _loadCustomer(); }
 
   Future<void> _loadCustomer() async {
     final user = FirebaseAuth.instance.currentUser;
