@@ -172,6 +172,16 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
     try {
       if (_pinMode) {
         await OwnerSecurityService.instance.authorizeCommand(pin, prompt);
+        final normalized = prompt.toLowerCase();
+        final commandType = normalized.contains('नौकरी लाओ') ? 'नई नौकरी' : normalized.contains('नई स्कीम लाओ') ? 'नई सरकारी योजना' : normalized.contains('विवाह मैच करो') ? 'विवाह मैच' : normalized.contains('गाड़ी मैच करो') ? 'गाड़ी मैच' : null;
+        if (commandType != null) {
+          final id = 'daily_${DateTime.now().microsecondsSinceEpoch}';
+          final detail = 'क्या बनाया जा रहा है? ${commandType} के लिए नया प्रस्ताव।\nक्यों जरूरी है? ग्राहक मांग के अनुसार अवसर/उम्मीदवार खोजने की तैयारी।\nAccept करने पर: उपलब्ध मुफ्त स्रोतों और मौजूदा अधिकृत ऐप डेटा की जाँच के बाद ही प्रस्ताव लागू होगा।\nप्रभावित भाग: Smart Draft Box; कोई ग्राहक डेटा या भुगतान नहीं बदलेगा।\nजोखिम: अप्रमाणित जानकारी प्रकाशित नहीं होगी; मैचिंग/भुगतान का अंतिम निर्णय Admin के पास रहेगा।\nटूल स्थिति: इस कमांड से अभी केवल Draft बनता है; स्वतः बाहरी आवेदन/संपर्क नहीं होगा।\nपरीक्षण/वापसी: Draft Reject करें; कोई लाइव बदलाव नहीं हुआ।';
+          await AdminDraftStore.instance.add(AdminDraft(id:id,title:'Daily Update — $commandType',details:detail,category:'Daily Update',cost:'0',costType:'मुफ्त',createdAt:DateTime.now(),sourceCommandId:id,agentName:'Daily Update Engine'));
+          await IntelligentDiaryService.instance.record(action:'Daily Update command created Draft',how:'Owner PIN/device authorization → local Smart Draft Box proposal',why:'Admin command requested a new opportunity or matching proposal',result:'Draft created; no live data or matching decision applied.',status:'pending',workDone:1,workRemaining:1,actor:'Intelligent',safeDetails:{'draftId':id,'kind':commandType});
+          if(mounted)setState(()=>_messages.add({'role':'model','text':'Draft तैयार है: $commandType। Smart Draft Box में Accept / Reject / Another Option से निर्णय करें।'}));
+          return;
+        }
         final commandId = DateTime.now().microsecondsSinceEpoch.toString();
         final results = await AiCommandOrchestrator.instance.dispatch(commandId: commandId, command: prompt);
         if (results.isEmpty) throw StateError('कमांड से कोई Draft परिणाम नहीं मिला।');

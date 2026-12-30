@@ -102,3 +102,14 @@ Admin retains: account/security identity, approving/rejecting drafts, payment ve
 - No paid APIs/services/plugins or paid subscriptions.
 - Preserve existing app features, package/Firebase identifiers, auth/session security, hidden Admin entry, payment controls, update mechanism and Draft Box.
 - Use the existing Draft Box only. No duplicate centre.
+
+
+## 13. Daily Update Engine — 500 service registry
+- The app includes a fixed, deduplicated catalogue of 500 daily-update service topics in 30 categories. It is a service registry, not a claim that 500 live data feeds are connected.
+- The customer home shows only cards whose data is actually available. Current live source integration is the free Open-Meteo forecast for Haridwar; date, Hindi month label and a bundled daily thought are local content. Mandi, gold/silver, fuel, jobs, government scheme and festival alert cards remain hidden until verified feeds/data exist.
+- Open-Meteo is accessed inside the app over HTTPS; the customer is not redirected to a browser. Source attribution and license are documented in the in-app source/license screen and operational diary. No source attribution is shown on customer cards.
+- Weather provider terms: Open-Meteo data is CC BY 4.0; provide attribution. Coordinates currently default to Haridwar. A future location-aware implementation must use user-consented location and never persist precise location in the operational diary.
+- The Hindu month label is currently a local Gregorian-month approximation, not a verified tithi/panchang. Do not label it a complete offline Hindu Panchang. Full offline Panchang and festival dates require a verified bundled ephemeris/calendar dataset.
+- Daily service catalogue is searchable. Its 500 entries are topics/services, not 500 live feeds. Do not claim a source is live without a successful fetch and verification.
+- Admin commands “नौकरी लाओ”, “नई स्कीम लाओ”, “विवाह मैच करो”, “गाड़ी मैच करो” create a local approval Draft after existing owner PIN/device authorization. No match is finalized and no payment is verified automatically.
+- Never put PIN, key, token, password, UTR, payment proof, or customer contact details in the Intelligent Diary. Keep existing authentication, fingerprint, payment and Firestore security paths unchanged.

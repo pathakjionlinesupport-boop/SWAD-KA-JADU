@@ -21,6 +21,7 @@ import 'customer_booking_status_screen.dart';
 import 'service_provider_jobs_screen.dart';
 import 'restaurant_marketplace_screen.dart';
 import 'customer_government_schemes_screen.dart';
+import 'daily_update_engine_screen.dart';
 
 class CustomerServicesScreen extends StatefulWidget {
   const CustomerServicesScreen({super.key});
@@ -316,6 +317,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                   _classicCard(hi),
                   const SizedBox(height: 12),
                   const HomeUtilityStrip(),
+                  const DailyUpdateHomePanel(),
                   const SizedBox(height: 18),
                   Row(
                     children: [
