@@ -362,7 +362,9 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
       name: customerName,
       phone: savedPhone,
       dateOfBirth: '',
-      gender: '',
+      // Registration asks only for name, mobile and email. Firestore rules
+      // require an allowed gender value, so use the explicit opt-out value.
+      gender: 'बताना नहीं चाहते',
     );
     await user.updateDisplayName(customerName);
     await _secureStorage.write(key: 'swad_customer_profile_name_v1', value: customerName);
@@ -387,7 +389,17 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
       Navigator.pushReplacementNamed(context, '/home');
     } catch (error) {
       debugPrint('Customer profile save retry failed: $error');
-      _showMessage('प्रोफाइल सुरक्षित नहीं हुई। इंटरनेट जाँचकर फिर प्रयास करें।');
+      final message = error is FirebaseException
+          ? switch (error.code) {
+              'permission-denied' => 'Firebase ने ग्राहक प्रोफाइल सेव करने की अनुमति नहीं दी (permission-denied)।',
+              'unavailable' || 'deadline-exceeded' => 'Firebase सर्वर अभी उपलब्ध नहीं है। थोड़ी देर बाद फिर प्रयास करें।',
+              'unauthenticated' => 'आपका Gmail सत्यापन सत्र समाप्त हो गया है। दोबारा सत्यापन करें।',
+              _ => 'प्रोफाइल सेव नहीं हुई (Firebase: ${error.code})।',
+            }
+          : error is StateError
+              ? error.message
+              : 'प्रोफाइल सेव नहीं हुई। असली त्रुटि: $error';
+      _showMessage(message);
     } finally {
       if (mounted) setState(() => _checkingLink = false);
     }
@@ -447,7 +459,16 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
       debugPrint('Email-link verification failed: $error');
       if (_auth.currentUser != null && mounted) {
         setState(() => _profileSavePending = true);
-        _showMessage('ईमेल सत्यापित हुआ, लेकिन प्रोफाइल सुरक्षित नहीं हुई। नीचे फिर प्रयास करें।');
+        final message = error is FirebaseException
+            ? switch (error.code) {
+                'permission-denied' => 'Gmail सत्यापित हुआ, लेकिन Firestore ने ग्राहक प्रोफाइल सेव करने से मना किया (permission-denied)। नीचे फिर प्रयास करें।',
+                'unavailable' || 'deadline-exceeded' => 'Gmail सत्यापित हुआ, लेकिन Firebase सर्वर उपलब्ध नहीं था। नीचे फिर प्रयास करें।',
+                _ => 'Gmail सत्यापित हुआ, लेकिन प्रोफाइल सेव नहीं हुई (Firebase: ${error.code})। नीचे फिर प्रयास करें।',
+              }
+            : error is StateError
+                ? error.message
+                : 'Gmail सत्यापित हुआ, लेकिन प्रोफाइल सेव नहीं हुई। असली त्रुटि: $error';
+        _showMessage(message);
       } else {
         _showMessage('लॉगिन में समस्या आई। लिंक दोबारा खोलें।');
       }
