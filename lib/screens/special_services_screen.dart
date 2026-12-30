@@ -343,10 +343,7 @@ class MarriageIntroductionScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(serviceText(context, 'विवाह परिचय • वर-वधू पंजीकरण')), actions: const [CustomerChatAction()]),
-    body: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 28), children: [
-      const ServiceBrandPoster(brand: 'vivah'),
-      const _MarriageProfileForm(),
-    ]),
+    body: const _MarriageProfileForm(),
   );
 }
 
