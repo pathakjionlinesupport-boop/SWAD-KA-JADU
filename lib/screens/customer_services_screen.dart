@@ -7,6 +7,7 @@ import '../services/device_location_service.dart';
 import '../theme/app_theme.dart';
 import 'customer_settings_screen.dart';
 import '../widgets/customer_chat_action.dart';
+import '../widgets/brand_identity.dart';
 import '../widgets/service_brand_poster.dart';
 import 'special_services_screen.dart';
 import 'catering_services_screen.dart';
@@ -117,7 +118,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
     final textColor = dark ? Colors.white : AppTheme.forest;
     return Scaffold(
       appBar: AppBar(
-        title: Text(hi ? 'सर्विसेज' : 'Services'),
+        title: Row(mainAxisSize: MainAxisSize.min, children: [const BrandEmblem(size: 30), const SizedBox(width: 9), Text(hi ? 'सेवा संगम' : 'SEVA SANGAM', style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: .3))]),
         centerTitle: false,
         actions: [
           const CustomerChatAction(),
@@ -158,38 +159,48 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
               ),
             ),
           ),
-          SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: _serviceActionCard(icon: Icons.account_balance_rounded, title: hi ? 'सरकारी स्कीम' : 'Government Schemes', detail: hi ? 'केंद्र और पंजाब की योजनाएँ व सरकारी नौकरियाँ।' : 'Central and Punjab schemes and government jobs.', dark: dark, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerGovernmentSchemesScreen()))))),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 7),
+              child: Material(
+                color: dark ? const Color(0xFF17251E) : Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerGovernmentSchemesScreen())),
+                  child: Padding(padding: const EdgeInsets.all(8), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const ServiceBrandPoster(brand: 'government', compact: true, showBrandName: false),
+                    Padding(padding: const EdgeInsets.fromLTRB(6, 0, 6, 3),
+                      child: Text(hi ? 'सरकारी योजनाएँ' : 'Government Schemes', style: TextStyle(color: textColor, fontSize: 16, fontWeight: FontWeight.w900))),
+                  ])),
+                ),
+              ),
+            ),
+          ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
             sliver: SliverList(
               delegate: SliverChildBuilderDelegate((context, index) {
-                const brandKeys = ['food', 'ghar', 'sanskar', 'vivah', 'daawat', 'yatra', 'rozgar'];
                 final service = _services[index];
+                const brandKeys = ['food', 'ghar', 'sanskar', 'vivah', 'daawat', 'yatra', 'rozgar'];
+                const namesHi = ['स्वाद का जादू', 'घर सेवा', 'संस्कार सेवा', 'विवाह संगम', 'दावत', 'हरिद्वार यात्रा', 'रोज़गार संगम'];
                 return Padding(
-                  padding: const EdgeInsets.only(bottom: 15),
+                  padding: const EdgeInsets.only(bottom: 8),
                   child: Material(
                     color: dark ? const Color(0xFF17251E) : Colors.white,
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(20),
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(24),
+                      borderRadius: BorderRadius.circular(20),
                       onTap: () => _open(context, index),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(10, 10, 10, 13),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                          ServiceBrandPoster(brand: brandKeys[index], compact: true, showBrandName: false),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(7, 0, 7, 2),
-                            child: Row(children: [
-                              Expanded(child: Text(service.brand, style: TextStyle(color: textColor, fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: .1))),
-                              Icon(Icons.arrow_forward_rounded, color: dark ? AppTheme.gold : AppTheme.emerald, size: 23),
-                            ]),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(7, 3, 7, 0),
-                            child: Text(hi ? service.taglineHi : service.taglineEn, style: TextStyle(color: dark ? Colors.white70 : AppTheme.muted, fontSize: 13, height: 1.35)),
-                          ),
-                        ]),
-                      ),
+                      child: Padding(padding: const EdgeInsets.all(8), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        ServiceBrandPoster(brand: brandKeys[index], compact: true, showBrandName: false),
+                        Padding(padding: const EdgeInsets.fromLTRB(6, 0, 6, 3),
+                          child: Row(children: [
+                            Expanded(child: Text(hi ? namesHi[index] : service.brand,
+                              style: TextStyle(color: textColor, fontSize: 16, fontWeight: FontWeight.w900))),
+                            Icon(Icons.arrow_forward_rounded, color: dark ? AppTheme.gold : AppTheme.emerald, size: 20),
+                          ])),
+                      ])),
                     ),
                   ),
                 );
@@ -200,11 +211,9 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 26),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(hi ? 'मेरी बुकिंग' : 'My bookings', style: TextStyle(color: textColor, fontSize: 17, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 10),
-                _serviceActionCard(
+                                _serviceActionCard(
                   icon: Icons.receipt_long_rounded,
-                  title: hi ? 'मेरी बुकिंग / मेरी स्थिति' : 'My Bookings / Status',
+                  title: hi ? 'मेरी बुकिंग' : 'My Bookings',
                   detail: hi ? 'खाना, काम, विवाह, कैटरिंग और यात्रा की स्थिति देखें।' : 'Track food, work, marriage, catering and travel requests.',
                   dark: dark,
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerBookingStatusScreen())),
