@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 class IntelligentDiaryService {
@@ -31,14 +32,19 @@ class IntelligentDiaryService {
         else if (value is num || value is bool || value == null) safe[entry.key] = value;
       }
     }
-    await _db.collection(_collection).add({
-      'action': _safe(action, max: 180), 'how': _safe(how, max: 300),
-      'who': _safe(actorName, max: 160), 'why': _safe(why, max: 500),
-      'result': _safe(result, max: 800),
-      'status': status == 'success' || status == 'failed' || status == 'pending' ? status : 'failed',
-      'workDone': workDone < 0 ? 0 : workDone, 'workRemaining': workRemaining < 0 ? 0 : workRemaining,
-      'details': safe, 'createdAt': FieldValue.serverTimestamp(), 'schemaVersion': 1,
-    });
+    try {
+      await _db.collection(_collection).add({
+        'action': _safe(action, max: 180), 'how': _safe(how, max: 300),
+        'who': _safe(actorName, max: 160), 'why': _safe(why, max: 500),
+        'result': _safe(result, max: 800),
+        'status': status == 'success' || status == 'failed' || status == 'pending' ? status : 'failed',
+        'workDone': workDone < 0 ? 0 : workDone, 'workRemaining': workRemaining < 0 ? 0 : workRemaining,
+        'details': safe, 'createdAt': FieldValue.serverTimestamp(), 'schemaVersion': 1,
+      });
+    } catch (error) {
+      // Diary is non-blocking: an audit-write issue must never undo or misreport the real operation.
+      debugPrint('Intelligent diary append failed: $error');
+    }
   }
 
   Future<List<Map<String, dynamic>>> readRecent({int limit = 100}) async {
