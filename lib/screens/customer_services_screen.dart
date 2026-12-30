@@ -287,7 +287,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
           const Icon(Icons.workspace_premium_rounded, color: Color(0xFFFFD978), size: 30),
           const SizedBox(width: 9),
           const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('SEVA SANGAM', style: TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 17, letterSpacing: .7)),
+            Text(hi ? 'सेवा संगम' : 'SEVA SANGAM', style: const TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 17, letterSpacing: .7)),
           ])),
           Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
             decoration: BoxDecoration(color: const Color(0xFFFFE7A8), borderRadius: BorderRadius.circular(20)),
@@ -304,10 +304,10 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
             Text(hi ? 'डिजिटल सदस्यता कार्ड' : 'DIGITAL MEMBERSHIP CARD',
               style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
             const SizedBox(height: 5),
-            Text(active ? cardId : (hi ? 'एडमिन की जाँच के बाद Classic कार्ड जारी होगा' : 'Classic card will appear after admin approval'),
+            Text(active ? cardId : (hi ? 'एडमिन की जाँच के बाद क्लासिक सदस्यता कार्ड जारी होगा' : 'Classic card will appear after admin approval'),
               style: const TextStyle(color: Color(0xFFE8F1EB), fontSize: 11, height: 1.35)),
             const SizedBox(height: 5),
-            const Text('CLASSIC MEMBER', style: TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 1)),
+            Text(hi ? 'क्लासिक सदस्य' : 'CLASSIC MEMBER', style: const TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 1)),
           ])),
         ]),
         const SizedBox(height: 8),
@@ -315,7 +315,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
           Icon(active ? Icons.verified_user_rounded : Icons.pending_outlined, color: const Color(0xFFFFD978), size: 18),
           const SizedBox(width: 6),
           Expanded(child: Text(active
-            ? (hi ? 'आपका Classic कार्ड सक्रिय है • सर्विस शुल्क 0%' : 'Classic card active • 0% service fee')
+            ? (hi ? 'आपकी क्लासिक सदस्यता सक्रिय है • सेवा शुल्क 0%' : 'Classic card active • 0% service fee')
             : (hi ? 'कार्ड जारी होने तक सामान्य 20% सेवा शुल्क लागू होगा' : 'Standard 20% service fee until card activation'),
             style: const TextStyle(color: Color(0xFFE8F1EB), fontSize: 10, fontWeight: FontWeight.w600))),
           Text(active ? (hi ? 'सक्रिय' : 'ACTIVE') : (hi ? 'लंबित' : 'PENDING'),
