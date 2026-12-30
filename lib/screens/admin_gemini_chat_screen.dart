@@ -9,7 +9,7 @@ import '../services/ai_command_orchestrator.dart';
 import '../services/admin_draft_store.dart';
 import '../services/intelligent_diary_service.dart';
 import '../services/auth_link_inbox.dart';
-import 'admin_draft_manager_screen.dart';
+import 'admin_smart_draft_box_screen.dart';
 import '../services/owner_security_service.dart';
 import '../ai/ai_provider_defaults.dart';
 import '../ai/ai_handover_context.dart';
@@ -454,7 +454,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
             ListTile(dense: true, leading: const Icon(Icons.inventory_2_outlined),
               title: const Text('Draft Box जाँचना / Accept / Reject'),
               trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 15),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AdminDraftManagerScreen()))),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminSmartDraftBoxScreen()))),
             ListTile(dense: true, leading: const Icon(Icons.terminal_rounded),
               title: const Text('GitHub Build की खबर चैट में'), onTap: _checkBuilds),
             ListTile(dense: true, leading: const Icon(Icons.restore_rounded),
