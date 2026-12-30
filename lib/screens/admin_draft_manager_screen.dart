@@ -105,7 +105,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
   }
 
   Future<void> _approve(AdminDraft draft) async {
-    if (_busyDraftIds.contains(draft.id)) return;
+    if (_busyDraftIds.contains(draft.id) || draft.status == 'github_pr_created') return;
     final ok = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
       title: Text('प्रस्ताव लागू करें?'),
       content: Text('“${draft.title}” को Admin की मंज़ूरी दें? मंज़ूरी के बाद ऐप केवल उपलब्ध और सत्यापित action ही चला सकता है। यदि इस काम का action मौजूद नहीं है, तो कोई लाइव बदलाव नहीं होगा और कारण साफ दिखेगा। डिजाइन, नई स्क्रीन या कोड बदलाव इस बटन से सीधे लागू नहीं होंगे।'),
@@ -385,8 +385,8 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
           Row(children: [
             Expanded(child: Text(draft.title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold))),
             Chip(
-              label: Text(draft.status == 'applied' ? 'लागू' : (draft.status == 'approved' ? 'मंजूर' : (draft.status == 'selected' ? 'AI ने चुना' : 'लंबित'))),
-              backgroundColor: (draft.status == 'applied' || draft.status == 'approved') ? Colors.green.shade100 : (draft.status == 'selected' ? Colors.blue.shade100 : AppTheme.gold.withOpacity(0.18)),
+              label: Text(draft.status == 'applied' ? 'लागू' : (draft.status == 'github_pr_created' ? 'GitHub PR बना' : (draft.status == 'approved' ? 'मंजूर' : (draft.status == 'selected' ? 'AI ने चुना' : 'लंबित')))),
+              backgroundColor: (draft.status == 'applied' || draft.status == 'approved') ? Colors.green.shade100 : ((draft.status == 'selected' || draft.status == 'github_pr_created') ? Colors.blue.shade100 : AppTheme.gold.withOpacity(0.18)),
             ),
           ]),
           SizedBox(height: 6),
