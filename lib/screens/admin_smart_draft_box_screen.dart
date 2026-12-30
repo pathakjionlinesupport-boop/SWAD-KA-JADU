@@ -25,7 +25,7 @@ class AdminSmartDraftBoxScreen extends StatelessWidget {
           ],
         ),
       ),
-      body: const TabBarView(
+      body: TabBarView(
         children: [
           AdminDraftManagerScreen(embedded: true),
           AdminGeminiMatchingScreen(embedded: true),
