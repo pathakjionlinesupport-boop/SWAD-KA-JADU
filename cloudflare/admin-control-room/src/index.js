@@ -243,7 +243,7 @@ async function githubBuilds(request, env) {
     conclusion: run.conclusion,
     url: run.html_url,
     sha: run.head_sha,
-    createdAt: run.created_at,
+    createdAt: run.created_at,\n    branch: run.head_branch,
   }));
   return json({ ok: true, runs });
 }
@@ -257,6 +257,10 @@ async function githubRollback(request, env) {
   await verifyDeviceProof(body, env);
   const checked = await verifyPinValue(body.pin, env);
   if (checked.response) return checked.response;
+  const targetRuns = await githubRequest(env, "/actions/runs?head_sha=" + body.targetCommit + "&per_page=20");
+  const hasSuccessfulBuild = (targetRuns.workflow_runs || []).some((run) =>
+    run.conclusion === "success" && (run.path || "").includes("build.yml"));
+  if (!hasSuccessfulBuild) return json({ error: "Rollback केवल उस commit पर हो सकता है जिसका Build सफल रहा हो।" }, 409);
   const dispatch = await fetch("https://api.github.com/repos/pathakjionlinesupport-boop/SWAD-KA-JADU/actions/workflows/admin-rollback.yml/dispatches", {
     method: "POST",
     headers: {
