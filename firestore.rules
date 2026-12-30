@@ -1163,7 +1163,7 @@ service cloud.firestore {
         && request.resource.data.workRemaining >= 0
         && request.resource.data.details is map
         && request.resource.data.details.keys().hasOnly([
-          'actionType','draftId','collection','recordId','amount','fields',
+          'actionType','draftId','category','serviceType','collection','recordId','amount','fields',
           'providerType','decision','enabled','service','city','customerUid',
           'status'
         ])
