@@ -96,6 +96,7 @@ Payment/UTR verification, booking accept/reject, provider assignment, matching a
           status: 'success',
           workDone: applied.length,
           workRemaining: 0,
+          actor: 'Intelligent (Admin command)',
           safeDetails: {'actionType': actionPayload['type']},
         );
         return AiAgentRunResult(agentName: agentName, success: true, summary: summary);
@@ -113,6 +114,7 @@ Payment/UTR verification, booking accept/reject, provider assignment, matching a
           status: 'pending',
           workDone: 0,
           workRemaining: 1,
+          actor: 'Intelligent',
         );
         return AiAgentRunResult(agentName: agentName, success: true, summary: summary);
       }
@@ -138,6 +140,7 @@ Payment/UTR verification, booking accept/reject, provider assignment, matching a
         status: 'pending',
         workDone: 0,
         workRemaining: 1,
+        actor: 'Intelligent',
         safeDetails: {'draftId': id},
       );
       return AiAgentRunResult(agentName: agentName, success: true, draftId: id, summary: details);
