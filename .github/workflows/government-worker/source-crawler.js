@@ -6,7 +6,9 @@ const UA='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko)
 const CENTRAL_SCHEME_PORTALS=[
 ['PM-KISAN / प्रधानमंत्री किसान सम्मान निधि','pmkisan.gov.in','https://pmkisan.gov.in/'],
 ['आयुष्मान भारत प्रधानमंत्री जन आरोग्य योजना','pmjay.gov.in','https://pmjay.gov.in/'],
-['प्रधानमंत्री उज्ज्वला योजना','pmuy.gov.in','https://pmuy.gov.in/'],
+['प्रधानमंत्री उज्ज्वला योजना आवेदन व पात्रता','pmuy.gov.in','https://www.pmuy.gov.in/Ujjwala2.html'],
+['प्रधानमंत्री उज्ज्वला योजना लाभ व पात्रता','pmuy.gov.in','https://www.pmuy.gov.in/faq.html'],
+['प्रधानमंत्री उज्ज्वला योजना विस्तृत जानकारी','pmuy.gov.in','https://www.pmuy.gov.in/about.html'],
 ['पीएम विश्वकर्मा योजना','pmvishwakarma.gov.in','https://pmvishwakarma.gov.in/'],
 ['प्रधानमंत्री आवास योजना ग्रामीण','pmayg.nic.in','https://pmayg.nic.in/'],
 ['प्रधानमंत्री आवास योजना शहरी','pmay-urban.gov.in','https://pmay-urban.gov.in/'],
@@ -41,5 +43,5 @@ if(options.sample){for(const c of counts)if(!c.accepted)console.warn('SOURCE_NOT
 const ibps=await page({url:'https://www.ibps.in/index.php/recruitment/',domain:'ibps.in',kind:'job'},counts);if(ibps){pages.push(ibps);const docs=ibps.links.filter(u=>/\.pdf(?:$|[?#])/i.test(u)).slice(0,20);console.log('IBPS_NOTIFICATION_PDFS '+docs.length);for(const u of docs){const p=await pdfPage(u,'ibps.in',counts);if(p)pages.push(p);}const regs=ibps.links.filter(u=>new URL(u).hostname==='ibpsreg.ibps.in').slice(0,15);console.log('IBPS_REGISTRATION_DETAIL_LINKS '+regs.length);for(const u of regs){const p=await page({url:u,domain:'ibps.in',kind:'job'},counts);if(p){pages.push(p);for(const pdf of p.links.filter(v=>/\.pdf(?:$|[?#])/i.test(v)).slice(0,8)){const d=await pdfPage(pdf,'ibps.in',counts);if(d)pages.push(d);}}}}
 for(const [domain,url,hint] of JOB_SOURCES){const p=await page({url,domain,kind:'job',hint},counts);if(!p)continue;pages.push(p);const docs=p.links.filter(u=>/\.pdf(?:$|[?#])/i.test(u)).slice(0,15);console.log(domain.toUpperCase().replace(/\W/g,'_')+'_NOTIFICATION_PDFS '+docs.length);for(const u of docs){const d=await pdfPage(u,domain,counts);if(d)pages.push(d);}}
 for(const c of counts)if(!c.accepted)console.warn('SOURCE_NOT_USED '+c.website+' '+c.url);return{pages,counts};}
-function batches(pages){const grouped=new Map();for(const p of pages){if(!grouped.has(p.domain))grouped.set(p.domain,[]);grouped.get(p.domain).push(p);}const out=[];for(const [domain,items] of grouped){const jobDomains=['upsc.gov.in','ibps.in','ssc.gov.in','rrbcdg.gov.in','punjabpolice.gov.in','indiapost.gov.in','ludhiana.dcourts.gov.in'];const selected=jobDomains.includes(domain)?items.filter(p=>p.isNotificationPdf):items;for(let i=0;i<selected.length;i+=2)out.push({domain,pages:selected.slice(i,i+2)});}return out;}
+function batches(pages){const grouped=new Map();for(const p of pages){if(!grouped.has(p.domain))grouped.set(p.domain,[]);grouped.get(p.domain).push(p);}const out=[];for(const [domain,items] of grouped){const jobDomains=['upsc.gov.in','ibps.in','ssc.gov.in','rrbcdg.gov.in','punjabpolice.gov.in','indiapost.gov.in','ludhiana.dcourts.gov.in'];const selected=jobDomains.includes(domain)?items.filter(p=>p.isNotificationPdf):items;const chunk=jobDomains.includes(domain)?2:4;for(let i=0;i<selected.length;i+=chunk)out.push({domain,pages:selected.slice(i,i+chunk)});}return out;}
 module.exports={crawl,batches};
