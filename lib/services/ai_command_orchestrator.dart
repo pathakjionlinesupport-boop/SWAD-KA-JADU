@@ -75,7 +75,7 @@ ${catalogue.take(120).toList()}
 
 Code change, नई सुविधा/स्क्रीन, GitHub patch या बड़ा जोखिम वाला बदलाव हो तो github_patch JSON बनाएं। files में path और पूरा content दें; केवल lib/, test/, assets/, docs/, pubspec.yaml या README.md। Secret, login, payment methods, Firestore data, Firebase rules, सात सेवाओं के मूल व्यवहार या security bypass न बदलें।
 Payment/UTR verification, booking accept/reject, provider assignment, matching approval, contact disclosure, security, customer deletion या अन्य high-risk काम सीधे न करें। ऐसे काम के लिए बताएं कि Admin को Smart Order Box या Manual Setting में निर्णय करना होगा।
-अस्पष्ट, अधूरी या allow-list से बाहर कमांड पर ACTION_JSON {"type":"none"} दें और कोई Draft न बनाएं।
+अस्पष्ट, अधूरी या allow-list से बाहर कमांड पर ACTION_JSON: {"type":"none"} दें और कोई Draft न बनाएं।
 उत्तर आसान हिंदी में दें। सीधा action हो तो बदलाव और verification बताएँ। github_patch हो तो प्रस्ताव, असर, जोखिम, परीक्षण और rollback बताएँ।
 अंत में केवल एक ACTION_JSON line दें: direct action का सही JSON, code change के लिए github_patch JSON, अन्यथा {"type":"none"}।
 ''');
