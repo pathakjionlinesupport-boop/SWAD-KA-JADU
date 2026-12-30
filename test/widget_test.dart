@@ -5,7 +5,7 @@ import 'package:swad_ka_jadu/screens/welcome_screen.dart';
 import 'package:swad_ka_jadu/widgets/customer_bottom_navigation.dart';
 
 void main() {
-  testWidgets('welcome screen displays Seva Sangam without a tagline', (tester) async {
+  testWidgets('welcome screen displays Seva Sangam with one short tagline', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('hi'),
@@ -17,14 +17,13 @@ void main() {
     expect(find.text('सेवा संगम'), findsOneWidget);
     expect(find.text('SEVA SANGAM'), findsNothing);
     expect(find.text('SWAD KA JADU'), findsNothing);
-    expect(find.text('काम • बुकिंग • रिश्ते'), findsNothing);
+    expect(find.text('हर सेवा, एक ही जगह'), findsOneWidget);
     expect(find.text('अपनी भाषा चुनें'), findsOneWidget);
     expect(find.text('आगे बढ़ें'), findsOneWidget);
     expect(find.text('देश चुनें'), findsNothing);
 
-    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('अंग्रेज़ी').last);
     await tester.pumpAndSettle();
     expect(find.text('SEVA SANGAM'), findsOneWidget);
     expect(find.text('सेवा संगम'), findsNothing);
