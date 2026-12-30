@@ -65,7 +65,7 @@ class OwnerSecurityService {
     }
   }
 
-  Future<void> confirmSensitiveAction() => _requireBiometric();
+  Future<void> confirmSensitiveAction() async {\n    final proof = await _deviceProof();\n    await AdminWorkerClient.instance.post('/device/verify', proof);\n  }
 
   Future<void> setupFirstPin(String pin) async {
     _validatePin(pin);
