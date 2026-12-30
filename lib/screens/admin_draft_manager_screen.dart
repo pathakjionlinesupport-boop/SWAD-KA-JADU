@@ -13,7 +13,8 @@ import '../theme/app_theme.dart';
 import 'admin_gemini_matching_screen.dart';
 
 class AdminDraftManagerScreen extends StatefulWidget {
-  AdminDraftManagerScreen({super.key});
+  AdminDraftManagerScreen({super.key, this.embedded = false});
+  final bool embedded;
   @override
   State<AdminDraftManagerScreen> createState() => _AdminDraftManagerScreenState();
 }
@@ -364,7 +365,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
           });
         }).length;
         return Scaffold(
-          appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('DRAFT BOX · इतिहास', maxLines: 1, overflow: TextOverflow.ellipsis))])),
+          appBar: widget.embedded ? null : AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('DRAFT BOX · इतिहास', maxLines: 1, overflow: TextOverflow.ellipsis))])),
           floatingActionButton: FloatingActionButton.extended(onPressed: _create, icon: const Icon(Icons.add), label: const Text('नया Draft')),
           floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
           body: _loading ? const Center(child: CircularProgressIndicator()) : RefreshIndicator(
@@ -384,7 +385,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
                   _count('लागू', applied, const Color(0xFFB8F0C8)),
                 ]),
               ),
-              _matchingDraftsEntry(),
+              if (!widget.embedded) _matchingDraftsEntry(),
               _governmentDrafts(),
               ..._drafts.map(_card),
               if (_drafts.isEmpty && governmentCount == 0)
