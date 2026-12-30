@@ -124,7 +124,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
           how: 'App startup onboarding → read operating manual + latest Firestore diary records',
           why: 'नई Intelligent session को पिछला काम और सुरक्षित सीमाएँ समझाना',
           result: 'Intelligent ने I AM READY की पुष्टि की।',
-          status: 'success', workDone: diaryEntries.length + 1, workRemaining: 0);
+          status: 'success', workDone: diaryEntries.length + 1, workRemaining: 0, actor: 'Intelligent');
       } catch (_) {}
       if (!mounted) return;
       setState(() { _intelligentReady = true; _readinessError = null; });
@@ -196,7 +196,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
           how: 'PIN-free informational Gemini conversation; message content is not copied into diary',
           why: 'Admin ने जानकारी / मार्गदर्शन माँगा',
           result: 'जवाब तैयार करके चैट में दिखाया गया।',
-          status: 'success', workDone: 1, workRemaining: 0);
+          status: 'success', workDone: 1, workRemaining: 0, actor: 'Intelligent');
         if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
       }
     } catch (error) {
