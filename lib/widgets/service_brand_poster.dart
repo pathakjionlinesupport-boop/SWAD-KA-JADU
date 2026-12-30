@@ -12,7 +12,7 @@ class ServiceBrand {
 }
 
 const Map<String, ServiceBrand> serviceBrands = {
-  'food': ServiceBrand('Swad Ka Jadu', 'शुद्ध स्वाद, हर निवाले में', 'Pure Taste In Every Bite', Icons.restaurant_rounded, Color(0xFF8B4DB8), Color(0xFF32164F)),
+  'food': ServiceBrand('Swad Ka Jadu', 'शुद्ध स्वाद, हर निवाले में', 'Pure Taste In Every Bite', Icons.restaurant_rounded, Color(0xFFB46A24), Color(0xFF63310F)),
   'ghar': ServiceBrand('Ghar Seva', 'भरोसे के कारीगर, आपके द्वार', 'Trusted Experts At Your Door', Icons.home_rounded, Color(0xFF16845B), Color(0xFF073A2B)),
   'sanskar': ServiceBrand('Sanskar Seva', 'हर संस्कार, सही विधि के साथ', 'Every Ritual, Done The Right Way', Icons.temple_hindu_rounded, Color(0xFFD19A32), Color(0xFF56300A)),
   'vivah': ServiceBrand('Vivah Sangam', 'जहाँ रिश्ते दिल से बनते हैं', 'Where Hearts Find Their Match', Icons.favorite_rounded, Color(0xFFC94D70), Color(0xFF57182F)),
@@ -34,15 +34,14 @@ class ServiceAppIcon extends StatelessWidget {
       height: size,
       padding: EdgeInsets.all(size * .10),
       decoration: BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-          colors: [item.color.withOpacity(.98), item.dark]),
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [item.color, item.dark]),
         borderRadius: BorderRadius.circular(size * .24),
         border: Border.all(color: AppTheme.gold.withOpacity(.85), width: 1),
-        boxShadow: [BoxShadow(color: item.dark.withOpacity(.42), blurRadius: 16, spreadRadius: 1, offset: const Offset(0, 6)), BoxShadow(color: item.color.withOpacity(.22), blurRadius: 5, offset: const Offset(0, -1))],
+        boxShadow: [BoxShadow(color: item.dark.withOpacity(.28), blurRadius: 13, offset: const Offset(0, 5))],
       ),
       child: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white.withOpacity(.24), Colors.white.withOpacity(.045)]),
+          color: Colors.white.withOpacity(.12),
           borderRadius: BorderRadius.circular(size * .17),
           border: Border.all(color: Colors.white.withOpacity(.24)),
         ),
@@ -53,45 +52,66 @@ class ServiceAppIcon extends StatelessWidget {
 }
 
 class ServiceBrandPoster extends StatelessWidget {
-  const ServiceBrandPoster({super.key, required this.brand, this.compact = false});
+  const ServiceBrandPoster({super.key, required this.brand, this.compact = false, this.showBrandName = true});
   final String brand;
   final bool compact;
+  final bool showBrandName;
 
   @override
   Widget build(BuildContext context) {
     final item = serviceBrands[brand] ?? serviceBrands['food']!;
     final english = Localizations.localeOf(context).languageCode == 'en';
+    final width = MediaQuery.sizeOf(context).width;
+    final tight = compact || width < 360;
     return Semantics(
       label: '${item.name}. ${english ? item.english : item.hindi}',
       child: Container(
         width: double.infinity,
         margin: EdgeInsets.only(bottom: compact ? 10 : 16),
-        padding: EdgeInsets.all(compact ? 13 : 18),
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-            colors: [item.dark, item.color, Color.lerp(item.dark, Colors.black, .18)!]),
-          borderRadius: BorderRadius.circular(compact ? 18 : 24),
-          border: Border.all(color: AppTheme.gold.withOpacity(.9), width: 1.2),
-          boxShadow: [BoxShadow(color: item.dark.withOpacity(.2), blurRadius: 18, offset: const Offset(0, 7))],
+            colors: [item.dark, item.color, Color.lerp(item.dark, AppTheme.forest, .35)!]),
+          borderRadius: BorderRadius.circular(compact ? 21 : 25),
+          border: Border.all(color: AppTheme.gold.withOpacity(.88), width: 1.2),
+          boxShadow: [BoxShadow(color: item.dark.withOpacity(.24), blurRadius: 19, offset: const Offset(0, 7))],
         ),
         child: Stack(children: [
-          Positioned(right: -12, top: -20,
-            child: Icon(item.icon, size: compact ? 100 : 138, color: Colors.white.withOpacity(.075))),
-          Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-            ServiceAppIcon(brand: brand, size: compact ? 54 : 68),
-            SizedBox(width: compact ? 12 : 16),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: const Color(0xFFFFD978), fontSize: compact ? 17 : 21,
-                  fontWeight: FontWeight.w900, letterSpacing: .25)),
-              SizedBox(height: 6),
-              Text(english ? item.english : item.hindi,
-                style: TextStyle(color: Colors.white, fontSize: compact ? 12 : 14,
-                  fontWeight: FontWeight.w800, height: 1.35)),
-              SizedBox(height: 6),
-
-            ])),
-          ]),
+          Positioned(right: -34, top: -50, child: Container(
+            width: tight ? 150 : 190, height: tight ? 150 : 190,
+            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withOpacity(.10), width: 18)),
+          )),
+          Positioned(right: 22, bottom: -38, child: Icon(item.icon, size: tight ? 112 : 142, color: Colors.white.withOpacity(.075))),
+          Padding(
+            padding: EdgeInsets.fromLTRB(tight ? 14 : 20, tight ? 15 : 20, tight ? 14 : 20, tight ? 15 : 20),
+            child: Row(children: [
+              Container(
+                width: tight ? 58 : 72, height: tight ? 58 : 72,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFFFE7A5)]),
+                  borderRadius: BorderRadius.circular(tight ? 18 : 22),
+                  border: Border.all(color: Colors.white.withOpacity(.8), width: 1.3),
+                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(.18), blurRadius: 12, offset: const Offset(0, 5))],
+                ),
+                child: Icon(item.icon, color: item.dark, size: tight ? 34 : 42),
+              ),
+              SizedBox(width: tight ? 13 : 17),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                if (showBrandName) Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: const Color(0xFFFFE2A0), fontSize: tight ? 17 : 21, fontWeight: FontWeight.w900, letterSpacing: .2)),
+                if (showBrandName) SizedBox(height: 5),
+                Text(english ? item.english : item.hindi, maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: Colors.white, fontSize: tight ? 14 : 16, fontWeight: FontWeight.w800, height: 1.3)),
+                SizedBox(height: 8),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.verified_rounded, color: const Color(0xFFFFE2A0), size: 14),
+                  SizedBox(width: 5),
+                  Flexible(child: Text(english ? 'A SEVA SANGAM SERVICE' : 'सेवा संगम की सेवा', maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: Colors.white.withOpacity(.88), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .45))),
+                ]),
+              ])),
+            ]),
+          ),
         ]),
       ),
     );

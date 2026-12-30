@@ -7,7 +7,6 @@ import '../services/app_settings.dart';
 import '../services/app_update_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/customer_chat_action.dart';
-import '../widgets/service_brand_poster.dart';
 import 'customer_local_security_screen.dart';
 import 'customer_extra_screens.dart';
 import 'my_confirmed_matches_screen.dart';
@@ -87,7 +86,20 @@ class CustomerSettingsScreen extends StatelessWidget {
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         children: [
-          const ServiceBrandPoster(brand: 'seva'),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [AppTheme.forest, AppTheme.emerald]),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: AppTheme.gold.withOpacity(.75)),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('SEVA SANGAM', style: TextStyle(color: Color(0xFFFFE2A0), fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: .7)),
+              const SizedBox(height: 6),
+              Text(hi ? 'आपकी पसंद और खाता सेटिंग' : 'Your account and app preferences', style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
+            ]),
+          ),
           const SizedBox(height: 20),
           section(hi ? 'आपका खाता' : 'YOUR ACCOUNT', [
             ListTile(

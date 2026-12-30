@@ -160,25 +160,38 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
           ),
           SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: _serviceActionCard(icon: Icons.account_balance_rounded, title: hi ? 'सरकारी स्कीम' : 'Government Schemes', detail: hi ? 'केंद्र और पंजाब की योजनाएँ व सरकारी नौकरियाँ।' : 'Central and Punjab schemes and government jobs.', dark: dark, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerGovernmentSchemesScreen()))))),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
-            sliver: SliverGrid(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 4, crossAxisSpacing: 8, mainAxisSpacing: 14,
-                childAspectRatio: .78,
-              ),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+            sliver: SliverList(
               delegate: SliverChildBuilderDelegate((context, index) {
-                final service = _services[index];
                 const brandKeys = ['food', 'ghar', 'sanskar', 'vivah', 'daawat', 'yatra', 'rozgar'];
-                return InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => _open(context, index),
-                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    ServiceAppIcon(brand: brandKeys[index], size: 62),
-                    const SizedBox(height: 6),
-                    Text(service.brand, maxLines: 2, textAlign: TextAlign.center,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: textColor, fontSize: 10, fontWeight: FontWeight.w900, height: 1.1)),
-                  ]),
+                final service = _services[index];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 15),
+                  child: Material(
+                    color: dark ? const Color(0xFF17251E) : Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(24),
+                      onTap: () => _open(context, index),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(10, 10, 10, 13),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          ServiceBrandPoster(brand: brandKeys[index], compact: true, showBrandName: false),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(7, 0, 7, 2),
+                            child: Row(children: [
+                              Expanded(child: Text(service.brand, style: TextStyle(color: textColor, fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: .1))),
+                              Icon(Icons.arrow_forward_rounded, color: dark ? AppTheme.gold : AppTheme.emerald, size: 23),
+                            ]),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(7, 3, 7, 0),
+                            child: Text(hi ? service.taglineHi : service.taglineEn, style: TextStyle(color: dark ? Colors.white70 : AppTheme.muted, fontSize: 13, height: 1.35)),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  ),
                 );
               }, childCount: _services.length),
             ),

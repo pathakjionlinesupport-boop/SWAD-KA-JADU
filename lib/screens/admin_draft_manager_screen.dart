@@ -237,16 +237,16 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
               Text(isJob ? 'सरकारी नौकरी' : 'सरकारी योजना', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               if (department.isNotEmpty) detail('विभाग', department),
               if (isJob) ...[
-                detail('पद', data['posts']),
+                detail('पद', (data['posts'] ?? '').toString().replaceAll(' पद', '').replaceAll('पद', '').trim()),
                 detail('पढ़ाई', data['education']),
                 detail('उम्र', data['age']),
                 detail('फीस', data['fee']),
-                detail('आवेदन शुरू', data['formStart']),
+                detail('फॉर्म शुरू', data['formStart']),
                 detail('अंतिम तारीख', '${data['deadline'] ?? 'उपलब्ध नहीं'} ${data['deadlineTime'] ?? ''}'.trim()),
               ] else ...[
                 detail('लाभ', data['benefit']),
                 detail('कौन ले सकता है', data['eligibility']),
-                detail('कहाँ और कैसे आवेदन करें', data['howToApply']),
+                detail('कहाँ आवेदन करें', data['howToApply']),
               ],
               detail('जरूरी कागज़', data['documents']),
               const SizedBox(height: 14),
@@ -273,42 +273,58 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
   Widget build(BuildContext context) {
     final pending = _drafts.where((d) => d.status == 'pending').length;
     final applied = _drafts.where((d) => d.status == 'applied').length;
-    return Scaffold(
-      appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('DRAFT BOX · इतिहास', maxLines: 1, overflow: TextOverflow.ellipsis))])),
-      floatingActionButton: FloatingActionButton.extended(onPressed: _create, icon: Icon(Icons.add), label: Text('नया Draft')),
-      body: _loading ? Center(child: CircularProgressIndicator()) : RefreshIndicator(
-        onRefresh: _load,
-        child: _drafts.isEmpty
-          ? ListView(padding: const EdgeInsets.all(24), children: [
-              _matchingDraftsEntry(),
-              _governmentDrafts(),
-              SizedBox(height: 150),
-              Icon(Icons.drafts_outlined, size: 58, color: AppTheme.adaptiveTextColor(AppTheme.muted)),
-              SizedBox(height: 14),
-              Text('अभी कोई प्रस्ताव या इतिहास नहीं है।', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-              SizedBox(height: 6),
-              Text('Gemini के प्रस्ताव और उनका पूरा इतिहास यहीं दिखाई देगा।', textAlign: TextAlign.center),
-            ])
-          : ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 150), children: [
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('governmentSchemeDrafts').orderBy('createdAt', descending: true).snapshots(),
+      builder: (context, governmentSnapshot) {
+        final governmentCount = (governmentSnapshot.data?.docs ?? []).where((doc) {
+          final data = doc.data();
+          final required = data['type'] == 'job'
+              ? ['name','nameHindi','posts','education','age','fee','formStart','deadline','documents','applyUrl','notificationUrl']
+              : ['name','benefit','eligibility','documents','howToApply','applyUrl','sourceUrl'];
+          return required.every((key) {
+            final value = (data[key] ?? '').toString().trim();
+            return value.isNotEmpty && value != 'उपलब्ध नहीं' && value.toLowerCase() != 'not available';
+          });
+        }).length;
+        return Scaffold(
+          appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('DRAFT BOX · इतिहास', maxLines: 1, overflow: TextOverflow.ellipsis))])),
+          floatingActionButton: FloatingActionButton.extended(onPressed: _create, icon: const Icon(Icons.add), label: const Text('नया Draft')),
+          floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+          body: _loading ? const Center(child: CircularProgressIndicator()) : RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 190), children: [
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppTheme.forest, AppTheme.emerald]),
+                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AppTheme.forest, AppTheme.emerald]),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppTheme.gold.withOpacity(.75)),
-                  boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.14), blurRadius: 14, offset: Offset(0, 5))],
+                  border: Border.all(color: AppTheme.gold, width: 1.1),
+                  boxShadow: [BoxShadow(color: AppTheme.forest.withOpacity(.14), blurRadius: 14, offset: const Offset(0, 5))],
                 ),
                 child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-                  _count('कुल रिकॉर्ड', _drafts.length, AppTheme.gold),
-                  _count('लंबित', pending, Color(0xFFFFD98A)),
-                  _count('लागू', applied, Color(0xFFB8F0C8)),
+                  _count('सरकारी Draft', governmentCount, AppTheme.gold),
+                  _count('लंबित', pending, const Color(0xFFFFD98A)),
+                  _count('लागू', applied, const Color(0xFFB8F0C8)),
                 ]),
               ),
               _matchingDraftsEntry(),
               _governmentDrafts(),
               ..._drafts.map(_card),
+              if (_drafts.isEmpty && governmentCount == 0)
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(12, 30, 12, 24),
+                  child: Column(children: [
+                    Icon(Icons.drafts_outlined, size: 58, color: AppTheme.muted),
+                    SizedBox(height: 14),
+                    Text('अभी कोई प्रस्ताव या इतिहास नहीं है।', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                    SizedBox(height: 6),
+                    Text('नए प्रस्ताव और उनका पूरा इतिहास यहीं दिखाई देगा।', textAlign: TextAlign.center),
+                  ]),
+                ),
             ]),
-      ),
+          ),
+        );
+      },
     );
   }
 
