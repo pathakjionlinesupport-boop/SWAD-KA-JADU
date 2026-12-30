@@ -138,6 +138,45 @@ class OwnerSecurityService {
     });
   }
 
+  Future<Map<String, dynamic>> fetchBuilds() =>
+      AdminWorkerClient.instance.get('/github/builds');
+
+  Future<Map<String, dynamic>> rollbackToCommit(String pin, String targetCommit) async {
+    _validatePin(pin);
+    if (!RegExp(r'^[0-9a-f]{40}
+    await purgeLegacyLocalPin();
+    return false;
+  }
+
+  Future<bool> verify(String pin) async {
+    await purgeLegacyLocalPin();
+    return false;
+  }
+
+  Future<bool> isAttemptLocked() async {
+    await purgeLegacyLocalPin();
+    return false;
+  }
+
+  Future<bool> recordFailedPinAttempt() async {
+    await purgeLegacyLocalPin();
+    return false;
+  }
+
+  Future<void> clearFailedAttempts() async => purgeLegacyLocalPin();
+
+  Future<void> setPin(String pin) async {
+    await purgeLegacyLocalPin();
+    throw StateError('PIN केवल Cloudflare Worker पर सेट होगा; फोन में PIN सेव नहीं होता।');
+  }
+}
+).hasMatch(targetCommit)) throw ArgumentError('Build commit SHA सही नहीं है।');
+    await _requireBiometric();
+    return AdminWorkerClient.instance.post('/github/rollback', {
+      'pin': pin, 'targetCommit': targetCommit, 'biometricConfirmed': true,
+    });
+  }
+
   Future<bool> get isConfiguredLocally async {
     await purgeLegacyLocalPin();
     return false;
