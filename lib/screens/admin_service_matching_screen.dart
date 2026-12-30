@@ -69,6 +69,10 @@ class AdminServiceMatchingScreen extends StatelessWidget {
         ));
       }
     } catch (error) {
+      try { await IntelligentDiaryService.instance.record(
+        action: 'Provider proposal decision failed', how: 'Smart Draft Box → provider proposal review',
+        why: 'AI provider proposal पर Admin निर्णय', result: error.toString(), status: 'failed',
+        workDone: 0, workRemaining: 1, safeDetails: {'proposalId': proposal.id, 'decision': decision}); } catch (_) {}
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('निर्णय लागू नहीं हुआ: $error')));
       }
@@ -131,6 +135,10 @@ class AdminServiceMatchingScreen extends StatelessWidget {
                 content: Text(count == 0 ? 'कोई नया उपयुक्त प्रस्ताव नहीं मिला।' : '$count प्रस्ताव Admin समीक्षा में आए।'),
               ));
             } catch (error) {
+              try { await IntelligentDiaryService.instance.record(
+                action: 'Manual provider matching failed', how: 'Smart Draft Box → run provider batch',
+                why: 'Pending vehicle/room/catering bookings के लिए matching', result: error.toString(),
+                status: 'failed', workDone: 0, workRemaining: 1); } catch (_) {}
               if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text('AI matching नहीं हो सकी: $error')),
               );
