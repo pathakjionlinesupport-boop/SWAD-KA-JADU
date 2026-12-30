@@ -48,7 +48,7 @@ async function main(){
  if(MODE==='sample-one')await refreshCompletedRequests();
  const requests=await queuedRequests();
  if(!requests.length){console.log('NO_QUEUED_REQUESTS');return;}
- const now=new Date(),{pages,counts}=await crawl(),allBatches=batches(pages);
+ const now=new Date(),{pages,counts}=await crawl({sample:MODE==='sample-one'}),allBatches=batches(pages);
  let schemeCount=0,jobCount=0,sampleSaved=false;const errors=[];
  console.log('WORKER_MODE '+MODE+' | QUEUED_REQUESTS '+requests.length+' | NOTIFICATION_BATCHES '+allBatches.length);
  const requestId=requests[0].id;
