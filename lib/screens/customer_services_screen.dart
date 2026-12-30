@@ -446,13 +446,14 @@ class _HomeUtilityStripState extends State<HomeUtilityStrip> {
 
   Future<void> _alarm() async {
     final hi = Localizations.localeOf(context).languageCode != 'en';
+    final previous = _alarmTime;
     final picked = await showTimePicker(context: context, initialTime: TimeOfDay.now());
     if (picked == null) return;
     final value = picked.format(context);
     await _storage.write(key: 'seva_home_alarm_v1', value: value);
     if (mounted) setState(() => _alarmTime = value);
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(hi ? 'अलार्म का समय $value सेव हुआ।' : 'Alarm time $value saved.')));
+      content: Text(hi ? 'अलार्म का समय $value सेव हुआ। पिछला समय: ${previous.isEmpty ? 'नहीं था' : previous}' : 'Alarm time $value saved. Previous: ${previous.isEmpty ? 'none' : previous}.')));
   }
 
   Future<void> _notes() async {
