@@ -31,7 +31,7 @@ class ServiceProviderJobsScreen extends StatelessWidget {
                 return ListView.builder(
                   padding: const EdgeInsets.fromLTRB(14, 14, 14, 24), itemCount: docs.length + 1,
                   itemBuilder: (context, index) {
-                    if (index == 0) return Column(children: [const ServiceBrandPoster(brand: 'rozgar'), _jobsHeader(context, docs.length)]);
+                    if (index == 0) return Column(children: [const ServiceBrandPoster(brand: 'rozgar'), const RozgarJobPosterSlider(), _jobsHeader(context, docs.length)]);
                     final doc = docs[index - 1], data = doc.data();
                     final status = (data['bookingStatus'] ?? 'pending').toString();
                     final confirmed = data['workerConfirmed'] == true;
