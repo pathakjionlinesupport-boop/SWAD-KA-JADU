@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import '../widgets/customer_chat_action.dart';
 import '../widgets/food_city_access_gate.dart';
 import '../widgets/service_brand_poster.dart';
+import 'catering_booking_screen.dart';
 import '../utils/service_localization.dart';
 
 class RestaurantMarketplaceScreen extends StatelessWidget {
@@ -60,6 +61,25 @@ class RestaurantMarketplaceScreen extends StatelessWidget {
               ]),
             ]),
           ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(hi ? 'खास भोजन सेवाएँ' : 'Special food services',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900,
+                color: AppTheme.adaptiveTextColor(AppTheme.forest))),
+            const SizedBox(height: 9),
+            SizedBox(height: 142, child: ListView(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              children: [
+                _foodServiceTile(context, hi, 'टिफिन सर्विस', 'Daily Tiffin', 'assets/images/16_tiffin_service.jpg', Icons.lunch_dining_rounded),
+                _foodServiceTile(context, hi, 'बल्क ऑर्डर', 'Bulk Orders', 'assets/images/17_bulk_order.jpg', Icons.groups_rounded),
+                _foodServiceTile(context, hi, 'कस्टमाइज्ड थाली', 'Custom Thali', 'assets/images/18_custom_thali.jpg', Icons.dinner_dining_rounded),
+                _foodServiceTile(context, hi, 'कस्टमाइज्ड नाश्ता', 'Custom Breakfast', 'assets/images/19_custom_breakfast.jpg', Icons.free_breakfast_rounded),
+              ],
+            )),
+          ]),
         ),
         Expanded(
           child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -140,6 +160,35 @@ class RestaurantMarketplaceScreen extends StatelessWidget {
       ]),
     ));
   }
+
+  Widget _foodServiceTile(BuildContext context, bool hi, String title, String english,
+      String image, IconData icon) => Container(
+    width: 142,
+    margin: const EdgeInsets.only(right: 10),
+    child: Material(
+      color: Theme.of(context).brightness == Brightness.dark
+          ? const Color(0xFF17211B) : const Color(0xFFFFFEFA),
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => FoodCityAccessGate(child: CateringBookingScreen(
+            serviceType: title, brand: 'food', foodOnly: true))),
+        ),
+        child: Container(
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppTheme.gold, width: 1.1)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(child: Image.asset(image, fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Center(child: Icon(icon, size: 40, color: AppTheme.emerald)))),
+            Padding(padding: const EdgeInsets.all(7), child: Text(hi ? title : english,
+              textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900))),
+          ]),
+        ),
+      ),
+    ),
+  );
 
   Widget _foodCategory(String label, IconData icon) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
