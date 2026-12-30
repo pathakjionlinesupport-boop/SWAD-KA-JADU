@@ -24,7 +24,7 @@ class AdminGeminiChatScreen extends StatefulWidget {
 class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   final _input = TextEditingController();
   final _pinInput = TextEditingController();
-  StreamSubscription<Uri>? _authLinkSubscription;
+  StreamSubscription<Uri>? _authLinkSubscription;\n  Timer? _buildPollTimer;\n  final Map<String, String> _knownBuildStates = <String, String>{};
   bool _pinMode = false;
   bool _showPin = false;
   final _scroll = ScrollController();
@@ -47,7 +47,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
     _authLinkSubscription = AuthLinkInbox.instance.links.listen(_handleUnlockLink);
     final pendingLink = AuthLinkInbox.instance.takePending();
     if (pendingLink != null) WidgetsBinding.instance.addPostFrameCallback((_) => _handleUnlockLink(pendingLink));
-    _loadHistory().then((_) => _initializeIntelligent());
+    _loadHistory().then((_) => _initializeIntelligent());\n    _startBuildPolling();
   }
 
   Future<void> _loadHistory() async {
@@ -175,15 +175,32 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
     }
   }
 
-  Future<void> _checkBuilds() async {
+  Future<void> _startBuildPolling() async {
+    if (!await OwnerSecurityService.instance.isConfigured) return;
+    await _checkBuilds(silent: true);
+    _buildPollTimer = Timer.periodic(const Duration(seconds: 30), (_) => _checkBuilds(silent: true));
+  }
+
+  Future<void> _checkBuilds({bool silent = false}) async {
     try {
       final result = await OwnerSecurityService.instance.fetchBuilds();
       final runs = result['runs'];
-      final lines = runs is List ? runs.map((item) {
-        final row = Map<String, dynamic>.from(item as Map);
-        return 'Build #${row['runNumber']} · ${row['status']} · ${row['conclusion'] ?? 'चल रहा है'}\\nCommit: ${row['sha']}\\n${row['url']}';
-      }).join('\\n\\n') : 'अभी कोई Build विवरण नहीं मिला।';
-      if (mounted) setState(() => _messages.add({'role': 'model', 'text': 'GitHub Build स्थिति:\\n' + lines}));
+      final rows = runs is List ? runs.map((item) => Map<String, dynamic>.from(item as Map)).toList() : <Map<String, dynamic>>[];
+      final changed = <String>[];
+      for (final row in rows) {
+        final id = (row['runNumber'] ?? '').toString();
+        final state = '${row['status']}|${row['conclusion']}|${row['sha']}';
+        if (_knownBuildStates[id] != state) {
+          _knownBuildStates[id] = state;
+          changed.add('Build #${row['runNumber']} · ${row['status']} · ${row['conclusion'] ?? 'चल रहा है'}\\nCommit: ${row['sha']}\\n${row['url']}');
+        }
+      }
+      if (mounted && (!silent || changed.isNotEmpty)) {
+        final content = silent
+          ? 'GitHub Build में नया बदलाव:\\n' + changed.join('\\n\\n')
+          : 'GitHub Build स्थिति:\\n' + (rows.map((row) => 'Build #${row['runNumber']} · ${row['status']} · ${row['conclusion'] ?? 'चल रहा है'}\\nCommit: ${row['sha']}\\n${row['url']}').join('\\n\\n'));
+        setState(() => _messages.add({'role': 'model', 'text': content}));
+      }
     } catch (error) {
       if (mounted) setState(() => _messages.add({'role': 'error', 'text': 'Build स्थिति नहीं मिली: ' + error.toString()}));
     }
@@ -326,7 +343,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   }
 
   @override
-  void dispose() { _authLinkSubscription?.cancel(); _input.dispose(); _pinInput.dispose(); _scroll.dispose(); super.dispose(); }
+  void dispose() { _buildPollTimer?.cancel(); _authLinkSubscription?.cancel(); _input.dispose(); _pinInput.dispose(); _scroll.dispose(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) {
