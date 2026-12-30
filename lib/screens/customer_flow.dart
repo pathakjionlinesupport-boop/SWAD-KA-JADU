@@ -265,7 +265,14 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
     final mobile = phone.text.trim();
     final customerEmail = EmailAddress.normalize(email.text);
     if (!EmailAddress.isValid(customerEmail) ||
-        (!_loginMode && (customerName.isEmpty || !RegExp(r'^[6-9][0-9]{9}
+        (!_loginMode &&
+            (customerName.isEmpty ||
+                !RegExp(r'^[6-9][0-9]{9}$').hasMatch(mobile)))) {
+      _showMessage(!EmailAddress.isValid(customerEmail)
+          ? 'ईमेल पता सही प्रारूप में लिखें, जैसे name@gmail.com।'
+          : 'पूरा नाम और सही 10 अंकों का मोबाइल भरें।');
+      return;
+    }
     if (Firebase.apps.isEmpty) {
       _showMessage('सेवा अभी उपलब्ध नहीं है। कृपया कुछ देर बाद प्रयास करें।');
       return;
