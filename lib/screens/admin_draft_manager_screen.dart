@@ -99,6 +99,12 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
       } else {
         await AdminDraftStore.instance.update(updated);
       }
+      await IntelligentDiaryService.instance.record(
+        action: existing == null ? 'Manual Draft created' : 'Manual Draft edited',
+        how: 'Manual Setting / Smart Draft Box → local AdminDraftStore',
+        why: 'Admin ने स्वयं प्रस्ताव दर्ज या संशोधित किया',
+        result: existing == null ? 'नया Draft सेव हुआ; कोई live बदलाव नहीं हुआ।' : 'Draft अपडेट हुआ; कोई live बदलाव नहीं हुआ।',
+        status: 'success', safeDetails: {'draftId': updated.id, 'category': updated.category});
       await _load();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(existing == null ? 'प्रस्ताव सेव हो गया। अभी कोई बदलाव लाइव नहीं हुआ।' : 'Draft अपडेट हुआ। अभी कोई बदलाव लाइव नहीं हुआ।')));
     }
@@ -187,6 +193,14 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('एक बिल्कुल नया विकल्प तैयार हो रहा है…')));
     try {
       final result = await AiCommandOrchestrator.instance.createAlternative(draft);
+      await IntelligentDiaryService.instance.record(
+        action: 'Alternative Draft generated',
+        how: 'Smart Draft Box → Gemini alternative generation',
+        why: 'Admin ने मूल प्रस्ताव का दूसरा विकल्प माँगा',
+        result: result.success ? 'नया विकल्प Draft में सेव हुआ।' : 'विकल्प असफल: ${result.error ?? 'अज्ञात त्रुटि'}',
+        status: result.success ? 'success' : 'failed',
+        workDone: result.success ? 1 : 0, workRemaining: result.success ? 0 : 1,
+        safeDetails: {'draftId': draft.id});
       if (!mounted) return;
       if (result.success) await _load();
       if (!mounted) return;
