@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../services/gemini_api_service.dart';
 import '../services/ai_command_orchestrator.dart';
 import '../services/admin_draft_store.dart';
+import '../services/intelligent_diary_service.dart';
 import '../services/auth_link_inbox.dart';
 import 'admin_draft_manager_screen.dart';
 import '../services/owner_security_service.dart';
@@ -160,15 +161,18 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         final results = await AiCommandOrchestrator.instance.dispatch(commandId: commandId, command: prompt);
         if (results.isEmpty) throw StateError('कमांड से कोई Draft परिणाम नहीं मिला।');
         final result = results.first;
-        if (result.success) {
+        if (result.success && result.draftId == null) {
+          if (mounted) setState(() => _messages.add({'role': 'model',
+            'text': 'PIN और device जाँच सफल।\n' + (result.summary ?? 'कमांड जाँची गई।')}));
+        } else if (result.success) {
           final drafts = await AdminDraftStore.instance.load();
           final found = drafts.where((item) => item.id == result.draftId).toList();
           final title = found.isEmpty ? (result.draftId ?? 'नया Draft') : found.first.title;
           if (mounted) setState(() => _messages.add({'role': 'model',
-            'text': 'PIN और fingerprint जाँच सफल। Draft तैयार है: ' + title + '.\nअभी कोई बदलाव लाइव नहीं हुआ। Draft Box खोलकर जाँचें और Accept करें।'}));
+            'text': 'PIN और device जाँच सफल। मंजूरी वाला Draft तैयार है: ' + title + '.\nकोई live बदलाव नहीं हुआ। Smart Draft Box में जाँचें और Accept करें।'}));
         } else {
           if (mounted) setState(() => _messages.add({'role': 'error',
-            'text': 'कमांड अधिकृत हुई, लेकिन Draft नहीं बन सका: ' + (result.error ?? 'अज्ञात त्रुटि')}));
+            'text': 'कमांड पूरी नहीं हुई: ' + (result.error ?? 'अज्ञात त्रुटि')}));
         }
       } else {
         final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
@@ -419,7 +423,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
             const ListTile(dense: true, leading: Icon(Icons.chat_bubble_outline),
               title: Text('सामान्य सवाल-जवाब — PIN नहीं')),
             const ListTile(dense: true, leading: Icon(Icons.lock_outline),
-              title: Text('कमांड लिखकर Draft बनाना — छिपा PIN + fingerprint')),
+              title: Text('सुरक्षित कमांड सीधे · जरूरी मंजूरी पर Draft — PIN + fingerprint')),
             ListTile(dense: true, leading: const Icon(Icons.inventory_2_outlined),
               title: const Text('Draft Box जाँचना / Accept / Reject'),
               trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 15),
