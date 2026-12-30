@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../widgets/brand_identity.dart';
-import 'admin_orders_screen.dart';
+import 'admin_owner_manual_screen.dart';
+import 'admin_intelligent_diary_screen.dart';
 import 'admin_government_schemes_screen.dart';
 import 'admin_gemini_settings_screen.dart';
 import 'admin_local_security_screen.dart';
@@ -47,7 +48,6 @@ class AdminManualSettingsScreen extends StatelessWidget {
         child: Text('पुराने सभी मैन्युअल नियंत्रण यहीं सुरक्षित हैं। किसी सुविधा को हटाया नहीं गया है।',
           style: TextStyle(fontSize: 13)),
       ),
-      _item(context, Icons.receipt_long_rounded, 'ऑर्डर और बुकिंग', 'ऑर्डर, Catering, भुगतान जाँच और अंतिम निर्णय', AdminOrdersScreen()),
       _item(context, Icons.tune_rounded, 'केंद्रीय ऐप और संपर्क सेटिंग', 'ग्राहक को दिखने वाली संपर्क जानकारी और लिंक', const AdminPlatformSettingsScreen()),
       _item(context, Icons.toggle_on_rounded, 'सभी सेवाएँ चालू / बंद', 'Intelligent और सेवा मॉड्यूल नियंत्रण', const AdminServiceControlsScreen()),
       _item(context, Icons.location_city_rounded, 'खाना: शहर चालू / बंद', 'Haridwar और अन्य Food service city controls', const AdminFoodCityControlsScreen()),
@@ -62,7 +62,9 @@ class AdminManualSettingsScreen extends StatelessWidget {
       _item(context, Icons.key_rounded, 'Gemini Worker सेटिंग जानकारी', 'सुरक्षित API key की स्थिति; key मोबाइल में नहीं दिखाई जाती', AdminGeminiSettingsScreen()),
       _item(context, Icons.system_update_alt_rounded, 'ऐप अपडेट जाँचें', 'उपलब्ध ऐप अपडेट की मैन्युअल जाँच',
         _ActionScreen(onOpen: () => AppUpdateService.instance.checkForUpdate(manual: true))),
-      _item(context, Icons.menu_book_rounded, 'Intelligent Diary · काम का रिकॉर्ड', 'Admin और Intelligent के काम, चालू/बाकी स्थिति और automation सीमाएँ', const AdminWorkRegistryScreen()),
+      _item(context, Icons.menu_book_rounded, 'Intelligent Diary · वास्तविक काम का रिकॉर्ड', 'हर कार्रवाई, तरीका, जिम्मेदार, कारण, परिणाम और बाकी काम', const AdminIntelligentDiaryScreen()),
+      _item(context, Icons.help_outline_rounded, 'मेरे लिए मैन्युअल', 'आसान हिंदी में Chat, Draft, Order, Manual और 95% / 5% की गाइड', const AdminOwnerManualScreen()),
+      _item(context, Icons.list_alt_rounded, 'पुरानी Work Registry · कार्य सूची', 'पहले से मौजूद workflow सूची और roadmap; वास्तविक diary अलग है', const AdminWorkRegistryScreen()),
     ]),
   );
 }
