@@ -347,7 +347,9 @@ export default {
     const url = new URL(request.url);
     try {
       if (request.method === "GET" && url.pathname === "/health") return json({ ok: true, service: "seva-sangam-admin-control", mode: "firebase-authenticated" });
-      if (request.method === "POST" && url.pathname === "/chat") return await geminiChat(request, env);\n      if (request.method === "POST" && url.pathname === "/device/challenge") return await createDeviceChallenge(request, env);\n      if (request.method === "POST" && url.pathname === "/device/verify") return await verifyDeviceAction(request, env);
+      if (request.method === "POST" && url.pathname === "/chat") return await geminiChat(request, env);
+      if (request.method === "POST" && url.pathname === "/device/challenge") return await createDeviceChallenge(request, env);
+      if (request.method === "POST" && url.pathname === "/device/verify") return await verifyDeviceAction(request, env);
       if (request.method === "POST" && url.pathname === "/pin/bootstrap") return await bootstrap(request, env);
       if (request.method === "POST" && url.pathname === "/pin/verify") return await verifyPin(request, env);
       if (request.method === "POST" && url.pathname === "/pin/command") return await verifyPin(request, env, true);
