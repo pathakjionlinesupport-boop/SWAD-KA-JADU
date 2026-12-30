@@ -14,6 +14,24 @@ class AdminWorkerClient {
     return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
   }
 
+  Future<Map<String, dynamic>> get(String path) async {
+    if (!isConfigured) throw StateError('Cloudflare Worker URL अभी Build में सेट नहीं है।');
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || user.emailVerified != true) throw StateError('सत्यापित Admin Firebase सत्र जरूरी है।');
+    final token = await user.getIdToken(true);
+    if (token == null || token.isEmpty) throw StateError('Firebase token नहीं मिला।');
+    final response = await http.get(Uri.parse('$_baseUrl$path'),
+      headers: {'authorization': 'Bearer $token'}).timeout(const Duration(seconds: 30));
+    Map<String, dynamic> data;
+    try { final decoded = jsonDecode(response.body); data = decoded is Map ? Map<String, dynamic>.from(decoded) : <String, dynamic>{}; }
+    catch (_) { data = <String, dynamic>{}; }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw AdminWorkerException(response.statusCode, data,
+        (data['error'] ?? 'Worker अनुरोध विफल हुआ (' + response.statusCode.toString() + ')').toString());
+    }
+    return data;
+  }
+
   Future<Map<String, dynamic>> post(String path, Map<String, dynamic> body) async {
     if (!isConfigured) {
       throw StateError('Cloudflare Worker URL अभी Build में सेट नहीं है। Worker deploy होने के बाद GitHub Variable SEVA_ADMIN_WORKER_URL भरना होगा।');
