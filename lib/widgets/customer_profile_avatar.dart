@@ -67,14 +67,6 @@ class _CustomerProfileAvatarState extends State<CustomerProfileAvatar> {
             ),
             child: hasPhoto ? null : const Icon(Icons.person_rounded, color: AppTheme.gold, size: 44),
           ),
-          Positioned(
-            right: 0, bottom: 0,
-            child: Container(
-              width: 30, height: 30,
-              decoration: BoxDecoration(color: AppTheme.gold, shape: BoxShape.circle, border: Border.all(color: AppTheme.forest, width: 1.5)),
-              child: _busy ? const Padding(padding: EdgeInsets.all(7), child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.camera_alt_rounded, color: AppTheme.forest, size: 17),
-            ),
-          ),
         ]),
       ),
     );
