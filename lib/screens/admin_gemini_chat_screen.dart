@@ -175,6 +175,49 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
     }
   }
 
+  Future<void> _checkBuilds() async {
+    try {
+      final result = await OwnerSecurityService.instance.fetchBuilds();
+      final runs = result['runs'];
+      final lines = runs is List ? runs.map((item) {
+        final row = Map<String, dynamic>.from(item as Map);
+        return 'Build #${row['runNumber']} · ${row['status']} · ${row['conclusion'] ?? 'चल रहा है'}\\nCommit: ${row['sha']}\\n${row['url']}';
+      }).join('\\n\\n') : 'अभी कोई Build विवरण नहीं मिला।';
+      if (mounted) setState(() => _messages.add({'role': 'model', 'text': 'GitHub Build स्थिति:\\n' + lines}));
+    } catch (error) {
+      if (mounted) setState(() => _messages.add({'role': 'error', 'text': 'Build स्थिति नहीं मिली: ' + error.toString()}));
+    }
+    _saveHistory(); _scrollToBottom();
+  }
+
+  Future<void> _rollbackDialog() async {
+    final pin = TextEditingController();
+    final sha = TextEditingController();
+    final approved = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('पुराना Build वापस लाएँ'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: sha, maxLines: 2, decoration: const InputDecoration(labelText: 'पहले सफल Build का 40-अक्षर Commit SHA')),
+        TextField(controller: pin, obscureText: true, keyboardType: TextInputType.number, maxLength: 12,
+          decoration: const InputDecoration(labelText: 'Admin PIN')),
+        const Text('Fingerprint सत्यापन भी अनिवार्य होगा। Rollback main पर नया commit बनाएगा और सामान्य Build चलाएगा।', style: TextStyle(fontSize: 12)),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('रद्द')),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Rollback शुरू करें')),
+      ],
+    ));
+    if (approved == true) {
+      try {
+        final result = await OwnerSecurityService.instance.rollbackToCommit(pin.text.trim(), sha.text.trim());
+        if (mounted) setState(() => _messages.add({'role': 'model', 'text': result['message']?.toString() ?? 'Rollback workflow शुरू हुआ।'}));
+      } catch (error) {
+        if (mounted) setState(() => _messages.add({'role': 'error', 'text': 'Rollback शुरू नहीं हुआ: ' + error.toString()}));
+      }
+      _saveHistory(); _scrollToBottom();
+    }
+    pin.dispose(); sha.dispose();
+  }
+
   Future<void> _handleUnlockLink(Uri uri) async {
     try {
       final completed = await OwnerSecurityService.instance.completeUnlockEmailLink(uri);
@@ -312,7 +355,11 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
           ListTile(dense: true, leading: const Icon(Icons.inventory_2_outlined), title: const Text('Draft Box जाँचना / Accept / Reject'),
             trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 15),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AdminDraftManagerScreen()))),
-          const ListTile(dense: true, leading: Icon(Icons.history_rounded), title: Text('Build / rollback — GitHub Worker integration बाकी')),
+          ListTile(dense: true, leading: const Icon(Icons.terminal_rounded), title: const Text('GitHub Build की खबर चैट में'),
+            onTap: _checkBuilds),
+          ListTile(dense: true, leading: const Icon(Icons.restore_rounded), title: const Text('पुराना सफल Build वापस लाएँ'),
+            onTap: _rollbackDialog),
+          const ListTile(dense: true, leading: Icon(Icons.info_outline_rounded), title: Text('Draft Accept से GitHub PR — अगला integration चरण')),
         ],
       ))),
       Expanded(child: _messages.isEmpty
