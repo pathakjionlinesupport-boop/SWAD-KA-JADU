@@ -307,11 +307,13 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
           const CustomerProfileAvatar(size: 48),
           const SizedBox(width: 9),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text((FirebaseAuth.instance.currentUser?.displayName?.trim().isNotEmpty == true)
-                  ? FirebaseAuth.instance.currentUser!.displayName!.trim()
-                  : ((FirebaseAuth.instance.currentUser?.email?.contains('@') == true)
-                      ? FirebaseAuth.instance.currentUser!.email!.split('@').first
-                      : (hi ? 'प्रिय ग्राहक' : 'Valued Customer')),
+            Text(((card?['customerName'] ?? card?['name'])?.toString().trim().isNotEmpty == true)
+                  ? (card?['customerName'] ?? card?['name']).toString().trim()
+                  : ((FirebaseAuth.instance.currentUser?.displayName?.trim().isNotEmpty == true)
+                      ? FirebaseAuth.instance.currentUser!.displayName!.trim()
+                      : ((FirebaseAuth.instance.currentUser?.email?.contains('@') == true)
+                          ? FirebaseAuth.instance.currentUser!.email!.split('@').first
+                          : (hi ? 'प्रिय ग्राहक' : 'Valued Customer'))),
               style: const TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900, fontSize: 15)),
             const SizedBox(height: 3),
             Text(hi ? 'डिजिटल सदस्यता कार्ड' : 'DIGITAL MEMBERSHIP CARD',
