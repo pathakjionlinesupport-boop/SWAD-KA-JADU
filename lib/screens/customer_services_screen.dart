@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:async';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -146,6 +148,8 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                   _publishedPoster(),
                   const SizedBox(height: 14),
                   _classicCard(hi),
+                  const SizedBox(height: 12),
+                  const HomeUtilityStrip(),
                   const SizedBox(height: 18),
                   Row(
                     children: [
@@ -334,4 +338,140 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
     'Request local transport, pickup, drop and accommodation.',
   ][i];
   String _englishTag(int i) => const ['Work & Workforce', 'Religious Services', 'Private Profiles', 'Food & Events', 'Travel & Stay'][i];
+}
+
+class HomeUtilityStrip extends StatefulWidget {
+  const HomeUtilityStrip({super.key});
+  @override
+  State<HomeUtilityStrip> createState() => _HomeUtilityStripState();
+}
+
+class _HomeUtilityStripState extends State<HomeUtilityStrip> {
+  static const _storage = FlutterSecureStorage();
+  String _note = '';
+  String _alarmTime = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _storage.read(key: 'seva_home_note_v1').then((value) {
+      if (mounted) setState(() => _note = value ?? '');
+    });
+    _storage.read(key: 'seva_home_alarm_v1').then((value) {
+      if (mounted) setState(() => _alarmTime = value ?? '');
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    final items = [
+      (hi ? 'मौसम' : 'Weather', Icons.wb_sunny_rounded, _weather),
+      (hi ? 'कंपास' : 'Compass', Icons.explore_rounded, _compass),
+      (hi ? 'टाइमर' : 'Timer', Icons.timer_rounded, _timer),
+      (hi ? 'अलार्म' : 'Alarm', Icons.alarm_rounded, _alarm),
+      (hi ? 'नोट्स' : 'Notes', Icons.sticky_note_2_rounded, _notes),
+    ];
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
+      decoration: BoxDecoration(
+        color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF14211B) : Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.gold.withOpacity(.55)),
+      ),
+      child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: items.map((item) =>
+        Expanded(child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: item.$3,
+          child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(item.$2, color: AppTheme.emerald, size: 23),
+            const SizedBox(height: 4),
+            Text(item.$1, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontSize: 10, fontWeight: FontWeight.w800)),
+          ])),
+        )),
+      ).toList()),
+    );
+  }
+
+  Future<void> _weather() async {
+    final uri = Uri.parse('https://www.google.com/search?q=weather+Haridwar');
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  Future<void> _compass() async {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+      title: Text(hi ? 'कंपास' : 'Compass'),
+      content: SizedBox(height: 190, child: Center(child: Stack(alignment: Alignment.center, children: [
+        Container(width: 150, height: 150, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppTheme.gold, width: 2))),
+        const Icon(Icons.navigation_rounded, size: 82, color: AppTheme.emerald),
+        Positioned(top: 4, child: Text(hi ? 'उत्तर' : 'N', style: const TextStyle(fontWeight: FontWeight.w900))),
+        Positioned(bottom: 4, child: Text(hi ? 'दक्षिण' : 'S', style: const TextStyle(fontWeight: FontWeight.w900))),
+        Positioned(left: 5, child: Text(hi ? 'पश्चिम' : 'W', style: const TextStyle(fontWeight: FontWeight.w900))),
+        Positioned(right: 5, child: Text(hi ? 'पूर्व' : 'E', style: const TextStyle(fontWeight: FontWeight.w900))),
+      ]))),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(hi ? 'बंद करें' : 'Close'))],
+    ));
+  }
+
+  Future<void> _timer() async {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    int seconds = 60;
+    Timer? ticker;
+    bool running = false;
+    await showDialog<void>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, refresh) =>
+      AlertDialog(
+        title: Text(hi ? 'टाइमर' : 'Timer'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}',
+            style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w900, color: AppTheme.emerald)),
+          Slider(value: seconds.toDouble(), min: 10, max: 600, divisions: 59,
+            onChanged: running ? null : (v) => refresh(() => seconds = v.round())),
+        ]),
+        actions: [
+          TextButton(onPressed: () { ticker?.cancel(); refresh(() { running = false; seconds = 60; }); }, child: Text(hi ? 'रीसेट' : 'Reset')),
+          ElevatedButton(onPressed: () {
+            if (running) { ticker?.cancel(); refresh(() => running = false); return; }
+            refresh(() => running = true);
+            ticker = Timer.periodic(const Duration(seconds: 1), (t) {
+              if (seconds <= 1) { t.cancel(); refresh(() { seconds = 0; running = false; }); }
+              else { refresh(() => seconds--); }
+            });
+          }, child: Text(running ? (hi ? 'रोकें' : 'Pause') : (hi ? 'शुरू करें' : 'Start'))),
+        ],
+      ),
+    )).whenComplete(() => ticker?.cancel());
+  }
+
+  Future<void> _alarm() async {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    final picked = await showTimePicker(context: context, initialTime: TimeOfDay.now());
+    if (picked == null) return;
+    final value = picked.format(context);
+    await _storage.write(key: 'seva_home_alarm_v1', value: value);
+    if (mounted) setState(() => _alarmTime = value);
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(hi ? 'अलार्म का समय $value सेव हुआ।' : 'Alarm time $value saved.')));
+  }
+
+  Future<void> _notes() async {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    final controller = TextEditingController(text: _note);
+    final saved = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: Text(hi ? 'मेरे नोट्स' : 'My Notes'),
+      content: TextField(controller: controller, autofocus: true, maxLines: 6,
+        decoration: InputDecoration(hintText: hi ? 'अपना नोट लिखें…' : 'Write a note…')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(hi ? 'रद्द करें' : 'Cancel')),
+        ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: Text(hi ? 'सेव करें' : 'Save')),
+      ],
+    ));
+    if (saved == true) {
+      _note = controller.text;
+      await _storage.write(key: 'seva_home_note_v1', value: _note);
+      if (mounted) setState(() {});
+    }
+    controller.dispose();
+  }
 }
