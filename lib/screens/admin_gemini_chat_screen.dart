@@ -5,6 +5,7 @@ import '../widgets/brand_identity.dart';
 import 'package:flutter/services.dart';
 import '../services/ai_command_orchestrator.dart';
 import '../services/gemini_api_service.dart';
+import '../services/owner_security_service.dart';
 import '../ai/ai_provider_defaults.dart';
 import '../ai/ai_handover_context.dart';
 import '../theme/app_theme.dart';
@@ -33,6 +34,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   @override
   void initState() {
     super.initState();
+    OwnerSecurityService.instance.purgeLegacyLocalPin();
     _loadHistory().then((_) => _initializeIntelligent());
   }
 
