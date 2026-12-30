@@ -1162,6 +1162,11 @@ service cloud.firestore {
         && request.resource.data.workRemaining is int
         && request.resource.data.workRemaining >= 0
         && request.resource.data.details is map
+        && request.resource.data.details.keys().hasOnly([
+          'actionType','draftId','collection','recordId','amount','fields',
+          'providerType','decision','enabled','service','city','customerUid',
+          'status'
+        ])
         && request.resource.data.createdAt == request.time
         && request.resource.data.schemaVersion == 1;
       allow update, delete: if false;
