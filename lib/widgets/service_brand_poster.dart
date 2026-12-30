@@ -21,8 +21,9 @@ const Map<String, ServiceBrand> serviceBrands = {
   'yatra': ServiceBrand('Haridwar Yatra', 'सुकून भरी पावन यात्रा', 'A smoother sacred journey', Icons.directions_car_filled_rounded, Icons.temple_buddhist_rounded, Color(0xFF3688C7), Color(0xFF102D59)),
   'rozgar': ServiceBrand('Rozgar Sangam', 'हुनर से अवसर तक', 'Turning skills into opportunity', Icons.work_rounded, Icons.work_history_rounded, Color(0xFF087E8B), Color(0xFF073B43)),
   'government': ServiceBrand('Government Schemes', 'योजनाएँ और रोजगार के अवसर', 'Public schemes and career opportunities', Icons.account_balance_rounded, Icons.account_balance_rounded, Color(0xFFB38A32), Color(0xFF49360E)),
-  'seva': ServiceBrand('Seva Sangam', 'सेवा का भरोसा', 'Trusted service support', Icons.volunteer_activism_rounded, Icons.handshake_rounded, Color(0xFF16845B), Color(0xFF073A2B)),
 };
+
+const ServiceBrand _genericServiceBrand = ServiceBrand('Seva Sangam', 'सेवा का भरोसा', 'Trusted service support', Icons.volunteer_activism_rounded, Icons.handshake_rounded, Color(0xFF16845B), Color(0xFF073A2B));
 
 class ServiceAppIcon extends StatelessWidget {
   const ServiceAppIcon({super.key, required this.brand, this.size = 58});
@@ -31,7 +32,7 @@ class ServiceAppIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final item = serviceBrands[brand] ?? serviceBrands['seva']!;
+    final item = serviceBrands[brand] ?? _genericServiceBrand;
     return Container(
       width: size, height: size,
       padding: EdgeInsets.all(size * .10),
@@ -139,7 +140,6 @@ class ServiceBrandPoster extends StatelessWidget {
       'yatra' => 'assets/images/services/haridwar_yatra_hero.jpg',
       'rozgar' => 'assets/images/services/rozgar_sangam_hero.jpg',
       'government' => 'assets/images/services/sarkari_yojana_hero.jpg',
-      'seva' => null,
       _ => null,
     };
     final tight = compact || MediaQuery.sizeOf(context).width < 360;
