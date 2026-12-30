@@ -67,7 +67,7 @@ async function main(){
   if(MODE==='sample-one'&&sampleSaved)break;
  }
  if(MODE==='sample-one'){
-  await requests[0].ref.update({status:sampleSaved?'sampled':'sample_failed',sampleJobDraftCount:jobCount,sourceErrors:errors,sourcePageCounts:counts,completedAt:admin.firestore.FieldValue.serverTimestamp()});
+  await requests[0].ref.update({status:sampleSaved?'sampled':'sample_failed',sampleJobDraftCount:jobCount,sourceErrors:errors,sourcePageCounts:counts.map(c=>({website:c.website||'',status:c.status||'not available',textCharacters:Number(c.textCharacters)||0,accepted:!!c.accepted,error:c.error||null,documentType:c.documentType||null})),completedAt:admin.firestore.FieldValue.serverTimestamp()});
   console.log('SAMPLE_ONE_RESULT '+JSON.stringify({saved:sampleSaved,jobs:jobCount,schemes:schemeCount,requestId}));
   if(!sampleSaved)throw Error('No fully verified sample job was found; no incomplete draft was saved.');
   return;
@@ -79,7 +79,7 @@ async function main(){
    draftCount:i===0?schemeCount+jobCount:0,
    schemeDraftCount:i===0?schemeCount:0,
    jobDraftCount:i===0?jobCount:0,
-   ...(i===0?{sourceErrors:errors,sourcePageCounts:counts.map(({website,status,textCharacters,accepted,error,documentType})=>({website,status,textCharacters,accepted,error:error||null,documentType}))}:{supersededBy:requestId}),
+   ...(i===0?{sourceErrors:errors,sourcePageCounts:counts.map(c=>({website:c.website||'',status:c.status||'not available',textCharacters:Number(c.textCharacters)||0,accepted:!!c.accepted,error:c.error||null,documentType:c.documentType||null}))}:{supersededBy:requestId}),
    completedAt:admin.firestore.FieldValue.serverTimestamp()
   });
  }
