@@ -179,7 +179,8 @@ class _AdminFoodEditorScreenState extends State<AdminFoodEditorScreen> {
                 itemCount: items.length,
                 itemBuilder: (context, index) {
                   final item = items[index];
-                  final categoryName = categories.where((c) => c.id == item.categoryId).map((c) => c.name).firstOrNull ?? item.categoryId;
+                  final matchedCategories = categories.where((c) => c.id == item.categoryId).toList();
+                  final categoryName = matchedCategories.isEmpty ? item.categoryId : matchedCategories.first.name;
                   return Card(child: ListTile(
                     leading: SizedBox(width: 52, height: 52, child: ClipRRect(borderRadius: BorderRadius.circular(8), child: productImage(item.imageUrl))),
                     title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w800)),
