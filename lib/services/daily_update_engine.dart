@@ -529,7 +529,7 @@ const Map<String,int> dailyServiceCounts = {"कैलेंडर-त्यौ�
 
 String dailyContentGroupFor(DailyServiceItem item) {
   final c = item.category, n = item.name, id = item.id;
-  if (c == 'कैलेंडर-त्यौहार') return 'व्रत-त्यौहार';
+  if (c == 'कैलेंडर-त्यौहार') {\n    if (id.endsWith('-01') || id.endsWith('-02') || id.endsWith('-03') || id.endsWith('-04') || id.endsWith('-05') || id.endsWith('-06')) return 'व्रत-त्यौहार';\n    return '';\n  }
   if (c == 'मौसम-खेती' || c == 'भाव-पैसा' || c == 'नौकरी-परीक्षा' || c == 'यात्रा-स्थानीय') return '';
   if (c == 'सरकारी स्कीम-ID') {
     if (id.endsWith('-01') || id.endsWith('-02')) return '';
@@ -611,19 +611,6 @@ class DailyUpdateEngine {
   DailyUpdateEngine._();
   static final instance=DailyUpdateEngine._();
   static const _weatherUri='https://api.open-meteo.com/v1/forecast?latitude=29.9457&longitude=78.1642&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m&timezone=Asia%2FKolkata';
-  static const _thoughts = <String>[];
-  static const _stories = <String>[];
-  static const _riddles = <String>[];
-  static const _shlokas = <String>[];
-  static const _chaupais = <String>[];
-  static const _govDocs = <String>[];
-  static const _homeTips = <String>[];
-  static const _dailyFestivalInfo = <String>[];
-  static const _dailySchemes = <String>[];
-  static const _jobQuestions = <String>[];
-  static const _englishWords = <String>[];
-  static const _mathPuzzles = <String>[];
-  static const _healthDailyTips = <String>[];
   static const Map<String,List<String>> _contentSeeds = {
     "सुविचार": [
       "ईमानदारी से कमाया छोटा लाभ, छल से मिले बड़े लाभ से श्रेष्ठ है।",
@@ -1269,7 +1256,7 @@ class DailyUpdateEngine {
   int _idx(DateTime d,int n)=>DateTime(d.year,d.month,d.day).difference(DateTime(2020,1,1)).inDays % n;
   Map<String,String> _daily(DateTime d) {
     final result = <String,String>{};
-    for (final entry in _dailyContentGroups(d).entries) {
+    for (final entry in _dailyContentGroups().entries) {
       final value = entry.key == 'व्रत-त्यौहार'
           ? _festivalFor(d, entry.key)
           : entry.value[_idx(d, entry.value.length)];
@@ -1278,12 +1265,12 @@ class DailyUpdateEngine {
     return result;
   }
 
-  Map<String,List<String>> _dailyContentGroups(DateTime date) => _contentSeeds;
+  Map<String,List<String>> _dailyContentGroups() => _contentSeeds;
   String dailyContentFor(DailyServiceItem item, DateTime date) {
     final group = item.contentGroup;
     if (group.isEmpty) return '';
-    if (group == 'व्रत-त्यौहार') return _festivalFor(date, item.name);
-    final content = _dailyContentGroups(date)[group];
+    if (group == 'व्रत-त्यौहार') {\n      if (item.id == 'कैलेंडर-त्यौहार-01') return '${item.name}\\n${_panchang(date)['तिथि']}';\n      if (item.id == 'कैलेंडर-त्यौहार-02') { final p = _panchang(date); return '${item.name}\\n${p['तिथि']}\\n${p['हिंदी महीना']}'; }\n      if (item.id == 'कैलेंडर-त्यौहार-03') return '${item.name}\\n${_panchang(date)['हिंदी महीना']}';\n      return _festivalFor(date, item.name);\n    }
+    final content = _dailyContentGroups()[group];
     if (content == null || content.isEmpty) return '';
     final relevant = content.where((entry) => _contentMatchesTopic(item, entry)).toList();
     if ((group == 'सरकारी कागज' || group == 'सरकारी योजना' || group == 'बचत सुझाव') && relevant.isEmpty) return '';
