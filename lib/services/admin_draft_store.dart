@@ -159,6 +159,17 @@ class AdminDraftStore {
     await save(drafts);
   }
 
+  Future<void> restoreSnapshot(Map<String, dynamic> json) async {
+    final draft = AdminDraft.fromJson(json);
+    final drafts = await load();
+    if (drafts.any((item) => item.id == draft.id)) throw StateError('इसी ID का Draft पहले से मौजूद है; overwrite नहीं किया गया।');
+    drafts.insert(0, draft.copyWith(status: 'pending'));
+    await save(drafts);
+    final entries = await _readTrash();
+    entries.removeWhere((entry) => entry.id == draft.id);
+    await _saveTrash(entries);
+  }
+
   Future<void> restore(String id) async {
     await purgeExpired();
     final entries = await _readTrash();
