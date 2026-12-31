@@ -551,7 +551,7 @@ String dailyContentGroupFor(DailyServiceItem item) {
     return 'बच्चे की पढ़ाई';
   }
   if (c == 'महिला-परिवार') {
-    if (n.contains('मातृत्व')) return 'सरकारी योजना';\n    if (n.contains('बेटी शिक्षा') || n.contains('सहायता योजना')) return 'महिला सुझाव';
+    if (n.contains('मातृत्व')) return 'सरकारी योजना';\n    if (n.contains('बेटी शिक्षा')) return 'सरकारी योजना';
     if (n.contains('दस्तावेज')) return 'सरकारी कागज';
     return 'महिला सुझाव';
   }
@@ -1282,7 +1282,7 @@ class DailyUpdateEngine {
     }
     if (item.contentGroup == 'बचत सुझाव') {
       if (n.contains('बिजली')) return entry.contains('बिजली');
-      if (n.contains('रिचार्ज')) return entry.contains('रिचार्ज');
+      if (n.contains('रिचार्ज')) return entry.contains('रिचार्ज');\n      if (n.contains('पानी')) return entry.contains('पानी');\n      if (n.contains('रसोई')) return entry.contains('भोजन योजना') || entry.contains('किराना');\n      if (n.contains('बचत लक्ष्य')) return entry.contains('बचत लक्ष्य');\n      if (n.contains('अनावश्यक खर्च')) return entry.contains('अनावश्यक') || entry.contains('खर्च');\n      if (n.contains('ईंधन')) return entry.contains('ईंधन');\n      if (n.contains('बिल')) return entry.contains('बिल');
       if (n.contains('किराना') || n.contains('खरीद')) return entry.contains('खरीद') || entry.contains('किराना');
       if (n.contains('बैंक')) return entry.contains('बैंक') || entry.contains('स्टेटमेंट');
       if (n.contains('UPI') || n.contains('भुगतान')) return entry.contains('UPI') || entry.contains('भुगतान');
@@ -1312,42 +1312,6 @@ class DailyUpdateEngine {
     return '${topic}\nअगला निकटवर्ती पर्व: ${days == 0 ? 'आज' : '$days दिन बाद'} — ${next.value}';
   }
 
-  Map<String,List<String>> _dailyContentGroups(DateTime date) => _contentSeeds;
-  String dailyContentFor(DailyServiceItem item, DateTime date) {
-    final group = item.contentGroup;
-    if (group == 'व्रत-त्यौहार') return _festivalFor(date, item.name);
-    final content = _dailyContentGroups(date)[group];
-    if (content == null || content.isEmpty) return 'आज इस विषय की सामग्री उपलब्ध नहीं है।';
-    final detail = content[_idx(date, content.length)];
-    return '${item.name}: ${_topicSpecificLead(item)}\n$detail';
-  }
-  String _topicSpecificLead(DailyServiceItem item) {
-    final n = item.name;
-    if (n.contains('बचत') || n.contains('खर्च') || n.contains('बजट')) return 'इस विषय में आज का काम: खर्च, बचत और भुगतान का यह खास पहलू समझें।';
-    if (n.contains('बैंक') || n.contains('UPI') || n.contains('भुगतान')) return 'इस विषय में आज का काम: लेन-देन की सुरक्षा और सही रिकॉर्ड पर ध्यान दें।';
-    if (n.contains('किसान') || n.contains('खेती') || n.contains('फसल') || n.contains('बीज')) return 'इस विषय में आज का काम: खेत, फसल और मौसम से जुड़ा यह व्यावहारिक कदम अपनाएँ।';
-    if (n.contains('योजना') || n.contains('पात्रता')) return 'इस विषय में आज का काम: पात्रता, लाभ और आवेदन की प्रक्रिया समझें।';
-    if (n.contains('आधार') || n.contains('पैन') || n.contains('राशन') || n.contains('मतदाता') || n.contains('दस्तावेज़')) return 'इस विषय में आज का काम: जरूरी प्रमाण और आवेदन प्रक्रिया सही रखें।';
-    if (n.contains('पढ़ाई') || n.contains('परीक्षा') || n.contains('गणित') || n.contains('अंग्रेजी')) return 'इस विषय में आज का अभ्यास और उसका हल नीचे दिया है।';
-    if (n.contains('स्वास्थ्य') || n.contains('सेहत') || n.contains('दवा')) return 'इस विषय में आज की सावधानी और उपयोगी जानकारी पढ़ें।';
-    if (n.contains('यात्रा') || n.contains('रेल') || n.contains('बस') || n.contains('तीर्थ')) return 'इस यात्रा विषय के लिए आज की तैयारी और सुरक्षा जानकारी।';
-    return 'इस विषय के लिए आज की उपयोगी, विषय-संबंधित जानकारी।';
-  }
-  String _festivalFor(DateTime date, String topic) {
-    final candidates = <DateTime, String>{
-      DateTime(2027, 1, 3): 'सफला एकादशी: 3 जनवरी 2027 को; व्रत और पारण की स्थानीय परंपरा के अनुसार समय देखें।',
-      DateTime(2027, 1, 14): 'लोहड़ी: 14 जनवरी 2027 को; शाम को अग्नि-पूजन और लोकपरंपराएँ निभाई जाती हैं।',
-      DateTime(2027, 1, 15): 'मकर संक्रांति और पोंगल: 15 जनवरी 2027 को; स्नान, दान और फसल उत्सव की परंपराएँ क्षेत्रानुसार होती हैं।',
-      DateTime(2027, 1, 18): 'पौष पुत्रदा एकादशी: 18 जनवरी 2027 को; तिथि और पारण स्थानीय पंचांग से मिलाएँ।',
-      DateTime(2027, 1, 22): 'पौष पूर्णिमा: 22 जनवरी 2027 को; स्नान-दान की परंपरा स्थान के अनुसार रहती है।',
-      DateTime(2027, 1, 25): 'सकट चौथ: 25 जनवरी 2027 को; चंद्रोदय और व्रत-समापन का स्थानीय समय देखें।',
-    };
-    final upcoming = candidates.entries.where((e) => !e.key.isBefore(DateTime(date.year,date.month,date.day))).toList()..sort((a,b)=>a.key.compareTo(b.key));
-    if (upcoming.isEmpty) return 'इस तारीख के लिए निकटवर्ती पर्व की सत्यापित सूची उपलब्ध नहीं है; गलत पर्व दिखाने के बजाय सूचना रोकी गई है।';
-    final next = upcoming.first;
-    final days = next.key.difference(DateTime(date.year,date.month,date.day)).inDays;
-    return 'अगला पर्व (${days == 0 ? 'आज' : '$days दिन बाद'}): ${next.value}';
-  }
   // A topic is live in the app when tapping it shows today's date-indexed content.
   int get liveTopicCount => dailyServiceCatalogue.where((item) => item.hasDailyContent).length;
   int get externalLiveTopicCount => dailyServiceCatalogue.where((item) => item.hasExternalLiveData).length;
@@ -1568,7 +1532,7 @@ class _DailyCategoriesScreenState extends State<DailyCategoriesScreen>{
  @override void dispose(){controller.dispose();super.dispose();}
  bool _liveAvailable(DailyServiceItem item, Map<String,String> data) {
    if (!item.hasExternalLiveData) return true;
-   final key = item.id == 'भाव-पैसा-06' ? 'डॉलर-रुपया' : 'मौसम';
+   final key = item.id == 'भाव-पैसा-06' ? 'डॉलर-रुपया' : item.id == 'मौसम-खेती-03' ? 'तापमान' : item.id == 'मौसम-खेती-04' ? 'हवा' : item.id == 'मौसम-खेती-05' ? 'आर्द्रता' : 'मौसम';
    return data.containsKey(key);
  }
  @override Widget build(BuildContext context){
