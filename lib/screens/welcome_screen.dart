@@ -30,6 +30,10 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   }
 
   Future<void> _continue() async {
+    if (_city.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_language == 'hi' ? 'आगे बढ़ने से पहले अपना शहर लिखें।' : 'Enter your city before continuing.')));
+      return;
+    }
     await AppSettings.instance.saveSelection(
       languageCode: _language,
       countryCode: _country,
