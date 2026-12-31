@@ -37,7 +37,19 @@ jobs:
             echo "No Cloudflare Admin Control Room Worker source is tracked in this checkout; skipping this unrelated optional syntax check."
           fi
 
-      - name: Setup Java
+      - name: Setup Java 25 for Firebase Emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+
+      - name: Compile Firestore Security Rules in local emulator (no production deployment)
+        run: |
+          set -euo pipefail
+          npm install --global firebase-tools
+          firebase emulators:exec --only firestore --project demo-seva-sangam "echo Firestore rules compiled successfully in the local emulator."
+
+      - name: Restore Java 17 for Android build
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'

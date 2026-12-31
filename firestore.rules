@@ -77,7 +77,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['value'])
         && request.resource.data.value is int
         && request.resource.data.value == 1;
-      allow update: if (isApprovedAdmin()
+      allow update: if isApprovedAdmin()
         && validRecordType()
         && request.resource.data.keys().hasOnly(['value'])
         && request.resource.data.value is int
@@ -650,7 +650,7 @@ service cloud.firestore {
         && request.resource.data.termsVersion == 'service-facilitation-v1'
         && request.resource.data.termsAcceptedAt == request.time
         && request.resource.data.createdAt == request.time;
-      allow update: if isApprovedAdmin()
+      allow update: if (isApprovedAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bookingStatus','adminNotes','updatedAt','jobAmount','customerConfirmed','workerConfirmed','feeStatus','paymentAmount','paymentStatus','paymentUtr','customerFeePercent','workerFeePercent','customerFeeAmount','workerFeeAmount','assignedWorkerId','assignedWorkerName','assignedWorkerPhone','workerUid'])
         && request.resource.data.bookingStatus in ['pending','contacted','confirmed','rejected','completed']
         && request.resource.data.adminNotes is string && request.resource.data.adminNotes.size() <= 1000
