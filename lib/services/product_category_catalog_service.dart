@@ -41,6 +41,17 @@ class ProductCategoryCatalogService {
     if (user == null || user.emailVerified != true) throw StateError('सत्यापित Admin लॉगिन जरूरी है।');
   }
 
+  Future<void> ensureDefaults() async {
+    await _requireAdmin();
+    final batch = _db.batch();
+    for (final category in defaults) {
+      final ref = _db.collection('productCategories').doc(category.id);
+      final snapshot = await ref.get();
+      if (!snapshot.exists) batch.set(ref, category.toMap());
+    }
+    await batch.commit();
+  }
+
   Stream<List<ProductCategory>> watchCategories({bool enabledOnly = false}) =>
     _db.collection('productCategories').snapshots().map((snapshot) {
       final stored = {for (final doc in snapshot.docs) doc.id: doc.data()};
