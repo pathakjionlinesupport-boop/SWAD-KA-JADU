@@ -27,12 +27,18 @@ function encode(value) {
 const norm = v => String(v || '').normalize('NFKC').toLocaleLowerCase('en').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
 const paths = d => [...new Set((Array.isArray(d.sourcePaths) ? d.sourcePaths : []).map(x => String(x).replace(/\\/g,'/').toLowerCase()))].sort();
 const overlap = (a,b) => { const A=new Set(a),B=new Set(b); if(!A.size||!B.size)return 0; let n=0; for(const x of A)if(B.has(x))n++; return n/Math.min(A.size,B.size); };
-const groupKey = d => {
-  const explicit = d.duplicateGroupId || d.workGroupId || d.canonicalWorkId;
-  if (explicit) return 'explicit:'+String(explicit);
-  const title=norm(d.title);
-  const p=paths(d);
-  return title ? 'title:'+title : 'record:'+String(d.taskId||'');
+const titleVariants = d => [...new Set([d.title,...(Array.isArray(d.identityTitles)?d.identityTitles:[]),...(Array.isArray(d.titleAliases)?d.titleAliases:[])].map(norm).filter(Boolean))];
+const pathVariants = d => [...new Set([...paths(d),...(Array.isArray(d.identityPaths)?d.identityPaths:[]),...(Array.isArray(d.sourcePathAliases)?d.sourcePathAliases:[])].map(x=>String(x).replace(/\\\\/g,'/').toLowerCase()))];
+const sameWork = (a,b) => {
+  const A=titleVariants(a), B=titleVariants(b);
+  if(A.some(x=>B.includes(x))) return true;
+  const pa=pathVariants(a), pb=pathVariants(b), pathScore=overlap(pa,pb);
+  if(pathScore<0.35) return false;
+  const ta=new Set(A.join(' ').split(' ').filter(x=>x.length>2));
+  const tb=new Set(B.join(' ').split(' ').filter(x=>x.length>2));
+  if(!ta.size||!tb.size)return false;
+  let common=0;for(const token of ta)if(tb.has(token))common++;
+  return common/(ta.size+tb.size-common)>=0.8;
 };
 const timeValue = v => {
   if (v && typeof v.toDate === 'function') return v.toDate().getTime();
@@ -60,8 +66,13 @@ const encryptedEnvelope=Buffer.concat([Buffer.from('SEVA-REGISTRY-BACKUP-V1\n'),
 fs.writeFileSync('admin-work-registry-backup.enc',encryptedEnvelope,{flag:'wx'});
 const verify=fs.readFileSync('admin-work-registry-backup.enc');
 if(!verify.equals(encryptedEnvelope)) throw new Error('Encrypted backup read-after-write verification failed.');
+const parent=records.map((_,i)=>i);
+const root=i=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}return i;};
+for(let i=0;i<records.length;i++)for(let j=i+1;j<records.length;j++){
+  if(sameWork(records[i].data,records[j].data)){const a=root(i),b=root(j);if(a!==b)parent[b]=a;}
+}
 const groups=new Map();
-for(const r of records){const d=r.data;const k=groupKey(d);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);}
+for(let i=0;i<records.length;i++){const k=root(i);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(records[i]);}
 const groupReports=[...groups.entries()].map(([key,items])=>{
   const ranked=[...items].sort((a,b)=>score(b.data)-score(a.data)||timeValue(a.data.createdAt)-timeValue(b.data.createdAt)||a.documentId.localeCompare(b.documentId));
   const original=ranked[0];
@@ -69,7 +80,7 @@ const groupReports=[...groups.entries()].map(([key,items])=>{
 });
 const nonActionable=records.filter(r=>r.data.status==='done' && String(r.data.evidence||'').trim().length>=12).map(r=>({documentId:r.documentId,title:r.data.title||'',reason:'पूरा दर्ज है और प्रमाण मौजूद है; बाकी दिखना चाहिए या नहीं Admin समीक्षा करे.'}));
 const ownerReport=records.map(r=>({documentId:r.documentId,title:r.data.title||'',owner:r.data.owner||'Admin',reason:String(r.data.ownerReason||r.data.assignmentReason||r.data.reason||'').trim() || (r.data.owner==='Gemini'?'रिकॉर्ड में अलग कारण नहीं; जिम्मेदारी Gemini दर्ज है।':'रिकॉर्ड में जिम्मेदारी बदलने का ठोस कारण दर्ज नहीं; Admin समीक्षा जरूरी।'),geminiBlockReason:r.data.owner==='Gemini'?'':String(r.data.geminiBlockReason||r.data.risk||'').trim() || 'Gemini न कर सकने का ठोस कारण रिकॉर्ड में नहीं मिला; जिम्मेदारी बदलने की सिफारिश नहीं।'}));
-const report={schemaVersion:1,collection:'adminWorkRegistry',expectedCount,backupCount:records.length,backupSha256:digest,encryptedBackupFile:'admin-work-registry-backup.enc',backupReadAfterWriteVerified:true,groupsFound:groupReports.length,duplicateCandidates:groupReports.reduce((n,g)=>n+g.duplicateCandidates.length,0),groups:groupReports,nonActionableCandidates:nonActionable,ownerAssignments:ownerReport,deletionPerformed:false,warning:'Grouping uses explicit group identity where present, otherwise normalized exact title. Candidate originals are suggestions scored by verified completion evidence, history count, then oldest creation date. No record is deleted or modified. Admin must review every group; ambiguous near-duplicates are not auto-merged.'};
+const report={schemaVersion:1,collection:'adminWorkRegistry',expectedCount,backupCount:records.length,backupSha256:digest,encryptedBackupFile:'admin-work-registry-backup.enc',backupReadAfterWriteVerified:true,groupsFound:groupReports.length,duplicateCandidates:groupReports.reduce((n,g)=>n+g.duplicateCandidates.length,0),groups:groupReports,nonActionableCandidates:nonActionable,ownerAssignments:ownerReport,deletionPerformed:false,warning:'Grouping uses explicit title aliases, normalized exact titles, or high title similarity plus overlapping source paths. Candidate originals are suggestions scored by verified completion evidence, history count, then oldest creation date. No record is deleted or modified. Admin must review every group; ambiguous near-duplicates are not auto-merged.'};
 fs.writeFileSync('admin-work-registry-review.json',JSON.stringify(report,null,2)+'\n',{flag:'wx'});
 const reportBytes=fs.readFileSync('admin-work-registry-review.json');
 const reportHash=crypto.createHash('sha256').update(reportBytes).digest('hex');
