@@ -262,10 +262,11 @@ class SpecialServicesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (initialCategory != null) return Scaffold(
-      appBar: AppBar(title: Text(serviceText(context, initialCategory!)), actions: const [CustomerChatAction()]),
-      body: _WorkBookingForm(initialCategory: initialCategory),
-    );
+    // _WorkBookingForm owns its Scaffold and AppBar. Wrapping it in a
+    // second Scaffold duplicated the service title on the booking screen.
+    if (initialCategory != null) {
+      return _WorkBookingForm(initialCategory: initialCategory);
+    }
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(title: Text(serviceText(context, 'घर और दुकान की सेवाएँ')), actions: const [CustomerChatAction()]),
