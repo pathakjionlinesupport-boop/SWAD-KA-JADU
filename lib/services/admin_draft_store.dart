@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class AdminDraft {
   const AdminDraft({required this.id, required this.title, required this.details, required this.category, required this.cost, required this.costType, required this.createdAt, this.status = 'pending', this.sourceCommandId, this.agentName, this.variantOfDraftId, this.imagePath, this.actionPayload});
@@ -55,6 +57,9 @@ class AdminDraftStore {
   static const String _key = 'swad_admin_drafts_v1';
   static const String _trashKey = 'swad_admin_trash_v1';
   static const Duration retention = Duration(days: 30);
+  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  bool get _canUseCloud => FirebaseAuth.instance.currentUser?.emailVerified == true;
+
 
   Future<List<AdminTrashEntry>> _readTrash() async {
     final raw = await _storage.read(key: _trashKey);
@@ -114,6 +119,22 @@ class AdminDraftStore {
       if (drafts.length != allDrafts.length) {
         await _storage.write(key: _key, value: jsonEncode(drafts.map((draft) => draft.toJson()).toList()));
       }
+      if (_canUseCloud) {
+        final cloud = await _db.collection('localAdminDrafts').get();
+        final byId = <String, AdminDraft>{for (final draft in drafts) draft.id: draft};
+        for (final doc in cloud.docs) {
+          try {
+            final data = Map<String, dynamic>.from(doc.data());
+            data['id'] ??= doc.id;
+            byId[doc.id] = AdminDraft.fromJson(data);
+          } catch (_) {
+            throw StateError('Cloud Draft ${doc.id} सुरक्षित रूप से पढ़ा नहीं जा सका।');
+          }
+        }
+        drafts
+          ..clear()
+          ..addAll(byId.values);
+      }
       drafts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       return drafts;
     } catch (error) {
@@ -138,7 +159,11 @@ class AdminDraftStore {
     final index = drafts.indexWhere((draft) => draft.id == updated.id);
     if (index >= 0) {
       drafts[index] = updated;
-      await save(drafts);
+      await save(drafts.where((draft) => !draft.id.startsWith('audit_')).toList());
+    }
+    if (_canUseCloud) {
+      final ref = _db.collection('localAdminDrafts').doc(updated.id);
+      if ((await ref.get()).exists) await ref.set(updated.toJson(), SetOptions(merge: true));
     }
   }
 
@@ -156,7 +181,11 @@ class AdminDraftStore {
     entries.add(AdminTrashEntry(id: id, draft: draft, trashedAt: now, expiresAt: now.add(retention)));
     await _saveTrash(entries);
     drafts.removeWhere((item) => item.id == id);
-    await save(drafts);
+    await save(drafts.where((item) => !item.id.startsWith('audit_')).toList());
+    if (_canUseCloud) {
+      final cloudRef = _db.collection('localAdminDrafts').doc(id);
+      if ((await cloudRef.get()).exists) await cloudRef.delete();
+    }
   }
 
   Future<void> restoreSnapshot(Map<String, dynamic> json) async {
