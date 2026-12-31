@@ -20,9 +20,9 @@ void main() {
     expect(customerScreen, isNot(contains('I am ready')));
     expect(customerScreen, isNot(contains('मैं तैयार हूँ')));
     final supportStart = customerScreen.indexOf('class _CustomerSupportScreenState');
-    final supportEnd = customerScreen.indexOf('\\nclass ', supportStart + 1);
+    final supportEnd = customerScreen.indexOf('\nclass ', supportStart + 1);
     final supportScreen = customerScreen.substring(supportStart, supportEnd < 0 ? customerScreen.length : supportEnd);
-    expect(RegExp(r'appBar:\\s*AppBar').allMatches(supportScreen).length, 1);
+    expect(RegExp(r'appBar:\s*AppBar').allMatches(supportScreen).length, 1);
     expect(customerScreen, isNot(contains("title: Text(hi ? 'ग्राहक सहायता' : 'Customer Support')")));
     expect(customerScreen, contains("tooltip: serviceText(context, 'सेवा संगम स्वाद का जादू कस्टमर चैट')"));
     expect(customerScreen, contains("tooltip: hi ? 'ग्राहक सहायता' : 'Customer support'"));
