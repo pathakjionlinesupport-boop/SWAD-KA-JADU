@@ -10,10 +10,14 @@ class AdminSmartManualGuideScreen extends StatefulWidget {
 
 class _AdminSmartManualGuideScreenState extends State<AdminSmartManualGuideScreen> {
   final _search = TextEditingController();
-  late Future<List<_GuideSection>> _sections = _load();
+  late Future<List<_GuideSection>> _sections;
+  String? _loadedLanguage;
 
-  Future<List<_GuideSection>> _load() async {
-    final source = await rootBundle.loadString('assets/knowledge/SEVA_SANGAM_INTELLIGENT_MANUAL.md');
+  Future<List<_GuideSection>> _load({required bool english}) async {
+    final asset = english
+        ? 'assets/knowledge/SEVA_SANGAM_INTELLIGENT_MANUAL_EN.md'
+        : 'assets/knowledge/SEVA_SANGAM_INTELLIGENT_MANUAL.md';
+    final source = await rootBundle.loadString(asset);
     final sections = <_GuideSection>[];
     String title = 'परिचय';
     final buffer = StringBuffer();
@@ -62,6 +66,11 @@ class _AdminSmartManualGuideScreenState extends State<AdminSmartManualGuideScree
   @override
   Widget build(BuildContext context) {
     final english = Localizations.localeOf(context).languageCode == 'en';
+    final language = english ? 'en' : 'hi';
+    if (_loadedLanguage != language) {
+      _loadedLanguage = language;
+      _sections = _load(english: english);
+    }
     final foreground = Theme.of(context).colorScheme.onSurface;
     return Scaffold(
     appBar: AppBar(title: Text(english ? 'Smart Manual Guide' : 'स्मार्ट मार्गदर्शिका')),
