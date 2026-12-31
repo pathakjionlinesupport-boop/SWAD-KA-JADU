@@ -984,11 +984,16 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
     final domestic = AppSettings.instance.country.value == 'IN';
     if (!domestic) {
       Navigator.push(context, MaterialPageRoute(builder: (_) =>
-        OrderReviewScreen(address: widget.address, latitude: widget.latitude, longitude: widget.longitude, customerName: widget.customerName, customerPhone: widget.customerPhone, utr: '', method: 'International request · payment after Admin quotation', paymentScreenshotPath: null)));
+        OrderReviewScreen(
+          address: widget.address, latitude: widget.latitude, longitude: widget.longitude,
+          customerName: widget.customerName, customerPhone: widget.customerPhone,
+          utr: '', method: 'International request · payment after Admin quotation',
+          paymentScreenshotPath: null,
+        )));
       return;
     }
-    if (!RegExp(r'^[A-Za-z0-9-]{8,40}
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'कृपया सही UPI UTR / PayPal Transaction Reference दर्ज करें।'))));
+    if (!RegExp(r'^[A-Za-z0-9-]{8,40}$').hasMatch(utr.text.trim())) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'कृपया सही UPI UTR दर्ज करें।'))));
       return;
     }
     if (screenshotPath == null) {
@@ -996,7 +1001,12 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
       return;
     }
     Navigator.push(context, MaterialPageRoute(builder: (_) =>
-      OrderReviewScreen(address: widget.address, latitude: widget.latitude, longitude: widget.longitude, customerName: widget.customerName, customerPhone: widget.customerPhone, utr: utr.text.trim(), method: 'UPI / PayPal • Transaction Ref: ${utr.text.trim()}', paymentScreenshotPath: screenshotPath)));
+      OrderReviewScreen(
+        address: widget.address, latitude: widget.latitude, longitude: widget.longitude,
+        customerName: widget.customerName, customerPhone: widget.customerPhone,
+        utr: utr.text.trim(), method: 'UPI · Transaction Ref: ${utr.text.trim()}',
+        paymentScreenshotPath: screenshotPath,
+      )));
   }
 
   @override
@@ -1138,7 +1148,7 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
                 style: const TextStyle(fontWeight: FontWeight.bold)),
             ],
           )),
-          Text(serviceText(context, 'भुगतान की पुष्टि एडमिन द्वारा होगी।'), textAlign: TextAlign.center),
+          Text(domestic ? serviceText(context, 'भुगतान की पुष्टि एडमिन द्वारा होगी।') : serviceText(context, 'विदेशी अनुरोध Order Box में जाएगा; भुगतान Admin के कोटेशन और अलग पुष्टि के बाद होगा।'), textAlign: TextAlign.center),
         ])),
         SafeArea(top: false, child: Padding(
           padding: const EdgeInsets.all(12),
