@@ -7,6 +7,8 @@ import 'map_location_picker_screen.dart';
 import '../widgets/customer_chat_action.dart';
 import '../widgets/service_brand_poster.dart';
 import '../utils/service_localization.dart';
+import '../services/app_settings.dart';
+import '../services/platform_record_metadata.dart';
 import 'service_provider_registration_screen.dart';
 
 class HaridwarTravelBookingScreen extends StatefulWidget {
@@ -141,9 +143,10 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
     try {
       final ref = FirebaseFirestore.instance.collection('haridwarTravelBookings').doc();
       await ref.set({
+        ...PlatformRecordMetadata.current(recordId: ref.id, serviceKey: 'haridwar_yatra'),
         'uid': user.uid, 'customerEmail': user.email ?? '',
         'customerName': _name.text.trim(), 'customerPhone': _phone.text.trim(),
-        'city': 'Haridwar', 'bookingType': _kind,
+        'city': AppSettings.instance.city.value, 'bookingType': _kind,
         'vehicleType': _kind == 'vehicle' ? _vehicle : '',
         'pickupLocation': _kind == 'vehicle' ? _pickup!.address : '',
         'pickupLatitude': _kind == 'vehicle' ? _pickup!.latitude : null,
