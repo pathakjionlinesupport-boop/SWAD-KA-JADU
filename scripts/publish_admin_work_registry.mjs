@@ -309,5 +309,5 @@ if(process.env.GITHUB_STEP_SUMMARY) {
     '',
     '> Audit never writes to adminWorkRegistry. Only Admin Accept in the app can promote a Draft.'
   ];
-  fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,lines.join('\\n')+'\\n');
+  fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,lines.join('\n')+'\n');
 }
