@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../services/device_location_service.dart';
 import '../services/daily_update_engine.dart';
+import '../services/app_settings.dart';
+import '../services/platform_catalogue_service.dart';
 import '../theme/app_theme.dart';
 import 'customer_settings_screen.dart';
 import '../widgets/customer_chat_action.dart';
@@ -51,12 +53,12 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
   }
 
   static const _services = <({IconData icon, String title, String subtitle, String tag, String brand, String taglineHi, String taglineEn, Color accent})>[
-    (icon: Icons.restaurant_menu_rounded, title: 'शुद्ध शाकाहारी भोजन', subtitle: 'हरिद्वार में भोजन और व्यंजन सेवा।', tag: 'भोजन सेवा', brand: 'Swad Ka Jadu', taglineHi: 'शुद्ध स्वाद, हर निवाले में', taglineEn: 'Pure Taste In Every Bite', accent: Color(0xFF8B4DB8)),
+    (icon: Icons.restaurant_menu_rounded, title: 'शुद्ध शाकाहारी भोजन', subtitle: 'देश और शहर के अनुसार भोजन अनुरोध।', tag: 'भोजन सेवा', brand: 'Swad Ka Jadu', taglineHi: 'शुद्ध स्वाद, हर निवाले में', taglineEn: 'Pure Taste In Every Bite', accent: Color(0xFF8B4DB8)),
     (icon: Icons.handyman_rounded, title: 'घर और दुकान के काम', subtitle: 'बढ़ई, प्लंबर, इलेक्ट्रिशियन, पेंटर और अन्य कारीगर बुक करें।', tag: 'काम करवाएँ / काम पाएँ', brand: 'Ghar Seva', taglineHi: 'भरोसे के कारीगर, आपके द्वार', taglineEn: 'Trusted Experts At Your Door', accent: Color(0xFF16845B)),
     (icon: Icons.temple_hindu_rounded, title: 'पंडित एवं धार्मिक सेवाएँ', subtitle: 'पूजा, हवन, विवाह संस्कार, कथा और अन्य धार्मिक आयोजन।', tag: 'धार्मिक सेवाएँ', brand: 'Sanskar Seva', taglineHi: 'हर संस्कार, सही विधि के साथ', taglineEn: 'Every Ritual, Done The Right Way', accent: Color(0xFFB77919)),
     (icon: Icons.favorite_rounded, title: 'विवाह परिचय', subtitle: 'वर-वधू का निजी परिचय पंजीकरण और सुरक्षित संपर्क प्रक्रिया।', tag: 'निजी परिचय', brand: 'Vivah Sangam', taglineHi: 'जहाँ रिश्ते दिल से बनते हैं', taglineEn: 'Where Hearts Find Their Match', accent: Color(0xFFB64A61)),
     (icon: Icons.celebration_rounded, title: 'कैटरिंग एवं कार्यक्रम', subtitle: 'टिफिन, भंडारा, लंगर, समारोह और बड़े आयोजनों की भोजन सेवा।', tag: 'भोजन एवं आयोजन', brand: 'Daawat', taglineHi: 'आपका कार्यक्रम, हमारी शान', taglineEn: 'Your Celebration, Our Pride', accent: Color(0xFFB34E20)),
-    (icon: Icons.travel_explore_rounded, title: 'हरिद्वार यात्रा सुविधा', subtitle: 'लोकल गाड़ी, पिकअप-ड्रॉप और ठहरने के लिए अनुरोध भेजें।', tag: 'यात्रा एवं ठहराव', brand: 'Haridwar Yatra', taglineHi: 'यात्रा आसान, दर्शन महान', taglineEn: 'Easy Journey, Divine Darshan', accent: Color(0xFF2876A5)),
+    (icon: Icons.travel_explore_rounded, title: 'हरिद्वार यात्रा सुविधा', subtitle: 'देश और शहर के अनुसार वाहन और ठहराव अनुरोध।', tag: 'यात्रा एवं ठहराव', brand: 'Haridwar Yatra', taglineHi: 'यात्रा आसान, दर्शन महान', taglineEn: 'Easy Journey, Divine Darshan', accent: Color(0xFF2876A5)),
     (icon: Icons.engineering_rounded, title: 'रोजगार एवं कारीगर', subtitle: 'काम खोजें या अपनी सेवा पंजीकृत करें।', tag: 'रोजगार', brand: 'Rozgar Sangam', taglineHi: 'हुनर को मिले सही अवसर', taglineEn: 'Skills Meet Opportunity', accent: Color(0xFFCE6A24)),
   ];
 
@@ -263,8 +265,21 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
     };
     final available = keys.any((key) => data[key] != false);
     if (!available) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Localizations.localeOf(context).languageCode != 'en' ? 'यह सेवा अभी Admin द्वारा बंद है।' : 'This service is currently unavailable.')));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Localizations.localeOf(context).languageCode != 'en' ? 'यह सेवा Admin द्वारा पूरी तरह बंद है।' : 'This service is globally disabled by Admin.')));
       return;
+    }
+    const serviceIds = ['swad_ka_jadu','ghar_seva','sanskar_seva','vivah_sangam','daawat','haridwar_yatra','rozgar_sangam'];
+    final locationAvailable = await PlatformCatalogueService.instance.isServiceEnabledAtLocation(
+      countryCode: AppSettings.instance.country.value,
+      city: AppSettings.instance.city.value,
+      serviceId: serviceIds[index],
+    );
+    if (!locationAvailable && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
+        Localizations.localeOf(context).languageCode != 'en'
+          ? 'इस देश/शहर में सेवा अभी चालू नहीं है। आपका अनुरोध फिर भी Admin को उपलब्धता जाँचने के लिए भेजा जा सकता है।'
+          : 'This service is not live in this country/city yet. You can still submit a request for Admin availability review.',
+      )));
     }
     final Widget page = switch (index) {
       0 => const RestaurantMarketplaceScreen(),
