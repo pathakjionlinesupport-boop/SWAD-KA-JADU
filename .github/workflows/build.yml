@@ -46,11 +46,12 @@ jobs:
           distribution: 'temurin'
           java-version: '25'
 
-      - name: Compile Firestore Security Rules in local emulator (no production deployment)
+      - name: Test verified legacy customer access in Firestore emulator (no production deployment)
         run: |
           set -euo pipefail
           npm install --global firebase-tools
-          firebase emulators:exec --only firestore --project demo-seva-sangam "echo Firestore rules compiled successfully in the local emulator."
+          npm install --no-save firebase @firebase/rules-unit-testing
+          firebase emulators:exec --only firestore --project demo-seva-sangam "node scripts/test_customer_identity_rules.mjs"
 
       - name: Restore Java 17 for Android build
         uses: actions/setup-java@v4
