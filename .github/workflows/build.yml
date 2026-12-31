@@ -176,7 +176,7 @@ jobs:
           gradle = Path("android/app/build.gradle").read_text(encoding="utf-8")
           expected = "com.swadkajadu.swad_ka_jadu"
           for field in ("namespace", "applicationId"):
-              match = re.search(r"(?m)^\s*" + field + r"\s+['\"]([^'\"]+)['\"]", gradle)
+              match = re.search(r"(?m)^\s*" + field + r"\s*=?\s*['\"]([^'\"]+)['\"]", gradle)
               if not match or match.group(1) != expected:
                   raise SystemExit(f"Android {field} must remain {expected}; refusing to build a different app identity")
           print(f"Verified stable Android package identity: {expected}")
