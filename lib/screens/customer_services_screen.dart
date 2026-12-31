@@ -171,7 +171,8 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
             separatorBuilder: (_, __) => const SizedBox(width: 9),
             itemBuilder: (context, index) {
               final item = options[index];
-              final icon = legacy.where((old) => old.title == item.name).map((old) => old.icon).firstOrNull ?? Icons.miscellaneous_services_rounded;
+              final matches = legacy.where((old) => old.title == item.name).toList();
+              final icon = matches.isEmpty ? Icons.miscellaneous_services_rounded : matches.first.icon;
               return Material(
                 color: dark ? const Color(0xFF203329) : const Color(0xFFF5F8F1),
                 borderRadius: BorderRadius.circular(15),
