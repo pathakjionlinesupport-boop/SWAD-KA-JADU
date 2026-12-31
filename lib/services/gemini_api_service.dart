@@ -31,7 +31,7 @@ class GeminiApiService {
     if (answer is! String || answer.trim().isEmpty) {
       throw StateError(english ? 'The customer support server did not return a response.' : 'ग्राहक सहायता सर्वर से जवाब नहीं मिला।');
     }
-    return '${english ? 'I am ready' : 'मैं तैयार हूँ'}\n${answer.trim()}';
+    return answer.trim();
   }
 
   Future<String> sendTextOnlyMessage(String prompt, {List<Map<String, String>> history = const [], int maxOutputTokens = 2400}) async {
