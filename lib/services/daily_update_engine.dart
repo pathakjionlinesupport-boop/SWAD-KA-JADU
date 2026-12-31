@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
+import 'package:geolocator/geolocator.dart';
 import 'meeus_ephemeris.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -8,6 +10,8 @@ import '../services/intelligent_diary_service.dart';
 class DailyServiceItem {
   const DailyServiceItem({required this.id,required this.category,required this.name});
   final String id,category,name;
+  String get contentGroup => dailyContentGroupFor(this);
+  bool get isLiveTopic => id.startsWith('मौसम-खेती-01') || id.startsWith('मौसम-खेती-03') || id.startsWith('मौसम-खेती-04') || id.startsWith('मौसम-खेती-05') || id == 'भाव-पैसा-06';
 }
 const List<DailyServiceItem> dailyServiceCatalogue = [
   DailyServiceItem(id:"कैलेंडर-त्यौहार-01",category:"कैलेंडर-त्यौहार",name:"आज की तिथि"),
@@ -512,6 +516,34 @@ const List<DailyServiceItem> dailyServiceCatalogue = [
   DailyServiceItem(id:"सुरक्षा-पैसा-ऐप-30",category:"सुरक्षा-पैसा-ऐप",name:"गोपनीयता सेटिंग मार्गदर्शन")
 ];
 const Map<String,int> dailyServiceCounts = {"कैलेंडर-त्यौहार":10,"मौसम-खेती":10,"भाव-पैसा":10,"सरकारी स्कीम-ID":10,"नौकरी-परीक्षा":10,"यात्रा-स्थानीय":10,"खाना-सेहत-घर":10,"कस्टमर संबंध":10,"मेरा काम अपने आप":10,"मैचिंग-सुरक्षा":10,"बच्चे-पढ़ाई":10,"महिला-परिवार":10,"बुजुर्ग-सेहत":10,"दुकान-व्यापार":10,"गाँव-शहर":10,"धर्म-संस्कृति":10,"खेल-मनोरंजन":10,"मोबाइल-तकनीक":10,"सुरक्षा-आपातकाल":10,"घर खर्च-बचत":10,"रोजमर्रा-घर":30,"काम-धंधा":30,"शादी-परिवार":30,"खेती-बाड़ी":30,"सेहत":30,"पढ़ाई-करियर":30,"सरकारी कागज":30,"यात्रा-वाहन":30,"मनोरंजन-समाज":30,"सुरक्षा-पैसा-ऐप":30};
+
+String dailyContentGroupFor(DailyServiceItem item) {
+  final c = item.category, n = item.name;
+  if (c == 'कैलेंडर-त्यौहार') return 'व्रत-त्यौहार';
+  if (c == 'मौसम-खेती' || c == 'खेती-बाड़ी') return 'खेती सुझाव';
+  if (c == 'भाव-पैसा' || c == 'घर खर्च-बचत') return 'बचत सुझाव';
+  if (c == 'सरकारी स्कीम-ID') {
+    return (n.contains('आधार') || n.contains('पैन') || n.contains('मतदाता') || n.contains('राशन') || n.contains('ID') || n.contains('दस्तावेज')) ? 'सरकारी कागज' : 'सरकारी योजना';
+  }
+  if (c == 'नौकरी-परीक्षा') return 'नौकरी सवाल';
+  if (c == 'यात्रा-स्थानीय' || c == 'यात्रा-वाहन') return 'यात्रा सुझाव';
+  if (c == 'खाना-सेहत-घर') return (n.contains('स्वस्थ') || n.contains('पोषण') || n.contains('प्राथमिक') || n.contains('सेहत')) ? 'स्वास्थ्य सुझाव' : 'घरेलू सुझाव';
+  if (c == 'कस्टमर संबंध' || c == 'मेरा काम अपने आप' || c == 'दुकान-व्यापार' || c == 'काम-धंधा') return 'दुकान सुझाव';
+  if (c == 'मैचिंग-सुरक्षा' || c == 'शादी-परिवार') return 'महिला सुझाव';
+  if (c == 'बच्चे-पढ़ाई' || c == 'पढ़ाई-करियर') return (n.contains('गणित')) ? 'गणित पहेली' : (n.contains('अंग्रेजी') || n.contains('भाषा')) ? 'अंग्रेजी शब्द' : 'बच्चे की पढ़ाई';
+  if (c == 'महिला-परिवार') return 'महिला सुझाव';
+  if (c == 'बुजुर्ग-सेहत') return 'बुजुर्ग सुझाव';
+  if (c == 'गाँव-शहर') return (n.contains('खेती') || n.contains('किसान')) ? 'खेती सुझाव' : 'घरेलू सुझाव';
+  if (c == 'धर्म-संस्कृति') return (n.contains('श्लोक')) ? 'श्लोक' : (n.contains('चौपाई') || n.contains('रामायण')) ? 'चौपाई' : 'व्रत-त्यौहार';
+  if (c == 'खेल-मनोरंजन') return (n.contains('पहेली') || n.contains('प्रश्न')) ? 'पहेली' : 'स्वास्थ्य सुझाव';
+  if (c == 'मोबाइल-तकनीक' || c == 'सुरक्षा-आपातकाल' || c == 'सुरक्षा-पैसा-ऐप') return 'बचत सुझाव';
+  if (c == 'रोजमर्रा-घर') return 'घरेलू सुझाव';
+  if (c == 'सेहत') return 'स्वास्थ्य सुझाव';
+  if (c == 'सरकारी कागज') return 'सरकारी कागज';
+  if (c == 'मनोरंजन-समाज') return (n.contains('श्लोक')) ? 'श्लोक' : (n.contains('चौपाई')) ? 'चौपाई' : (n.contains('पहेली')) ? 'पहेली' : (n.contains('सुविचार')) ? 'सुविचार' : 'कहानी';
+  return 'घरेलू सुझाव';
+}
+
 class DailyUpdateEngine {
   DailyUpdateEngine._();
   static final instance=DailyUpdateEngine._();
@@ -597,7 +629,116 @@ class DailyUpdateEngine {
   ];
 
   int _idx(DateTime d,int n)=>DateTime(d.year,d.month,d.day).difference(DateTime(2020,1,1)).inDays % n;
-  Map<String,String> _daily(DateTime d)=>{'सुविचार':_thoughts[_idx(d,_thoughts.length)],'कहानी':_stories[_idx(d,_stories.length)],'पहेली':_riddles[_idx(d,_riddles.length)],'श्लोक':_shlokas[_idx(d,_shlokas.length)],'चौपाई':_chaupais[_idx(d,_chaupais.length)],'सरकारी कागज':_govDocs[_idx(d,_govDocs.length)],'घरेलू नुस्खा':_homeTips[_idx(d,_homeTips.length)],'त्यौहार जानकारी':_dailyFestivalInfo[_idx(d,_dailyFestivalInfo.length)],'सरकारी योजना जानकारी':_dailySchemes[_idx(d,_dailySchemes.length)],'नौकरी तैयारी सवाल':_jobQuestions[_idx(d,_jobQuestions.length)],'अंग्रेजी शब्द':_englishWords[_idx(d,_englishWords.length)],'गणित पहेली':_mathPuzzles[_idx(d,_mathPuzzles.length)],'स्वास्थ्य सुझाव':_healthDailyTips[_idx(d,_healthDailyTips.length)]};
+  Map<String,String> _daily(DateTime d) => {for (final entry in _dailyContentGroups(d).entries) entry.key: entry.value[_idx(d,30)]};
+
+  static const List<String> _dailyPrompts = [
+    "आज इस बात को अपने दैनिक जीवन में अपनाने का छोटा कदम चुनें।",
+    "परिवार के साथ इस विषय पर दो मिनट चर्चा करें।",
+    "जरूरत पड़ने पर आधिकारिक जानकारी से तथ्य जाँचें।",
+    "आज एक छोटा अभ्यास करें और उसका परिणाम लिखें।",
+    "इसे किसी भरोसेमंद व्यक्ति के साथ साझा करें।",
+    "काम शुरू करने से पहले जरूरी सामान तैयार रखें।",
+    "एक गलती पहचानें और अगली बार सुधार का तरीका तय करें।",
+    "आज समय और खर्च का छोटा हिसाब रखें।",
+    "इस सुझाव को अपनी परिस्थिति के अनुसार अपनाएँ।",
+    "बच्चों को सरल उदाहरण देकर समझाएँ।",
+    "आज का लक्ष्य छोटा और पूरा किया जा सकने वाला रखें।",
+    "किसी भी निर्णय से पहले सुरक्षा और सही जानकारी देखें।",
+    "इस विषय से जुड़ा एक सवाल लिखकर उसका उत्तर खोजें।",
+    "जरूरत हो तो स्थानीय विशेषज्ञ से सलाह लें।",
+    "काम के बाद परिणाम की समीक्षा करें।",
+    "आज एक उपयोगी आदत दोहराएँ।",
+    "महत्वपूर्ण तारीख या काम कैलेंडर में लिखें।",
+    "पहले प्राथमिक काम पूरा करें, फिर अगला कदम लें।",
+    "किसी भी भुगतान से पहले विवरण दोबारा जाँचें।",
+    "जानकारी पुरानी हो सकती है; वर्तमान नियम सत्यापित करें।",
+    "इसे छोटे चरणों में बाँटकर पूरा करें।",
+    "आज किसी एक व्यक्ति की मदद में इसका उपयोग करें।",
+    "अनावश्यक जल्दबाजी से बचें और विकल्प जाँचें।",
+    "साफ-सुथरा रिकॉर्ड सुरक्षित रखें।",
+    "समस्या आए तो प्रमाण और तारीख नोट करें।",
+    "सही समय चुनकर शांत मन से अभ्यास करें।",
+    "जरूरत के अनुसार स्थानीय मौसम और स्थान का ध्यान रखें।",
+    "स्वास्थ्य या सुरक्षा जोखिम हो तो योग्य मदद लें।",
+    "आज सीखी बात को अपने शब्दों में दोहराएँ।",
+    "कल के लिए एक छोटा अगला कदम तय करें।"
+  ];
+  static const Map<String,List<String>> _contentSeeds = {
+    'सुविचार': ["निरंतर प्रयास सफलता की राह है।","अच्छे शब्द सबसे बड़ी पूँजी हैं।","आज का छोटा कदम कल बड़ा परिणाम देगा।","सेवा और सत्य जीवन को सुंदर बनाते हैं।","समय का सम्मान अवसर पहचानता है।"],
+    'कहानी': ["किसान ने धैर्य से बीज बोया और देखभाल की; खेत लहलहा उठा।","बच्ची ने सूखे पौधे को रोज पानी दिया; नई पत्तियाँ आ गईं।","दो पड़ोसियों ने मिलकर रास्ता ठीक किया; सबका काम आसान हुआ।","एक विद्यार्थी ने रोज थोड़ा पढ़ा और परीक्षा में आत्मविश्वास पाया।"],
+    'पहेली': ["ऐसी कौन-सी चीज़ है जो बाँटने से बढ़ती है? उत्तर: ज्ञान।","दाँत हैं पर खाती नहीं। उत्तर: कंघी।","पानी पीते ही मर जाती है। उत्तर: आग।","आपकी है, दूसरे अधिक लेते हैं। उत्तर: आपका नाम।"],
+    'श्लोक': ["कर्मण्येवाधिकारस्ते मा फलेषु कदाचन। — गीता 2.47","विद्या ददाति विनयं, विनयाद् याति पात्रताम्।","सर्वे भवन्तु सुखिनः, सर्वे सन्तु निरामयाः।"],
+    'चौपाई': ["परहित सरिस धरम नहि भाई। पर पीड़ा सम नहि अधमाई।","धीरज धरम मित्र अरु नारी। आपद काल परखिए चारी।","करम प्रधान विश्व करि राखा। जो जस करइ सो तस फल चाखा।"],
+    'सरकारी कागज': ["आधार अपडेट से पहले UIDAI की आधिकारिक वेबसाइट पर दस्तावेज़ और शुल्क जाँचें; OTP साझा न करें।","राशन कार्ड के लिए राज्य खाद्य विभाग की आधिकारिक दस्तावेज़ सूची देखें।","PAN सुधार के लिए अधिकृत Protean या UTIITSL पोर्टल उपयोग करें।","मतदाता विवरण सुधार के लिए ECI के आधिकारिक पोर्टल पर प्रक्रिया जाँचें।"],
+    'घरेलू सुझाव': ["कच्चे और पके भोजन के बर्तन अलग रखें और हाथ साबुन से धोएँ।","पीने का पानी ढके बर्तन में रखें और टंकी नियमित साफ करें।","गीले फर्श पर सावधानी रखें ताकि फिसलने का खतरा कम हो।","गीले हाथों से बिजली के उपकरण न छुएँ।"],
+    'व्रत-त्यौहार': ["व्रत का निर्णय स्थानीय सूर्योदय पंचांग से करें; यह सामान्य स्मरण है, आज की तिथि की पुष्टि नहीं।","एकादशी तिथि और पारण समय अपने शहर के प्रमाणित पंचांग से जाँचें।","पूर्णिमा व्रत के नियम स्थानीय चंद्रोदय और परंपरा से मिलाएँ।","प्रदोष काल स्थानीय सूर्यास्त से तय होता है; समय सत्यापित करें।"],
+    'सरकारी योजना': ["PM-KISAN की पात्रता और किस्त स्थिति केवल आधिकारिक पोर्टल पर जाँचें।","आयुष्मान भारत की पात्रता आधिकारिक beneficiary पोर्टल से सत्यापित करें।","PMAY की शहरी और ग्रामीण पात्रता अलग है; संबंधित सरकारी पोर्टल देखें।","उज्ज्वला योजना के आवेदन नियम आधिकारिक पोर्टल पर जाँचें।"],
+    'नौकरी सवाल': ["प्रश्न: भारत का संविधान कब लागू हुआ? उत्तर: 26 जनवरी 1950।","प्रश्न: 15 का 20% कितना है? उत्तर: 3।","प्रश्न: CPU का पूरा नाम क्या है? उत्तर: Central Processing Unit।","प्रश्न: लोकसभा का सामान्य कार्यकाल कितने वर्ष है? उत्तर: 5 वर्ष।"],
+    'अंग्रेजी शब्द': ["Reliable — भरोसेमंद। Example: She is reliable.","Improve — सुधारना। Example: Practice can improve your skills.","Opportunity — अवसर। Example: This is a good opportunity.","Honest — ईमानदार। Example: Be honest in your work."],
+    'गणित पहेली': ["7 + 5 × 2 = ? उत्तर: 17 (पहले गुणा)।","100 का 25% कितना? उत्तर: 25।","9² कितना? उत्तर: 81।","अगली संख्या 2, 4, 8, 16, ? उत्तर: 32।"],
+    'स्वास्थ्य सुझाव': ["प्यास और मौसम के अनुसार पर्याप्त सुरक्षित पानी पिएँ।","भोजन से पहले और शौचालय के बाद साबुन से हाथ धोएँ।","रोज अपनी क्षमता के अनुसार कुछ समय चलें-फिरें।","दवा केवल निर्धारित निर्देश के अनुसार लें; स्वयं बदलाव न करें।"],
+    'खेती सुझाव': ["बुवाई से पहले स्थानीय कृषि विज्ञान केंद्र से फसल और किस्म की सलाह लें।","सिंचाई से पहले मिट्टी की नमी और मौसम पूर्वानुमान जाँचें।","बीज को सूखी, ठंडी और सुरक्षित जगह पर रखें।","खेत में पानी जमा न होने दें; निकासी व्यवस्था देखें।"],
+    'बचत सुझाव': ["खर्च लिखें और जरूरत तथा इच्छा में अंतर करें।","हर खरीद से पहले दो दुकानों के भाव और गुणवत्ता की तुलना करें।","आपात जरूरत के लिए छोटी नियमित बचत अलग रखें।","OTP, UPI PIN और बैंक पासवर्ड किसी से साझा न करें।"],
+    'बच्चे की पढ़ाई': ["बच्चे के लिए रोज एक निश्चित, शांत पढ़ाई समय रखें।","लंबे पाठ को छोटे हिस्सों में बाँटकर दोहराएँ।","गलत उत्तर पर डाँटने के बजाय तरीका समझने में मदद करें।","पढ़ाई के बीच छोटे विराम और पर्याप्त नींद रखें।"],
+    'महिला सुझाव': ["जरूरी दस्तावेज़ों की सुरक्षित प्रतियाँ अलग रखें।","किसी योजना में आवेदन से पहले पात्रता और आधिकारिक शुल्क जाँचें।","ऑनलाइन सहायता लेते समय OTP या PIN साझा न करें।","आय और खर्च का सरल मासिक लेखा रखें।"],
+    'बुजुर्ग सुझाव': ["दवाओं की सूची और डॉक्टर के निर्देश एक जगह लिखकर रखें।","घर में रास्ते रोशन और फिसलन-मुक्त रखें।","नियमित जाँच का समय परिवार के साथ तय करें।","आपातकालीन संपर्क फोन और कागज दोनों पर रखें।"],
+    'दुकान सुझाव': ["दैनिक बिक्री और खर्च का हिसाब उसी दिन लिखें।","ग्राहक को कीमत, मात्रा और डिलीवरी समय स्पष्ट बताएँ।","स्टॉक में पहले आया सामान पहले उपयोग करने की व्यवस्था रखें।","ग्राहक की शिकायत सुनकर समाधान और समय स्पष्ट करें।"],
+    'यात्रा सुझाव': ["यात्रा से पहले टिकट, पहचान पत्र और जरूरी फोन चार्ज जाँचें।","मौसम और सड़क की स्थिति देखकर यात्रा योजना बनाएँ।","बुजुर्गों के लिए दवा और आपात संपर्क साथ रखें।","अनजान लिंक से टिकट या होटल भुगतान न करें।"],
+  };
+  Map<String,List<String>> _dailyContentGroups(DateTime date) => {
+    for (final entry in _contentSeeds.entries)
+      entry.key: List<String>.generate(30, (index) =>
+        '${entry.value[index % entry.value.length]} ${_dailyPrompts[index]}'),
+  };
+  String dailyContentFor(String group, DateTime date) {
+    final content = _dailyContentGroups(date)[group];
+    if (content == null || content.isEmpty) return 'आज इस विषय की सामग्री उपलब्ध नहीं है।';
+    return content[_idx(date, 30)];
+  }
+  int get liveTopicCount => dailyServiceCatalogue.where((item) => item.isLiveTopic).length;
+  Future<Map<String,String>> loadSolarTimes() async {
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      throw StateError('स्थान सेवा बंद है।');
+    }
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
+    if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+      throw StateError('सूर्योदय-सूर्यास्त के लिए स्थान अनुमति आवश्यक है।');
+    }
+    final position = await Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 12)),
+    );
+    final now = DateTime.now();
+    final sunrise = _solarTime(now, position.latitude, position.longitude, true);
+    final sunset = _solarTime(now, position.latitude, position.longitude, false);
+    return {'सूर्योदय': _clock(sunrise), 'सूर्यास्त': _clock(sunset)};
+  }
+  String _clock(DateTime date) => '${date.hour.toString().padLeft(2,'0')}:${date.minute.toString().padLeft(2,'0')}';
+  DateTime _solarTime(DateTime date, double latitude, double longitude, bool sunrise) {
+    final n = date.difference(DateTime(date.year,1,1)).inDays + 1;
+    final lngHour = longitude / 15.0;
+    final t = n + ((sunrise ? 6.0 : 18.0) - lngHour) / 24.0;
+    final m = 0.9856 * t - 3.289;
+    final rad = math.pi / 180.0;
+    final l = (m + 1.916 * math.sin(m * rad) + 0.020 * math.sin(2 * m * rad) + 282.634) % 360.0;
+    var ra = math.atan(0.91764 * math.tan(l * rad)) / rad;
+    ra = (ra + 360.0) % 360.0;
+    final lQuadrant = (l / 90.0).floor() * 90.0;
+    final raQuadrant = (ra / 90.0).floor() * 90.0;
+    ra = (ra + lQuadrant - raQuadrant) / 15.0;
+    final sinDec = 0.39782 * math.sin(l * rad);
+    final cosDec = math.cos(math.asin(sinDec));
+    final cosH = (math.cos(90.833 * rad) - sinDec * math.sin(latitude * rad)) /
+        (cosDec * math.cos(latitude * rad));
+    if (cosH < -1.0 || cosH > 1.0) throw StateError('इस तारीख और स्थान पर सूर्योदय/सूर्यास्त की गणना उपलब्ध नहीं है।');
+    final h = (sunrise ? 360.0 - math.acos(cosH) / rad : math.acos(cosH) / rad) / 15.0;
+    final localMeanTime = h + ra - 0.06571 * t - 6.622;
+    final timezoneHours = DateTime.now().timeZoneOffset.inMinutes / 60.0;
+    final localHours = (localMeanTime - lngHour + timezoneHours + 24.0) % 24.0;
+    final midnight = DateTime(date.year,date.month,date.day);
+    return midnight.add(Duration(seconds: (localHours * 3600).round()));
+  }
+
   double _normalizeDegrees(double value) => (value % 360 + 360) % 360;
 
   ({double moon, double sun}) _eclipticLongitudes(DateTime date) =>
@@ -671,7 +812,7 @@ class DailyUpdateEngine {
       if(response.statusCode==200){
         final json=jsonDecode(response.body) as Map<String,dynamic>, current=json['current'] as Map<String,dynamic>;
         final temp=current['temperature_2m'], humidity=current['relative_humidity_2m'], rain=current['precipitation'];
-        if(temp is num && humidity is num) result['मौसम']='हरिद्वार: '+temp.round().toString()+'°C • नमी '+humidity.round().toString()+'% • वर्षा '+(rain is num?rain:0).toString()+' mm';
+        if(temp is num && humidity is num) { final wind=current['wind_speed_10m']; result['मौसम']='हरिद्वार: '+temp.round().toString()+'°C • नमी '+humidity.round().toString()+'% • हवा '+(wind is num ? wind.round().toString() : '—')+' km/h • वर्षा '+(rain is num?rain:0).toString()+' mm'; }
         await IntelligentDiaryService.instance.record(action:'Daily Update weather refresh',how:'Open-Meteo free forecast API over HTTPS; Haridwar coordinates',why:'मौसम कार्ड अपडेट',result:result['मौसम']??'मौसम डेटा अधूरा',status:result.containsKey('मौसम')?'success':'partial',workDone:result.containsKey('मौसम')?1:0,workRemaining:result.containsKey('मौसम')?0:1,actor:'Daily Update Engine',safeDetails:{'source':'Open-Meteo','license':'CC BY 4.0; attribution in Settings'});
       }
     } catch (_) { /* Hide unavailable weather; never invent data. */ }
@@ -700,10 +841,8 @@ class _DailyUpdateHomePanelState extends State<DailyUpdateHomePanel>{
   @override Widget build(BuildContext context)=>FutureBuilder<Map<String,String>>(future:_future,builder:(context,snapshot){
     final hi = Localizations.localeOf(context).languageCode != 'en';
     final data=snapshot.data??const <String,String>{};
-    const keys=<String>['तिथि','हिंदी महीना','मौसम','डॉलर-रुपया','त्यौहार जानकारी','सरकारी योजना जानकारी','नौकरी तैयारी सवाल','अंग्रेजी शब्द','गणित पहेली','स्वास्थ्य सुझाव','सुविचार','कहानी','पहेली','श्लोक','चौपाई','सरकारी कागज','घरेलू नुस्खा'];
-    final labels=hi
-      ? const <String,String>{'तिथि':'तिथि','हिंदी महीना':'हिंदी महीना','मौसम':'हरिद्वार मौसम','डॉलर-रुपया':'डॉलर-रुपया भाव','त्यौहार जानकारी':'व्रत-त्यौहार जानकारी','सरकारी योजना जानकारी':'सरकारी योजना','नौकरी तैयारी सवाल':'नौकरी तैयारी सवाल','अंग्रेजी शब्द':'आज का अंग्रेजी शब्द','गणित पहेली':'गणित पहेली','स्वास्थ्य सुझाव':'स्वास्थ्य सुझाव','सुविचार':'सुविचार','कहानी':'कहानी','पहेली':'पहेली','श्लोक':'श्लोक','चौपाई':'चौपाई','सरकारी कागज':'सरकारी दस्तावेज़','घरेलू नुस्खा':'घर की सुरक्षा'}
-      : const <String,String>{'तिथि':'Tithi','हिंदी महीना':'Hindu month','मौसम':'Haridwar weather','डॉलर-रुपया':'USD-INR reference rate','त्यौहार जानकारी':'Vrat & festival guide','सरकारी योजना जानकारी':'Government schemes','नौकरी तैयारी सवाल':'Job practice question','अंग्रेजी शब्द':'English word of the day','गणित पहेली':'Math puzzle','स्वास्थ्य सुझाव':'Health tip','सुविचार':'Thought','कहानी':'Story','पहेली':'Riddle','श्लोक':'Shloka','चौपाई':'Chaupai','सरकारी कागज':'Government documents','घरेलू नुस्खा':'Home safety'};
+    const keys=<String>['तिथि','हिंदी महीना','मौसम','डॉलर-रुपया','सुविचार','कहानी','पहेली','श्लोक','चौपाई','सरकारी कागज','घरेलू सुझाव','व्रत-त्यौहार','सरकारी योजना','नौकरी सवाल','अंग्रेजी शब्द','गणित पहेली','स्वास्थ्य सुझाव','खेती सुझाव','बचत सुझाव','बच्चे की पढ़ाई','महिला सुझाव','बुजुर्ग सुझाव','दुकान सुझाव','यात्रा सुझाव'];
+    final labels = {for (final key in keys) key: (hi ? key : key)};
     final visible=keys.where(data.containsKey).toList();
     if(visible.isEmpty)return const SizedBox.shrink();
     return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -713,6 +852,59 @@ class _DailyUpdateHomePanelState extends State<DailyUpdateHomePanel>{
     ]);
   });
 }
+
+class DailyServiceContentScreen extends StatefulWidget {
+  const DailyServiceContentScreen({super.key, required this.item});
+  final DailyServiceItem item;
+  @override State<DailyServiceContentScreen> createState() => _DailyServiceContentScreenState();
+}
+class _DailyServiceContentScreenState extends State<DailyServiceContentScreen> {
+  late Future<Map<String,String>> _live;
+  late Future<Map<String,String>> _solar;
+  @override void initState() {
+    super.initState();
+    _live = DailyUpdateEngine.instance.loadHomeCards();
+    _solar = DailyUpdateEngine.instance.loadSolarTimes();
+  }
+  @override Widget build(BuildContext context) {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    final now = DateTime.now();
+    final engine = DailyUpdateEngine.instance;
+    final group = widget.item.contentGroup;
+    final content = engine.dailyContentFor(group, now);
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.item.name)),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        Text(group, style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 8),
+        Text('\${now.day.toString().padLeft(2,'0')}-\${now.month.toString().padLeft(2,'0')}-\${now.year}', style: Theme.of(context).textTheme.labelMedium),
+        const SizedBox(height: 12),
+        Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(content, style: Theme.of(context).textTheme.bodyLarge))),
+        if (widget.item.isLiveTopic)
+          FutureBuilder<Map<String,String>>(
+            future: _live,
+            builder: (context, snapshot) {
+              final key = widget.item.id == 'भाव-पैसा-06' ? 'डॉलर-रुपया' : 'मौसम';
+              final value = snapshot.data?[key];
+              if (value == null) return const SizedBox.shrink();
+              return Card(child: ListTile(leading: const Icon(Icons.wifi), title: Text(hi ? 'सत्यापित लाइव डेटा' : 'Verified live data'), subtitle: Text(value)));
+            },
+          ),
+        const SizedBox(height: 12),
+        Text(hi ? 'आपके स्थान का सूर्योदय-सूर्यास्त' : 'Sunrise and sunset for your location', style: Theme.of(context).textTheme.titleMedium),
+        FutureBuilder<Map<String,String>>(
+          future: _solar,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) return Text(hi ? 'स्थान अनुमति दें और GPS चालू करें; समय की गणना ऐप में होगी।' : 'Enable location permission and GPS; times are calculated on-device.');
+            if (!snapshot.hasData) return const Padding(padding: EdgeInsets.all(8), child: LinearProgressIndicator());
+            return Card(child: ListTile(leading: const Icon(Icons.wb_sunny_outlined), title: Text('\${hi ? 'सूर्योदय' : 'Sunrise'}: \${snapshot.data!['सूर्योदय']}'), subtitle: Text('\${hi ? 'सूर्यास्त' : 'Sunset'}: \${snapshot.data!['सूर्यास्त']}')));
+          },
+        ),
+      ]),
+    );
+  }
+}
+
 class DailyCategoriesScreen extends StatefulWidget {
  const DailyCategoriesScreen({super.key});
  @override State<DailyCategoriesScreen> createState()=>_DailyCategoriesScreenState();
@@ -725,7 +917,7 @@ class _DailyCategoriesScreenState extends State<DailyCategoriesScreen>{
   final filtered=dailyServiceCatalogue.where((e)=>('${e.category} ${e.name}').toLowerCase().contains(query.toLowerCase())).toList();
   return Scaffold(appBar:AppBar(title:Text(hi?'दैनिक सेवाएँ • 500':'Daily services • 500')),body:Column(children:[
    Padding(padding:const EdgeInsets.all(12),child:TextField(controller:controller,onChanged:(v)=>setState(()=>query=v),decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:hi?'सेवा या कैटेगरी खोजें':'Search service or category',border:const OutlineInputBorder()))),
-   Expanded(child:ListView.builder(itemCount:filtered.length,itemBuilder:(context,index){final item=filtered[index];return ListTile(title:Text(item.name),subtitle:Text(item.category),trailing:const Icon(Icons.chevron_right),onTap:()=>showDialog(context:context,builder:(_)=>AlertDialog(title:Text(item.name),content:Text(hi?'यह सेवा सूची में पंजीकृत है। लाइव डेटा उपलब्ध होने पर ही अपडेट कार्ड दिखेगा।':'This item is registered in the catalogue. An update card appears only when verified data is available.'),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:Text(hi?'ठीक है':'Close'))])));}))
+   Expanded(child:ListView.builder(itemCount:filtered.length,itemBuilder:(context,index){final item=filtered[index];return ListTile(title:Text(item.name),subtitle:Text(item.category),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DailyServiceContentScreen(item:item))));}))
   ]));
  }
 }
