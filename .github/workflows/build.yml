@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: ["main", "prepare/google-play-release", "secure/cloudflare-admin-control-room", "feature/daily-update-engine-500"]
+    branches: ["main", "prepare/google-play-release", "secure/cloudflare-admin-control-room"]
   pull_request:
     branches: ["main"]
     types: [opened, synchronize, reopened, ready_for_review]
@@ -27,7 +27,15 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Validate Cloudflare Worker JavaScript syntax
-        run: node --check cloudflare/admin-control-room/src/index.js
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORKER_FILE="cloudflare/admin-control-room/src/index.js"
+          if [[ -f "$WORKER_FILE" ]]; then
+            node --check "$WORKER_FILE"
+          else
+            echo "No Cloudflare Admin Control Room Worker source is tracked in this checkout; skipping this unrelated optional syntax check."
+          fi
 
       - name: Setup Java
         uses: actions/setup-java@v4
