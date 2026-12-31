@@ -146,7 +146,176 @@ class AdminDraftStore {
   Future<void> save(List<AdminDraft> drafts) async {
     // Cloud-backed Audit Drafts stay in localAdminDrafts; do not duplicate
     // them into device-local storage when a manual Draft is saved.
-    final localOnly = drafts.where((draft) => !draft.id.startsWith('audit_')).toList();
+    final localOnly = drafts.where((draft) => !RegExp(r'^[a-f0-9]{32}).toList();
+    await _storage.write(key: _key, value: jsonEncode(localOnly.map((draft) => draft.toJson()).toList()));
+  }
+
+  Future<void> add(AdminDraft draft) async {
+    final drafts = await load();
+    if (drafts.any((item) => item.id == draft.id)) throw StateError('यह Draft ID पहले से मौजूद है।');
+    drafts.insert(0, draft);
+    await save(drafts);
+  }
+
+  Future<void> update(AdminDraft updated) async {
+    final drafts = await load();
+    final index = drafts.indexWhere((draft) => draft.id == updated.id);
+    if (index >= 0) {
+      drafts[index] = updated;
+      await save(drafts.where((draft) => !draft.id.startsWith('audit_')).toList());
+    }
+    if (_canUseCloud) {
+      final ref = _db.collection('localAdminDrafts').doc(updated.id);
+      if ((await ref.get()).exists) await ref.set(updated.toJson(), SetOptions(merge: true));
+    }
+  }
+
+  /// Backward-compatible delete entry point now routes to reversible Trash.
+  Future<void> delete(String id) => trash(id);
+
+  Future<void> trash(String id) async {
+    final drafts = await load();
+    final matches = drafts.where((draft) => draft.id == id).toList();
+    if (matches.length != 1) throw StateError('Draft कूड़ादान में भेजने के लिए एक बार ही मिलना चाहिए।');
+    final draft = matches.single;
+    final now = DateTime.now().toUtc();
+    final entries = await _readTrash();
+    if (entries.any((entry) => entry.id == id)) throw StateError('यह Draft पहले से कूड़ादान में है।');
+    entries.add(AdminTrashEntry(id: id, draft: draft, trashedAt: now, expiresAt: now.add(retention)));
+    await _saveTrash(entries);
+    drafts.removeWhere((item) => item.id == id);
+    await save(drafts.where((item) => !RegExp(r'^[a-f0-9]{32}).toList());
+    if (_canUseCloud) {
+      final cloudRef = _db.collection('localAdminDrafts').doc(id);
+      if ((await cloudRef.get()).exists) await cloudRef.delete();
+    }
+  }
+
+  Future<void> restoreSnapshot(Map<String, dynamic> json) async {
+    final draft = AdminDraft.fromJson(json);
+    final drafts = await load();
+    if (drafts.any((item) => item.id == draft.id)) throw StateError('इसी ID का Draft पहले से मौजूद है; overwrite नहीं किया गया।');
+    drafts.insert(0, draft.copyWith(status: 'pending'));
+    await save(drafts);
+    final entries = await _readTrash();
+    entries.removeWhere((entry) => entry.id == draft.id);
+    await _saveTrash(entries);
+  }
+
+  Future<void> restore(String id) async {
+    await purgeExpired();
+    final entries = await _readTrash();
+    final matches = entries.where((entry) => entry.id == id).toList();
+    if (matches.length != 1) throw StateError('यह रिकॉर्ड कूड़ादान में उपलब्ध नहीं है या 30 दिन पूरे हो चुके हैं।');
+    final drafts = await load();
+    if (drafts.any((draft) => draft.id == id)) throw StateError('इसी ID का Draft पहले से मौजूद है; overwrite नहीं किया गया।');
+    drafts.insert(0, matches.single.draft.copyWith(status: 'pending'));
+    await save(drafts);
+    entries.removeWhere((entry) => entry.id == id);
+    await _saveTrash(entries);
+  }
+}
+).hasMatch(draft.id)).toList();
+    await _storage.write(key: _key, value: jsonEncode(localOnly.map((draft) => draft.toJson()).toList()));
+  }
+
+  Future<void> add(AdminDraft draft) async {
+    final drafts = await load();
+    if (drafts.any((item) => item.id == draft.id)) throw StateError('यह Draft ID पहले से मौजूद है।');
+    drafts.insert(0, draft);
+    await save(drafts);
+  }
+
+  Future<void> update(AdminDraft updated) async {
+    final drafts = await load();
+    final index = drafts.indexWhere((draft) => draft.id == updated.id);
+    if (index >= 0) {
+      drafts[index] = updated;
+      await save(drafts.where((draft) => !draft.id.startsWith('audit_')).toList());
+    }
+    if (_canUseCloud) {
+      final ref = _db.collection('localAdminDrafts').doc(updated.id);
+      if ((await ref.get()).exists) await ref.set(updated.toJson(), SetOptions(merge: true));
+    }
+  }
+
+  /// Backward-compatible delete entry point now routes to reversible Trash.
+  Future<void> delete(String id) => trash(id);
+
+  Future<void> trash(String id) async {
+    final drafts = await load();
+    final matches = drafts.where((draft) => draft.id == id).toList();
+    if (matches.length != 1) throw StateError('Draft कूड़ादान में भेजने के लिए एक बार ही मिलना चाहिए।');
+    final draft = matches.single;
+    final now = DateTime.now().toUtc();
+    final entries = await _readTrash();
+    if (entries.any((entry) => entry.id == id)) throw StateError('यह Draft पहले से कूड़ादान में है।');
+    entries.add(AdminTrashEntry(id: id, draft: draft, trashedAt: now, expiresAt: now.add(retention)));
+    await _saveTrash(entries);
+    drafts.removeWhere((item) => item.id == id);
+    await save(drafts.where((item) => !item.id.startsWith('audit_')).toList());
+    if (_canUseCloud) {
+      final cloudRef = _db.collection('localAdminDrafts').doc(id);
+      if ((await cloudRef.get()).exists) await cloudRef.delete();
+    }
+  }
+
+  Future<void> restoreSnapshot(Map<String, dynamic> json) async {
+    final draft = AdminDraft.fromJson(json);
+    final drafts = await load();
+    if (drafts.any((item) => item.id == draft.id)) throw StateError('इसी ID का Draft पहले से मौजूद है; overwrite नहीं किया गया।');
+    drafts.insert(0, draft.copyWith(status: 'pending'));
+    await save(drafts);
+    final entries = await _readTrash();
+    entries.removeWhere((entry) => entry.id == draft.id);
+    await _saveTrash(entries);
+  }
+
+  Future<void> restore(String id) async {
+    await purgeExpired();
+    final entries = await _readTrash();
+    final matches = entries.where((entry) => entry.id == id).toList();
+    if (matches.length != 1) throw StateError('यह रिकॉर्ड कूड़ादान में उपलब्ध नहीं है या 30 दिन पूरे हो चुके हैं।');
+    final drafts = await load();
+    if (drafts.any((draft) => draft.id == id)) throw StateError('इसी ID का Draft पहले से मौजूद है; overwrite नहीं किया गया।');
+    drafts.insert(0, matches.single.draft.copyWith(status: 'pending'));
+    await save(drafts);
+    entries.removeWhere((entry) => entry.id == id);
+    await _saveTrash(entries);
+  }
+}
+).hasMatch(item.id)).toList());
+    if (_canUseCloud) {
+      final cloudRef = _db.collection('localAdminDrafts').doc(id);
+      if ((await cloudRef.get()).exists) await cloudRef.delete();
+    }
+  }
+
+  Future<void> restoreSnapshot(Map<String, dynamic> json) async {
+    final draft = AdminDraft.fromJson(json);
+    final drafts = await load();
+    if (drafts.any((item) => item.id == draft.id)) throw StateError('इसी ID का Draft पहले से मौजूद है; overwrite नहीं किया गया।');
+    drafts.insert(0, draft.copyWith(status: 'pending'));
+    await save(drafts);
+    final entries = await _readTrash();
+    entries.removeWhere((entry) => entry.id == draft.id);
+    await _saveTrash(entries);
+  }
+
+  Future<void> restore(String id) async {
+    await purgeExpired();
+    final entries = await _readTrash();
+    final matches = entries.where((entry) => entry.id == id).toList();
+    if (matches.length != 1) throw StateError('यह रिकॉर्ड कूड़ादान में उपलब्ध नहीं है या 30 दिन पूरे हो चुके हैं।');
+    final drafts = await load();
+    if (drafts.any((draft) => draft.id == id)) throw StateError('इसी ID का Draft पहले से मौजूद है; overwrite नहीं किया गया।');
+    drafts.insert(0, matches.single.draft.copyWith(status: 'pending'));
+    await save(drafts);
+    entries.removeWhere((entry) => entry.id == id);
+    await _saveTrash(entries);
+  }
+}
+).hasMatch(draft.id)).toList();
     await _storage.write(key: _key, value: jsonEncode(localOnly.map((draft) => draft.toJson()).toList()));
   }
 
