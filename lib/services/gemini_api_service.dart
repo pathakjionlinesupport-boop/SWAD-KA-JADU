@@ -28,13 +28,19 @@ class GeminiApiService {
   Future<String> sendTextOnlyMessage(String prompt, {List<Map<String, String>> history = const [], int maxOutputTokens = 2400}) async {
     final governance = await FirebaseFirestore.instance.collection('adminAiGovernance').doc('current').get();
     final rules = governance.data()?['rulesText'];
-    if (rules is! String || rules.trim().length < 100) {
+    final version = (governance.data()?['version'] as num?)?.toInt() ?? 0;
+    if (rules is! String || rules.trim().length < 100 || version < 1) {
       throw StateError('नियम किताब उपलब्ध/पढ़ने योग्य नहीं है। Admin AI का काम सुरक्षित रूप से रोका गया। Manual Setting → AI / Diary → नियम किताब खोलें।');
     }
     final transcript = history.map((entry) =>
-      (entry['role'] ?? 'user') + ': ' + (entry['text'] ?? '')).join('\n');
-    final fullPrompt = 'ऐप के नवीनतम नियम (Firestore):\n$rules\n\nइन नियमों का पालन करें।\n\n' + (transcript.isEmpty ? prompt : 'पिछली बातचीत:\n$transcript\n\nनया सवाल:\n$prompt');
-    final result = await AdminWorkerClient.instance.post('/chat', {'prompt': fullPrompt});
+      (entry['role'] ?? 'user') + ': ' + (entry['text'] ?? '')).join('\\n');
+    final fullPrompt = transcript.isEmpty ? prompt : 'पिछली बातचीत:\\n$transcript\\n\\nनया सवाल:\\n$prompt';
+    final result = await AdminWorkerClient.instance.post('/chat', {
+      'prompt': fullPrompt,
+      'rulesText': rules.trim(),
+      'rulesVersion': version,
+      'readyMessage': 'I am ready',
+    });
     final answer = result['answer'];
     if (answer is! String || answer.trim().isEmpty) {
       throw StateError('Cloudflare Worker से Gemini का जवाब नहीं मिला।');
