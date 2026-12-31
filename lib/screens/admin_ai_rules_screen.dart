@@ -59,27 +59,72 @@ SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
 
   Future<void> _load() async {
     try {
-      final snap = await FirebaseFirestore.instance.collection('adminAiGovernance').doc('current').get();
+      final user = FirebaseAuth.instance.currentUser;
+      final ref = FirebaseFirestore.instance.collection('adminAiGovernance').doc('current');
+      final snap = await ref.get();
       if (snap.exists) {
         final data = snap.data()!;
         final storedRules = data['rulesText'];
         final storedVersion = (data['version'] as num?)?.toInt() ?? 0;
-        if (storedRules is String && storedRules.trim().length >= 100 && storedVersion >= 1) {
-          _adminController.text = storedRules;
+        final validRules = storedRules is String && storedRules.trim().length >= 100;
+        if (validRules && storedVersion >= 1) {
+          _adminController.text = (storedRules as String).trim();
           _adminVersion = storedVersion;
+        } else if (user != null && user.emailVerified == true) {
+          const allowedKeys = {'rulesText', 'version', 'updatedAt', 'updatedBy'};
+          final hasUnknownFields = data.keys.any((key) => !allowedKeys.contains(key));
+          if (hasUnknownFields) {
+            _adminController.text = validRules ? (storedRules as String).trim() : _initialAdminRules;
+            _adminVersion = storedVersion;
+            _adminMessage = 'पुराने नियम रिकॉर्ड में अतिरिक्त जानकारी मिली। उसे सुरक्षित रखने के लिए अपने-आप बदलाव नहीं किया; Admin की जाँच जरूरी है।';
+          } else {
+            final rulesToSave = validRules ? (storedRules as String).trim() : _initialAdminRules;
+            final nextVersion = storedVersion >= 1 ? storedVersion + 1 : 1;
+            await ref.set({
+              'rulesText': rulesToSave,
+              'version': nextVersion,
+              'updatedAt': FieldValue.serverTimestamp(),
+              'updatedBy': user.uid,
+            });
+            final verify = await ref.get();
+            if (!verify.exists ||
+                verify.data()?['rulesText'] != rulesToSave ||
+                (verify.data()?['version'] as num?)?.toInt() != nextVersion) {
+              throw StateError('Firestore rulebook auto-save read-back did not match.');
+            }
+            _adminController.text = rulesToSave;
+            _adminVersion = nextVersion;
+            _adminMessage = 'नियम किताब का संस्करण $_adminVersion सुरक्षित जगह सेव और दोबारा पढ़कर सत्यापित किया गया।';
+          }
         } else {
-          // Legacy version-0 or incomplete records use the safe bundled
-          // baseline in the editor. Nothing is written until Admin presses Save.
-          _adminController.text = _initialAdminRules;
-          _adminVersion = 1;
-          _adminMessage = 'पुराना या अधूरा नियम संस्करण मिला। सुरक्षित प्रारंभिक नियम दिखाए जा रहे हैं; Firestore में बदलाव Admin के सेव करने पर ही होगा।';
+          _adminController.text = validRules ? (storedRules as String).trim() : _initialAdminRules;
+          _adminVersion = storedVersion;
+          _adminMessage = 'नियम किताब सेव करने के लिए सत्यापित Admin सत्र जरूरी है। अभी कोई बदलाव नहीं किया गया।';
         }
       } else {
         _adminController.text = _initialAdminRules;
-        _adminVersion = 1;
+        if (user != null && user.emailVerified == true) {
+          await ref.set({
+            'rulesText': _initialAdminRules,
+            'version': 1,
+            'updatedAt': FieldValue.serverTimestamp(),
+            'updatedBy': user.uid,
+          });
+          final verify = await ref.get();
+          if (!verify.exists ||
+              verify.data()?['rulesText'] != _initialAdminRules ||
+              (verify.data()?['version'] as num?)?.toInt() != 1) {
+            throw StateError('Firestore rulebook initial save read-back did not match.');
+          }
+          _adminVersion = 1;
+          _adminMessage = 'नियम किताब का संस्करण 1 सुरक्षित जगह सेव और दोबारा पढ़कर सत्यापित किया गया।';
+        } else {
+          _adminVersion = 0;
+          _adminMessage = 'नियम किताब अभी सेव नहीं हुई। इसे सेव करने के लिए सत्यापित Admin सत्र जरूरी है।';
+        }
       }
     } catch (e) {
-      _adminMessage = 'Admin नियम किताब नहीं पढ़ी जा सकी: $e';
+      _adminMessage = 'नियम किताब सुरक्षित जगह सेव/पढ़ी नहीं जा सकी: $e';
     }
     try {
       final result = await AdminWorkerClient.instance.get('/admin/customer-chat-rules');
