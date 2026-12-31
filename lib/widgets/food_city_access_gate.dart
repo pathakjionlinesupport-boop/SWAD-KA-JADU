@@ -1,74 +1,54 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import '../services/device_location_service.dart';
+import '../services/app_settings.dart';
+import '../services/platform_catalogue_service.dart';
 import '../utils/service_localization.dart';
 
-/// Food is available only when the device GPS fix is inside Haridwar.
-/// A manually selected city is deliberately never trusted.
-class FoodCityAccessGate extends StatefulWidget {
-  static bool _orderAllowed = false;
-  static bool get isOrderAllowed => _orderAllowed;
-
+/// The selected country/city is used for availability. When food is not live
+/// there, the customer can still submit an enquiry for the Admin Order Box.
+class FoodCityAccessGate extends StatelessWidget {
+  static bool get isOrderAllowed => true;
   const FoodCityAccessGate({super.key, required this.child});
   final Widget child;
-  @override
-  State<FoodCityAccessGate> createState() => _FoodCityAccessGateState();
-}
-
-class _FoodCityAccessGateState extends State<FoodCityAccessGate> {
-  bool _loading = true;
-  bool _insideHaridwar = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _checkGps();
-  }
-
-  Future<void> _checkGps() async {
-    var allowed = false;
-    try {
-      final location = await DeviceLocationService.current(allowCached: false);
-      final lat = location.latitude;
-      final lon = location.longitude;
-      // Conservative Haridwar municipal-area boundary. The server applies
-      // the same bounds when an order is created.
-      allowed = lat >= 29.82 && lat <= 30.00 &&
-          lon >= 77.95 && lon <= 78.25;
-    } catch (_) {
-      allowed = false;
-    }
-    FoodCityAccessGate._orderAllowed = allowed;
-    if (mounted) setState(() { _insideHaridwar = allowed; _loading = false; });
-  }
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    final country = AppSettings.instance.country.value;
+    final city = AppSettings.instance.city.value;
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance.doc('foodCityControls/haridwar').snapshots(),
-      builder: (context, citySnapshot) {
-        if (citySnapshot.hasError || citySnapshot.data?.data()?['enabled'] == false) {
-          return Scaffold(appBar: AppBar(title: Text(serviceText(context, 'खाने की सेवा'))),
-            body: Center(child: Text(serviceText(context, 'खाने की सेवा अभी अस्थायी रूप से बंद है। कृपया बाद में प्रयास करें।'))));
-        }
+      stream: PlatformCatalogueService.instance.watchLocationAvailability(country, city),
+      builder: (context, locationSnapshot) {
+        final availability = locationSnapshot.data?.data()?['serviceAvailability'];
+        final configured = availability is Map && availability.containsKey('swad_ka_jadu');
+        final locationEnabled = configured
+          ? availability['swad_ka_jadu'] == true
+          : country == 'IN' && ['haridwar','hardwar','हरिद्वार'].contains(city.toLowerCase());
         return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-          stream: FirebaseFirestore.instance.doc('serviceControls/current').snapshots(),
-          builder: (context, snapshot) {
-            final data = snapshot.data?.data();
-            if (snapshot.hasError || data?['food'] == false ||
-                data?['restaurantMarketplace'] == false) {
-              return Scaffold(appBar: AppBar(title: Text(serviceText(context, 'खाने की सेवा'))),
-                body: Center(child: Text(serviceText(context, 'खाने की सेवा अभी Admin द्वारा बंद है।'))));
-            }
-            return FoodCityScope(city: 'Haridwar', canOrder: _insideHaridwar, child: widget.child);
+          stream: FirebaseFirestore.instance.doc('platformServices/swad_ka_jadu').snapshots(),
+          builder: (context, serviceSnapshot) {
+            final globalEnabled = serviceSnapshot.data?.data()?['enabled'] != false;
+            return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance.doc('serviceControls/current').snapshots(),
+              builder: (context, controlsSnapshot) {
+                final controls = controlsSnapshot.data?.data();
+                final legacyEnabled = controls?['food'] != false && controls?['restaurantMarketplace'] != false;
+                final active = locationEnabled && globalEnabled && legacyEnabled;
+                return FoodCityScope(
+                  city: city,
+                  canOrder: true,
+                  child: Column(children: [
+                    if (!active) const FoodServiceAvailabilityNotice(),
+                    Expanded(child: child),
+                  ]),
+                );
+              },
+            );
           },
         );
       },
     );
   }
 }
-
 
 class FoodCityScope extends InheritedWidget {
   const FoodCityScope({super.key, required this.city, this.canOrder = true, required super.child});
@@ -77,8 +57,7 @@ class FoodCityScope extends InheritedWidget {
   static String? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<FoodCityScope>()?.city;
   static bool canOrderOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<FoodCityScope>()?.canOrder ??
-      FoodCityAccessGate.isOrderAllowed;
+      context.dependOnInheritedWidgetOfExactType<FoodCityScope>()?.canOrder ?? true;
   @override
   bool updateShouldNotify(FoodCityScope oldWidget) => city != oldWidget.city || canOrder != oldWidget.canOrder;
 }
@@ -88,7 +67,9 @@ class FoodServiceAvailabilityNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    final english = Localizations.localeOf(context).languageCode == 'en';
+    final city = AppSettings.instance.city.value;
+    final country = AppSettings.instance.country.value;
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.fromLTRB(14, 10, 14, 4),
@@ -99,9 +80,9 @@ class FoodServiceAvailabilityNotice extends StatelessWidget {
         border: Border.all(color: const Color(0xFFE6B94F)),
       ),
       child: Text(
-        isEnglish
-            ? 'This service will start at your place in some time. Ordering is currently available only in Haridwar.'
-            : 'यह सेवा आपके स्थान पर कुछ समय में चालू होगी। अभी ऑर्डर केवल हरिद्वार में है।',
+        english
+          ? 'Food service is not marked live for $city, $country yet. You can still send an availability request to the Admin Order Box.'
+          : '$city ($country) में भोजन सेवा अभी चालू नहीं है। आप फिर भी उपलब्धता का अनुरोध Order Box में भेज सकते हैं।',
         textAlign: TextAlign.center,
         style: const TextStyle(color: Color(0xFF654600), fontWeight: FontWeight.w800, height: 1.35),
       ),
