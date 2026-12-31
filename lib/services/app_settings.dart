@@ -28,7 +28,7 @@ class AppSettings {
     country.value = (await _storage.read(key: _countryKey) ?? 'IN').toUpperCase();
     countryName.value = await _storage.read(key: _countryNameKey) ?? (country.value == 'IN' ? 'India' : country.value);
     currencyCode.value = (await _storage.read(key: _currencyKey) ?? (country.value == 'IN' ? 'INR' : '')).toUpperCase();
-    city.value = await _storage.read(key: _cityKey) ?? (country.value == 'IN' ? 'Haridwar' : '');
+    city.value = await _storage.read(key: _cityKey) ?? '';
     welcomeCompleted = (await _storage.read(key: _welcomeKey)) == 'yes';
     final savedThemeMode = await _storage.read(key: _themeModeKey) ?? 'system';
     themeMode.value = const {'system', 'light', 'dark'}.contains(savedThemeMode) ? savedThemeMode : 'system';

@@ -21,6 +21,17 @@ class WorldCountry {
       currencySymbol: (currency['symbol'] ?? first?.key ?? '').toString(),
     );
   }
+
+  factory WorldCountry.fromCountriesNow(Map<String, dynamic> json) {
+    final currency = (json['currency'] ?? '').toString().toUpperCase();
+    return WorldCountry(
+      code: (json['iso2'] ?? '').toString().toUpperCase(),
+      name: (json['name'] ?? '').toString(),
+      currencyCode: currency,
+      currencyName: currency,
+      currencySymbol: currency,
+    );
+  }
 }
 
 class WorldDirectoryService {
@@ -30,19 +41,50 @@ class WorldDirectoryService {
 
   Future<List<WorldCountry>> countries({bool refresh = false}) async {
     if (!refresh && _cache != null) return _cache!;
-    final response = await http.get(
-      Uri.parse('https://restcountries.com/v3.1/all?fields=name,cca2,currencies'),
-      headers: const {'accept': 'application/json'},
-    ).timeout(const Duration(seconds: 15));
-    if (response.statusCode != 200) throw StateError('देशों की सूची सर्वर से नहीं मिली (HTTP ${response.statusCode})।');
-    final decoded = jsonDecode(response.body);
-    if (decoded is! List) throw const FormatException('देशों की सूची का प्रारूप गलत है।');
-    final result = decoded.whereType<Map>().map((row) => WorldCountry.fromJson(Map<String, dynamic>.from(row)))
-      .where((country) => country.code.length == 2 && country.name.isNotEmpty)
-      .toList()
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    if (result.isEmpty) throw const FormatException('देशों की सूची खाली है।');
-    _cache = List.unmodifiable(result);
-    return _cache!;
+    try {
+      final response = await http.get(
+        Uri.parse('https://restcountries.com/v3.1/all?fields=name,cca2,currencies'),
+        headers: const {'accept': 'application/json'},
+      ).timeout(const Duration(seconds: 15));
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is List) {
+          final result = decoded.whereType<Map>()
+              .map((row) => WorldCountry.fromJson(Map<String, dynamic>.from(row)))
+              .where((country) => country.code.length == 2 && country.name.isNotEmpty)
+              .toList()
+            ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+          if (result.isNotEmpty) {
+            _cache = List.unmodifiable(result);
+            return _cache!;
+          }
+        }
+      }
+    } catch (_) {
+      // Try the secondary directory below; never expose technical errors to customers.
+    }
+
+    try {
+      final response = await http.get(
+        Uri.parse('https://countriesnow.space/api/v0.1/countries/currency'),
+        headers: const {'accept': 'application/json'},
+      ).timeout(const Duration(seconds: 15));
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        final rows = decoded is Map && decoded['data'] is List ? decoded['data'] as List : const [];
+        final result = rows.whereType<Map>()
+            .map((row) => WorldCountry.fromCountriesNow(Map<String, dynamic>.from(row)))
+            .where((country) => country.code.length == 2 && country.name.isNotEmpty)
+            .toList()
+          ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+        if (result.isNotEmpty) {
+          _cache = List.unmodifiable(result);
+          return _cache!;
+        }
+      }
+    } catch (_) {
+      // A localized, non-technical message is shown by the welcome screen.
+    }
+    throw StateError('Country directory unavailable');
   }
 }
