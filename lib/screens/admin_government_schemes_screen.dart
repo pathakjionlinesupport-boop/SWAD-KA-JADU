@@ -68,7 +68,7 @@ class _AdminGovernmentSchemesScreenState extends State<AdminGovernmentSchemesScr
               final data = doc.data();
               final errors = (data['sourceErrors'] as List?) ?? [];
               return Padding(padding: const EdgeInsets.only(bottom: 8), child: DecoratedBox(
-                decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(10)),
                 child: Padding(padding: const EdgeInsets.all(10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('माँग की स्थिति: ${data['status'] ?? 'queued'}', style: const TextStyle(fontWeight: FontWeight.w800)),
                   Text('Draft: ${data['draftCount'] ?? 0} · स्कीम: ${data['schemeDraftCount'] ?? 0} · नौकरी: ${data['jobDraftCount'] ?? 0}'),
