@@ -2,7 +2,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../services/app_settings.dart';
 import '../services/platform_catalogue_service.dart';
-import '../utils/service_localization.dart';
 
 /// The selected country/city is used for availability. When food is not live
 /// there, the customer can still submit an enquiry for the Admin Order Box.
