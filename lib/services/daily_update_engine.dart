@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:astronomia/astronomia.dart' as astro;
-import 'package:astronomia/solar.dart' as solar;
-import 'package:astronomia/moonposition.dart' as moon;
+import 'package:geoengine/geoengine.dart' as astro;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../services/intelligent_diary_service.dart';
@@ -530,63 +528,77 @@ class DailyUpdateEngine {
   Map<String,String> _daily(DateTime d)=>{'सुविचार':_thoughts[_idx(d,_thoughts.length)],'कहानी':_stories[_idx(d,_stories.length)],'पहेली':_riddles[_idx(d,_riddles.length)],'श्लोक':_shlokas[_idx(d,_shlokas.length)],'चौपाई':_chaupais[_idx(d,_chaupais.length)],'सरकारी कागज':_govDocs[_idx(d,_govDocs.length)],'घरेलू नुस्खा':_homeTips[_idx(d,_homeTips.length)],'त्यौहार जानकारी':_festival[_idx(d,_festival.length)]};
   double _normalizeDegrees(double value) => (value % 360 + 360) % 360;
 
-  double _elongationDegrees(double jd) {
-    final moonLongitude = astro.toDeg(moon.position(jd).lon);
-    final sunLongitude = astro.toDeg(solar.apparentLongitude(astro.j2000Century(jd)));
+  double _sunLongitudeDegrees(DateTime date) {
+    final time = astro.AstroTime(date.toUtc());
+    final position = astro.Sun(time).sunPosition(astro.Observer(0, 0, 0));
+    final rightAscension = position.ra * 15.0 * math.pi / 180.0;
+    final declination = position.dec * math.pi / 180.0;
+    final obliquity = astro.eTilt(time).tobl * math.pi / 180.0;
+    final longitude = math.atan2(
+      math.sin(rightAscension) * math.cos(obliquity) +
+          math.tan(declination) * math.sin(obliquity),
+      math.cos(rightAscension),
+    );
+    return _normalizeDegrees(longitude * 180.0 / math.pi);
+  }
+
+  double _elongationDegrees(DateTime date) {
+    final time = astro.AstroTime(date.toUtc());
+    final moonLongitude = astro.Moon(time).geo_eclip_lon * 180.0 / math.pi;
+    final sunLongitude = _sunLongitudeDegrees(date);
     return _normalizeDegrees(moonLongitude - sunLongitude);
   }
 
-  double _previousNewMoon(double jd) {
-    var newerJd = jd;
-    var newerAngle = _elongationDegrees(newerJd);
-    var olderJd = jd;
+  DateTime _previousNewMoon(DateTime date) {
+    var newer = date.toUtc();
+    var newerAngle = _elongationDegrees(newer);
+    var older = newer;
     var olderAngle = newerAngle;
     var found = false;
-    for (var hour = 1; hour <= 800; hour++) {
-      olderJd = jd - hour / 24.0;
-      olderAngle = _elongationDegrees(olderJd);
+    for (var day = 1; day <= 35; day++) {
+      older = date.toUtc().subtract(Duration(days: day));
+      olderAngle = _elongationDegrees(older);
       if (olderAngle > 300.0 && newerAngle < 60.0) {
         found = true;
         break;
       }
-      newerJd = olderJd;
+      newer = older;
       newerAngle = olderAngle;
     }
     if (!found) throw StateError('Previous astronomical new moon was not found.');
-    var low = olderJd;
-    var high = newerJd;
+    var low = older;
+    var high = newer;
     for (var i = 0; i < 42; i++) {
-      final mid = (low + high) / 2.0;
+      final midMicros = (low.microsecondsSinceEpoch + high.microsecondsSinceEpoch) ~/ 2;
+      final mid = DateTime.fromMicrosecondsSinceEpoch(midMicros, isUtc: true);
       if (_elongationDegrees(mid) > 180.0) {
         low = mid;
       } else {
         high = mid;
       }
     }
-    return (low + high) / 2.0;
+    return DateTime.fromMicrosecondsSinceEpoch(
+      (low.microsecondsSinceEpoch + high.microsecondsSinceEpoch) ~/ 2,
+      isUtc: true,
+    );
   }
 
   Map<String,String> _panchang(DateTime d) {
-    final utc = d.toUtc();
-    final decimalDay = utc.day + (utc.hour + utc.minute / 60.0 + utc.second / 3600.0) / 24.0;
-    final jd = astro.calendarGregorianToJD(utc.year, utc.month, decimalDay);
-    final elongation = _elongationDegrees(jd);
+    final now = d.toUtc();
+    final elongation = _elongationDegrees(now);
     final tithiNumber = ((elongation / 12.0).floor().clamp(0, 29) + 1).toInt();
     const tithis = ['प्रतिपदा','द्वितीया','तृतीया','चतुर्थी','पंचमी','षष्ठी','सप्तमी','अष्टमी','नवमी','दशमी','एकादशी','द्वादशी','त्रयोदशी','चतुर्दशी','पूर्णिमा'];
     final paksha = tithiNumber <= 15 ? 'शुक्ल पक्ष' : 'कृष्ण पक्ष';
     final tithiName = tithis[(tithiNumber - 1) % 15];
-    final newMoonJd = _previousNewMoon(jd);
-    final newMoonDate = astro.jdToCalendar(newMoonJd);
-    final newMoonSun = astro.toDeg(solar.apparentLongitude(astro.j2000Century(newMoonJd)));
-    final yearDecimal = newMoonDate.year + (newMoonDate.month - 1) / 12.0;
+    final newMoon = _previousNewMoon(now);
+    final newMoonSun = _sunLongitudeDegrees(newMoon);
+    final yearDecimal = newMoon.year + (newMoon.month - 1) / 12.0;
     final lahiriAyanamsa = 23.853055 + (50.290966 / 3600.0) * (yearDecimal - 2000.0);
     final siderealSun = _normalizeDegrees(newMoonSun - lahiriAyanamsa);
     final solarSign = (siderealSun / 30.0).floor() % 12;
     const amantaMonths = ['वैशाख','ज्येष्ठ','आषाढ़','श्रावण','भाद्रपद','आश्विन','कार्तिक','मार्गशीर्ष','पौष','माघ','फाल्गुन','चैत्र'];
-    final amantaIndex = solarSign;
-    final purnimantaIndex = (amantaIndex + (tithiNumber > 15 ? 1 : 0)) % 12;
-    final amanta = amantaMonths[amantaIndex];
-    final purnimanta = amantaMonths[purnimantaIndex];
+    final amanta = amantaMonths[solarSign];
+    final purnimanta = amantaMonths[(solarSign + (tithiNumber > 15 ? 1 : 0)) % 12];
     final alert = (tithiNumber == 15 || tithiNumber == 30)
       ? 'आज $tithiName है; व्रत/पर्व का स्थानीय निर्णय सूर्योदय पंचांग से जाँचें।'
       : 'आज $paksha $tithiName है; स्थानीय पर्व-मुहूर्त अलग से सत्यापित करें।';
