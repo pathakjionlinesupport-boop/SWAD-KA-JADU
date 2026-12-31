@@ -5,6 +5,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'product_cloud_store.dart';
 import 'poster_draft_service.dart';
 import 'gemini_matching_service.dart';
+import 'platform_catalogue_service.dart';
+import 'product_category_catalog_service.dart';
+import 'daily_topic_catalog_service.dart';
+import 'daily_update_engine.dart';
 
 /// Executes only narrowly allow-listed, reversible Admin-approved operations.
 class AdminDraftActionService {
@@ -36,10 +40,187 @@ class AdminDraftActionService {
       case 'set_category_visibility': return _setCategoryVisibility(payload);
       case 'update_global_settings': return _updateGlobalSettings(payload);
       case 'publish_poster': return _publishPoster(payload);
+      case 'set_poster_visibility': return _setPosterVisibility(payload);
+      case 'set_service_enabled': return _setServiceEnabled(payload);
+      case 'update_service': return _updateService(payload);
+      case 'set_subservice_enabled': return _setSubserviceEnabled(payload);
+      case 'update_subservice': return _updateSubservice(payload);
+      case 'add_subservice': return _addSubservice(payload);
+      case 'set_location_service_availability': return _setLocationServiceAvailability(payload);
+      case 'update_product_category': return _updateProductCategory(payload);
+      case 'add_product_category': return _addProductCategory(payload);
+      case 'set_topic_enabled': return _setTopicEnabled(payload);
+      case 'update_topic_content': return _updateTopicContent(payload);
+      case 'set_government_scheme_visibility': return _setGovernmentSchemeVisibility(payload);
+      case 'update_government_scheme': return _updateGovernmentScheme(payload);
       case 'queue_government_research': return _queueGovernmentResearch(payload);
       case 'run_matching': return _runMatching(payload);
       default: throw StateError('यह Action सुरक्षित सूची में उपलब्ध नहीं है। कोई बदलाव लागू नहीं हुआ।');
     }
+  }
+
+  static const _serviceIds = {
+    'swad_ka_jadu','ghar_seva','sanskar_seva','vivah_sangam','daawat','haridwar_yatra','rozgar_sangam',
+  };
+
+  Future<List<String>> _setServiceEnabled(Map<String, dynamic> payload) async {
+    if (payload.keys.any((k) => !{'type','serviceId','enabled'}.contains(k)) ||
+        !_serviceIds.contains(payload['serviceId']) || payload['enabled'] is! bool) {
+      throw ArgumentError('Service ON/OFF command अमान्य है।');
+    }
+    await PlatformCatalogueService.instance.updateService(payload['serviceId'] as String, enabled: payload['enabled'] as bool);
+    final check = await PlatformCatalogueService.instance.getService(payload['serviceId'] as String);
+    if (check.enabled != payload['enabled']) throw StateError('Service स्थिति सत्यापित नहीं हुई।');
+    return ['सेवा ${check.name} ${check.enabled ? 'चालू' : 'बंद'} और सत्यापित'];
+  }
+
+  Future<List<String>> _updateService(Map<String, dynamic> payload) async {
+    if (payload.keys.any((k) => !{'type','serviceId','name','iconCodePoint'}.contains(k)) ||
+        !_serviceIds.contains(payload['serviceId']) || payload.length < 3) throw ArgumentError('Service बदलाव command अमान्य है।');
+    final name = payload['name'];
+    final icon = payload['iconCodePoint'];
+    if (name != null && (name is! String || name.trim().isEmpty || name.length > 80)) throw ArgumentError('Service नाम अमान्य है।');
+    if (icon != null && (icon is! int || icon <= 0)) throw ArgumentError('Service iconCodePoint अमान्य है।');
+    await PlatformCatalogueService.instance.updateService(payload['serviceId'] as String,
+      name: name as String?, iconCodePoint: icon as int?);
+    final check = await PlatformCatalogueService.instance.getService(payload['serviceId'] as String);
+    if ((name != null && check.name != name) || (icon != null && check.iconCodePoint != icon)) throw StateError('Service बदलाव सत्यापित नहीं हुआ।');
+    return ['Service ${check.id} का नाम/आइकॉन बदलकर सत्यापित'];
+  }
+
+  Future<List<String>> _setSubserviceEnabled(Map<String, dynamic> payload) async {
+    if (payload.keys.any((k) => !{'type','serviceId','subserviceId','enabled'}.contains(k)) ||
+        !_serviceIds.contains(payload['serviceId']) || payload['subserviceId'] is! String || payload['enabled'] is! bool) {
+      throw ArgumentError('Subservice ON/OFF command अमान्य है।');
+    }
+    await PlatformCatalogueService.instance.updateSubservice(payload['serviceId'] as String, payload['subserviceId'] as String, enabled: payload['enabled'] as bool);
+    final check = await PlatformCatalogueService.instance.getService(payload['serviceId'] as String);
+    final sub = check.subservices.where((s) => s.id == payload['subserviceId']).toList();
+    if (sub.length != 1 || sub.single.enabled != payload['enabled']) throw StateError('Subservice स्थिति सत्यापित नहीं हुई।');
+    return ['उप-सेवा ${sub.single.name} ${sub.single.enabled ? 'चालू' : 'बंद'} और सत्यापित'];
+  }
+
+  Future<List<String>> _updateSubservice(Map<String, dynamic> payload) async {
+    if (payload.keys.any((k) => !{'type','serviceId','subserviceId','name'}.contains(k)) ||
+        !_serviceIds.contains(payload['serviceId']) || payload['subserviceId'] is! String ||
+        payload['name'] is! String || (payload['name'] as String).trim().isEmpty || (payload['name'] as String).length > 100) {
+      throw ArgumentError('Subservice rename command अमान्य है।');
+    }
+    await PlatformCatalogueService.instance.updateSubservice(payload['serviceId'] as String, payload['subserviceId'] as String, name: (payload['name'] as String).trim());
+    return ['उप-सेवा नाम बदला और सेव किया'];
+  }
+
+  Future<List<String>> _addSubservice(Map<String, dynamic> payload) async {
+    if (payload.keys.any((k) => !{'type','serviceId','name'}.contains(k)) ||
+        !_serviceIds.contains(payload['serviceId']) || payload['name'] is! String) throw ArgumentError('नई उप-सेवा command अमान्य है।');
+    final id = await PlatformCatalogueService.instance.addSubservice(payload['serviceId'] as String, payload['name'] as String);
+    return ['नई उप-सेवा ID $id जोड़कर सत्यापित'];
+  }
+
+  Future<List<String>> _setLocationServiceAvailability(Map<String, dynamic> payload) async {
+    if (payload.keys.any((k) => !{'type','serviceId','countryCode','countryName','city','enabled'}.contains(k)) ||
+        !_serviceIds.contains(payload['serviceId']) || payload['countryCode'] is! String ||
+        payload['countryName'] is! String || payload['city'] is! String || payload['enabled'] is! bool) {
+      throw ArgumentError('देश/शहर सेवा availability command अमान्य है।');
+    }
+    await PlatformCatalogueService.instance.saveLocationAvailability(
+      countryCode: payload['countryCode'] as String, countryName: payload['countryName'] as String,
+      city: payload['city'] as String, serviceId: payload['serviceId'] as String, enabled: payload['enabled'] as bool,
+    );
+    return ['${payload['serviceId']} की ${payload['countryName']} · ${payload['city']} उपलब्धता सेव और सत्यापित'];
+  }
+
+  Future<List<String>> _updateProductCategory(Map<String, dynamic> payload) async {
+    if (payload.keys.any((k) => !{'type','categoryId','name','iconCodePoint','enabled'}.contains(k)) ||
+        payload['categoryId'] is! String || payload.length < 3) throw ArgumentError('Category बदलाव command अमान्य है।');
+    final current = await ProductCategoryCatalogService.instance.getCategory(payload['categoryId'] as String);
+    final name = payload['name'];
+    final icon = payload['iconCodePoint'];
+    final enabled = payload['enabled'];
+    if (name != null && (name is! String || name.trim().isEmpty || name.length > 80)) throw ArgumentError('Category नाम अमान्य है।');
+    if (icon != null && (icon is! int || icon <= 0)) throw ArgumentError('Category icon अमान्य है।');
+    if (enabled != null && enabled is! bool) throw ArgumentError('Category चालू/बंद मान अमान्य है।');
+    await ProductCategoryCatalogService.instance.save(ProductCategory(
+      id: current.id, name: (name as String?)?.trim() ?? current.name,
+      iconCodePoint: icon as int? ?? current.iconCodePoint,
+      sortOrder: current.sortOrder, enabled: enabled as bool? ?? current.enabled,
+    ));
+    return ['Food Category ${current.id} का बदलाव सेव और सत्यापित'];
+  }
+
+  Future<List<String>> _addProductCategory(Map<String, dynamic> payload) async {
+    if (payload.keys.any((k) => !{'type','name'}.contains(k)) || payload['name'] is! String) throw ArgumentError('नई Category command अमान्य है।');
+    await ProductCategoryCatalogService.instance.add(payload['name'] as String);
+    return ['नई Food Category जोड़कर सत्यापित'];
+  }
+
+  Future<List<String>> _setTopicEnabled(Map<String, dynamic> payload) async {
+    if (payload.keys.any((k) => !{'type','topicId','enabled'}.contains(k)) || payload['topicId'] is! String || payload['enabled'] is! bool ||
+        !dailyServiceCatalogue.any((topic) => topic.id == payload['topicId'])) throw ArgumentError('Topic ON/OFF command अमान्य है।');
+    await DailyTopicCatalogService.instance.setEnabled(payload['topicId'] as String, payload['enabled'] as bool);
+    return ['विषय ${payload['topicId']} ${payload['enabled'] == true ? 'चालू' : 'बंद'} और सत्यापित'];
+  }
+
+  Future<List<String>> _updateTopicContent(Map<String, dynamic> payload) async {
+    if (payload.keys.any((k) => !{'type','topicId','content'}.contains(k)) || payload['topicId'] is! String ||
+        payload['content'] is! String || !dailyServiceCatalogue.any((topic) => topic.id == payload['topicId'])) {
+      throw ArgumentError('Topic सामग्री command अमान्य है।');
+    }
+    await DailyTopicCatalogService.instance.setContent(payload['topicId'] as String, payload['content'] as String);
+    return ['विषय ${payload['topicId']} की सामग्री सेव और सत्यापित'];
+  }
+
+  Future<List<String>> _setPosterVisibility(Map<String, dynamic> payload) async {
+    if (payload.keys.any((k) => !{'type','visible'}.contains(k)) || payload['visible'] is! bool) throw ArgumentError('Poster visibility command अमान्य है।');
+    final ref = _db.doc('publishedPosters/current');
+    final current = await ref.get();
+    if (!current.exists) throw StateError('कोई प्रकाशित Poster मौजूद नहीं है।');
+    await ref.update({'active': payload['visible'], 'updatedAt': FieldValue.serverTimestamp()});
+    final check = await ref.get();
+    if (check.data()?['active'] != payload['visible']) throw StateError('Poster visibility सत्यापित नहीं हुई।');
+    return ['प्रकाशित Poster ${payload['visible'] == true ? 'दिखेगा' : 'छिपेगा'} और सत्यापित'];
+  }
+
+  Future<List<String>> _setGovernmentSchemeVisibility(Map<String, dynamic> payload) async {
+    if (payload.keys.any((k) => !{'type','schemeId','visible'}.contains(k)) || payload['schemeId'] is! String || payload['visible'] is! bool) {
+      throw ArgumentError('Scheme visibility command अमान्य है।');
+    }
+    final ref = _db.collection('governmentSchemes').doc(payload['schemeId'] as String);
+    if (!(await ref.get()).exists) throw StateError('सरकारी स्कीम ID नहीं मिली।');
+    await ref.update({'status': payload['visible'] == true ? 'approved' : 'hidden', 'updatedAt': FieldValue.serverTimestamp()});
+    final check = await ref.get();
+    if (check.data()?['status'] != (payload['visible'] == true ? 'approved' : 'hidden')) throw StateError('Scheme visibility सत्यापित नहीं हुई।');
+    return ['सरकारी स्कीम ${payload['visible'] == true ? 'दिखेगी' : 'छिपेगी'} और सत्यापित'];
+  }
+
+  Future<List<String>> _updateGovernmentScheme(Map<String, dynamic> payload) async {
+    const allowed = {'type','schemeId','title','summary','description','sourceUrl','deadline','status'};
+    if (payload.keys.any((k) => !allowed.contains(k)) || payload['schemeId'] is! String || payload.length < 3) throw ArgumentError('Scheme edit command अमान्य है।');
+    final ref = _db.collection('governmentSchemes').doc(payload['schemeId'] as String);
+    if (!(await ref.get()).exists) throw StateError('सरकारी स्कीम ID नहीं मिली।');
+    final changes = <String,dynamic>{};
+    for (final key in ['title','summary','description','sourceUrl']) {
+      if (!payload.containsKey(key)) continue;
+      final value = payload[key];
+      final max = key == 'title' ? 150 : key == 'sourceUrl' ? 1000 : 4000;
+      if (value is! String || value.trim().isEmpty || value.length > max) throw ArgumentError('Scheme $key अमान्य है।');
+      changes[key] = value.trim();
+    }
+    if (payload.containsKey('status')) {
+      if (!{'approved','hidden','draft'}.contains(payload['status'])) throw ArgumentError('Scheme status अमान्य है।');
+      changes['status'] = payload['status'];
+    }
+    if (payload.containsKey('deadline')) {
+      final value = payload['deadline'];
+      if (value is! String || value.length > 40) throw ArgumentError('Scheme deadline अमान्य है।');
+      changes['deadline'] = value;
+    }
+    if (changes.isEmpty) throw ArgumentError('Scheme में कोई बदलाव नहीं दिया गया।');
+    changes['updatedAt'] = FieldValue.serverTimestamp();
+    await ref.update(changes);
+    final check = await ref.get();
+    if (check.data() == null || changes.entries.any((e) => e.key != 'updatedAt' && check.data()![e.key] != e.value)) throw StateError('Scheme बदलाव दोबारा पढ़कर सत्यापित नहीं हुआ।');
+    return ['सरकारी स्कीम ${payload['schemeId']} बदलाव सेव और सत्यापित'];
   }
 
   Future<List<String>> _queueGovernmentResearch(Map<String, dynamic> payload) async {
