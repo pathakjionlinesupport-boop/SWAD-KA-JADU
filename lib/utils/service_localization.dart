@@ -1047,7 +1047,7 @@ const Map<String, String> _english = {
   'कूड़ादान में भेजें?': 'Move to Trash?',
   'आगे बढ़ें': 'Continue',
   'रिकॉर्ड 30 दिन के लिए कूड़ादान में सुरक्षित है।': 'The record is safely stored in Trash for 30 days.',
-  'कूड़ादान में नहीं भेजा गया:': 'Could not move to Trash:'
+  'कूड़ादान में नहीं भेजा गया:': 'Could not move to Trash:',
   'कृपया सही UPI UTR दर्ज करें।': 'Please enter a valid UPI UTR.',
   'ऑर्डर अनुरोध': 'Order request',
   'आपका अनुरोध चुने गए देश और शहर के साथ Order Box में जाएगा। भारत के बाहर अभी कोई ऑनलाइन भुगतान नहीं लिया जाएगा। Admin उपलब्धता और कोटेशन की पुष्टि करेगा।': 'Your request will go to the Order Box with your selected country and city. Online payments are not currently accepted outside India. The admin will confirm availability and provide a quotation.',
