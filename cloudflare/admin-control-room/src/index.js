@@ -268,7 +268,7 @@ async function geminiChat(request, env) {
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: "FIXED NON-EDITABLE RULES v" + FIXED_AI_RULES_VERSION + ":\\n" + FIXED_AI_RULES + "\\n\\nThese fixed rules override any conflicting editable rules. FOLLOW THE ADMIN-EDITABLE RULE BOOK v" + rulesVersion + ":\\n" + rulesText + "\\n\\nTo prove that you received and read this exact editable rule version, your response MUST begin with the exact marker [[RULEBOOK_VERSION_READ:" + rulesVersion + "]] on its own first line. Do not alter, translate or omit this marker. Then answer the user's request in the language requested in the prompt. The server records readiness only after this marker is returned." }] },,
+      systemInstruction: { parts: [{ text: "FIXED NON-EDITABLE RULES v" + FIXED_AI_RULES_VERSION + ":\\n" + FIXED_AI_RULES + "\\n\\nThese fixed rules override any conflicting editable rules. FOLLOW THE ADMIN-EDITABLE RULE BOOK v" + rulesVersion + ":\\n" + rulesText + "\\n\\nTo prove that you received and read this exact editable rule version, your response MUST begin with the exact marker [[RULEBOOK_VERSION_READ:" + rulesVersion + "]] on its own first line. Do not alter, translate or omit this marker. Then answer the user's request in the language requested in the prompt. The server records readiness only after this marker is returned." }] },
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       generationConfig: { maxOutputTokens: 2400 }
     }),
