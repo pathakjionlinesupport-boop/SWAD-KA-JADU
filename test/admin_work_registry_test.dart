@@ -8,7 +8,7 @@ void main() {
     expect(source, contains("'done' &&"));
     expect(source, contains("'evidence'"));
     expect(source, contains("'running'=>'चल रहा है'"));
-    expect(source, contains("'blocked' => 'अटका है'"));
+    expect(source, contains("'blocked'=>'अटका है'"));
     expect(source, contains('firstBlockedAt'));
     expect(source, isNot(contains('static const _items')));
   });

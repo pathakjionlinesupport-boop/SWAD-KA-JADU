@@ -13,11 +13,12 @@ void main() {
     rulesScreen = File('lib/screens/admin_ai_rules_screen.dart').readAsStringSync();
   });
 
-  test('customer chat has the requested name and no provider brand in visible UI labels', () {
+  test('customer chat and support tooltips use provider-neutral visible labels', () {
     expect(customerScreen, contains("title: Text(serviceText(context, 'सेवा संगम स्वाद का जादू कस्टमर चैट'))"));
     expect(customerScreen, contains("isError ? 'सहायता संदेश' : 'कस्टमर चैट'"));
     expect(customerScreen, isNot(contains("title: Text(hi ? 'ग्राहक सहायता' : 'Customer Support')")));
-    expect(customerScreen, isNot(contains("tooltip: hi ? 'ग्राहक सहायता' : 'Customer support'")));
+    expect(customerScreen, contains("tooltip: serviceText(context, 'सेवा संगम स्वाद का जादू कस्टमर चैट')"));
+    expect(customerScreen, contains("tooltip: hi ? 'ग्राहक सहायता' : 'Customer support'"));
   });
 
   test('customer endpoint reads private customer rules and records readiness before model call', () {
