@@ -338,10 +338,7 @@ class PanditBookingScreen extends StatelessWidget {
   const PanditBookingScreen({super.key, this.initialWork});
   final String? initialWork;
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(serviceText(context, 'पंडित / पुरोहित बुकिंग')), actions: const [CustomerChatAction()]),
-    body: _WorkBookingForm(panditOnly: true, initialWork: initialWork),
-  );
+  Widget build(BuildContext context) => _WorkBookingForm(panditOnly: true, initialWork: initialWork);
 }
 
 class MarriageIntroductionScreen extends StatelessWidget {
