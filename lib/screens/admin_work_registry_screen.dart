@@ -167,7 +167,21 @@ class AdminWorkRegistryScreen extends StatelessWidget {
         for(final doc in docs){uniqueByKey.putIfAbsent(_workKey(doc.data(),doc.id),()=>doc);}
         final actual=uniqueByKey.values.toList();
         int rank(Map<String,dynamic> d) => switch((d['priority']??'medium').toString()){'high'=>0,'medium'=>1,'low'=>2,_=>1};
-        actual.sort((a,b)=>rank(a.data()).compareTo(rank(b.data())));
+        int sequence(Map<String,dynamic> d) => (d['sequence'] as num?)?.toInt() ?? (d['order'] as num?)?.toInt() ?? (d['sortOrder'] as num?)?.toInt() ?? 0;
+        int created(Map<String,dynamic> d) {
+          final value=d['createdAt'];
+          if(value is Timestamp) return value.millisecondsSinceEpoch;
+          if(value is DateTime) return value.millisecondsSinceEpoch;
+          return 0;
+        }
+        actual.sort((a,b){
+          final ad=a.data(), bd=b.data();
+          final priority=rank(ad).compareTo(rank(bd));
+          if(priority!=0)return priority;
+          final aSequence=sequence(ad), bSequence=sequence(bd);
+          if(aSequence>0 && bSequence>0 && aSequence!=bSequence)return aSequence.compareTo(bSequence);
+          return created(ad).compareTo(created(bd));
+        });
         final running=actual.where((d)=>_status(d.data())=='running').toList();
         final countFor=(String owner)=>actual.where((d)=>(d.data()['owner']??'Admin')==owner).length;
         return ListView(padding:const EdgeInsets.all(12),children:[
@@ -184,7 +198,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
     final english=Localizations.localeOf(context).languageCode == 'en';
     final ownerDisplay=english ? (owner=='रजिया'?'Razia':owner=='Admin'?'Admin':'Gemini') : (owner=='Gemini'?'जेमिनी':owner=='Admin'?'एडमिन':'रजिया');
     final method=(d['howTo']??d['method']??d['steps']??'').toString().trim();
-    final appPath=(d['appPath']??d['navigationPath']??d['screenPath']??'').toString().trim();
+    final appPath=(d['appPath']??d['navigationPath']??'').toString().trim();
     final ownerReason=(d['ownerReason']??d['assignmentReason']??'').toString().trim();
     final details=(english ? d['detailsEn'] : d['detailsHi'])?.toString().trim() ?? '';
     return Card(child:Padding(padding:const EdgeInsets.all(10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
