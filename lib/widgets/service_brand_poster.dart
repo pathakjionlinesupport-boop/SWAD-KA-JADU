@@ -65,10 +65,10 @@ class RozgarJobPosterSlider extends StatefulWidget {
 class _RozgarJobPosterSliderState extends State<RozgarJobPosterSlider> {
   final PageController _controller = PageController(viewportFraction: .92);
   int _page = 0;
-  static const _slides = <({String asset, String title, String subtitle, IconData icon})>[
-    (asset: 'assets/images/services/rozgar_job_slider_01.jpg', title: 'नौकरी के नए अवसर', subtitle: 'योग्यता के अनुसार काम खोजें।', icon: Icons.work_outline_rounded),
-    (asset: 'assets/images/services/rozgar_job_slider_02.jpg', title: 'सरकारी और निजी भर्ती', subtitle: 'आवेदन से पहले आधिकारिक सूचना जाँचें।', icon: Icons.account_balance_rounded),
-    (asset: 'assets/images/services/rozgar_job_slider_03.jpg', title: 'कारीगर और स्थानीय काम', subtitle: 'अपना हुनर दर्ज करें और अवसर पाएँ।', icon: Icons.engineering_rounded),
+  static const _slides = <({String asset, String titleHi, String subtitleHi, String titleEn, String subtitleEn, IconData icon})>[
+    (asset: 'assets/images/services/rozgar_job_slider_01.jpg', titleHi: 'नौकरी के नए अवसर', subtitleHi: 'योग्यता के अनुसार काम खोजें।', titleEn: 'New job opportunities', subtitleEn: 'Find work that matches your qualifications.', icon: Icons.work_outline_rounded),
+    (asset: 'assets/images/services/rozgar_job_slider_02.jpg', titleHi: 'सरकारी और निजी भर्ती', subtitleHi: 'आवेदन से पहले आधिकारिक सूचना जाँचें।', titleEn: 'Government and private recruitment', subtitleEn: 'Check the official notice before applying.', icon: Icons.account_balance_rounded),
+    (asset: 'assets/images/services/rozgar_job_slider_03.jpg', titleHi: 'कारीगर और स्थानीय काम', subtitleHi: 'अपना हुनर दर्ज करें और अवसर पाएँ।', titleEn: 'Skilled trades and local work', subtitleEn: 'Register your skills to find local opportunities.', icon: Icons.engineering_rounded),
   ];
 
   @override
@@ -82,6 +82,7 @@ class _RozgarJobPosterSliderState extends State<RozgarJobPosterSlider> {
       onPageChanged: (value) => setState(() => _page = value),
       itemBuilder: (context, index) {
         final item = _slides[index];
+        final english = Localizations.localeOf(context).languageCode == 'en';
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: ClipRRect(
@@ -100,9 +101,11 @@ class _RozgarJobPosterSliderState extends State<RozgarJobPosterSlider> {
               Padding(padding: const EdgeInsets.all(16), child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(item.title, style: const TextStyle(color: Color(0xFFFFD978), fontSize: 17, fontWeight: FontWeight.w900)),
+                  Text(english ? 'ROZGAR SANGAM' : 'रोजगार संगम', style: const TextStyle(color: Color(0xFFFFD978), fontSize: 10, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 3),
+                  Text(english ? item.titleEn : item.titleHi, style: const TextStyle(color: Color(0xFFFFD978), fontSize: 17, fontWeight: FontWeight.w900)),
                   const SizedBox(height: 5),
-                  Text(item.subtitle, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                  Text(english ? item.subtitleEn : item.subtitleHi, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
                 ],
               )),
             ]),
@@ -155,7 +158,7 @@ class ServiceBrandPoster extends StatelessWidget {
     final tight = compact || MediaQuery.sizeOf(context).width < 360;
     final gold = const Color(0xFFFFD978);
     return Semantics(
-      label: '${item.name}. ${english ? item.english : item.hindi}',
+      label: '${displayName}. ${english ? item.english : item.hindi}',
       child: Container(
         width: double.infinity,
         height: tight ? 88 : 122,
