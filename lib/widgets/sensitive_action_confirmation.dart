@@ -1,15 +1,12 @@
 import 'package:flutter/material.dart';
-import '../services/owner_security_service.dart';
 
 class SensitiveActionConfirmation {
-  static Future<bool> request(BuildContext context, {required String reason}) async {
+  static Future<String?> request(BuildContext context, {required String reason}) async {
     final controller = TextEditingController();
-    var busy = false;
-    String? error;
-    final result = await showDialog<bool>(
+    final result = await showDialog<String>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setState) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('PIN + Fingerprint पुष्टि'),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(reason),
@@ -18,29 +15,22 @@ class SensitiveActionConfirmation {
             controller: controller, obscureText: true, keyboardType: TextInputType.number,
             maxLength: 12, decoration: const InputDecoration(labelText: 'Admin PIN', counterText: ''),
           ),
-          if (error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
           const SizedBox(height: 6),
-          const Text('पहले PIN सत्यापन होगा, फिर डिवाइस fingerprint/biometric। दोनों में से कोई भी विफल हुआ तो कार्रवाई नहीं होगी।', style: TextStyle(fontSize: 12)),
+          const Text('अगले चरण में PIN सत्यापन और डिवाइस fingerprint/biometric दोनों जाँचे जाएँगे। किसी भी जाँच में विफलता पर Delete रुक जाएगा।', style: TextStyle(fontSize: 12)),
         ]),
         actions: [
-          TextButton(onPressed: busy ? null : () => Navigator.pop(dialogContext, false), child: const Text('रद्द')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('रद्द')),
           FilledButton(
-            onPressed: busy ? null : () async {
-              setState(() { busy = true; error = null; });
-              try {
-                await OwnerSecurityService.instance.verifyPin(controller.text);
-                await OwnerSecurityService.instance.confirmSensitiveAction();
-                if (dialogContext.mounted) Navigator.pop(dialogContext, true);
-              } catch (e) {
-                if (dialogContext.mounted) setState(() { busy = false; error = 'सत्यापन विफल: $e'; });
-              }
+            onPressed: () {
+              if (controller.text.length < 6) return;
+              Navigator.pop(dialogContext, controller.text);
             },
-            child: Text(busy ? 'सत्यापन…' : 'सत्यापित करें'),
+            child: const Text('PIN देकर आगे बढ़ें'),
           ),
         ],
-      )),
+      ),
     );
     controller.dispose();
-    return result == true;
+    return result;
   }
 }
