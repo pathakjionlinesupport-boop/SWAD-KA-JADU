@@ -60,6 +60,9 @@ expected_paths = {
     "/localAdminDrafts/{draftId}",
     "/adminAiPermissions/{permissionId}",
     "/adminWorkRegistryControl/{controlId}",
+    "/adminWorkRegistryBackups/{backupId}",
+    "/recordChunks/{chunkId}",
+    "/reportChunks/{chunkId}",
 }
 root_count = counts.get(root, 0)
 collection_count = len(entries) - root_count
@@ -77,5 +80,5 @@ print(f"Unexpected paths: {sorted(unexpected_paths) or 'none'}")
 for line, path in entries:
     print(f"{line}: {path}")
 
-if root_count != 1 or collection_count != 42 or duplicates or missing_paths or unexpected_paths:
+if root_count != 1 or collection_count != 45 or duplicates or missing_paths or unexpected_paths:
     raise SystemExit("Firestore match path audit failed; review firestore.rules and update the explicit baseline.")
