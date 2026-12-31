@@ -1,0 +1,45 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  late String customerScreen;
+  late String worker;
+  late String rulesScreen;
+
+  setUpAll(() {
+    customerScreen = File('lib/screens/customer_extra_screens.dart').readAsStringSync();
+    worker = File('cloudflare/admin-control-room/src/index.js').readAsStringSync();
+    rulesScreen = File('lib/screens/admin_ai_rules_screen.dart').readAsStringSync();
+  });
+
+  test('customer chat has the requested name and no provider brand in visible UI labels', () {
+    expect(customerScreen, contains("title: const Text('सेवा संगम स्वाद का जादू कस्टमर चैट')"));
+    expect(customerScreen, contains("isError ? 'सहायता संदेश' : 'कस्टमर चैट'"));
+    expect(customerScreen, isNot(contains("title: Text(hi ? 'ग्राहक सहायता' : 'Customer Support')")));
+    expect(customerScreen, isNot(contains("tooltip: hi ? 'ग्राहक सहायता' : 'Customer support'")));
+  });
+
+  test('customer endpoint reads private customer rules and records readiness before model call', () {
+    final start = worker.indexOf('async function customerGeminiChat');
+    final end = worker.indexOf('async function githubRequest', start);
+    expect(start, greaterThanOrEqualTo(0));
+    expect(end, greaterThan(start));
+    final route = worker.substring(start, end);
+    expect(route, contains("SELECT rules_text, version FROM ai_governance_rules WHERE scope = 'customer'"));
+    expect(route, contains('recordAiReadiness(env, "customer"'));
+    expect(route, contains('FIXED NON-EDITABLE RULES'));
+    expect(route, contains('privateRequest'));
+    expect(route, isNot(contains('body.rulesText')));
+    expect(route.indexOf('recordAiReadiness'), lessThan(route.indexOf('await fetch(')));
+  });
+
+  test('Admin rulebook has separate editable rule sections and immutable fixed policies', () {
+    expect(rulesScreen, contains('एडमिन Intelligence के नियम'));
+    expect(rulesScreen, contains('कस्टमर चैट के नियम'));
+    expect(rulesScreen, contains('यह नियम फिक्स है'));
+    expect(rulesScreen, contains('नया नियम जोड़ें'));
+    expect(rulesScreen, contains('आखिरी कस्टम नियम हटाएँ'));
+    expect(rulesScreen, contains('_fixedRules'));
+  });
+}
