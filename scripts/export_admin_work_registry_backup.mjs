@@ -118,7 +118,8 @@ async function writeChunks(collectionName, chunks, contentKey) {
       const chunk=chunks[i];
       const serialized=contentKey==='records' ? JSON.stringify(chunk) : chunk;
       batch.create(backupRef.collection(collectionName).doc(String(i).padStart(4,'0')),{
-        chunkIndex:i,recordCount:contentKey==='records'?chunk.length:undefined,
+        chunkIndex:i,
+        ...(contentKey==='records'?{recordCount:chunk.length}:{}),
         [contentKey]:chunk,sha256:sha256(serialized),createdAt:Timestamp.now()
       });
     }
