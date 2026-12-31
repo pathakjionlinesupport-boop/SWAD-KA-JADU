@@ -157,9 +157,10 @@ for(const rawTask of tasks) {
     + (typeof item.evidence==='string' && item.evidence.trim()?20:0)
     + (Array.isArray(item.attempts)?Math.min(item.attempts.length,10):0);
   const candidates=virtual.filter(item=>sameWork(item,task)).sort((a,b)=>quality(b)-quality(a));
-  const matching=candidates.find(item=>!matchedIds.has(item.id))||candidates[0];
+  const deterministicId=identityFor(task);
+  const matching=candidates.find(item=>!matchedIds.has(item.id))||candidates[0]||virtual.find(item=>item.id===deterministicId);
   if(matching && matchedIds.has(matching.id)) { coalesced++; continue; }
-  const stable=matching?.id || identityFor(task);
+  const stable=matching?.id || deterministicId;
   const old=matching||{};
   if(matching && matchedIds.has(matching.id)) { coalesced++; continue; }
   matchedIds.add(stable);
