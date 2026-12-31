@@ -232,7 +232,7 @@ service cloud.firestore {
           'available', 'createdAt', 'updatedAt', 'createdBy'
         ])
         && (!request.resource.data.keys().hasAny(['legacyId']) || request.resource.data.legacyId is string)
-        && (!request.resource.data.keys().hasAny(['imageUrl']) || request.resource.data.imageUrl is string)
+        && (!request.resource.data.keys().hasAny(['imageUrl']) || request.resource.data.imageUrl is string && request.resource.data.imageUrl.size() <= 850000)
         && (!request.resource.data.keys().hasAny(['discountPercent']) || (request.resource.data.discountPercent is int && request.resource.data.discountPercent >= 0 && request.resource.data.discountPercent <= 100))
         && request.resource.data.id == productId
         && request.resource.data.name is string
@@ -241,10 +241,10 @@ service cloud.firestore {
         && request.resource.data.price is number
         && request.resource.data.price > 0
         && request.resource.data.available is bool
-        && request.resource.data.createdBy == request.auth.uid
+        && (request.resource.data.createdBy == request.auth.uid || (request.resource.data.restoredFromTrash == true && exists(/databases/$(database)/documents/adminTrash/products__$(productId)) && get(/databases/$(database)/documents/adminTrash/products__$(productId)).data.sourceId == productId))
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
-        && (!request.resource.data.keys().hasAny(['restoredFromTrash']) || request.resource.data.restoredFromTrash == true);
+        && (!request.resource.data.keys().hasAny(['restoredFromTrash']) || (request.resource.data.restoredFromTrash == true && exists(/databases/$(database)/documents/adminTrash/products__$(productId))));
       allow update: if isApprovedAdmin()
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['name', 'description', 'categoryId', 'price', 'available', 'imageUrl', 'discountPercent', 'updatedAt'])
