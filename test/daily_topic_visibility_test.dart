@@ -14,7 +14,8 @@ void main() {
     expect(dailyServiceCatalogue.map((item) => item.id).toSet().length, 500);
     expect(dailyServiceCatalogue.where((item) => hiddenIds.contains(item.id)).length, 12);
     expect(dailyServiceCatalogue.where((item) => item.hasExternalLiveData).length, 5);
-    expect(dailyServiceCatalogue.where((item) => !hiddenIds.contains(item.id) && !item.hasExternalLiveData).length, 483);
+    expect(dailyServiceCatalogue.where((item) => !hiddenIds.contains(item.id) && !item.hasExternalLiveData && item.hasDailyContent).length, 483);
+    expect(dailyServiceCatalogue.where((item) => !hiddenIds.contains(item.id) && !item.hasExternalLiveData && !item.hasDailyContent), isEmpty);
     expect(
       dailyServiceCatalogue
           .where((item) => item.contentGroup.isEmpty && !item.hasExternalLiveData)
