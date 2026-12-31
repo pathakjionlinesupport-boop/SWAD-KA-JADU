@@ -4,11 +4,12 @@ PR #100 remains Draft. It must not be merged without the owner's explicit approv
 
 ## Implemented in this PR
 
-- Customer Gemini uses the separate `POST /customer-chat` Worker endpoint and a verified Firebase customer session. The endpoint receives only the customer's text prompt/history. It does not query Firestore, and receives no Admin rules, Work Registry, diary, owner/private Admin information, other customer records, or action tools.
-- Admin Gemini remains on the Admin-protected `POST /chat` route. Before each Admin text request, the app reads `adminAiGovernance/current`; missing or unreadable rules block the request. A saved rules change is therefore applied to the next Admin Gemini request.
+- Customer-facing chat title is `सेवा संगम स्वाद का जादू कस्टमर चैट`; the customer UI has no provider/model name in visible titles, message labels or tooltips. Customer requests use the separate `POST /customer-chat` Worker endpoint and a verified Firebase customer session. The endpoint receives only the customer's text prompt/history. It does not query Firestore, and receives no Admin rules, Work Registry, diary, owner/private Admin information, other customer records, or action tools.
+- Admin Intelligence remains on the Admin-protected `POST /chat` route. Before each Admin text request, the app reads `adminAiGovernance/current`, requires a valid version, and sends the version with an `I am ready` handshake; the Worker records the readiness event and fixed-policy version before calling the provider. Missing/unreadable rules or failed readiness logging block the request. A saved rules change is applied to the next Admin request.
 - Customer account-deletion interview answers are handled locally and are not sent to Gemini.
 - Firestore rules restrict `adminAiGovernance`, `adminWorkRegistry`, `adminAiPermissions`, and `adminWorkRegistryControl` to approved Admin identities.
-- Manual Setting → AI / Diary includes the Admin rules editor, live Work Registry, and permission request/approval screen.
+- Manual Setting → AI / Diary → नियम किताब now has two separate editable rule sections: Admin Intelligence rules (Firestore) and Customer Chat rules (Admin-authenticated Cloudflare D1 endpoint). Customer rules are never returned by the customer endpoint. Both sections support adding/removing custom lines. Five shared fixed rules are displayed read-only as “यह नियम फिक्स है”; the Worker enforces them independently, so Admin edits cannot override them.
+- The Worker stores customer rules separately in D1, increments and read-back verifies versions, and reads the latest version before every customer request. It records the rules version, immutable policy version and `I am ready` readiness message in an Admin-only D1 audit table before any model response.
 - Daily audit workflow uses GitHub Actions and the free Gemini API key. The first successful Admin Gemini scan generated 15 tasks and the publisher confirmed a Firestore read-back of 15 documents: Gemini 10, रजिया 2, Admin 3.
 - The audit prompt covers Flutter screens/routes/buttons, services/models, Firestore rules/indexes, Cloudflare Worker, Android config, workflows/tests/docs and the seven service modules. This is an initial repository-wide audit pass; it does not claim every runtime path or phone interaction has been exhaustively tested.
 - Publisher validates source paths, uses stable task IDs/title matching, preserves running/blocked/done-with-evidence status, existing owner reassignment, attempts and evidence, and verifies the Firestore write by reading back today's audit records.
@@ -28,11 +29,25 @@ PR #100 remains Draft. It must not be merged without the owner's explicit approv
 4. The local fallback is a deterministic free inventory scanner, not an alternative AI model. If a second free AI provider is later required, its availability/limits must be verified before configuring it.
 5. The Work Registry task list is an initial audit roadmap. Each task remains Pending until a human/agent executes it and records evidence.
 
-## Customer Gemini capability audit — rechecked after isolation
+## Customer chat capability audit — rechecked after isolation
 
-- Customer client calls `sendCustomerMessage`, which posts only a prompt containing that customer's current chat history to `/customer-chat`.
+- Customer client calls `sendCustomerMessage`, which posts only a prompt containing that customer's current chat history to `/customer-chat`. Customer UI branding uses the requested SEVA SANGAM chat title; internal Dart service identifiers are not rendered.
 - The Worker validates a verified Firebase customer token without applying the Admin email allowlist, then sends only the prompt to Gemini.
 - The customer endpoint contains no Firestore reads, no Admin context, no Work Registry/rules/diary access and no tools/action payloads.
 - Admin chat is a separate `/chat` route protected by the Admin identity check. Customer requests cannot call it through the customer client.
 - Gemini cannot perform order/booking confirmation, profile changes, deletion, payments, or permission/security changes. Customers may still use their own existing app screens and approved workflows; those are not Gemini actions.
-- This conclusion is based on source-code path inspection, not a physical-device penetration test.
+- Direct/indirect questions containing Admin/owner identity, private data, AI identity, internal rules/code/registry or prompt-injection terms are refused by a deterministic Worker guard before the model call. The model also receives fixed privacy rules and a post-response privacy/identity filter. This is defense-in-depth, not a guarantee against every possible model failure.
+- Out-of-scope questions are instructed to be politely declined and routed to the relevant service screen. The model is told not to invent prices, availability or order state.
+- This conclusion is based on source-code path inspection and automated source tests, not a physical-device penetration test.
+
+
+## Customer chat rules and shared fixed policy (PR #100 follow-up)
+
+- Customer-facing title: `सेवा संगम स्वाद का जादू कस्टमर चैट`. Customer-facing screen title, assistant message label and support-entry tooltips use the brand name only; no provider name is intentionally displayed.
+- Admin rules remain at Manual Setting → AI / Diary → नियम किताब → एडमिन Intelligence के नियम.
+- Customer rules are separate at Manual Setting → AI / Diary → नियम किताब → कस्टमर चैट के नियम. They are stored in the Worker D1 database and are only readable/writable through Admin-authenticated routes.
+- Each custom rules editor has add/remove custom-line controls. The shared fixed rules are displayed but cannot be edited or deleted from the UI. The Worker hard-codes the fixed policy separately and states it overrides conflicting editable text.
+- Customer Worker reads the current customer rules and records `I am ready`, rules version and fixed policy version before calling the model. Admin Worker receives the latest Firestore rule text/version from the Admin app, validates the readiness handshake, records the versions and readiness message, then calls the model. If rule loading or readiness logging fails, the response is blocked.
+- Customer scope is limited to app product/service information, order/booking guidance, order-status route, account-deletion request route and help with the customer's own app task. Unknown availability/status is not invented; out-of-scope requests are declined.
+- Fixed rules include privacy of Admin/owner and customer data, truthful/evidence-based completion, free-only tooling, explicit approval for money/deletion/permission/security changes, and no disclosure of provider identity to customers.
+- Source test added: `test/customer_chat_privacy_rules_test.dart`.
