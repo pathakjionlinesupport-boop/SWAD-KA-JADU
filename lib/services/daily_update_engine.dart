@@ -1302,7 +1302,7 @@ class DailyUpdateEngine {
     if (item.contentGroup == 'सरकारी योजना') {
       if (n == 'नई सरकारी योजना') return false;
       if (n == 'योजना पात्रता') return true;
-      if (n.contains('आयुष्मान') && entry.contains('आयुष्मान')) return true;\n      if (n == 'योजना पात्रता') return true;
+      if (n.contains('आयुष्मान') && entry.contains('आयुष्मान')) return true;
       if (n.contains('मातृत्व') && entry.contains('मातृ वंदना')) return true;
       if (n.contains('बेटी शिक्षा') && entry.contains('सुकन्या')) return true;
       if (n.contains('वरिष्ठ नागरिक योजना') && entry.contains('वय वंदना')) return true;
