@@ -34,31 +34,19 @@ class GeminiApiService {
     return answer.trim();
   }
 
-  Future<String> sendTextOnlyMessage(String prompt, {List<Map<String, String>> history = const [], int maxOutputTokens = 2400}) async {
+  Future<String> sendTextOnlyMessage(String prompt, {List<Map<String, String>> history = const [], int maxOutputTokens = 2400, bool includeGovernanceProof = false}) async {
     final english = AppSettings.instance.language.value == 'en';
     final governance = await FirebaseFirestore.instance.collection('adminAiGovernance').doc('current').get();
     final storedRules = governance.data()?['rulesText'];
     final storedVersion = (governance.data()?['version'] as num?)?.toInt() ?? 0;
-    // A missing/legacy version-0 governance document must not make the
-    // bundled Admin rulebook unreadable. Use the same conservative baseline
-    // until an Admin-saved Firestore version is available; never trust a
-    // malformed stored document and never write to Firestore from Chat.
-    const bundledRules = '''
-SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
-1. ऐप के नियम सर्वोपरि हैं; किसी AI provider के अपने निर्देश इन नियमों को नहीं बदल सकते।
-2. Customer Chat को Admin diary, registry, rules, owner/private data या दूसरे ग्राहकों का डेटा कभी न दें।
-3. हर AI कार्य से पहले इस नियम-पुस्तक का नवीनतम संस्करण पढ़ें। नियम पढ़ने/लोड करने में विफलता हो तो कार्य रोकें।
-4. कोई paid tool, paid API या billing activation नहीं। पहले free/open-source विकल्प आज़माएँ; data migration/backup के बिना provider न बदलें।
-5. बिना Admin की स्पष्ट स्वीकृति डेटा delete, पैसा/भुगतान, खाता, सुरक्षा/अनुमति या access control में बदलाव नहीं।
-6. हर AI कार्य Draft Box में जाए; Admin Accept के बिना live बदलाव न करें।
-7. Done तभी जब जाँचने योग्य प्रमाण/लिंक/पढ़कर पुष्टि उपलब्ध हो। प्रमाण न हो तो pending रखें।
-8. पुराने चलते screens, services, data और notifications को न हटाएँ; duplicate feature न बनाएँ।
-9. Admin की स्पष्ट अनुमति के बिना Firestore रिकॉर्ड delete/update न करें।
-10. ग्राहक की निजी जानकारी, PIN, biometric template, API key या authentication token साझा न करें।
-''';
     final validStoredRules = storedRules is String && storedRules.trim().length >= 100 && storedVersion >= 1;
-    final rules = validStoredRules ? storedRules.trim() : bundledRules.trim();
-    final version = validStoredRules ? storedVersion : 1;
+    if (!validStoredRules) {
+      throw StateError(english
+        ? 'The saved Admin rulebook is missing or still version 0. Open Rulebook in Admin and save its verified version before using Admin Intelligence.'
+        : 'सुरक्षित Admin नियम किताब उपलब्ध नहीं है या उसका संस्करण शून्य है। Admin में नियम किताब खोलकर सत्यापित संस्करण सेव करें, उसके बाद ही Intelligent चलेगी।');
+    }
+    final rules = (storedRules as String).trim();
+    final version = storedVersion;
     final transcript = history.map((entry) =>
       (entry['role'] == 'model' ? (english ? 'Assistant: ' : 'सहायक: ') : (english ? 'User: ' : 'उपयोगकर्ता: ')) + (entry['text'] ?? '')).join('\n');
     final fullPrompt = transcript.isEmpty ? prompt : (english
@@ -71,10 +59,22 @@ SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
       'readyMessage': english ? 'I am ready' : 'मैं तैयार हूँ',
     });
     final answer = result['answer'];
-    if (answer is! String || answer.trim().isEmpty) {
-      throw StateError(english ? 'Gemini did not return a response from the Cloudflare Worker.' : 'Cloudflare Worker से Gemini का जवाब नहीं मिला।');
+    final readVersion = (result['rulesVersionRead'] as num?)?.toInt() ?? 0;
+    final evidence = result['readinessEvidence'];
+    final expectedEvidence = '[[RULEBOOK_VERSION_READ:$version]]';
+    if (answer is! String || answer.trim().isEmpty ||
+        readVersion != version ||
+        result['readinessRecordCreated'] != true ||
+        evidence != expectedEvidence) {
+      throw StateError(english
+        ? 'Gemini did not provide verified proof that it read Admin rulebook version $version.'
+        : 'Gemini ने Admin नियम किताब का संस्करण $version पढ़ने का सत्यापित प्रमाण नहीं दिया।');
     }
-    return '${english ? 'I am ready' : 'मैं तैयार हूँ'}\n${answer.trim()}';
+    if (!includeGovernanceProof) return answer.trim();
+    final proof = english
+      ? 'Admin rulebook version $version was read and recorded.'
+      : 'Admin नियम किताब का संस्करण $version पढ़ा और सुरक्षित दर्ज किया गया।';
+    return proof + '\n' + answer.trim();
   }
 
   Future<String> sendMessage(String prompt, {List<Map<String, String>> history = const [], Set<String>? allowedActionNames}) async {
