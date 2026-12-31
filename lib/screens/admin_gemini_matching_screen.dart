@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../widgets/brand_identity.dart';
 import 'package:flutter/services.dart';
 import '../services/gemini_matching_service.dart';
+import '../services/trash_action_coordinator.dart';
 import '../services/intelligent_diary_service.dart';
 import '../theme/app_theme.dart';
 
@@ -180,8 +181,8 @@ class _AdminGeminiMatchingScreenState extends State<AdminGeminiMatchingScreen>{
         ]))),
         actions:[
           TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('वापस')),
-          TextButton(onPressed:busy?null:()async{setDialog(()=>busy=true);try{await _service.reject(id);if(ctx.mounted)Navigator.pop(ctx);}catch(e){setDialog(()=>busy=false);if(ctx.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('$e')));}},child:const Text('Reject')),
-          OutlinedButton(onPressed:busy?null:()async{setDialog(()=>busy=true);try{await _service.reject(id);await _service.runBatch(force:true, excludeSourceId: d['sourceAId']?.toString(), excludeCandidateId: d['sourceBId']?.toString());if(ctx.mounted)Navigator.pop(ctx);}catch(e){setDialog(()=>busy=false);if(ctx.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('$e')));}},child:const Text('Another')),
+          TextButton(onPressed:busy?null:()async{setDialog(()=>busy=true);try{final moved = await TrashActionCoordinator.move(context: context, collection: 'matchingDrafts', id: id, displayName: 'Matching proposal $id');if(moved && ctx.mounted)Navigator.pop(ctx);}catch(e){setDialog(()=>busy=false);if(ctx.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('$e')));}},child:const Text('Reject')),
+          OutlinedButton(onPressed:busy?null:()async{setDialog(()=>busy=true);try{final moved = await TrashActionCoordinator.move(context: context, collection: 'matchingDrafts', id: id, displayName: 'Matching proposal $id');if(moved){await _service.runBatch(force:true, excludeSourceId: d['sourceAId']?.toString(), excludeCandidateId: d['sourceBId']?.toString());if(ctx.mounted)Navigator.pop(ctx);}}catch(e){setDialog(()=>busy=false);if(ctx.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('$e')));}},child:const Text('Another')),
           FilledButton(onPressed:busy||!consentA||!consentB?null:()async{setDialog(()=>busy=true);try{await _service.accept(id,d,p);if(ctx.mounted)Navigator.pop(ctx);if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('डील पक्की हुई। दोनों पक्षों के लिए संपर्क विवरण उपलब्ध करा दिए गए।')));}catch(e){setDialog(()=>busy=false);if(ctx.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('स्वीकृति नहीं हुई: $e')));}},child:Text(busy?'प्रतीक्षा…':'Accept • डील पक्की')),
         ],
       )));
