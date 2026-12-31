@@ -1219,6 +1219,24 @@ service cloud.firestore {
         && request.resource.data.updatedBy == request.auth.uid;
       allow delete: if false;
     }
+    // Audit may create Admin-review Drafts only. The app promotes one to
+    // Work Registry only after an explicit Admin Accept action.
+    match /localAdminDrafts/{draftId} {
+      allow get, list: if isApprovedAdmin();
+      allow create: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['id','title','details','category','cost','costType','createdAt','status','sourceCommandId','agentName','variantOfDraftId','imagePath','actionPayload','auditIdentity','sourcePaths','owner','reason','priority','permissionRequired','risk'])
+        && request.resource.data.id == draftId
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 180
+        && request.resource.data.details is string && request.resource.data.details.size() <= 3000
+        && request.resource.data.category is string && request.resource.data.category.size() <= 80
+        && request.resource.data.createdAt is string
+        && request.resource.data.status == 'pending'
+        && request.resource.data.auditIdentity is string && request.resource.data.auditIdentity == draftId;
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['pending','applied','github_pr_created'];
+      allow delete: if isApprovedAdmin() && hasTrashRecord('localAdminDrafts', draftId);
+    }
     match /adminWorkRegistry/{taskId} {
       allow get, list: if isApprovedAdmin();
       allow create, update: if isApprovedAdmin()
