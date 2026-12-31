@@ -159,7 +159,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
       return;
     }
     if (_name.text.trim().isEmpty ||
-        !RegExp(r'^[6-9][0-9]{9}$').hasMatch(phone) ||
+        !PlatformRecordMetadata.isValidPhone(phone, AppSettings.instance.country.value) ||
         guests < 1 || _eventLocation == null || _eventDate == null) {
       _showError(serviceText(context, 'कृपया सभी जरूरी जानकारी पूरी करें।'));
       return;
