@@ -1298,13 +1298,13 @@ class DailyUpdateEngine {
       return n == 'आवेदन दस्तावेज' && entry.isNotEmpty;
     }
     if (item.contentGroup == 'सरकारी योजना') {
-      if (n == 'नई सरकारी योजना' || n == 'योजना पात्रता') return false;
+      if (n == 'नई सरकारी योजना') return false;\n      if (n == 'योजना पात्रता') return true;
       if (n.contains('मातृत्व') && entry.contains('मातृ वंदना')) return true;
       if (n.contains('बेटी शिक्षा') && entry.contains('सुकन्या')) return true;
       if (n.contains('वरिष्ठ नागरिक योजना') && entry.contains('वय वंदना')) return true;
       if (n.contains('पेंशन जानकारी') && entry.contains('वृद्धावस्था पेंशन')) return true;
       if (n.contains('छात्रवृत्ति') && entry.contains('छात्रवृत्ति')) return true;
-      if (n.contains('किसान योजना') && entry.contains('किसान क्रेडिट कार्ड')) return true;
+      if (n.contains('किसान योजना') && (entry.contains('किसान क्रेडिट कार्ड') || entry.contains('PM-KISAN'))) return true;
       const keys = <String>['ई-श्रम','PM-KISAN','आयुष्मान','उज्ज्वला','जन-धन','अटल पेंशन','PM-SYM','आवास','सुकन्या','मातृ वंदना','वृद्धावस्था','छात्रवृत्ति','Vishwakarma','किसान क्रेडिट','खाद्य सुरक्षा','स्वनिधि','मुद्रा','Stand-Up','PMEGP','ग्रामीण आजीविका','PM पोषण','वय वंदना'];
       for (final key in keys) {
         if (n.toLowerCase().contains(key.toLowerCase()) && entry.toLowerCase().contains(key.toLowerCase())) return true;
@@ -1349,9 +1349,9 @@ class DailyUpdateEngine {
   }
 
   // A topic is live in the app when tapping it shows today's date-indexed content.
-  int get liveTopicCount => dailyServiceCatalogue.where((item) => item.hasDailyContent).length;
+  int get liveTopicCount => dailyServiceCatalogue.where((item) => !item.hasExternalLiveData && item.hasDailyContent).length;
   int get externalLiveTopicCount => dailyServiceCatalogue.where((item) => item.hasExternalLiveData).length;
-  int get remainingDailyContentTopics => dailyServiceCatalogue.length - liveTopicCount;
+  int get remainingDailyContentTopics => dailyServiceCatalogue.length - liveTopicCount - externalLiveTopicCount;
   Future<Map<String,String>> loadSolarTimes() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       throw StateError('स्थान सेवा बंद है।');
