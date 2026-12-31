@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'product_cloud_store.dart';
 import 'poster_draft_service.dart';
+import 'gemini_matching_service.dart';
 
 /// Executes only narrowly allow-listed, reversible Admin-approved operations.
 class AdminDraftActionService {
@@ -35,8 +36,53 @@ class AdminDraftActionService {
       case 'set_category_visibility': return _setCategoryVisibility(payload);
       case 'update_global_settings': return _updateGlobalSettings(payload);
       case 'publish_poster': return _publishPoster(payload);
+      case 'queue_government_research': return _queueGovernmentResearch(payload);
+      case 'run_matching': return _runMatching(payload);
       default: throw StateError('यह Action सुरक्षित सूची में उपलब्ध नहीं है। कोई बदलाव लागू नहीं हुआ।');
     }
+  }
+
+  Future<List<String>> _queueGovernmentResearch(Map<String, dynamic> payload) async {
+    if (payload.keys.any((key) => !{'type', 'requestType'}.contains(key))) {
+      throw ArgumentError('Research request में अज्ञात field मिला।');
+    }
+    final requestType = payload['requestType'];
+    if (requestType != 'jobs' && requestType != 'schemes') {
+      throw ArgumentError('नौकरी या योजना request type अमान्य है।');
+    }
+    final user = FirebaseAuth.instance.currentUser!;
+    final ref = await _db.collection('governmentSchemeRequests').add({
+      'requestedBy': user.uid,
+      'status': 'queued',
+      'createdAt': FieldValue.serverTimestamp(),
+      'scope': ['central', 'punjab'],
+      'domains': ['pib.gov.in', 'india.gov.in', 'upsc.gov.in', 'ibps.in'],
+      'requestedTypes': requestType == 'jobs' ? ['job'] : ['scheme'],
+      'requestSource': 'Smart Draft Box Admin Accept',
+    });
+    final check = await ref.get();
+    if (check.data()?['requestedBy'] != user.uid || check.data()?['status'] != 'queued') {
+      throw StateError('Research request queue में दोबारा पढ़कर सत्यापित नहीं हुई।');
+    }
+    return [requestType == 'jobs'
+        ? 'नौकरी स्रोत खोजने की request queue में दर्ज और सत्यापित हुई'
+        : 'सरकारी योजना स्रोत खोजने की request queue में दर्ज और सत्यापित हुई'];
+  }
+
+  Future<List<String>> _runMatching(Map<String, dynamic> payload) async {
+    if (payload.keys.any((key) => !{'type', 'matchingType'}.contains(key))) {
+      throw ArgumentError('Matching request में अज्ञात field मिला।');
+    }
+    final matchingType = payload['matchingType'];
+    if (matchingType != 'marriage' && matchingType != 'vehicle') {
+      throw ArgumentError('Matching प्रकार अमान्य है।');
+    }
+    final count = matchingType == 'marriage'
+        ? await GeminiMatchingService.instance.runBatch()
+        : await GeminiMatchingService.instance.runProviderBatch();
+    return [matchingType == 'marriage'
+        ? 'विवाह के $count matching प्रस्ताव तैयार हुए; confirm नहीं किए गए'
+        : 'गाड़ी/यात्रा के $count provider प्रस्ताव तैयार हुए; booking confirm नहीं हुई'];
   }
 
   Future<List<String>> _updateProduct(Map<String, dynamic> payload) async {
