@@ -41,6 +41,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/knowledge/SEVA_SANGAM_INTELLIGENT_MANUAL.md
+    - assets/knowledge/SEVA_SANGAM_INTELLIGENT_MANUAL_EN.md
     - assets/images/payment_qr.png
     - assets/images/09_vehicle_booking.jpg
     - assets/images/10_hotel_room_booking.jpg
