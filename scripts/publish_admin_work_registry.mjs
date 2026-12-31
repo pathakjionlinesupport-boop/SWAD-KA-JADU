@@ -133,6 +133,8 @@ function findComponents(items) {
   return [...byRoot.values()];
 }
 
+const findDuplicateGroups=items=>findComponents(items).filter(g=>g.length>1);
+
 const groups=findDuplicateGroups(records);
 const duplicateRecords=groups.reduce((n,g)=>n+g.length-1,0);
 const uniqueWorkItems=records.length-duplicateRecords;
