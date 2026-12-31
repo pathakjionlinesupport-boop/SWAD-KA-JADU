@@ -52,6 +52,33 @@ class _AdminPlatformCatalogueScreenState extends State<AdminPlatformCatalogueScr
     await _save(service, subservices: next);
   }
 
+  Future<void> _chooseServiceIcon(PlatformServiceDefinition service) async {
+    const icons = <IconData>[
+      Icons.restaurant_menu_rounded, Icons.home_repair_service_rounded,
+      Icons.temple_hindu_rounded, Icons.favorite_rounded,
+      Icons.celebration_rounded, Icons.travel_explore_rounded,
+      Icons.work_rounded, Icons.local_shipping_rounded,
+    ];
+    final selected = await showDialog<int>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('सेवा का आइकॉन चुनें'),
+      content: Wrap(spacing: 10, runSpacing: 10, children: [
+        for (final icon in icons)
+          IconButton.filledTonal(
+            onPressed: () => Navigator.pop(ctx, icon.codePoint),
+            icon: Icon(icon),
+            tooltip: icon.codePoint.toString(),
+          ),
+      ]),
+    ));
+    if (selected == null) return;
+    try {
+      await PlatformCatalogueService.instance.saveService(PlatformServiceDefinition(
+        id: service.id, name: service.name, iconCodePoint: selected,
+        sortOrder: service.sortOrder, enabled: service.enabled, subservices: service.subservices,
+      ));
+    } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('आइकॉन नहीं बदला: $e'))); }
+  }
+
   Future<void> _addSubservice(PlatformServiceDefinition service) async {
     final name = await _ask('नई उप-सेवा का नाम', '');
     if (name == null || name.trim().isEmpty) return;
@@ -107,6 +134,11 @@ class _AdminPlatformCatalogueScreenState extends State<AdminPlatformCatalogueScr
                     title: const Text('सेवा का नाम बदलें'),
                     trailing: const Icon(Icons.edit_outlined),
                     onTap: _saving ? null : () async { final value = await _ask('सेवा का नाम', service.name); if (value != null && value.isNotEmpty) await _save(service, name: value); },
+                  ),
+                  ListTile(
+                    title: const Text('सेवा का आइकॉन बदलें'),
+                    trailing: const Icon(Icons.palette_outlined),
+                    onTap: _saving ? null : () => _chooseServiceIcon(service),
                   ),
                   for (final sub in service.subservices)
                     ListTile(
