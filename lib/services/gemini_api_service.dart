@@ -1,4 +1,5 @@
 import 'admin_worker_client.dart';
+import 'app_settings.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 /// Gemini credentials stay in Cloudflare Worker Secrets, never in the APK.
@@ -59,7 +60,7 @@ SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
       'prompt': fullPrompt,
       'rulesText': rules.trim(),
       'rulesVersion': version,
-      'readyMessage': 'I am ready',
+      'readyMessage': AppSettings.instance.language.value == 'en' ? 'I am ready' : 'मैं तैयार हूँ',
     });
     final answer = result['answer'];
     if (answer is! String || answer.trim().isEmpty) {
