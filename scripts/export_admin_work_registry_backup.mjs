@@ -51,6 +51,13 @@ const score = d => {
   return verifiedDone + history(d).length*100 + (String(d.evidence||'').trim()?20:0) + (d.createdAt ? 1:0);
 };
 const sha256 = value => crypto.createHash('sha256').update(value).digest('hex');
+function stable(value) {
+  if (Array.isArray(value)) return value.map(stable);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.keys(value).sort().map(key => [key, stable(value[key])]));
+  }
+  return value;
+}
 function splitByBytes(items, maxBytes) {
   const chunks=[]; let current=[]; let size=2;
   for (const item of items) {
@@ -76,7 +83,7 @@ if(records.length!==expectedCount) {
   throw new Error('COUNT_MISMATCH: expected '+expectedCount+', received '+records.length+'. No backup was marked complete; no source record was changed.');
 }
 const exportedAt=new Date().toISOString();
-const canonical=JSON.stringify({collection:'adminWorkRegistry',projectId:account.project_id,exportedAt,count:records.length,records});
+const canonical=JSON.stringify(stable({collection:'adminWorkRegistry',projectId:account.project_id,exportedAt,count:records.length,records}));
 const digest=sha256(canonical);
 
 const parent=records.map((_,i)=>i);
@@ -116,7 +123,7 @@ async function writeChunks(collectionName, chunks, contentKey) {
     const end=Math.min(offset+400,chunks.length);
     for(let i=offset;i<end;i++) {
       const chunk=chunks[i];
-      const serialized=contentKey==='records' ? JSON.stringify(chunk) : chunk;
+      const serialized=contentKey==='records' ? JSON.stringify(stable(chunk)) : chunk;
       batch.create(backupRef.collection(collectionName).doc(String(i).padStart(4,'0')),{
         chunkIndex:i,
         ...(contentKey==='records'?{recordCount:chunk.length}:{}),
@@ -131,8 +138,9 @@ await writeChunks('reportChunks',reportChunks,'content');
 
 const storedRecordChunks=await backupRef.collection('recordChunks').orderBy('chunkIndex').get();
 const restoredRecords=storedRecordChunks.docs.flatMap(doc=>doc.data().records||[]);
-const verifyCanonical=JSON.stringify({collection:'adminWorkRegistry',projectId:account.project_id,exportedAt,count:restoredRecords.length,records:restoredRecords});
-if(restoredRecords.length!==records.length||sha256(verifyCanonical)!==digest) {
+const verifyCanonical=JSON.stringify(stable({collection:'adminWorkRegistry',projectId:account.project_id,exportedAt,count:restoredRecords.length,records:restoredRecords}));
+const chunkChecksumsValid=storedRecordChunks.docs.every(doc=>sha256(JSON.stringify(stable(doc.data().records||[])))===doc.data().sha256);
+if(restoredRecords.length!==records.length||sha256(verifyCanonical)!==digest||!chunkChecksumsValid) {
   throw new Error('Permanent Firestore backup read-back/checksum verification failed; backup remains marked writing.');
 }
 const storedReportChunks=await backupRef.collection('reportChunks').orderBy('chunkIndex').get();
