@@ -69,10 +69,17 @@ const pathOverlap = (a,b) => {
   let n=0; for(const x of A) if(B.has(x)) n++;
   return n/Math.min(A.size,B.size);
 };
+const titleVariants=item=>[...new Set([item.title,...(item.identityTitles||[]),...(item.titleAliases||[])].filter(Boolean))];
+const pathVariants=item=>[...new Set([...(item.sourcePaths||[]),...(item.identityPaths||[]),...(item.sourcePathAliases||[])].filter(Boolean))];
 const sameWork = (a,b) => {
-  if(norm(a.title)===norm(b.title)) return true;
-  const ts=titleSimilarity(a.title,b.title), ps=pathOverlap(a.sourcePaths,b.sourcePaths);
-  return (ts>=0.82 && ps>=0.50) || (ts>=0.72 && ps>=0.85);
+  const titlesA=titleVariants(a), titlesB=titleVariants(b);
+  const pathsA=pathVariants(a), pathsB=pathVariants(b);
+  for(const ta of titlesA) for(const tb of titlesB) {
+    if(norm(ta)===norm(tb)) return true;
+    const ts=titleSimilarity(ta,tb), ps=pathOverlap(pathsA,pathsB);
+    if((ts>=0.82 && ps>=0.50) || (ts>=0.72 && ps>=0.85)) return true;
+  }
+  return false;
 };
 const identityFor = task => crypto.createHash('sha256')
   .update(norm(task.title)+'|'+[...pathSet(task.sourcePaths)].sort().join('|')).digest('hex').slice(0,32);
@@ -80,7 +87,17 @@ const identityFor = task => crypto.createHash('sha256')
 initializeApp({credential:cert(serviceAccount),projectId});
 const db=getFirestore();
 const existing=await db.collection('adminWorkRegistry').get();
-const records=existing.docs.map(doc=>({id:doc.id,...doc.data()}));
+const records=await Promise.all(existing.docs.map(async doc=>{
+  const data=doc.data();
+  const history=await doc.ref.collection('auditHistory').get();
+  const historicalTitles=history.docs.flatMap(h=>[h.data().priorTitle,h.data().observedTitle]).filter(Boolean);
+  const historicalPaths=history.docs.flatMap(h=>[...(h.data().priorSourcePaths||[])]);
+  return {
+    id:doc.id,...data,
+    identityTitles:[...new Set([...(data.identityTitles||[]),data.title,...historicalTitles].filter(Boolean))],
+    identityPaths:[...new Set([...(data.identityPaths||[]),...(data.sourcePaths||[]),...historicalPaths].filter(Boolean))]
+  };
+}));
 function findDuplicateGroups(items) {
   const parent=items.map((_,i)=>i);
   const root=i=>parent[i]===i?i:(parent[i]=root(parent[i]));
@@ -121,6 +138,8 @@ for(const rawTask of tasks) {
   const payload={
     taskId:stable,
     taskIdentity:old.taskIdentity||identityFor(task),
+    identityTitles:[...new Set([...(old.identityTitles||[]),old.title,task.title].filter(Boolean))],
+    identityPaths:[...new Set([...(old.identityPaths||[]),...(old.sourcePaths||[]),...paths].filter(Boolean))],
     title:task.title.trim().slice(0,180),
     details:String(task.details||'').slice(0,3000),
     owner:old.owner||task.owner,
