@@ -89,14 +89,33 @@ class PlatformCatalogueService {
   }
 
   Stream<List<PlatformServiceDefinition>> watchServices() => _db.collection('platformServices').snapshots().map((snapshot) {
-    final stored = {for (final doc in snapshot.docs) doc.id: PlatformServiceDefinition.fromMap(doc.data())};
-    final merged = defaults.map((fallback) => stored[fallback.id] ?? fallback).toList();
-    for (final extra in stored.values) {
-      if (!defaults.any((item) => item.id == extra.id)) merged.add(extra);
+    final stored = {for (final doc in snapshot.docs) doc.id: doc.data()};
+    final merged = defaults.map((fallback) {
+      final data = stored[fallback.id];
+      if (data == null) return fallback;
+      return PlatformServiceDefinition(
+        id: fallback.id,
+        name: data['name'] is String && (data['name'] as String).isNotEmpty ? data['name'] as String : fallback.name,
+        iconCodePoint: data['iconCodePoint'] is int ? data['iconCodePoint'] as int : fallback.iconCodePoint,
+        sortOrder: data['sortOrder'] is int ? data['sortOrder'] as int : fallback.sortOrder,
+        enabled: data['enabled'] is bool ? data['enabled'] as bool : fallback.enabled,
+        subservices: data['subservices'] is List
+          ? (data['subservices'] as List).whereType<Map>().map((e) => PlatformSubservice.fromMap(Map<String, dynamic>.from(e))).toList()
+          : fallback.subservices,
+      );
+    }).toList();
+    for (final doc in snapshot.docs.where((d) => !defaults.any((item) => item.id == d.id))) {
+      merged.add(PlatformServiceDefinition.fromMap(doc.data()));
     }
     merged.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
     return merged;
   });
+
+  Stream<DocumentSnapshot<Map<String, dynamic>>> watchLocationAvailability(String countryCode, String city) {
+    final cc = countryCode.trim().toUpperCase();
+    final key = '${cc}_${city.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_')}';
+    return _db.collection('platformServiceAvailability').doc(key).snapshots();
+  }
 
   Future<void> saveService(PlatformServiceDefinition service) async {
     await _requireAdmin();
