@@ -538,7 +538,7 @@ String dailyContentGroupFor(DailyServiceItem item) {
   };
   if (liveOnlyIds.contains(id) || item.hasExternalLiveData) return '';
   if (c == 'कैलेंडर-त्यौहार') {
-    if (id.endsWith('-01') || id.endsWith('-02') || id.endsWith('-03') || id.endsWith('-04') || id.endsWith('-05') || id.endsWith('-06')) return 'व्रत-त्यौहार';
+    if (id.endsWith('-01') || id.endsWith('-02') || id.endsWith('-03')) return 'व्रत-त्यौहार';
     return 'विषय मार्गदर्शन';
   }
   if (c == 'मौसम-खेती' || c == 'भाव-पैसा' || c == 'नौकरी-परीक्षा' || c == 'यात्रा-स्थानीय') return 'विषय मार्गदर्शन';
@@ -1323,7 +1323,6 @@ class DailyUpdateEngine {
     final content = _dailyContentGroups()[group];
     if (content == null || content.isEmpty) return '';
     final relevant = content.where((entry) => _contentMatchesTopic(item, entry)).toList();
-    if ((group == 'सरकारी कागज' || group == 'सरकारी योजना' || group == 'बचत सुझाव') && relevant.isEmpty) return '';
     final pool = relevant.isNotEmpty ? relevant : content;
     return '${item.name}\n${pool[_idx(date, pool.length)]}';
   }
