@@ -55,8 +55,15 @@ class AdminWorkRegistryScreen extends StatelessWidget {
     if(raw=='done' && (d['evidence'] is! String || (d['evidence'] as String).trim().isEmpty)) return 'pending';
     return raw;
   }
-  String _label(String s)=>switch(s){'running'=>'चल रहा है','done'=>'हो गया',_=>'बाकी है'};
-  String _priorityLabel(dynamic value)=>switch((value??'medium').toString()){'high'=>'बहुत जरूरी','medium'=>'सामान्य','low'=>'कम जरूरी',_=>'सामान्य'};
+  String _labelFor(String s, bool english) => english
+      ? switch(s){'running'=>'Running','done'=>'Completed','blocked'=>'Blocked',_=>'Pending'}
+      : switch(s){'running'=>'चल रहा है','done'=>'हो गया','blocked'=>'अटका है',_=>'बाकी है'};
+  String _priorityLabelFor(dynamic value, bool english) => english
+      ? switch((value??'medium').toString()){'high'=>'High','medium'=>'Medium','low'=>'Low',_=>'Medium'}
+      : switch((value??'medium').toString()){'high'=>'बहुत जरूरी','medium'=>'सामान्य','low'=>'कम जरूरी',_=>'सामान्य'};
+  String _titleFor(Map<String,dynamic> d, bool english) => english
+      ? (d['titleEn']??d['title']??'Work').toString()
+      : (d['titleHi']??d['simpleTitle']??_simpleTitle(d)).toString();
   String _simpleTitle(Map<String,dynamic> d) {
     final supplied=(d['titleHi']??d['simpleTitle']??'').toString().trim();
     if(supplied.isNotEmpty)return supplied;
@@ -145,7 +152,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Row(children:[BrandEmblem(size:28),const SizedBox(width:8),const Expanded(child:Text('काम की सूची'))])),
+    appBar:AppBar(title:Row(children:[BrandEmblem(size:28),const SizedBox(width:8),Expanded(child:Text(Localizations.localeOf(context).languageCode == 'en' ? 'Work List' : 'काम की सूची'))])),
     body:StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
       stream:FirebaseFirestore.instance.collection('adminWorkRegistry').orderBy('updatedAt',descending:true).snapshots(),
       builder:(context,snapshot){
@@ -156,41 +163,50 @@ class AdminWorkRegistryScreen extends StatelessWidget {
         final uniqueByKey=<String,QueryDocumentSnapshot<Map<String,dynamic>>>{};
         for(final doc in docs){uniqueByKey.putIfAbsent(_workKey(doc.data(),doc.id),()=>doc);}
         final actual=uniqueByKey.values.toList();
+        int rank(Map<String,dynamic> d) => switch((d['priority']??'medium').toString()){'high'=>0,'medium'=>1,'low'=>2,_=>1};
+        actual.sort((a,b)=>rank(a.data()).compareTo(rank(b.data())));
         final running=actual.where((d)=>_status(d.data())=='running').toList();
         final countFor=(String owner)=>actual.where((d)=>(d.data()['owner']??'Admin')==owner).length;
         return ListView(padding:const EdgeInsets.all(12),children:[
-          Text('कुल असली काम ${actual.length} • Gemini: ${countFor('Gemini')} • रजिया: ${countFor('रजिया')} • Admin: ${countFor('Admin')}',style:const TextStyle(fontWeight:FontWeight.w900)),
-          if(running.isNotEmpty)Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Text('अभी केवल “${_simpleTitle(running.first.data())}” काम चल रहा है।',style:const TextStyle(fontWeight:FontWeight.w800))),
-          for(final doc in actual) _taskCard(context,doc),
+          Text(Localizations.localeOf(context).languageCode == 'en'
+            ? 'Actual work ${actual.length} • Gemini: ${countFor('Gemini')} • Razia: ${countFor('रजिया')} • Admin: ${countFor('Admin')}'
+            : 'कुल असली काम ${actual.length} • जेमिनी: ${countFor('Gemini')} • रजिया: ${countFor('रजिया')} • एडमिन: ${countFor('Admin')}',style:const TextStyle(fontWeight:FontWeight.w900)),
+          if(running.isNotEmpty)Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Text(Localizations.localeOf(context).languageCode == 'en' ? 'Only “${_titleFor(running.first.data(),true)}” is running.' : 'अभी केवल “${_titleFor(running.first.data(),false)}” काम चल रहा है।',style:const TextStyle(fontWeight:FontWeight.w800))),
+          for(var i=0;i<actual.length;i++) _taskCard(context,actual[i],i+1),
         ]);
       }),
   );
-  Widget _taskCard(BuildContext context,QueryDocumentSnapshot<Map<String,dynamic>> doc){
+  Widget _taskCard(BuildContext context,QueryDocumentSnapshot<Map<String,dynamic>> doc,int order){
     final d=doc.data(), status=_status(d), owner=(d['owner']??'Admin').toString(), reason=(d['reason']??'').toString(), evidence=(d['evidence']??'').toString();
-    final paths=(d['sourcePaths'] as List? ?? []).map((e)=>e.toString()).join(', ');
+    final english=Localizations.localeOf(context).languageCode == 'en';
+    final ownerDisplay=english ? (owner=='रजिया'?'Razia':owner=='Admin'?'Admin':'Gemini') : (owner=='Gemini'?'जेमिनी':owner=='Admin'?'एडमिन':'रजिया');
+    final method=(d['howTo']??d['method']??d['steps']??'').toString().trim();
+    final appPath=(d['appPath']??d['navigationPath']??d['screenPath']??'').toString().trim();
+    final ownerReason=(d['ownerReason']??d['assignmentReason']??'').toString().trim();
+    final details=(english ? d['detailsEn'] : d['detailsHi'])?.toString().trim() ?? '';
     return Card(child:Padding(padding:const EdgeInsets.all(10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Text(_simpleTitle(d),maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w900)),
-      const SizedBox(height:4),Text('जिम्मेदार: $owner • ${_label(status)} • जरूरी: ${_priorityLabel(d['priority'])}'),
+      Text((english?'Order ':'क्रम ')+order.toString()+' • '+_titleFor(d,english),maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w900)),
+      const SizedBox(height:4),Text((english?'Owner: ':'जिम्मेदार: ')+ownerDisplay+' • '+_labelFor(status,english)+' • '+(english?'Priority: ':'जरूरी: ')+_priorityLabelFor(d['priority'],english)),
       ExpansionTile(
         tilePadding:EdgeInsets.zero,childrenPadding:const EdgeInsets.only(bottom:8),
-        title:const Text('काम का पूरा विवरण',style:TextStyle(fontSize:12)),
+        title:Text(english?'Full work details':'काम का पूरा विवरण',style:const TextStyle(fontSize:12)),
         children:[
-          if((d['title']??'').toString().isNotEmpty)Text('मूल नाम: ${d['title']}'),
-          if((d['details']??'').toString().isNotEmpty)Text((d['details']??'').toString()),
-          Text('पहचान: ${doc.id}',style:const TextStyle(fontSize:10)),
-          if(paths.isNotEmpty)Text('स्रोत फाइलें: $paths',style:const TextStyle(fontSize:11)),
+          if(details.isNotEmpty)Text(details) else Text(english?'Description in this language is not recorded.':'इस भाषा में काम का विवरण अभी दर्ज नहीं है।'),
+          if(method.isNotEmpty)Text((english?'Method: ':'तरीका: ')+method) else Text(english?'Method is not recorded.':'काम करने का तरीका अभी दर्ज नहीं है।'),
+          if(appPath.isNotEmpty)Text((english?'In-app route: ':'ऐप में रास्ता: ')+appPath) else Text(english?'Exact in-app route is not recorded.':'ऐप में सही रास्ता अभी दर्ज नहीं है।'),
+          if(ownerReason.isNotEmpty)Text((english?'Owner reason: ':'जिम्मेदारी का कारण: ')+ownerReason) else Text(english?'Owner assignment reason is not recorded.':'जिम्मेदारी देने का कारण अभी दर्ज नहीं है।'),
         ],
       ),
-      if(reason.isNotEmpty)Text('कारण: $reason'),
-      if(status=='blocked')Text('अटका: ${_days(d)} दिन • दोहराया कारण: ${d['repeatReasonCount']??0} • प्रयास: ${(d['attempts'] as List? ?? []).length}'),
+      if(reason.isNotEmpty)Text((english?'Reason: ':'कारण: ')+reason),
+      if(status=='blocked')Text(english ? 'Blocked: ${_days(d)} days • repeated reason: ${d['repeatReasonCount']??0} • attempts: ${(d['attempts'] as List? ?? []).length}' : 'अटका: ${_days(d)} दिन • दोहराया कारण: ${d['repeatReasonCount']??0} • प्रयास: ${(d['attempts'] as List? ?? []).length}'),
       for(final attempt in (d['attempts'] as List? ?? []).whereType<Map>().toList().reversed.take(3))
-        Text('प्रयास: ${attempt['action']??''} • ${attempt['date']??attempt['at']??''}${attempt['tried']==null?'':' • आज़माया: ${attempt['tried']}'}',style:const TextStyle(fontSize:11)),
+        Text(english ? 'Attempt: ${attempt['action']??''} • ${attempt['date']??attempt['at']??''}${attempt['tried']==null?'':' • tried: ${attempt['tried']}'}' : 'प्रयास: ${attempt['action']??''} • ${attempt['date']??attempt['at']??''}${attempt['tried']==null?'':' • आज़माया: ${attempt['tried']}'}',style:const TextStyle(fontSize:11)),
       if(evidence.isNotEmpty)Text('सबूत: $evidence'),
       if(d['permissionRequired']==true)const Text('इस काम के लिए Admin अनुमति जरूरी है।'),
       Wrap(spacing:8,children:[
-        if(status=='pending'||status=='blocked')OutlinedButton(onPressed:()=>_start(context,doc),child:const Text('एक काम शुरू करें')),
-        if(status=='running')FilledButton(onPressed:()=>_finish(context,doc),child:const Text('सबूत देकर पूरा करें')),
-        if(status=='running'||status=='blocked')TextButton(onPressed:()=>_block(context,doc),child:const Text('अटका दर्ज करें')),
+        if(status=='pending'||status=='blocked')OutlinedButton(onPressed:()=>_start(context,doc),child:Text(english?'Start one task':'एक काम शुरू करें')),
+        if(status=='running')FilledButton(onPressed:()=>_finish(context,doc),child:Text(english?'Complete with evidence':'सबूत देकर पूरा करें')),
+        if(status=='running'||status=='blocked')TextButton(onPressed:()=>_block(context,doc),child:Text(english?'Mark blocked':'अटका दर्ज करें')),
       ]),
     ])));
   }
