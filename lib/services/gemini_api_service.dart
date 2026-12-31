@@ -61,10 +61,12 @@ class GeminiApiService {
     final answer = result['answer'];
     final readVersion = (result['rulesVersionRead'] as num?)?.toInt() ?? 0;
     final evidence = result['readinessEvidence'];
+    final readinessRecordId = (result['readinessRecordId'] as num?)?.toInt() ?? 0;
     final expectedEvidence = '[[RULEBOOK_VERSION_READ:$version]]';
     if (answer is! String || answer.trim().isEmpty ||
         readVersion != version ||
         result['readinessRecordCreated'] != true ||
+        readinessRecordId < 1 ||
         evidence != expectedEvidence) {
       throw StateError(english
         ? 'Gemini did not provide verified proof that it read Admin rulebook version $version.'
