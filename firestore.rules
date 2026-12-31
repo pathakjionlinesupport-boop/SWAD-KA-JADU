@@ -21,6 +21,20 @@ service cloud.firestore {
         ];
     }
 
+    function hasTrashRecord(collectionName, recordId) {
+      let trashPath = /databases/$(database)/documents/adminTrash/$(collectionName + '__' + recordId);
+      return existsAfter(trashPath)
+        && getAfter(trashPath).data.sourceCollection == collectionName
+        && getAfter(trashPath).data.sourceId == recordId;
+    }
+
+    function hasExistingTrashRecord(collectionName, recordId) {
+      let trashPath = /databases/$(database)/documents/adminTrash/$(collectionName + '__' + recordId);
+      return exists(trashPath)
+        && get(trashPath).data.sourceCollection == collectionName
+        && get(trashPath).data.sourceId == recordId;
+    }
+
     function ownCustomerAfterWrite() {
       return getAfter(
         /databases/$(database)/documents/customers/$(request.auth.uid)
@@ -216,58 +230,46 @@ service cloud.firestore {
     match /products/{productId} {
       allow read: if isApprovedAdmin() || resource.data.available == true;
       allow create: if isApprovedAdmin()
-        && request.resource.data.keys().hasOnly([
-          'id', 'name', 'description', 'categoryId', 'price',
-          'available', 'imageUrl', 'discountPercent', 'createdAt', 'updatedAt', 'createdBy', 'legacyId'
-        ])
-        && request.resource.data.keys().hasAll([
-          'id', 'name', 'description', 'categoryId', 'price',
-          'available', 'createdAt', 'updatedAt', 'createdBy'
-        ])
+        && request.resource.data.keys().hasOnly(['id','name','description','categoryId','price','available','imageUrl','discountPercent','createdAt','updatedAt','createdBy','legacyId','restoredFromTrash'])
+        && request.resource.data.keys().hasAll(['id','name','description','categoryId','price','available','createdAt','updatedAt','createdBy'])
         && (!request.resource.data.keys().hasAny(['legacyId']) || request.resource.data.legacyId is string)
-        && (!request.resource.data.keys().hasAny(['imageUrl']) || request.resource.data.imageUrl is string)
+        && (!request.resource.data.keys().hasAny(['imageUrl']) || (request.resource.data.imageUrl is string && request.resource.data.imageUrl.size() <= 850000))
         && (!request.resource.data.keys().hasAny(['discountPercent']) || (request.resource.data.discountPercent is int && request.resource.data.discountPercent >= 0 && request.resource.data.discountPercent <= 100))
         && request.resource.data.id == productId
-        && request.resource.data.name is string
-        && request.resource.data.description is string
+        && request.resource.data.name is string && request.resource.data.description is string
         && request.resource.data.categoryId is string
-        && request.resource.data.price is number
-        && request.resource.data.price > 0
+        && request.resource.data.price is number && request.resource.data.price > 0
         && request.resource.data.available is bool
-        && request.resource.data.createdBy == request.auth.uid
+        && (request.resource.data.createdBy == request.auth.uid || (request.resource.data.restoredFromTrash == true && hasExistingTrashRecord('products', productId)))
         && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time;
+        && request.resource.data.updatedAt == request.time
+        && (!request.resource.data.keys().hasAny(['restoredFromTrash']) || (request.resource.data.restoredFromTrash == true && hasExistingTrashRecord('products', productId)));
       allow update: if isApprovedAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['name', 'description', 'categoryId', 'price', 'available', 'imageUrl', 'discountPercent', 'updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','description','categoryId','price','available','imageUrl','discountPercent','updatedAt'])
         && request.resource.data.id == resource.data.id
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.createdBy == resource.data.createdBy
-        && request.resource.data.name is string
-        && request.resource.data.description is string
+        && request.resource.data.name is string && request.resource.data.description is string
         && request.resource.data.categoryId is string
-        && request.resource.data.price is number
-        && request.resource.data.price > 0
+        && request.resource.data.price is number && request.resource.data.price > 0
         && request.resource.data.available is bool
-        && (!request.resource.data.keys().hasAny(['imageUrl']) || request.resource.data.imageUrl is string)
+        && (!request.resource.data.keys().hasAny(['imageUrl']) || (request.resource.data.imageUrl is string && request.resource.data.imageUrl.size() <= 850000))
         && (!request.resource.data.keys().hasAny(['discountPercent']) || (request.resource.data.discountPercent is int && request.resource.data.discountPercent >= 0 && request.resource.data.discountPercent <= 100))
         && request.resource.data.updatedAt == request.time;
-      allow delete: if false;
+      allow delete: if isApprovedAdmin() && hasTrashRecord('products', productId);
     }
 
-    // Public category visibility; only approved Admins can change it.
     match /categorySettings/current {
       allow read: if true;
       allow create, update: if isApprovedAdmin()
-        && request.resource.data.keys().hasOnly(['visibleCategoryIds', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['visibleCategoryIds','updatedAt'])
         && request.resource.data.visibleCategoryIds is list
         && request.resource.data.visibleCategoryIds.size() >= 1
-        && request.resource.data.visibleCategoryIds.size() <= 8
+        && request.resource.data.visibleCategoryIds.size() <= 100
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }
 
-    // Current published campaign poster. The app stores a size-limited image.
     match /publishedPosters/current {
       allow read: if true;
       allow create, update: if isApprovedAdmin()
@@ -308,76 +310,106 @@ service cloud.firestore {
 
     // Customer orders are submitted by the authenticated customer and are visible
     // only to that customer and the two approved owner accounts.
-    match /orders/{orderId} {
-      allow get, list: if isApprovedAdmin()
-        || (signedIn() && resource.data.uid == request.auth.uid);
+    match /productOrderLinks/{productId} {
+      allow get, list: if isApprovedAdmin();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['productId','orderCount','lastOrderId','updatedAt'])
+        && request.resource.data.productId == productId
+        && request.resource.data.orderCount == 1
+        && request.resource.data.lastOrderId is string
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.productIds.hasAny([productId])
+        && request.resource.data.updatedAt == request.time;
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['orderCount','lastOrderId','updatedAt'])
+        && request.resource.data.productId == resource.data.productId
+        && request.resource.data.orderCount == resource.data.orderCount + 1
+        && request.resource.data.lastOrderId is string
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.productIds.hasAny([productId])
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
 
+    match /orders/{orderId} {
+      allow get, list: if isApprovedAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if signedIn()
         && request.auth.token.email_verified == true
         && request.resource.data.keys().hasOnly([
-          'uid', 'customerEmail', 'customerName', 'customerPhone',
-          'deliveryAddress', 'deliveryLatitude', 'deliveryLongitude', 'items', 'total', 'itemCount', 'utr',
-          'orderStatus', 'paymentStatus', 'createdAt'
+          'recordId','serviceKey','countryCode','countryName','city','currencyCode','requestedCurrencyCode',
+          'currencyConversionStatus','baseCurrencyCode','baseTotalInr','availabilityStatus','paymentMethod',
+          'uid','customerEmail','customerName','customerPhone','deliveryAddress','deliveryLatitude','deliveryLongitude',
+          'items','productIds','total','itemCount','utr','orderStatus','paymentStatus','createdAt'
         ])
         && request.resource.data.keys().hasAll([
-          'uid', 'customerEmail', 'customerName', 'customerPhone',
-          'deliveryAddress', 'deliveryLatitude', 'deliveryLongitude', 'items', 'total', 'itemCount', 'utr',
-          'orderStatus', 'paymentStatus', 'createdAt'
+          'recordId','serviceKey','countryCode','countryName','city','currencyCode','requestedCurrencyCode',
+          'currencyConversionStatus','baseCurrencyCode','baseTotalInr','availabilityStatus','paymentMethod',
+          'uid','customerEmail','customerName','customerPhone','deliveryAddress','deliveryLatitude','deliveryLongitude',
+          'items','total','itemCount','utr','orderStatus','paymentStatus','createdAt'
         ])
+        && request.resource.data.recordId == orderId
+        && request.resource.data.serviceKey == 'swad_ka_jadu'
+        && request.resource.data.countryCode is string && request.resource.data.countryCode.matches('^[A-Z]{2}$')
+        && request.resource.data.countryName is string && request.resource.data.countryName.size() > 0 && request.resource.data.countryName.size() <= 100
+        && request.resource.data.city is string && request.resource.data.city.size() > 0 && request.resource.data.city.size() <= 100
+        && request.resource.data.currencyCode is string && request.resource.data.currencyCode.matches('^[A-Z]{3}$')
+        && request.resource.data.requestedCurrencyCode is string && request.resource.data.requestedCurrencyCode.matches('^[A-Z]{3}$')
+        && request.resource.data.currencyConversionStatus in ['converted','rate_unavailable']
+        && request.resource.data.baseCurrencyCode == 'INR'
+        && request.resource.data.baseTotalInr is number && request.resource.data.baseTotalInr > 0
+        && request.resource.data.availabilityStatus in ['available','unavailable']
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.customerEmail == request.auth.token.email
-        && request.resource.data.customerName is string
-        && request.resource.data.customerName.size() > 0
-        && request.resource.data.customerName.size() <= 100
-        && request.resource.data.customerPhone is string
-        && request.resource.data.customerPhone.matches('^[6-9][0-9]{9}$')
-        && request.resource.data.deliveryAddress is string
-        && request.resource.data.deliveryAddress.size() >= 8
-        && request.resource.data.deliveryAddress.size() <= 500
-        && request.resource.data.deliveryLatitude is number
-        && request.resource.data.deliveryLatitude >= 29.82
-        && request.resource.data.deliveryLatitude <= 30.00
-        && request.resource.data.deliveryLongitude is number
-        && request.resource.data.deliveryLongitude >= 77.95
-        && request.resource.data.deliveryLongitude <= 78.25
-        && request.resource.data.items is list
-        && request.resource.data.items.size() > 0
-        && request.resource.data.items.size() <= 40
-        && request.resource.data.total is number
-        && request.resource.data.total > 0
-        && request.resource.data.itemCount is int
-        && request.resource.data.itemCount > 0
+        && request.resource.data.customerName is string && request.resource.data.customerName.size() > 0 && request.resource.data.customerName.size() <= 100
+        && request.resource.data.customerPhone is string && request.resource.data.customerPhone.matches('^([6-9][0-9]{9}|\\+[1-9][0-9]{7,14})$')
+        && request.resource.data.deliveryAddress is string && request.resource.data.deliveryAddress.size() >= 2 && request.resource.data.deliveryAddress.size() <= 500
+        && request.resource.data.deliveryLatitude is number && request.resource.data.deliveryLatitude >= -90 && request.resource.data.deliveryLatitude <= 90
+        && request.resource.data.deliveryLongitude is number && request.resource.data.deliveryLongitude >= -180 && request.resource.data.deliveryLongitude <= 180
+        && request.resource.data.items is list && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 40
+        && request.resource.data.productIds is list && request.resource.data.productIds.size() > 0 && request.resource.data.productIds.size() <= 40
+        && request.resource.data.total is number && request.resource.data.total > 0
+        && request.resource.data.itemCount is int && request.resource.data.itemCount > 0
         && request.resource.data.utr is string
-        && request.resource.data.utr.matches('^[0-9]{8,20}$')
         && request.resource.data.orderStatus == 'new'
-        && request.resource.data.paymentStatus == 'pending_verification'
-        && request.resource.data.createdAt == request.time;
-
+        && request.resource.data.createdAt == request.time
+        && (
+          (request.resource.data.countryCode == 'IN'
+            && request.resource.data.currencyCode == 'INR'
+            && request.resource.data.requestedCurrencyCode == 'INR'
+            && request.resource.data.currencyConversionStatus == 'converted'
+            && request.resource.data.paymentMethod == 'upi'
+            && request.resource.data.utr.matches('^[0-9]{8,20}$')
+            && request.resource.data.paymentStatus == 'pending_verification')
+          ||
+          (request.resource.data.countryCode != 'IN'
+            && request.resource.data.currencyConversionStatus in ['converted','rate_unavailable']
+            && (request.resource.data.currencyConversionStatus != 'converted' || request.resource.data.currencyCode == request.resource.data.requestedCurrencyCode)
+            && (request.resource.data.currencyConversionStatus != 'rate_unavailable' || request.resource.data.currencyCode == 'INR')
+            && request.resource.data.paymentMethod == 'quote_after_review'
+            && request.resource.data.utr == ''
+            && request.resource.data.paymentStatus == 'unpaid')
+        );
       allow update: if isApprovedAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['orderStatus', 'paymentStatus', 'completedAt', 'updatedAt'])
-        && request.resource.data.orderStatus in ['new', 'accepted', 'rejected', 'completed']
-        && request.resource.data.paymentStatus in ['pending_verification', 'verified', 'rejected']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['orderStatus','paymentStatus','completedAt','updatedAt','availabilityStatus'])
+        && request.resource.data.orderStatus in ['new','accepted','rejected','completed']
+        && request.resource.data.paymentStatus in ['pending_verification','verified','rejected','unpaid']
+        && request.resource.data.availabilityStatus in ['available','unavailable']
         && (!request.resource.data.keys().hasAny(['completedAt']) || request.resource.data.completedAt is timestamp)
-        && (request.resource.data.orderStatus != 'completed'
-          || (request.resource.data.paymentStatus == 'verified'
-            && request.resource.data.completedAt == request.time))
+        && (request.resource.data.orderStatus != 'completed' || (request.resource.data.paymentStatus == 'verified' && request.resource.data.completedAt == request.time))
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
-
       match /paymentProof/{proofId} {
-        allow get, list: if isApprovedAdmin()
-          || (signedIn()
-            && get(/databases/$(database)/documents/orders/$(orderId)).data.uid == request.auth.uid);
+        allow get, list: if isApprovedAdmin() || (signedIn() && get(/databases/$(database)/documents/orders/$(orderId)).data.uid == request.auth.uid);
         allow create: if signedIn()
           && request.auth.token.email_verified == true
           && proofId == 'submission'
           && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.uid == request.auth.uid
-          && request.resource.data.keys().hasOnly(['uid', 'imageBase64', 'contentType', 'createdAt'])
+          && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.countryCode == 'IN'
+          && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.paymentMethod == 'upi'
+          && request.resource.data.keys().hasOnly(['uid','imageBase64','contentType','createdAt'])
           && request.resource.data.uid == request.auth.uid
-          && request.resource.data.imageBase64 is string
-          && request.resource.data.imageBase64.size() <= 900000
-          && request.resource.data.contentType in ['image/jpeg', 'image/png', 'image/webp']
+          && request.resource.data.imageBase64 is string && request.resource.data.imageBase64.size() <= 900000
+          && request.resource.data.contentType in ['image/jpeg','image/png','image/webp']
           && request.resource.data.createdAt == request.time;
         allow update, delete: if false;
       }
@@ -451,258 +483,182 @@ service cloud.firestore {
     }
     // Customer catering requests are saved for owner-side review.
     match /cateringBookings/{bookingId} {
-      allow get, list: if isApprovedAdmin()
-        || (signedIn() && resource.data.uid == request.auth.uid);
+      allow get, list: if isApprovedAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if signedIn()
         && request.auth.token.email_verified == true
         && request.resource.data.keys().hasOnly([
-          'uid', 'customerEmail', 'customerName', 'customerPhone',
-          'serviceType', 'eventType', 'eventDate', 'guestCount',
-          'needHalwai', 'menu', 'eventAddress', 'eventLatitude',
-          'eventLongitude', 'notes', 'paymentUtr', 'paymentProofAttached',
-          'bookingStatus', 'paymentStatus', 'createdAt'
+          'recordId','serviceKey','countryCode','countryName','city','currencyCode','uid','customerEmail','customerName','customerPhone',
+          'serviceType','eventType','eventDate','guestCount','needHalwai','menu','eventAddress','eventLatitude','eventLongitude','notes',
+          'paymentUtr','paymentProofAttached','bookingStatus','paymentStatus','createdAt'
         ])
         && request.resource.data.keys().hasAll([
-          'uid', 'customerEmail', 'customerName', 'customerPhone',
-          'serviceType', 'eventType', 'eventDate', 'guestCount',
-          'needHalwai', 'menu', 'eventAddress', 'eventLatitude',
-          'eventLongitude', 'notes', 'paymentUtr', 'paymentProofAttached',
-          'bookingStatus', 'paymentStatus', 'createdAt'
+          'recordId','serviceKey','countryCode','countryName','city','currencyCode','uid','customerEmail','customerName','customerPhone',
+          'serviceType','eventType','eventDate','guestCount','needHalwai','menu','eventAddress','eventLatitude','eventLongitude','notes',
+          'paymentUtr','paymentProofAttached','bookingStatus','paymentStatus','createdAt'
         ])
+        && request.resource.data.recordId == bookingId
+        && request.resource.data.serviceKey in ['swad_ka_jadu','daawat']
+        && request.resource.data.countryCode is string && request.resource.data.countryCode.matches('^[A-Z]{2}$')
+        && request.resource.data.countryName is string && request.resource.data.countryName.size() > 0 && request.resource.data.countryName.size() <= 100
+        && request.resource.data.city is string && request.resource.data.city.size() > 0 && request.resource.data.city.size() <= 100
+        && request.resource.data.currencyCode is string && request.resource.data.currencyCode.matches('^[A-Z]{3}$')
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.customerEmail == request.auth.token.email
-        && request.resource.data.customerName is string
-        && request.resource.data.customerName.size() > 0
-        && request.resource.data.customerName.size() <= 100
-        && request.resource.data.customerPhone is string
-        && request.resource.data.customerPhone.matches('^[6-9][0-9]{9}$')
-        && request.resource.data.serviceType is string
-        && request.resource.data.eventType is string
+        && request.resource.data.customerName is string && request.resource.data.customerName.size() > 0 && request.resource.data.customerName.size() <= 100
+        && request.resource.data.customerPhone is string && request.resource.data.customerPhone.matches('^([6-9][0-9]{9}|\\+[1-9][0-9]{7,14})$')
+        && request.resource.data.serviceType is string && request.resource.data.eventType is string
         && request.resource.data.eventDate is timestamp
-        && request.resource.data.guestCount is int
-        && request.resource.data.guestCount > 0
+        && request.resource.data.guestCount is int && request.resource.data.guestCount > 0
         && request.resource.data.needHalwai is bool
-        && request.resource.data.menu is map
-        && request.resource.data.menu.size() <= 40
-        && request.resource.data.eventAddress is string
-        && request.resource.data.eventAddress.size() > 0
-        && request.resource.data.eventLatitude is number
-        && request.resource.data.eventLatitude >= 6
-        && request.resource.data.eventLatitude <= 38
-        && request.resource.data.eventLongitude is number
-        && request.resource.data.eventLongitude >= 68
-        && request.resource.data.eventLongitude <= 98
-        && request.resource.data.notes is string
-        && request.resource.data.notes.size() <= 1000
-        && request.resource.data.paymentUtr is string
-        && request.resource.data.paymentUtr.size() <= 30
+        && request.resource.data.menu is map && request.resource.data.menu.size() <= 40
+        && request.resource.data.eventAddress is string && request.resource.data.eventAddress.size() > 0
+        && request.resource.data.eventLatitude is number && request.resource.data.eventLatitude >= -90 && request.resource.data.eventLatitude <= 90
+        && request.resource.data.eventLongitude is number && request.resource.data.eventLongitude >= -180 && request.resource.data.eventLongitude <= 180
+        && request.resource.data.notes is string && request.resource.data.notes.size() <= 1000
+        && request.resource.data.paymentUtr is string && request.resource.data.paymentUtr.size() <= 30
         && request.resource.data.paymentProofAttached == false
         && request.resource.data.bookingStatus == 'pending'
         && request.resource.data.paymentStatus == 'unpaid'
         && request.resource.data.createdAt == request.time;
       allow update: if isApprovedAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['bookingStatus', 'paymentStatus', 'paymentAmount', 'adminNotes', 'updatedAt', 'assignedProviderId', 'assignedProviderName', 'assignedProviderPhone', 'assignedProviderRate'])
-        && request.resource.data.bookingStatus in ['pending', 'contacted', 'confirmed', 'rejected', 'completed']
-        && request.resource.data.paymentStatus in ['unpaid', 'pending_verification', 'verified', 'rejected']
-        && (!request.resource.data.keys().hasAny(['paymentAmount']) ||
-          (request.resource.data.paymentAmount is number
-            && request.resource.data.paymentAmount > 0
-            && request.resource.data.paymentAmount <= 1000000))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bookingStatus','paymentStatus','paymentAmount','adminNotes','updatedAt','assignedProviderId','assignedProviderName','assignedProviderPhone','assignedProviderRate'])
+        && request.resource.data.bookingStatus in ['pending','contacted','confirmed','rejected','completed']
+        && request.resource.data.paymentStatus in ['unpaid','pending_verification','verified','rejected']
+        && (!request.resource.data.keys().hasAny(['paymentAmount']) || (request.resource.data.paymentAmount is number && request.resource.data.paymentAmount > 0 && request.resource.data.paymentAmount <= 1000000))
         && (!request.resource.data.keys().hasAny(['adminNotes']) || request.resource.data.adminNotes is string)
         && (!request.resource.data.keys().hasAny(['assignedProviderId']) || (request.resource.data.assignedProviderId is string && request.resource.data.assignedProviderId.size() <= 128))
         && (!request.resource.data.keys().hasAny(['assignedProviderName']) || (request.resource.data.assignedProviderName is string && request.resource.data.assignedProviderName.size() <= 120))
-        && (!request.resource.data.keys().hasAny(['assignedProviderPhone']) || (request.resource.data.assignedProviderPhone is string && request.resource.data.assignedProviderPhone.matches('^[6-9][0-9]{9}$')))
+        && (!request.resource.data.keys().hasAny(['assignedProviderPhone']) || (request.resource.data.assignedProviderPhone is string && request.resource.data.assignedProviderPhone.matches('^([6-9][0-9]{9}|\\+[1-9][0-9]{7,14})$')))
         && (!request.resource.data.keys().hasAny(['assignedProviderRate']) || (request.resource.data.assignedProviderRate is string && request.resource.data.assignedProviderRate.size() <= 100))
         && request.resource.data.updatedAt == request.time;
       allow update: if signedIn()
         && resource.data.uid == request.auth.uid
+        && resource.data.countryCode == 'IN'
         && resource.data.bookingStatus == 'confirmed'
-        && resource.data.paymentAmount is number
-        && resource.data.paymentAmount > 0
-        && resource.data.paymentStatus in ['unpaid', 'rejected']
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['paymentUtr', 'paymentStatus', 'updatedAt'])
-        && request.resource.data.paymentUtr is string
-        && request.resource.data.paymentUtr.matches('^[0-9]{8,20}$')
+        && resource.data.paymentAmount is number && resource.data.paymentAmount > 0
+        && resource.data.paymentStatus in ['unpaid','rejected']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paymentUtr','paymentStatus','updatedAt'])
+        && request.resource.data.paymentUtr is string && request.resource.data.paymentUtr.matches('^[0-9]{8,20}$')
         && request.resource.data.paymentStatus == 'pending_verification'
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }
 
-    // Haridwar vehicle and room booking requests. Customers may create and
-    // read only their own requests; approved admins review and update status.
     match /haridwarTravelBookings/{bookingId} {
-      allow get, list: if isApprovedAdmin()
-        || (signedIn() && resource.data.uid == request.auth.uid);
+      allow get, list: if isApprovedAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if signedIn()
         && request.auth.token.email_verified == true
         && request.resource.data.keys().hasOnly([
-          'uid', 'customerEmail', 'customerName', 'customerPhone', 'city',
-          'bookingType', 'vehicleType', 'pickupLocation', 'pickupLatitude', 'pickupLongitude',
-          'dropLocation', 'dropLatitude', 'dropLongitude', 'locationSource',
-          'roomType', 'startDate', 'endDate', 'travelTime', 'peopleCount',
-          'roomCount', 'notes', 'bookingStatus', 'adminNote', 'createdAt'
+          'recordId','serviceKey','countryCode','countryName','currencyCode','uid','customerEmail','customerName','customerPhone','city',
+          'bookingType','vehicleType','pickupLocation','pickupLatitude','pickupLongitude','dropLocation','dropLatitude','dropLongitude',
+          'locationSource','roomType','startDate','endDate','travelTime','peopleCount','roomCount','notes','bookingStatus','adminNote','createdAt'
         ])
         && request.resource.data.keys().hasAll([
-          'uid', 'customerEmail', 'customerName', 'customerPhone', 'city',
-          'bookingType', 'vehicleType', 'pickupLocation', 'dropLocation',
-          'roomType', 'startDate', 'endDate', 'travelTime', 'peopleCount',
-          'roomCount', 'notes', 'bookingStatus', 'adminNote', 'createdAt'
+          'recordId','serviceKey','countryCode','countryName','currencyCode','uid','customerEmail','customerName','customerPhone','city',
+          'bookingType','vehicleType','pickupLocation','dropLocation','roomType','startDate','endDate','travelTime','peopleCount','roomCount',
+          'notes','bookingStatus','adminNote','createdAt'
         ])
+        && request.resource.data.recordId == bookingId
+        && request.resource.data.serviceKey == 'haridwar_yatra'
+        && request.resource.data.countryCode is string && request.resource.data.countryCode.matches('^[A-Z]{2}$')
+        && request.resource.data.countryName is string && request.resource.data.countryName.size() > 0 && request.resource.data.countryName.size() <= 100
+        && request.resource.data.currencyCode is string && request.resource.data.currencyCode.matches('^[A-Z]{3}$')
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.customerEmail == request.auth.token.email
-        && request.resource.data.customerName is string
-        && request.resource.data.customerName.size() > 0
-        && request.resource.data.customerName.size() <= 100
-        && request.resource.data.customerPhone is string
-        && request.resource.data.customerPhone.matches('^[6-9][0-9]{9}$')
-        && request.resource.data.city == 'Haridwar'
-        && request.resource.data.bookingType in ['vehicle', 'room']
-        && request.resource.data.vehicleType is string
-        && request.resource.data.pickupLocation is string
-        && request.resource.data.dropLocation is string
-        && request.resource.data.locationSource is string
-        && request.resource.data.roomType is string
-        && request.resource.data.startDate is timestamp
-        && request.resource.data.endDate is timestamp
+        && request.resource.data.customerName is string && request.resource.data.customerName.size() > 0 && request.resource.data.customerName.size() <= 100
+        && request.resource.data.customerPhone is string && request.resource.data.customerPhone.matches('^([6-9][0-9]{9}|\\+[1-9][0-9]{7,14})$')
+        && request.resource.data.city is string && request.resource.data.city.size() > 0 && request.resource.data.city.size() <= 100
+        && request.resource.data.bookingType in ['vehicle','room']
+        && request.resource.data.vehicleType is string && request.resource.data.pickupLocation is string && request.resource.data.dropLocation is string
+        && request.resource.data.locationSource is string && request.resource.data.roomType is string
+        && request.resource.data.startDate is timestamp && request.resource.data.endDate is timestamp
         && request.resource.data.travelTime is string
-        && request.resource.data.peopleCount is int
-        && request.resource.data.peopleCount >= 0
-        && request.resource.data.roomCount is int
-        && request.resource.data.roomCount >= 0
-        && request.resource.data.notes is string
-        && request.resource.data.notes.size() <= 1000
+        && request.resource.data.peopleCount is int && request.resource.data.peopleCount >= 0
+        && request.resource.data.roomCount is int && request.resource.data.roomCount >= 0
+        && request.resource.data.notes is string && request.resource.data.notes.size() <= 1000
         && request.resource.data.bookingStatus == 'pending'
         && request.resource.data.adminNote == ''
         && request.resource.data.createdAt == request.time
         && (request.resource.data.bookingType != 'vehicle'
-          || (request.resource.data.vehicleType.size() > 0
-            && request.resource.data.pickupLocation.size() > 0
-            && request.resource.data.dropLocation.size() > 0
-            && request.resource.data.locationSource == 'gps_map_pin'
-            && request.resource.data.pickupLatitude is number
-            && request.resource.data.pickupLatitude >= 6
-            && request.resource.data.pickupLatitude <= 38
-            && request.resource.data.pickupLongitude is number
-            && request.resource.data.pickupLongitude >= 68
-            && request.resource.data.pickupLongitude <= 98
-            && request.resource.data.dropLatitude is number
-            && request.resource.data.dropLatitude >= 6
-            && request.resource.data.dropLatitude <= 38
-            && request.resource.data.dropLongitude is number
-            && request.resource.data.dropLongitude >= 68
-            && request.resource.data.dropLongitude <= 98
+          || (request.resource.data.vehicleType.size() > 0 && request.resource.data.pickupLocation.size() > 0
+            && request.resource.data.dropLocation.size() > 0 && request.resource.data.locationSource == 'gps_map_pin'
+            && request.resource.data.pickupLatitude is number && request.resource.data.pickupLatitude >= -90 && request.resource.data.pickupLatitude <= 90
+            && request.resource.data.pickupLongitude is number && request.resource.data.pickupLongitude >= -180 && request.resource.data.pickupLongitude <= 180
+            && request.resource.data.dropLatitude is number && request.resource.data.dropLatitude >= -90 && request.resource.data.dropLatitude <= 90
+            && request.resource.data.dropLongitude is number && request.resource.data.dropLongitude >= -180 && request.resource.data.dropLongitude <= 180
             && request.resource.data.peopleCount > 0))
         && (request.resource.data.bookingType != 'room'
-          || (request.resource.data.roomType.size() > 0
-            && request.resource.data.roomCount > 0
-            && request.resource.data.endDate > request.resource.data.startDate));
+          || (request.resource.data.roomType.size() > 0 && request.resource.data.roomCount > 0 && request.resource.data.endDate > request.resource.data.startDate));
       allow update: if isApprovedAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['bookingStatus', 'adminNote', 'updatedAt', 'paymentAmount', 'paymentStatus', 'assignedProviderId', 'assignedProviderName', 'assignedProviderPhone', 'assignedProviderRate'])
-        && request.resource.data.bookingStatus in ['pending', 'contacted', 'confirmed', 'rejected', 'completed']
-        && request.resource.data.adminNote is string
-        && request.resource.data.adminNote.size() <= 1000
-        && (!request.resource.data.keys().hasAny(['paymentAmount']) ||
-          (request.resource.data.paymentAmount is number && request.resource.data.paymentAmount > 0 && request.resource.data.paymentAmount <= 1000000))
-        && (!request.resource.data.keys().hasAny(['paymentStatus']) ||
-          request.resource.data.paymentStatus in ['unpaid', 'pending_verification', 'verified', 'rejected'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bookingStatus','adminNote','updatedAt','paymentAmount','paymentStatus','assignedProviderId','assignedProviderName','assignedProviderPhone','assignedProviderRate'])
+        && request.resource.data.bookingStatus in ['pending','contacted','confirmed','rejected','completed']
+        && request.resource.data.adminNote is string && request.resource.data.adminNote.size() <= 1000
+        && (!request.resource.data.keys().hasAny(['paymentAmount']) || (request.resource.data.paymentAmount is number && request.resource.data.paymentAmount > 0 && request.resource.data.paymentAmount <= 1000000))
+        && (!request.resource.data.keys().hasAny(['paymentStatus']) || request.resource.data.paymentStatus in ['unpaid','pending_verification','verified','rejected'])
         && (!request.resource.data.keys().hasAny(['assignedProviderId']) || (request.resource.data.assignedProviderId is string && request.resource.data.assignedProviderId.size() <= 128))
         && (!request.resource.data.keys().hasAny(['assignedProviderName']) || (request.resource.data.assignedProviderName is string && request.resource.data.assignedProviderName.size() <= 120))
-        && (!request.resource.data.keys().hasAny(['assignedProviderPhone']) || (request.resource.data.assignedProviderPhone is string && request.resource.data.assignedProviderPhone.matches('^[6-9][0-9]{9}$')))
+        && (!request.resource.data.keys().hasAny(['assignedProviderPhone']) || (request.resource.data.assignedProviderPhone is string && request.resource.data.assignedProviderPhone.size() <= 32))
         && (!request.resource.data.keys().hasAny(['assignedProviderRate']) || (request.resource.data.assignedProviderRate is string && request.resource.data.assignedProviderRate.size() <= 100))
         && request.resource.data.updatedAt == request.time;
       allow update: if signedIn()
         && resource.data.uid == request.auth.uid
+        && resource.data.countryCode == 'IN'
         && resource.data.bookingStatus == 'confirmed'
-        && resource.data.paymentAmount is number
-        && resource.data.paymentAmount > 0
+        && resource.data.paymentAmount is number && resource.data.paymentAmount > 0
         && (!resource.data.keys().hasAny(['paymentStatus']) || resource.data.paymentStatus == 'rejected')
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['paymentUtr', 'paymentStatus', 'updatedAt'])
-        && request.resource.data.paymentUtr is string
-        && request.resource.data.paymentUtr.matches('^[0-9]{8,20}$')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paymentUtr','paymentStatus','updatedAt'])
+        && request.resource.data.paymentUtr is string && request.resource.data.paymentUtr.matches('^[0-9]{8,20}$')
         && request.resource.data.paymentStatus == 'pending_verification'
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }
 
-    // Special service work requests: customers can submit and read only their own requests.
     match /specialServiceBookings/{bookingId} {
       allow get, list: if isApprovedAdmin() || (signedIn() && (resource.data.uid == request.auth.uid || resource.data.workerUid == request.auth.uid));
       allow create: if signedIn()
         && request.auth.token.email_verified == true
         && request.resource.data.keys().hasOnly([
-          'uid', 'customerEmail', 'customerName', 'customerPhone', 'serviceCategory',
-          'workType', 'description', 'serviceAddress', 'serviceLatitude',
-          'serviceLongitude', 'preferredDate', 'bookingStatus', 'adminNotes',
-          'platformRole', 'membershipCardId', 'customerFeePercent', 'workerFeePercent', 'jobAmount',
-          'customerConfirmed', 'workerConfirmed', 'feeStatus', 'paymentAmount', 'paymentStatus', 'paymentUtr', 'termsAccepted',
-          'termsVersion', 'termsAcceptedAt', 'createdAt'
+          'recordId','serviceKey','countryCode','countryName','city','currencyCode','uid','customerEmail','customerName','customerPhone',
+          'serviceCategory','workType','description','serviceAddress','serviceLatitude','serviceLongitude','preferredDate','bookingStatus',
+          'adminNotes','platformRole','membershipCardId','customerFeePercent','workerFeePercent','jobAmount','customerConfirmed','workerConfirmed',
+          'feeStatus','paymentAmount','paymentStatus','paymentUtr','termsAccepted','termsVersion','termsAcceptedAt','createdAt'
         ])
+        && request.resource.data.recordId == bookingId
+        && request.resource.data.serviceKey in ['ghar_seva','sanskar_seva']
+        && request.resource.data.countryCode is string && request.resource.data.countryCode.matches('^[A-Z]{2}$')
+        && request.resource.data.countryName is string && request.resource.data.countryName.size() > 0 && request.resource.data.countryName.size() <= 100
+        && request.resource.data.city is string && request.resource.data.city.size() > 0 && request.resource.data.city.size() <= 100
+        && request.resource.data.currencyCode is string && request.resource.data.currencyCode.matches('^[A-Z]{3}$')
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.customerEmail == request.auth.token.email
-        && request.resource.data.customerName is string
-        && request.resource.data.customerName.size() > 0
-        && request.resource.data.customerName.size() <= 100
-        && request.resource.data.customerPhone is string
-        && request.resource.data.customerPhone.matches('^[6-9][0-9]{9}$')
-        && request.resource.data.serviceCategory is string
-        && request.resource.data.workType is string
-        && request.resource.data.description is string
-        && request.resource.data.description.size() >= 5
-        && request.resource.data.description.size() <= 1500
-        && request.resource.data.serviceAddress is string
-        && request.resource.data.serviceAddress.size() > 0
-        && request.resource.data.serviceAddress.size() <= 500
-        && request.resource.data.serviceLatitude is number
-        && request.resource.data.serviceLatitude >= 6
-        && request.resource.data.serviceLatitude <= 38
-        && request.resource.data.serviceLongitude is number
-        && request.resource.data.serviceLongitude >= 68
-        && request.resource.data.serviceLongitude <= 98
+        && request.resource.data.customerName is string && request.resource.data.customerName.size() > 0 && request.resource.data.customerName.size() <= 100
+        && request.resource.data.customerPhone is string && request.resource.data.customerPhone.matches('^([6-9][0-9]{9}|\\+[1-9][0-9]{7,14})$')
+        && request.resource.data.serviceCategory is string && request.resource.data.workType is string
+        && request.resource.data.description is string && request.resource.data.description.size() >= 5 && request.resource.data.description.size() <= 1500
+        && request.resource.data.serviceAddress is string && request.resource.data.serviceAddress.size() > 0 && request.resource.data.serviceAddress.size() <= 500
+        && request.resource.data.serviceLatitude is number && request.resource.data.serviceLatitude >= -90 && request.resource.data.serviceLatitude <= 90
+        && request.resource.data.serviceLongitude is number && request.resource.data.serviceLongitude >= -180 && request.resource.data.serviceLongitude <= 180
         && request.resource.data.preferredDate is timestamp
-        && request.resource.data.bookingStatus == 'pending'
-        && request.resource.data.adminNotes == ''
+        && request.resource.data.bookingStatus == 'pending' && request.resource.data.adminNotes == ''
         && request.resource.data.platformRole == 'facilitator_only'
         && request.resource.data.membershipCardId is string
-        && request.resource.data.customerFeePercent is number
-        && request.resource.data.workerFeePercent == 0
-        && (
-          (exists(/databases/$(database)/documents/membershipCards/$(request.auth.uid))
-            && get(/databases/$(database)/documents/membershipCards/$(request.auth.uid)).data.tier == 'classic'
-            && get(/databases/$(database)/documents/membershipCards/$(request.auth.uid)).data.status == 'active'
-            && request.resource.data.customerFeePercent == 0
-            && request.resource.data.membershipCardId == get(/databases/$(database)/documents/membershipCards/$(request.auth.uid)).data.cardId)
-          ||
-          ((!exists(/databases/$(database)/documents/membershipCards/$(request.auth.uid))
-            || get(/databases/$(database)/documents/membershipCards/$(request.auth.uid)).data.tier != 'classic'
-            || get(/databases/$(database)/documents/membershipCards/$(request.auth.uid)).data.status != 'active')
-            && request.resource.data.customerFeePercent == 20
-            && request.resource.data.membershipCardId == '')
-        )
+        && request.resource.data.customerFeePercent is number && request.resource.data.workerFeePercent == 0
         && request.resource.data.jobAmount == 0
-        && request.resource.data.customerConfirmed == false
-        && request.resource.data.workerConfirmed == false
+        && request.resource.data.customerConfirmed == false && request.resource.data.workerConfirmed == false
         && request.resource.data.feeStatus == 'not_due'
         && request.resource.data.termsAccepted == true
         && request.resource.data.termsVersion == 'service-facilitation-v1'
         && request.resource.data.termsAcceptedAt == request.time
         && request.resource.data.createdAt == request.time;
-      allow update: if (isApprovedAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bookingStatus', 'adminNotes', 'updatedAt', 'jobAmount', 'customerConfirmed', 'workerConfirmed', 'feeStatus', 'paymentAmount', 'paymentStatus', 'paymentUtr', 'customerFeePercent', 'workerFeePercent', 'customerFeeAmount', 'workerFeeAmount', 'assignedWorkerId', 'assignedWorkerName', 'assignedWorkerPhone', 'workerUid'])
-        && request.resource.data.bookingStatus in ['pending', 'contacted', 'confirmed', 'rejected', 'completed']
-        && request.resource.data.adminNotes is string
-        && request.resource.data.adminNotes.size() <= 1000
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bookingStatus','adminNotes','updatedAt','jobAmount','customerConfirmed','workerConfirmed','feeStatus','paymentAmount','paymentStatus','paymentUtr','customerFeePercent','workerFeePercent','customerFeeAmount','workerFeeAmount','assignedWorkerId','assignedWorkerName','assignedWorkerPhone','workerUid'])
+        && request.resource.data.bookingStatus in ['pending','contacted','confirmed','rejected','completed']
+        && request.resource.data.adminNotes is string && request.resource.data.adminNotes.size() <= 1000
         && request.resource.data.jobAmount is number && request.resource.data.jobAmount >= 0 && request.resource.data.jobAmount <= 10000000
-        && request.resource.data.customerConfirmed is bool
-        && request.resource.data.workerConfirmed is bool
-        && request.resource.data.customerFeePercent == resource.data.customerFeePercent
-        && request.resource.data.workerFeePercent == resource.data.workerFeePercent
-        && request.resource.data.feeStatus in ['not_due', 'due', 'paid', 'waived']
+        && request.resource.data.customerConfirmed is bool && request.resource.data.workerConfirmed is bool
+        && request.resource.data.feeStatus in ['not_due','due','paid','waived']
         && (!request.resource.data.keys().hasAny(['paymentAmount']) || (request.resource.data.paymentAmount is number && request.resource.data.paymentAmount > 0 && request.resource.data.paymentAmount <= 1000000))
-        && (!request.resource.data.keys().hasAny(['paymentStatus']) || request.resource.data.paymentStatus in ['unpaid', 'pending_verification', 'verified', 'rejected'])
+        && (!request.resource.data.keys().hasAny(['paymentStatus']) || request.resource.data.paymentStatus in ['unpaid','pending_verification','verified','rejected'])
         && (!request.resource.data.keys().hasAny(['paymentUtr']) || (request.resource.data.paymentUtr is string && request.resource.data.paymentUtr.size() <= 40))
         && (!request.resource.data.keys().hasAny(['customerFeeAmount']) || (request.resource.data.customerFeeAmount is number && request.resource.data.customerFeeAmount >= 0))
         && (!request.resource.data.keys().hasAny(['workerFeeAmount']) || (request.resource.data.workerFeeAmount is number && request.resource.data.workerFeeAmount >= 0))
@@ -712,35 +668,24 @@ service cloud.firestore {
         && (!request.resource.data.keys().hasAny(['workerUid']) || request.resource.data.workerUid is string)
         && (request.resource.data.feeStatus != 'due' || (request.resource.data.bookingStatus == 'completed' && request.resource.data.jobAmount > 0 && request.resource.data.customerConfirmed && request.resource.data.workerConfirmed))
         && request.resource.data.updatedAt == request.time)
-        || (signedIn()
-          && resource.data.uid == request.auth.uid
+        || (signedIn() && resource.data.uid == request.auth.uid
+          && resource.data.bookingStatus == 'confirmed' && resource.data.customerConfirmed == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['customerConfirmed','updatedAt'])
+          && request.resource.data.customerConfirmed == true && request.resource.data.updatedAt == request.time)
+        || (signedIn() && resource.data.uid == request.auth.uid
           && resource.data.bookingStatus == 'confirmed'
-          && resource.data.customerConfirmed == false
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['customerConfirmed', 'updatedAt'])
-          && request.resource.data.customerConfirmed == true
-          && request.resource.data.updatedAt == request.time)
-        || (signedIn()
-          && resource.data.uid == request.auth.uid
-          && resource.data.bookingStatus == 'confirmed'
-          && resource.data.paymentAmount is number
-          && resource.data.paymentAmount > 0
-          && (!resource.data.keys().hasAny(['paymentStatus']) || resource.data.paymentStatus in ['unpaid', 'rejected'])
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paymentUtr', 'paymentStatus', 'updatedAt'])
-          && request.resource.data.paymentUtr is string
-          && request.resource.data.paymentUtr.matches('^[A-Za-z0-9-]{8,40}$')
-          && request.resource.data.paymentStatus == 'pending_verification'
-          && request.resource.data.updatedAt == request.time)
-        || (signedIn()
-          && resource.data.workerUid == request.auth.uid
-          && resource.data.bookingStatus == 'confirmed'
-          && resource.data.workerConfirmed == false
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['workerConfirmed', 'updatedAt'])
-          && request.resource.data.workerConfirmed == true
-          && request.resource.data.updatedAt == request.time);
+          && resource.data.paymentAmount is number && resource.data.paymentAmount > 0
+          && (!resource.data.keys().hasAny(['paymentStatus']) || resource.data.paymentStatus in ['unpaid','rejected'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paymentUtr','paymentStatus','updatedAt'])
+          && request.resource.data.paymentUtr is string && request.resource.data.paymentUtr.matches('^[A-Za-z0-9-]{8,40}$')
+          && request.resource.data.paymentStatus == 'pending_verification' && request.resource.data.updatedAt == request.time)
+        || (signedIn() && resource.data.workerUid == request.auth.uid
+          && resource.data.bookingStatus == 'confirmed' && resource.data.workerConfirmed == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['workerConfirmed','updatedAt'])
+          && request.resource.data.workerConfirmed == true && request.resource.data.updatedAt == request.time);
       allow delete: if false;
     }
 
-    // Vehicle, room and catering providers: only Admin-approved providers are eligible for proposals.
     match /serviceProviders/{providerId} {
       allow get: if isApprovedAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
       allow list: if isApprovedAdmin();
@@ -957,7 +902,7 @@ service cloud.firestore {
           'status','confirmedMatchId','updatedAt'
         ])
         && request.resource.data.status in ['pending','accepted','rejected'];
-      allow delete: if isApprovedAdmin();
+      allow delete: if isApprovedAdmin() && hasTrashRecord('matchingDrafts', draftId);
     }
 
     // Contact details are shared only after admin records both parties' consent
@@ -1026,7 +971,7 @@ service cloud.firestore {
       allow get, list: if isApprovedAdmin()
         || (signedIn() && resource.data.customerUid == request.auth.uid);
       allow create: if isApprovedAdmin()
-        && request.resource.data.keys().hasOnly(['bookingCollection','bookingId','providerId','providerType','customerUid','proposalStatus','aiReason','matchedCriteria','gaps','confidence','createdAt'])
+        && request.resource.data.keys().hasOnly(['bookingCollection','bookingId','providerId','providerType','customerUid','proposalStatus','aiReason','matchedCriteria','gaps','confidence','createdAt','restoredFromTrash'])
         && request.resource.data.bookingCollection in ['haridwarTravelBookings','cateringBookings']
         && request.resource.data.bookingId is string
         && request.resource.data.providerId is string
@@ -1041,6 +986,7 @@ service cloud.firestore {
         && request.resource.data.confidence in ['high', 'medium', 'low']
         && request.resource.data.proposalStatus == 'pending_admin_review'
         && request.resource.data.createdAt == request.time
+        && (!request.resource.data.keys().hasAny(['restoredFromTrash']) || request.resource.data.restoredFromTrash == true)
         && get(/databases/$(database)/documents/serviceProviders/$(request.resource.data.providerId)).data.status == 'approved'
         && get(/databases/$(database)/documents/serviceProviders/$(request.resource.data.providerId)).data.providerType == request.resource.data.providerType;
       allow update: if isApprovedAdmin()
@@ -1178,14 +1124,87 @@ service cloud.firestore {
     }
     // Unpublished scheme/job drafts are Admin-only. Customers cannot query this collection.
     match /governmentSchemeDrafts/{draftId} {
-      allow read, create, update, delete: if isApprovedAdmin();
+      allow read, create, update: if isApprovedAdmin();
+      allow delete: if isApprovedAdmin() && hasTrashRecord('governmentSchemeDrafts', draftId);
     }
-    // Customers can read only approved, unexpired records. Admin manages publication.
+
     match /governmentSchemes/{schemeId} {
       allow read: if isApprovedAdmin() || (signedIn() && resource.data.status == 'approved'
         && (!('deadline' in resource.data) || resource.data.deadline == null || resource.data.deadline > request.time));
-      allow create, update, delete: if isApprovedAdmin();
+      allow create, update: if isApprovedAdmin();
+      allow delete: if isApprovedAdmin() && hasTrashRecord('governmentSchemes', schemeId);
     }
+
+    match /productCategories/{categoryId} {
+      allow read: if true;
+      allow create: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['id','name','iconCodePoint','sortOrder','enabled','updatedAt'])
+        && request.resource.data.id == categoryId
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+        && request.resource.data.iconCodePoint is int && request.resource.data.sortOrder is int
+        && request.resource.data.enabled is bool && request.resource.data.updatedAt == request.time;
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','iconCodePoint','sortOrder','enabled','updatedAt'])
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+        && request.resource.data.iconCodePoint is int && request.resource.data.sortOrder is int
+        && request.resource.data.enabled is bool && request.resource.data.updatedAt == request.time;
+      allow delete: if isApprovedAdmin() && hasTrashRecord('productCategories', categoryId);
+    }
+
+    match /platformServices/{serviceId} {
+      allow read: if true;
+      allow create, update: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['serviceId','name','iconCodePoint','sortOrder','enabled','subservices','updatedAt'])
+        && request.resource.data.serviceId == serviceId
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+        && request.resource.data.iconCodePoint is int && request.resource.data.sortOrder is int
+        && request.resource.data.enabled is bool
+        && request.resource.data.subservices is list && request.resource.data.subservices.size() <= 200
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /platformServiceAvailability/{locationId} {
+      allow read: if true;
+      allow create, update: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['countryCode','countryName','city','serviceAvailability','updatedAt'])
+        && request.resource.data.countryCode is string && request.resource.data.countryCode.matches('^[A-Z]{2}$')
+        && request.resource.data.countryName is string && request.resource.data.countryName.size() > 0 && request.resource.data.countryName.size() <= 100
+        && request.resource.data.city is string && request.resource.data.city.size() > 0 && request.resource.data.city.size() <= 100
+        && request.resource.data.serviceAvailability is map && request.resource.data.serviceAvailability.size() <= 7
+        && request.resource.data.serviceAvailability.keys().hasOnly(['swad_ka_jadu','ghar_seva','sanskar_seva','vivah_sangam','daawat','haridwar_yatra','rozgar_sangam'])
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /dailyTopicSettings/{topicId} {
+      allow read: if true;
+      allow create, update: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['enabled','content','updatedAt'])
+        && (!request.resource.data.keys().hasAny(['enabled']) || request.resource.data.enabled is bool)
+        && (!request.resource.data.keys().hasAny(['content']) || (request.resource.data.content is string && request.resource.data.content.size() <= 4000))
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /adminTrash/{trashId} {
+      allow get, list: if isApprovedAdmin();
+      allow create: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['trashId','sourceCollection','sourceId','snapshot','deletedBy','deletedAt','expiresAt','linkedRecordCount','linkedCountComplete'])
+        && request.resource.data.trashId == trashId
+        && request.resource.data.sourceCollection in ['products','productCategories','matchingDrafts','serviceMatchProposals','governmentSchemeDrafts','governmentSchemes','localAdminDrafts']
+        && request.resource.data.sourceId is string
+        && request.resource.data.snapshot is map
+        && request.resource.data.deletedBy == request.auth.uid
+        && request.resource.data.deletedAt == request.time
+        && request.resource.data.expiresAt is timestamp && request.resource.data.expiresAt > request.time
+        && request.resource.data.linkedRecordCount is int && request.resource.data.linkedRecordCount >= 0
+        && request.resource.data.linkedCountComplete is bool;
+      allow update: if false;
+      allow delete: if isApprovedAdmin();
+    }
+
 
   }
 }

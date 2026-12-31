@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter/services.dart';
 
 class CustomerGovernmentSchemesScreen extends StatefulWidget {
  const CustomerGovernmentSchemesScreen({super.key});
@@ -102,8 +102,14 @@ class _CustomerGovernmentSchemesScreenState extends State<CustomerGovernmentSche
       _detailLine(english?'Required documents':'जरूरी कागज़',x['documents']),
       const SizedBox(height:18),
       Wrap(spacing:10,runSpacing:8,children:[
-       if(source.startsWith('https://'))OutlinedButton.icon(onPressed:()=>launchUrl(Uri.parse(source),mode:LaunchMode.externalApplication),icon:const Icon(Icons.account_balance_outlined),label:Text(english?'Open official source':'सरकारी स्रोत खोलें',style:const TextStyle(fontSize:16))),
-       if(apply.startsWith('https://')&&apply!=source)FilledButton.tonalIcon(onPressed:()=>launchUrl(Uri.parse(apply),mode:LaunchMode.externalApplication),icon:const Icon(Icons.open_in_new),label:Text(english?'Open Apply link':'Apply लिंक खोलें',style:const TextStyle(fontSize:16))),
+       if(source.startsWith('https://'))OutlinedButton.icon(onPressed:() async {
+         await Clipboard.setData(ClipboardData(text: source));
+         if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Official source link copied':'सरकारी स्रोत का लिंक कॉपी हुआ')));
+       },icon:const Icon(Icons.copy_rounded),label:Text(english?'Copy official source link':'सरकारी स्रोत लिंक कॉपी करें',style:const TextStyle(fontSize:16))),
+       if(apply.startsWith('https://')&&apply!=source)FilledButton.tonalIcon(onPressed:() async {
+         await Clipboard.setData(ClipboardData(text: apply));
+         if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Apply link copied':'आवेदन लिंक कॉपी हुआ')));
+       },icon:const Icon(Icons.copy_rounded),label:Text(english?'Copy Apply link':'आवेदन लिंक कॉपी करें',style:const TextStyle(fontSize:16))),
       ]),
      ],
     ));

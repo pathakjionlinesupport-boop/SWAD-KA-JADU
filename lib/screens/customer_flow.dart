@@ -1,4 +1,5 @@
 import '../widgets/product_image.dart';
+import '../widgets/global_money_text.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -14,6 +15,8 @@ import '../theme/app_theme.dart';
 import '../widgets/brand_identity.dart';
 import '../widgets/home_components.dart';
 import '../services/menu_item_store.dart';
+import '../services/app_settings.dart';
+import '../services/platform_record_metadata.dart';
 import '../services/catalogue_defaults.dart';
 import '../services/customer_profile_store.dart';
 import '../services/auth_link_inbox.dart';
@@ -267,7 +270,7 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
     if (!EmailAddress.isValid(customerEmail) ||
         (!_loginMode &&
             (customerName.isEmpty ||
-                !RegExp(r'^[6-9][0-9]{9}$').hasMatch(mobile)))) {
+                !PlatformRecordMetadata.isValidPhone(mobile, AppSettings.instance.country.value)))) {
       _showMessage(!EmailAddress.isValid(customerEmail)
           ? 'ईमेल पता सही प्रारूप में लिखें, जैसे name@gmail.com।'
           : 'पूरा नाम और सही 10 अंकों का मोबाइल भरें।');
@@ -539,9 +542,9 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
                 textInputAction: TextInputAction.next,
                 decoration: InputDecoration(labelText: serviceText(context, 'पूरा नाम'), prefixIcon: const Icon(Icons.person_outline_rounded))),
               const SizedBox(height: 12),
-              TextField(controller: phone, keyboardType: TextInputType.phone, maxLength: 10,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly], textInputAction: TextInputAction.next,
-                decoration: InputDecoration(labelText: serviceText(context, 'मोबाइल नंबर'), prefixIcon: const Icon(Icons.phone_iphone_rounded), prefixText: '+91  ', counterText: '')),
+              TextField(controller: phone, keyboardType: TextInputType.phone, maxLength: AppSettings.instance.country.value == 'IN' ? 10 : 16,
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+]'))], textInputAction: TextInputAction.next,
+                decoration: InputDecoration(labelText: serviceText(context, 'मोबाइल नंबर'), prefixIcon: const Icon(Icons.phone_iphone_rounded), prefixText: AppSettings.instance.country.value == 'IN' ? '+91  ' : null, counterText: '')),
               const SizedBox(height: 12),
             ],
             TextField(controller: email, keyboardType: TextInputType.emailAddress,
@@ -842,7 +845,7 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
 
   Future<void> _next() async {
     if (_profileLoading) return _error('आपकी प्रोफाइल लोड हो रही है। एक क्षण रुकें।');
-    if (_customerName.isEmpty || !RegExp(r'^[6-9][0-9]{9}$').hasMatch(_customerPhone)) {
+    if (_customerName.isEmpty || !PlatformRecordMetadata.isValidPhone(_customerPhone, AppSettings.instance.country.value)) {
       await _loadRegisteredCustomerDetails();
     }
     if (_customerName.isEmpty || !RegExp(r'^[6-9][0-9]{9}$').hasMatch(_customerPhone)) {
@@ -980,8 +983,19 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
   }
 
   void _submit() {
+    final domestic = AppSettings.instance.country.value == 'IN';
+    if (!domestic) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) =>
+        OrderReviewScreen(
+          address: widget.address, latitude: widget.latitude, longitude: widget.longitude,
+          customerName: widget.customerName, customerPhone: widget.customerPhone,
+          utr: '', method: 'International request · payment after Admin quotation',
+          paymentScreenshotPath: null,
+        )));
+      return;
+    }
     if (!RegExp(r'^[A-Za-z0-9-]{8,40}$').hasMatch(utr.text.trim())) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'कृपया सही UPI UTR / PayPal Transaction Reference दर्ज करें।'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'कृपया सही UPI UTR दर्ज करें।'))));
       return;
     }
     if (screenshotPath == null) {
@@ -989,14 +1003,20 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
       return;
     }
     Navigator.push(context, MaterialPageRoute(builder: (_) =>
-      OrderReviewScreen(address: widget.address, latitude: widget.latitude, longitude: widget.longitude, customerName: widget.customerName, customerPhone: widget.customerPhone, utr: utr.text.trim(), method: 'UPI / PayPal • Transaction Ref: ${utr.text.trim()}', paymentScreenshotPath: screenshotPath)));
+      OrderReviewScreen(
+        address: widget.address, latitude: widget.latitude, longitude: widget.longitude,
+        customerName: widget.customerName, customerPhone: widget.customerPhone,
+        utr: utr.text.trim(), method: 'UPI · Transaction Ref: ${utr.text.trim()}',
+        paymentScreenshotPath: screenshotPath,
+      )));
   }
 
   @override
   Widget build(BuildContext context) {
     final amount = PreviewCart.instance.total;
+    final domestic = AppSettings.instance.country.value == 'IN';
     return Scaffold(
-      appBar: AppBar(title: Text(serviceText(context, 'UPI भुगतान')), actions: const [CustomerChatAction()],
+      appBar: AppBar(title: Text(domestic ? serviceText(context, 'UPI भुगतान') : serviceText(context, 'ऑर्डर अनुरोध')), actions: const [CustomerChatAction()],
         bottom: HaridwarWelcomePoster(title: serviceText(context, 'सहज भुगतान का अनुभव'), subtitle: serviceText(context, 'भुगतान के चरण पूरे करें।'))),
       body: SafeArea(child: Column(children: [
         Expanded(child: SingleChildScrollView(
@@ -1016,21 +1036,28 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
                   if (line.item.discountPercent > 0)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Text('${line.item.name} × ${line.quantity}: '
-                        '₹${(line.item.price * line.quantity).toStringAsFixed(2)} → '
-                        '₹${line.total.toStringAsFixed(2)} '
-                        '(${line.item.discountPercent}% off)'),
+                      child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 4, children: [
+                        Text('${line.item.name} × ${line.quantity}:'),
+                        GlobalMoneyText(amountInr: line.item.price * line.quantity),
+                        const Text('→'),
+                        GlobalMoneyText(amountInr: line.total),
+                        Text('(${line.item.discountPercent}% off)'),
+                      ]),
                     ),
-                Text(Localizations.localeOf(context).languageCode == 'en'
-                    ? 'Total saved: ₹${PreviewCart.instance.items.value.values.fold<double>(0, (sum, line) => sum + (line.item.price * line.quantity - line.total)).toStringAsFixed(2)}'
-                    : 'कुल बचत: ₹${PreviewCart.instance.items.value.values.fold<double>(0, (sum, line) => sum + (line.item.price * line.quantity - line.total)).toStringAsFixed(2)}',
+                Row(children: [
+                  Text(Localizations.localeOf(context).languageCode == 'en' ? 'Total saved: ' : 'कुल बचत: ',
                     style: const TextStyle(fontWeight: FontWeight.bold)),
-                Text(Localizations.localeOf(context).languageCode == 'en'
-                    ? 'Total payable: ₹${amount.toStringAsFixed(2)}'
-                    : 'कुल भुगतान: ₹${amount.toStringAsFixed(2)}'),
+                  GlobalMoneyText(amountInr: PreviewCart.instance.items.value.values.fold<double>(0, (sum, line) => sum + (line.item.price * line.quantity - line.total)),
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                ]),
+                Row(children: [
+                  Text(Localizations.localeOf(context).languageCode == 'en' ? 'Total: ' : 'कुल राशि: '),
+                  GlobalMoneyText(amountInr: amount),
+                ]),
               ]),
             )),
             const SizedBox(height: 8),
+            if (domestic) ...[
             PaymentDetailsPanel(amount: amount,
               onPayWithUpi: upiId.isEmpty ? null : _openUpiApp),
             const SizedBox(height: 16),
@@ -1050,6 +1077,9 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
             const SizedBox(height: 8),
             Text(serviceText(context, 'भुगतान की पुष्टि UTR और बैंक रिकॉर्ड के मिलान के बाद ही होगी।'),
               textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11)),
+            ] else ...[
+              Card(child: Padding(padding: const EdgeInsets.all(14), child: Text(serviceText(context, 'आपका अनुरोध चुने गए देश और शहर के साथ Order Box में जाएगा। भारत के बाहर अभी कोई ऑनलाइन भुगतान नहीं लिया जाएगा। Admin उपलब्धता और कोटेशन की पुष्टि करेगा।'), style: const TextStyle(fontWeight: FontWeight.w700)))),
+            ],
           ]),
         )),
         SafeArea(top: false, child: Padding(
@@ -1057,7 +1087,7 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
           child: SizedBox(width: double.infinity, child: ElevatedButton.icon(
             onPressed: () { FocusScope.of(context).unfocus(); _submit(); },
             icon: const Icon(Icons.check_circle_outline_rounded),
-            label: Text(serviceText(context, 'भुगतान विवरण जमा करें')))),
+            label: Text(domestic ? serviceText(context, 'भुगतान विवरण जमा करें') : serviceText(context, 'ऑर्डर अनुरोध भेजें')))),
         )),
       ])),
     );
@@ -1085,6 +1115,7 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
   @override
   Widget build(BuildContext context) {
     final items = PreviewCart.instance.items.value.values.toList();
+    final domestic = AppSettings.instance.country.value == 'IN';
     final total = PreviewCart.instance.total;
     final itemCount = items.fold<int>(0, (sum, line) => sum + line.quantity);
     Widget section(String title, Widget child) => Card(
@@ -1119,13 +1150,16 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
             children: [
               for (final line in items)
                 Padding(padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Text('${line.item.name} × ${line.quantity}  •  ₹${line.total.toStringAsFixed(2)}')),
+                  child: Row(children: [Expanded(child: Text('${line.item.name} × ${line.quantity}')), GlobalMoneyText(amountInr: line.total)])),
               const Divider(),
-              Text(serviceText(context, 'कुल राशि') + ' ₹${total.toStringAsFixed(2)}',
-                style: const TextStyle(fontWeight: FontWeight.bold)),
+              Row(children: [
+                Text(serviceText(context, 'कुल राशि'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(width: 6),
+                GlobalMoneyText(amountInr: total, style: const TextStyle(fontWeight: FontWeight.bold)),
+              ]),
             ],
           )),
-          Text(serviceText(context, 'भुगतान की पुष्टि एडमिन द्वारा होगी।'), textAlign: TextAlign.center),
+          Text(domestic ? serviceText(context, 'भुगतान की पुष्टि एडमिन द्वारा होगी।') : serviceText(context, 'विदेशी अनुरोध Order Box में जाएगा; भुगतान Admin के कोटेशन और अलग पुष्टि के बाद होगा।'), textAlign: TextAlign.center),
         ])),
         SafeArea(top: false, child: Padding(
           padding: const EdgeInsets.all(12),
@@ -1143,14 +1177,19 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
                     deliveryLongitude: widget.longitude,
                     utr: widget.utr,
                     items: items.map((line) => {
+                      'productId': line.item.id,
                       'name': line.item.name,
                       'price': line.item.salePrice,
                       'quantity': line.quantity,
                       'lineTotal': line.total,
                     }).toList(),
                     total: total,
-                    screenshotPath: widget.paymentScreenshotPath!,
+                    screenshotPath: widget.paymentScreenshotPath,
                     orderId: _submissionOrderId,
+                    countryCode: AppSettings.instance.country.value,
+                    countryName: AppSettings.instance.countryName.value,
+                    city: AppSettings.instance.city.value,
+                    currencyCode: AppSettings.instance.currencyCode.value,
                   );
                   if (!context.mounted) return;
                   PreviewCart.instance.clear();

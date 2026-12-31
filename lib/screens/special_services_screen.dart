@@ -3,6 +3,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../services/device_location_service.dart';
+import '../services/app_settings.dart';
+import '../services/platform_record_metadata.dart';
 import '../theme/app_theme.dart';
 import '../widgets/customer_chat_action.dart';
 import '../widgets/service_brand_poster.dart';
@@ -338,10 +340,7 @@ class PanditBookingScreen extends StatelessWidget {
   const PanditBookingScreen({super.key, this.initialWork});
   final String? initialWork;
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(serviceText(context, 'पंडित / पुरोहित बुकिंग')), actions: const [CustomerChatAction()]),
-    body: _WorkBookingForm(panditOnly: true, initialWork: initialWork),
-  );
+  Widget build(BuildContext context) => _WorkBookingForm(panditOnly: true, initialWork: initialWork);
 }
 
 class MarriageIntroductionScreen extends StatelessWidget {
@@ -399,7 +398,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
   Future<void> _submit() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || user.emailVerified != true) { _message('सत्यापित ग्राहक लॉगिन जरूरी है।'); return; }
-    if (_name.text.trim().isEmpty || !RegExp(r'^[6-9][0-9]{9}$').hasMatch(_phone.text.trim()) ||
+    if (_name.text.trim().isEmpty || !PlatformRecordMetadata.isValidPhone(_phone.text.trim(), AppSettings.instance.country.value) ||
         _location == null || _date == null || _details.text.trim().length < 5 || !_termsAccepted) {
       _message('नाम, सही मोबाइल, तारीख, काम का स्थान और काम का विवरण भरें।'); return;
     }
@@ -410,7 +409,9 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
       final hasActiveClassic = cardSnapshot.exists && cardData?['tier'] == 'classic' && cardData?['status'] == 'active';
       final customerFeePercent = hasActiveClassic ? 0.0 : 20.0;
       final membershipCardId = hasActiveClassic ? (cardData?['cardId'] ?? '').toString() : '';
-      await FirebaseFirestore.instance.collection('specialServiceBookings').add({
+      final bookingRef = FirebaseFirestore.instance.collection('specialServiceBookings').doc();
+      await bookingRef.set({
+        ...PlatformRecordMetadata.current(recordId: bookingRef.id, serviceKey: widget.panditOnly ? 'sanskar_seva' : 'ghar_seva'),
         'uid': user.uid, 'customerEmail': user.email ?? '', 'customerName': _name.text.trim(),
         'customerPhone': _phone.text.trim(), 'serviceCategory': widget.panditOnly ? 'पंडित / पुरोहित' : _category,
         'workType': widget.panditOnly ? _work : _category, 'description': _details.text.trim(),

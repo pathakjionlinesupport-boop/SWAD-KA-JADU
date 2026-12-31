@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 import 'record_id_service.dart';
+import 'firestore_trash_service.dart';
 
 /// Firestore is the authoritative catalogue for both admin and customer views.
 class ProductCloudStore {
@@ -126,12 +127,13 @@ class ProductCloudStore {
     });
   }
 
-  Future<void> deleteProduct(String id) async {
+  Future<void> deleteProduct(String id, {required String pin}) async {
     final user = _auth.currentUser;
     if (user == null || !user.emailVerified || !id.startsWith('SKJ-PRD-')) {
-      throw StateError('प्रोडक्ट डिलीट करने के लिए सत्यापित एडमिन लॉगिन जरूरी है।');
+      throw StateError('प्रोडक्ट कूड़ादान में भेजने के लिए सत्यापित एडमिन लॉगिन जरूरी है।');
     }
-    await _products.doc(id).delete();
+    final preview = await FirestoreTrashService.instance.preview('products', id);
+    await FirestoreTrashService.instance.moveToTrash(preview, pin: pin);
   }
 
   Future<void> setAvailability(String id, bool available) async {

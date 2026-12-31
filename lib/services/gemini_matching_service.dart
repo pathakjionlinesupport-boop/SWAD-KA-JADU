@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'gemini_api_service.dart';
 import 'intelligent_diary_service.dart';
+import 'firestore_trash_service.dart';
 
 /// Gemini suggests candidates; only an authenticated admin can disclose contacts or confirm.
 class GeminiMatchingService {
@@ -256,8 +257,9 @@ class GeminiMatchingService {
     if(!a.exists||!b.exists) throw Exception('एक पक्ष का रिकॉर्ड उपलब्ध नहीं है।');
     return {'a':a.data()!,'b':b.data()!};
   }
-  Future<void> reject(String id) async {
-    await _db.collection('matchingDrafts').doc(id).delete();
+  Future<void> reject(String id, {required String pin}) async {
+    final preview = await FirestoreTrashService.instance.preview('matchingDrafts', id);
+    await FirestoreTrashService.instance.moveToTrash(preview, pin: pin);
     await IntelligentDiaryService.instance.record(
       action: 'Admin rejected matching proposal', how: 'Admin decision in matching review',
       why: 'AI matching proposal का Admin निर्णय', result: 'Matching proposal अस्वीकार किया गया।',

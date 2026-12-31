@@ -5,6 +5,7 @@ import 'package:geolocator/geolocator.dart';
 import 'meeus_ephemeris.dart';
 import '../screens/daily_update_sources_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:http/http.dart' as http;
 import '../services/intelligent_diary_service.dart';
 
@@ -13,7 +14,7 @@ const List<String> dailyContentGroupNames = [
   'घरेलू सुझाव', 'व्रत-त्यौहार', 'सरकारी योजना', 'नौकरी सवाल',
   'अंग्रेजी शब्द', 'गणित पहेली', 'स्वास्थ्य सुझाव', 'खेती सुझाव',
   'बचत सुझाव', 'बच्चे की पढ़ाई', 'महिला सुझाव', 'बुजुर्ग सुझाव',
-  'दुकान सुझाव', 'यात्रा सुझाव',
+  'दुकान सुझाव', 'यात्रा सुझाव', 'विषय मार्गदर्शन',
 ];
 
 class DailyServiceItem {
@@ -530,13 +531,20 @@ const Map<String,int> dailyServiceCounts = {"कैलेंडर-त्यौ�
 
 String dailyContentGroupFor(DailyServiceItem item) {
   final c = item.category, n = item.name, id = item.id;
+  const liveOnlyIds = <String>{
+    'भाव-पैसा-01', 'भाव-पैसा-02', 'भाव-पैसा-03', 'भाव-पैसा-04', 'भाव-पैसा-05',
+    'सरकारी स्कीम-ID-01',
+    'नौकरी-परीक्षा-01', 'नौकरी-परीक्षा-02', 'नौकरी-परीक्षा-08', 'नौकरी-परीक्षा-09',
+    'यात्रा-स्थानीय-02', 'यात्रा-स्थानीय-03',
+  };
+  if (liveOnlyIds.contains(id) || item.hasExternalLiveData) return '';
   if (c == 'कैलेंडर-त्यौहार') {
-    if (id.endsWith('-01') || id.endsWith('-02') || id.endsWith('-03') || id.endsWith('-04') || id.endsWith('-05') || id.endsWith('-06')) return 'व्रत-त्यौहार';
-    return '';
+    if (id.endsWith('-01') || id.endsWith('-02') || id.endsWith('-03')) return 'व्रत-त्यौहार';
+    return 'विषय मार्गदर्शन';
   }
-  if (c == 'मौसम-खेती' || c == 'भाव-पैसा' || c == 'नौकरी-परीक्षा' || c == 'यात्रा-स्थानीय') return '';
+  if (c == 'मौसम-खेती' || c == 'भाव-पैसा' || c == 'नौकरी-परीक्षा' || c == 'यात्रा-स्थानीय') return 'विषय मार्गदर्शन';
   if (c == 'सरकारी स्कीम-ID') {
-    if (id.endsWith('-01')) return '';
+    if (id.endsWith('-01')) return 'विषय मार्गदर्शन';
     if (id.endsWith('-02') || id.endsWith('-08')) return 'सरकारी योजना';
     return 'सरकारी कागज';
   }
@@ -544,16 +552,16 @@ String dailyContentGroupFor(DailyServiceItem item) {
     if (n.contains('शाकाहारी') || n.contains('पोषण') || n.contains('फल') || n.contains('स्वस्थ') || n.contains('प्राथमिक')) return 'स्वास्थ्य सुझाव';
     return 'घरेलू सुझाव';
   }
-  if (c == 'कस्टमर संबंध' || c == 'मेरा काम अपने आप' || c == 'मैचिंग-सुरक्षा') return '';
+  if (c == 'कस्टमर संबंध' || c == 'मेरा काम अपने आप' || c == 'मैचिंग-सुरक्षा') return 'विषय मार्गदर्शन';
   if (c == 'बच्चे-पढ़ाई') {
     if (n.contains('गणित')) return 'गणित पहेली';
     if (n.contains('भाषा')) return 'अंग्रेजी शब्द';
     if (n.contains('छात्रवृत्ति')) return 'सरकारी योजना';
-    if (n.contains('सुरक्षा')) return '';
+    if (n.contains('सुरक्षा')) return 'विषय मार्गदर्शन';
     return 'बच्चे की पढ़ाई';
   }
   if (c == 'महिला-परिवार') {
-    if (n.contains('महिला सहायता योजना') || n.contains('महिला सुरक्षा जानकारी') || n.contains('महिला कौशल प्रशिक्षण')) return '';
+    if (n.contains('महिला सहायता योजना') || n.contains('महिला सुरक्षा जानकारी') || n.contains('महिला कौशल प्रशिक्षण')) return 'विषय मार्गदर्शन';
     if (n.contains('मातृत्व') || n.contains('बेटी शिक्षा')) return 'सरकारी योजना';
     if (n.contains('परिवार बजट')) return 'बचत सुझाव';
     if (n.contains('दस्तावेज')) return 'सरकारी कागज';
@@ -565,13 +573,13 @@ String dailyContentGroupFor(DailyServiceItem item) {
   }
   if (c == 'दुकान-व्यापार') {
     if (n.contains('लाइसेंस') || n.contains('GST')) return 'सरकारी कागज';
-    if (n.contains('डिजिटल भुगतान')) return '';
+    if (n.contains('डिजिटल भुगतान')) return 'विषय मार्गदर्शन';
     return 'दुकान सुझाव';
   }
-  if (c == 'काम-धंधा' || c == 'गाँव-शहर' || c == 'शादी-परिवार') return '';
+  if (c == 'काम-धंधा' || c == 'गाँव-शहर' || c == 'शादी-परिवार') return 'विषय मार्गदर्शन';
   if (c == 'खेती-बाड़ी') {
     if (n.contains('किसान योजना')) return 'सरकारी योजना';
-    if (n.contains('ट्रैक्टर सेवा') || n.contains('कृषि बिजली') || n.contains('किसान हेल्पलाइन') || n.contains('फसल बीमा') || n.contains('डेयरी जानकारी') || n.contains('मधुमक्खी') || n.contains('मशरूम') || n.contains('पशुपालन') || n.contains('कृषि प्रशिक्षण') || n.contains('कृषि यंत्र') || n.contains('फसल मौसम')) return '';
+    if (n.contains('ट्रैक्टर सेवा') || n.contains('कृषि बिजली') || n.contains('किसान हेल्पलाइन') || n.contains('फसल बीमा') || n.contains('डेयरी जानकारी') || n.contains('मधुमक्खी') || n.contains('मशरूम') || n.contains('पशुपालन') || n.contains('कृषि प्रशिक्षण') || n.contains('कृषि यंत्र') || n.contains('फसल मौसम')) return 'विषय मार्गदर्शन';
     return 'खेती सुझाव';
   }
   if (c == 'धर्म-संस्कृति' || c == 'मनोरंजन-समाज') {
@@ -582,20 +590,20 @@ String dailyContentGroupFor(DailyServiceItem item) {
     if (n.contains('सुविचार')) return 'सुविचार';
     if (n.contains('कहानी') || n.contains('कथा') || n.contains('प्रसंग')) return 'कहानी';
     if (n.contains('त्योहार') || n.contains('पर्व')) return 'व्रत-त्यौहार';
-    return '';
+    return 'विषय मार्गदर्शन';
   }
   if (c == 'खेल-मनोरंजन') {
     if (n.contains('पहेली') || n.contains('प्रश्न') || n.contains('शब्द खेल')) return 'पहेली';
-    return '';
+    return 'विषय मार्गदर्शन';
   }
-  if (c == 'मोबाइल-तकनीक' || c == 'सुरक्षा-आपातकाल' || c == 'सुरक्षा-पैसा-ऐप') return '';
+  if (c == 'मोबाइल-तकनीक' || c == 'सुरक्षा-आपातकाल' || c == 'सुरक्षा-पैसा-ऐप') return 'विषय मार्गदर्शन';
   if (c == 'घर खर्च-बचत') return 'बचत सुझाव';
   if (c == 'रोजमर्रा-घर') {
-    if (n.contains('घरेलू सेवा बुकिंग') || n.contains('घर खर्च सारांश')) return '';
+    if (n.contains('घरेलू सेवा बुकिंग') || n.contains('घर खर्च सारांश')) return 'विषय मार्गदर्शन';
     return 'घरेलू सुझाव';
   }
   if (c == 'सेहत') {
-    if (n.contains('शिविर') || n.contains('सेवा खोज') || n.contains('आपात स्वास्थ्य') || n.contains('रक्तदान') || n.contains('स्वास्थ्य बीमा')) return '';
+    if (n.contains('शिविर') || n.contains('सेवा खोज') || n.contains('आपात स्वास्थ्य') || n.contains('रक्तदान') || n.contains('स्वास्थ्य बीमा')) return 'विषय मार्गदर्शन';
     return 'स्वास्थ्य सुझाव';
   }
   if (c == 'पढ़ाई-करियर') {
@@ -603,14 +611,14 @@ String dailyContentGroupFor(DailyServiceItem item) {
     if (n.contains('अंग्रेजी') || n.contains('विदेशी भाषा')) return 'अंग्रेजी शब्द';
     if (n.contains('प्रतियोगी परीक्षा') || n.contains('सामान्य ज्ञान')) return 'नौकरी सवाल';
     if (n.contains('पढ़ाई') || n.contains('अध्ययन') || n.contains('पुस्तक') || n.contains('अभ्यास') || n.contains('कक्षा')) return 'बच्चे की पढ़ाई';
-    return '';
+    return 'विषय मार्गदर्शन';
   }
   if (c == 'सरकारी कागज') return 'सरकारी कागज';
   if (c == 'यात्रा-वाहन') {
     if (n.contains('यात्रा बजट') || n.contains('पैकिंग') || n.contains('तीर्थ यात्रा') || n.contains('दर्शन योजना') || n.contains('वरिष्ठ') || n.contains('परिवार यात्रा') || n.contains('यात्रा दस्तावेज') || n.contains('सड़क सुरक्षा')) return 'यात्रा सुझाव';
-    return '';
+    return 'विषय मार्गदर्शन';
   }
-  return '';
+  return 'विषय मार्गदर्शन';
 }
 
 class DailyUpdateEngine {
@@ -618,6 +626,38 @@ class DailyUpdateEngine {
   static final instance=DailyUpdateEngine._();
   static const _weatherUri='https://api.open-meteo.com/v1/forecast?latitude=29.9457&longitude=78.1642&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m&timezone=Asia%2FKolkata';
   static const Map<String,List<String>> _contentSeeds = {
+    'विषय मार्गदर्शन': [
+      'किसी भी सेवा या योजना की जानकारी लेते समय तारीख, पात्रता और आधिकारिक स्रोत जाँचें।',
+      'किसी भी आवेदन से पहले जरूरी दस्तावेजों की सूची तैयार रखें और नाम की वर्तनी मिलाएँ।',
+      'स्थानीय सेवा चुनने से पहले काम, स्थान, समय और कुल लागत स्पष्ट कर लें।',
+      'निजी जानकारी केवल जरूरी होने पर और सहमति के साथ साझा करें।',
+      'किसी भी भुगतान से पहले लाभार्थी का नाम और राशि दोबारा जाँचें।',
+      'फोन पर मिले अनजान लिंक से ऐप या दस्तावेज डाउनलोड न करें।',
+      'महत्वपूर्ण रसीद, आवेदन संख्या और तारीख सुरक्षित रखें।',
+      'किसी सेवा की शर्त समझ न आए तो पुष्टि होने तक सहमति न दें।',
+      'बच्चों और बुजुर्गों के जरूरी संपर्क नंबर परिवार के साथ साझा रखें।',
+      'खरीदारी से पहले गुणवत्ता, मात्रा, वापसी शर्त और कुल कीमत की तुलना करें।',
+      'किसी काम का अनुमान लिखित में लें और काम पूरा होने पर जाँच करें।',
+      'सरकारी सुविधा के लिए आधिकारिक विभाग या पोर्टल की जानकारी को प्राथमिकता दें।',
+      'यात्रा से पहले पहचान पत्र, जरूरी दवाएँ और आपात संपर्क तैयार रखें।',
+      'वाहन या कारीगर बुक करने से पहले पहचान और काम का दायरा स्पष्ट करें।',
+      'नियमित कामों के लिए छोटी चेकलिस्ट बनाकर पूरा होने पर निशान लगाएँ।',
+      'किसी भी दस्तावेज की मूल प्रति अनजान व्यक्ति को न सौंपें।',
+      'ऑनलाइन खाते में अलग और मजबूत पासवर्ड रखें तथा OTP किसी को न बताएँ।',
+      'काम या नौकरी के नाम पर पहले से शुल्क माँगने वालों की जाँच करें।',
+      'समय-सीमा वाली सूचना में तारीख और समय क्षेत्र आधिकारिक स्रोत से मिलाएँ।',
+      'परिवार के बजट में जरूरी खर्च, बचत और आपात राशि अलग रखें।',
+      'मौसम या यातायात की लाइव स्थिति के लिए यात्रा से ठीक पहले विश्वसनीय स्रोत देखें।',
+      'दवा या स्वास्थ्य सलाह के मामले में योग्य स्वास्थ्यकर्मी से पुष्टि करें।',
+      'किसी मैच या परिचय से पहले दोनों पक्षों की स्पष्ट सहमति जरूरी है।',
+      'सेवा प्रदाता से काम शुरू होने से पहले जिम्मेदारी और भुगतान शर्त लिखित में तय करें।',
+      'कृषि सामग्री खरीदने से पहले फसल, मिट्टी और स्थानीय मौसम के अनुसार सलाह लें।',
+      'दुकान का दैनिक हिसाब उसी दिन दर्ज करने से गलती कम होती है।',
+      'किसी योजना की पात्रता समय और राज्य के अनुसार बदल सकती है; आवेदन से पहले पुष्टि करें।',
+      'किसी भी शिकायत में तारीख, संदर्भ संख्या और संबंधित प्रमाण सुरक्षित रखें।',
+      'आपात स्थिति में स्थानीय प्रशासन या आधिकारिक आपातकालीन सेवा से संपर्क करें।',
+      'यह स्थायी सामान्य मार्गदर्शन है; वर्तमान दर, भर्ती, समय-सारणी या नई घोषणा का लाइव दावा नहीं है।',
+    ],
     "सुविचार": [
       "ईमानदारी से कमाया छोटा लाभ, छल से मिले बड़े लाभ से श्रेष्ठ है।",
       "समय पर किया गया छोटा काम, आखिरी समय की बड़ी भागदौड़ बचाता है।",
@@ -1284,7 +1324,6 @@ class DailyUpdateEngine {
     final content = _dailyContentGroups()[group];
     if (content == null || content.isEmpty) return '';
     final relevant = content.where((entry) => _contentMatchesTopic(item, entry)).toList();
-    if ((group == 'सरकारी कागज' || group == 'सरकारी योजना' || group == 'बचत सुझाव') && relevant.isEmpty) return '';
     final pool = relevant.isNotEmpty ? relevant : content;
     return '${item.name}\n${pool[_idx(date, pool.length)]}';
   }
@@ -1616,76 +1655,133 @@ class DailyServiceContentScreen extends StatefulWidget {
   final DailyServiceItem item;
   @override State<DailyServiceContentScreen> createState() => _DailyServiceContentScreenState();
 }
+
 class _DailyServiceContentScreenState extends State<DailyServiceContentScreen> {
   late Future<Map<String,String>> _live;
-  @override void initState() {
-    super.initState();
-    _live = DailyUpdateEngine.instance.loadHomeCards();
+  @override void initState() { super.initState(); _live = DailyUpdateEngine.instance.loadHomeCards(); }
+
+  String _liveKey() {
+    if (widget.item.id == 'भाव-पैसा-06') return 'डॉलर-रुपया';
+    if (widget.item.id == 'मौसम-खेती-03') return 'तापमान';
+    if (widget.item.id == 'मौसम-खेती-04') return 'हवा';
+    if (widget.item.id == 'मौसम-खेती-05') return 'आर्द्रता';
+    return 'मौसम';
   }
+
   @override Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     final now = DateTime.now();
     final engine = DailyUpdateEngine.instance;
     final group = widget.item.hasExternalLiveData ? (hi ? 'लाइव डेटा' : 'Live data') : widget.item.contentGroup;
-    final content = engine.dailyContentFor(widget.item, now);
-    String liveKey() {
-      if (widget.item.id == 'भाव-पैसा-06') return 'डॉलर-रुपया';
-      if (widget.item.id == 'मौसम-खेती-03') return 'तापमान';
-      if (widget.item.id == 'मौसम-खेती-04') return 'हवा';
-      if (widget.item.id == 'मौसम-खेती-05') return 'आर्द्रता';
-      return 'मौसम';
-    }
     return Scaffold(
       appBar: AppBar(title: Text(widget.item.name)),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        Text(widget.item.name, style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 4),
-        Text(group, style: Theme.of(context).textTheme.labelLarge),
-        const SizedBox(height: 8),
-        Text('${now.day.toString().padLeft(2,'0')}-${now.month.toString().padLeft(2,'0')}-${now.year}', style: Theme.of(context).textTheme.labelMedium),
-        const SizedBox(height: 12),
-        if (content.isNotEmpty) Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(content, style: Theme.of(context).textTheme.bodyLarge))),
-        if (widget.item.hasExternalLiveData)
-          FutureBuilder<Map<String,String>>(
-            future: _live,
-            builder: (context, snapshot) {
-              final value = snapshot.data?[liveKey()];
-              if (value == null) return const SizedBox.shrink();
-              return Card(child: ListTile(leading: const Icon(Icons.wifi), title: Text(hi ? 'सत्यापित लाइव डेटा' : 'Verified live data'), subtitle: Text(value)));
-            },
-          ),
-      ]),
+      body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance.doc('dailyTopicSettings/${widget.item.id}').snapshots(),
+        builder: (context, topicSnapshot) {
+          final custom = (topicSnapshot.data?.data()?['content'] ?? '').toString().trim();
+          final content = custom.isNotEmpty ? custom : engine.dailyContentFor(widget.item, now);
+          return ListView(padding: const EdgeInsets.all(16), children: [
+            Text(widget.item.name, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 4),
+            Text(group, style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 8),
+            Text('${now.day.toString().padLeft(2,'0')}-${now.month.toString().padLeft(2,'0')}-${now.year}', style: Theme.of(context).textTheme.labelMedium),
+            const SizedBox(height: 12),
+            if (content.isNotEmpty) Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(content, style: Theme.of(context).textTheme.bodyLarge))),
+            if (widget.item.hasExternalLiveData)
+              FutureBuilder<Map<String,String>>(
+                future: _live,
+                builder: (context, snapshot) {
+                  final value = snapshot.data?[_liveKey()];
+                  if (value == null) return const SizedBox.shrink();
+                  return Card(child: ListTile(leading: const Icon(Icons.wifi), title: Text(hi ? 'सत्यापित लाइव डेटा' : 'Verified live data'), subtitle: Text(value)));
+                },
+              ),
+          ]);
+        },
+      ),
     );
   }
 }
 
 class DailyCategoriesScreen extends StatefulWidget {
- const DailyCategoriesScreen({super.key});
- @override State<DailyCategoriesScreen> createState()=>_DailyCategoriesScreenState();
+  const DailyCategoriesScreen({super.key});
+  @override State<DailyCategoriesScreen> createState() => _DailyCategoriesScreenState();
 }
-class _DailyCategoriesScreenState extends State<DailyCategoriesScreen>{
- final controller=TextEditingController(); String query='';
- late Future<Map<String,String>> _availability;
- @override void initState(){super.initState();_availability=DailyUpdateEngine.instance.loadHomeCards();}
- @override void dispose(){controller.dispose();super.dispose();}
- bool _liveAvailable(DailyServiceItem item, Map<String,String> data) {
-   if (!item.hasExternalLiveData) return true;
-   final key = item.id == 'भाव-पैसा-06' ? 'डॉलर-रुपया' : item.id == 'मौसम-खेती-03' ? 'तापमान' : item.id == 'मौसम-खेती-04' ? 'हवा' : item.id == 'मौसम-खेती-05' ? 'आर्द्रता' : 'मौसम';
-   return data.containsKey(key);
- }
- @override Widget build(BuildContext context){
-  final hi=Localizations.localeOf(context).languageCode!='en';
-  return Scaffold(appBar:AppBar(title:Text(hi?'उपलब्ध दैनिक सेवाएँ':'Available daily topics'),actions:[IconButton(tooltip:hi?'स्रोत और लाइसेंस':'Sources & licences',icon:const Icon(Icons.info_outline),onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const DailyUpdateSourcesScreen()))) ]),body:Column(children:[
-   Padding(padding:const EdgeInsets.all(12),child:TextField(controller:controller,onChanged:(v)=>setState(()=>query=v),decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:hi?'सेवा या कैटेगरी खोजें':'Search service or category',border:const OutlineInputBorder()))),
-   Expanded(child:FutureBuilder<Map<String,String>>(future:_availability,builder:(context,snapshot){
-     if (!snapshot.hasData && snapshot.connectionState==ConnectionState.waiting) return const Center(child:CircularProgressIndicator());
-     final data=snapshot.data ?? const <String,String>{};
-     final filtered=dailyServiceCatalogue.where((e)=>e.hasDailyContent && _liveAvailable(e,data) && ('${e.category} ${e.name}').toLowerCase().contains(query.toLowerCase())).toList();
-     return Column(children:[
-       Padding(padding:const EdgeInsets.symmetric(horizontal:12,vertical:4),child:Align(alignment:Alignment.centerLeft,child:Text(hi?'${filtered.length} विषय उपलब्ध':'${filtered.length} topics available'))),
-       Expanded(child:filtered.isEmpty?Center(child:Text(hi?'अभी कोई सत्यापित सामग्री उपलब्ध नहीं है।':'No verified content is available right now.')):ListView.builder(itemCount:filtered.length,itemBuilder:(context,index){final item=filtered[index];return ListTile(title:Text(item.name),subtitle:Text(item.category),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DailyServiceContentScreen(item:item))));}))
-     ]);
-   }))
-  ]));
- }
+
+class _DailyCategoriesScreenState extends State<DailyCategoriesScreen> {
+  final controller = TextEditingController();
+  String query = '';
+  late Future<Map<String,String>> _availability;
+  @override void initState() { super.initState(); _availability = DailyUpdateEngine.instance.loadHomeCards(); }
+  @override void dispose() { controller.dispose(); super.dispose(); }
+
+  bool _liveAvailable(DailyServiceItem item, Map<String,String> data) {
+    if (!item.hasExternalLiveData) return true;
+    final key = item.id == 'भाव-पैसा-06' ? 'डॉलर-रुपया' : item.id == 'मौसम-खेती-03' ? 'तापमान' : item.id == 'मौसम-खेती-04' ? 'हवा' : item.id == 'मौसम-खेती-05' ? 'आर्द्रता' : 'मौसम';
+    return data.containsKey(key);
+  }
+
+  @override Widget build(BuildContext context) {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(hi ? 'उपलब्ध दैनिक सेवाएँ' : 'Available daily topics'),
+        actions: [IconButton(
+          tooltip: hi ? 'स्रोत और लाइसेंस' : 'Sources & licences',
+          icon: const Icon(Icons.info_outline),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DailyUpdateSourcesScreen())),
+        )],
+      ),
+      body: Column(children: [
+        Padding(padding: const EdgeInsets.all(12), child: TextField(
+          controller: controller, onChanged: (v) => setState(() => query = v),
+          decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: hi ? 'सेवा या कैटेगरी खोजें' : 'Search service or category', border: const OutlineInputBorder()),
+        )),
+        Expanded(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance.collection('dailyTopicSettings').snapshots(),
+          builder: (context, settingsSnapshot) {
+            final overrides = {
+              for (final doc in settingsSnapshot.data?.docs ?? const <QueryDocumentSnapshot<Map<String, dynamic>>>[])
+                doc.id: doc.data(),
+            };
+            return FutureBuilder<Map<String,String>>(
+              future: _availability,
+              builder: (context, snapshot) {
+                if (!snapshot.hasData && snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+                final data = snapshot.data ?? const <String,String>{};
+                final filtered = dailyServiceCatalogue.where((item) {
+                  final override = overrides[item.id] ?? const <String, dynamic>{};
+                  final custom = (override['content'] ?? '').toString().trim();
+                  return override['enabled'] != false
+                    && (custom.isNotEmpty || item.hasDailyContent)
+                    && _liveAvailable(item, data)
+                    && ('${item.category} ${item.name} ${item.id}').toLowerCase().contains(query.toLowerCase());
+                }).toList();
+                return Column(children: [
+                  Padding(padding: const EdgeInsets.symmetric(horizontal:12,vertical:4), child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(hi ? '${filtered.length} विषय उपलब्ध' : '${filtered.length} topics available'),
+                  )),
+                  Expanded(child: filtered.isEmpty
+                    ? Center(child: Text(hi ? 'अभी कोई सत्यापित सामग्री उपलब्ध नहीं है।' : 'No verified content is available right now.'))
+                    : ListView.builder(
+                        itemCount: filtered.length,
+                        itemBuilder: (context,index) {
+                          final item = filtered[index];
+                          return ListTile(
+                            title: Text(item.name), subtitle: Text(item.category),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DailyServiceContentScreen(item:item))),
+                          );
+                        },
+                      )),
+                ]);
+              },
+            );
+          },
+        )),
+      ]),
+    );
+  }
 }

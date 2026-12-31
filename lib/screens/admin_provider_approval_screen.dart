@@ -4,7 +4,8 @@ import '../widgets/brand_identity.dart';
 import '../services/intelligent_diary_service.dart';
 
 class AdminProviderApprovalScreen extends StatelessWidget {
-  const AdminProviderApprovalScreen({super.key});
+  const AdminProviderApprovalScreen({super.key, this.initialTabIndex = 0});
+  final int initialTabIndex;
 
   Future<void> _setStatus(BuildContext context, String collection, String id, String status) async {
     final update = <String, dynamic>{'status': status, 'updatedAt': FieldValue.serverTimestamp()};
@@ -67,6 +68,7 @@ class AdminProviderApprovalScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
+    initialIndex: initialTabIndex.clamp(0, 4).toInt(),
     length: 5,
     child: Scaffold(
       appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('Provider और Product मंजूरी', maxLines: 1, overflow: TextOverflow.ellipsis))])),

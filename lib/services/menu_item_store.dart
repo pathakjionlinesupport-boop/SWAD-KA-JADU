@@ -185,9 +185,7 @@ class MenuItemStore {
         final raw = snapshot.data()?['visibleCategoryIds'];
         if (raw is List) {
           final parsed = raw.whereType<String>().toSet();
-          if (parsed.isNotEmpty) _visibleCategoryIds = parsed.intersection({
-            'breakfast','indian','fast_food','chinese','south_indian','snacks','chaat_street_food','paratha_kulcha',
-          });
+          if (parsed.isNotEmpty) _visibleCategoryIds = parsed;
         }
         _publishCustomerItems();
       },
@@ -286,8 +284,8 @@ class MenuItemStore {
     await ProductCloudStore.instance.setAvailability(id, available);
   }
 
-  Future<void> deletePermanently(String id) async {
-    await ProductCloudStore.instance.deleteProduct(id);
+  Future<void> deletePermanently(String id, {required String pin}) async {
+    await ProductCloudStore.instance.deleteProduct(id, pin: pin);
   }
 
   /// Products are archived by making them unavailable; records are never deleted.

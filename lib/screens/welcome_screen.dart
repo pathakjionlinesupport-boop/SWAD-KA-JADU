@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/app_settings.dart';
+import '../services/world_directory_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_identity.dart';
 import 'customer_flow.dart' show CustomerLoginScreen;
@@ -12,22 +13,82 @@ class WelcomeScreen extends StatefulWidget {
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
   String _language = 'hi';
+  String _country = 'IN';
+  String _countryName = 'India';
+  String _currency = 'INR';
+  final _city = TextEditingController();
+  final _countrySearch = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _language = AppSettings.instance.language.value;
+    _country = AppSettings.instance.country.value;
+    _countryName = AppSettings.instance.countryName.value;
+    _currency = AppSettings.instance.currencyCode.value;
+    _city.text = AppSettings.instance.city.value;
   }
 
   Future<void> _continue() async {
+    if (_city.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_language == 'hi' ? 'आगे बढ़ने से पहले अपना शहर लिखें।' : 'Enter your city before continuing.')));
+      return;
+    }
     await AppSettings.instance.saveSelection(
       languageCode: _language,
-      countryCode: AppSettings.instance.country.value,
+      countryCode: _country,
+      countryDisplayName: _countryName,
+      currency: _currency,
+      cityName: _city.text.trim(),
     );
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => CustomerLoginScreen()),
     );
+  }
+
+  @override
+  void dispose() { _city.dispose(); _countrySearch.dispose(); super.dispose(); }
+
+  Future<void> _chooseCountry() async {
+    final countries = WorldDirectoryService.instance.countries();
+    final selected = await showModalBottomSheet<WorldCountry>(
+      context: context, isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(builder: (sheetContext, setSheetState) => SafeArea(
+        child: SizedBox(height: MediaQuery.of(sheetContext).size.height * .78,
+          child: Column(children: [
+            Padding(padding: const EdgeInsets.all(12), child: TextField(
+              controller: _countrySearch,
+              onChanged: (_) => setSheetState(() {}),
+              decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: _language == 'hi' ? 'देश खोजें' : 'Search country'),
+            )),
+            Expanded(child: FutureBuilder<List<WorldCountry>>(
+              future: countries,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) return Center(child: Text(_language == 'hi' ? 'देशों की सूची नहीं मिली: ${snapshot.error}' : 'Country list unavailable: ${snapshot.error}'));
+                if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+                final q = _countrySearch.text.trim().toLowerCase();
+                final list = snapshot.data!.where((item) => q.isEmpty || item.name.toLowerCase().contains(q) || item.code.toLowerCase() == q).toList();
+                return ListView.builder(itemCount: list.length, itemBuilder: (context, index) {
+                  final item = list[index];
+                  return ListTile(
+                    title: Text(item.name),
+                    subtitle: Text('${item.code} · ${item.currencyCode.isEmpty ? 'Currency not listed' : item.currencyCode + ' ' + item.currencySymbol}'),
+                    onTap: () => Navigator.pop(sheetContext, item),
+                  );
+                });
+              },
+            )),
+          ]),
+        ),
+      )),
+    );
+    _countrySearch.clear();
+    if (selected != null && mounted) setState(() {
+      _country = selected.code;
+      _countryName = selected.name;
+      _currency = selected.currencyCode;
+    });
   }
 
   @override
@@ -79,7 +140,22 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   const SizedBox(width: 12),
                   Expanded(child: _languageButton('English', 'en')),
                 ]),
-                const SizedBox(height: 30),
+                const SizedBox(height: 22),
+                Align(alignment: Alignment.centerLeft, child: Text(hi ? 'अपना देश और शहर चुनें' : 'CHOOSE YOUR COUNTRY AND CITY', style: const TextStyle(color: Color(0xFFFFD978), fontWeight: FontWeight.w900))),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: _chooseCountry,
+                  icon: const Icon(Icons.public_rounded),
+                  label: Text('$_countryName ($_country) · ${_currency.isEmpty ? (hi ? 'मुद्रा उपलब्ध नहीं' : 'Currency unavailable') : _currency}', maxLines: 2, overflow: TextOverflow.ellipsis),
+                  style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54), minimumSize: const Size.fromHeight(50)),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _city,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: InputDecoration(labelText: hi ? 'शहर / City' : 'City', labelStyle: const TextStyle(color: Colors.white70), prefixIcon: const Icon(Icons.location_city, color: Colors.white70), enabledBorder: const OutlineInputBorder(borderSide: BorderSide(color: Colors.white54)), focusedBorder: const OutlineInputBorder(borderSide: BorderSide(color: Color(0xFFFFD978))),),
+                ),
+                const SizedBox(height: 22),
                 SizedBox(
                   width: double.infinity, height: 60,
                   child: ElevatedButton(

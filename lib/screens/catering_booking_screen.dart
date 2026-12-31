@@ -7,6 +7,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
 import '../services/device_location_service.dart';
+import '../services/app_settings.dart';
+import '../services/platform_record_metadata.dart';
 import 'map_location_picker_screen.dart';
 import '../widgets/customer_chat_action.dart';
 import '../widgets/service_brand_poster.dart';
@@ -157,7 +159,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
       return;
     }
     if (_name.text.trim().isEmpty ||
-        !RegExp(r'^[6-9][0-9]{9}$').hasMatch(phone) ||
+        !PlatformRecordMetadata.isValidPhone(phone, AppSettings.instance.country.value) ||
         guests < 1 || _eventLocation == null || _eventDate == null) {
       _showError(serviceText(context, 'कृपया सभी जरूरी जानकारी पूरी करें।'));
       return;
@@ -174,6 +176,7 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
     try {
       final bookingRef = FirebaseFirestore.instance.collection('cateringBookings').doc();
       await bookingRef.set({
+        ...PlatformRecordMetadata.current(recordId: bookingRef.id, serviceKey: widget.foodOnly ? 'swad_ka_jadu' : 'daawat'),
         'uid': user.uid,
         'customerEmail': user.email ?? '',
         'customerName': _name.text.trim(),

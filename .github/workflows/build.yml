@@ -265,7 +265,7 @@ jobs:
           )
           if java_count != 1 or kotlin_count != 1 or ndk_count != 1:
               raise SystemExit(
-                  f"Could not safely configure Java/Kotlin 17 and NDK 26.1.10909125 "
+                  f"Could not safely configure Java/Kotlin 17 and NDK 28.2.13676358 "
                   f"(java={java_count}, kotlin={kotlin_count}, ndk={ndk_count})"
               )
           app.write_text(source, encoding="utf-8")

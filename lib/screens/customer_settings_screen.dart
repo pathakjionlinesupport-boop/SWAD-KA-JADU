@@ -3,10 +3,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'welcome_screen.dart';
+import 'customer_location_settings_screen.dart';
 import '../services/app_settings.dart';
 import '../services/app_update_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/customer_chat_action.dart';
 import 'customer_local_security_screen.dart';
 import 'customer_extra_screens.dart';
 import 'my_confirmed_matches_screen.dart';
@@ -110,7 +110,7 @@ class CustomerSettingsScreen extends StatelessWidget {
       ]),
     );
     return Scaffold(
-      appBar: AppBar(title: Text(hi ? 'सेटिंग्स' : 'Settings'), actions: const [CustomerChatAction()]),
+      appBar: AppBar(title: Text(hi ? 'सेटिंग्स' : 'Settings')),
       body: ListView(
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
@@ -175,6 +175,14 @@ class CustomerSettingsScreen extends StatelessWidget {
               onTap: () => _chooseLanguage(context),
             ),
 
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
+              leading: _settingIcon(Icons.public_rounded),
+              title: Text(hi ? 'देश और शहर' : 'Country and city', style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text('${AppSettings.instance.countryName.value} · ${AppSettings.instance.city.value} · ${AppSettings.instance.currencyCode.value}', style: const TextStyle(fontSize: 11)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerLocationSettingsScreen())),
+            ),
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
               leading: _settingIcon(Icons.brightness_6_rounded),

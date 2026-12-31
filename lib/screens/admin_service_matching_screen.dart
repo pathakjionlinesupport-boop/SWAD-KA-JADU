@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../widgets/brand_identity.dart';
 import '../services/gemini_matching_service.dart';
 import '../services/intelligent_diary_service.dart';
+import '../services/platform_record_metadata.dart';
 
 class AdminServiceMatchingScreen extends StatelessWidget {
   const AdminServiceMatchingScreen({super.key, this.embedded = false});
@@ -16,7 +17,6 @@ class AdminServiceMatchingScreen extends StatelessWidget {
     try {
       final data = proposal.data();
       if (decision == 'rejected') {
-        // Reject is a hard delete: no rejected status, note, or retained proposal record.
         await proposal.reference.delete();
       } else {
         final db = FirebaseFirestore.instance;
@@ -35,8 +35,12 @@ class AdminServiceMatchingScreen extends StatelessWidget {
         if (booking['bookingStatus'] != 'pending') {
           throw Exception('बुकिंग अब लंबित नहीं है; पहले उसकी वर्तमान स्थिति जाँचें।');
         }
+        if ((provider['countryCode'] ?? '') != (booking['countryCode'] ?? '') ||
+            (provider['city'] ?? '').toString().toLowerCase() != (booking['city'] ?? '').toString().toLowerCase()) {
+          throw Exception('प्रदाता और ग्राहक की country/city समान नहीं है।');
+        }
         final phone = (provider['phone'] ?? '').toString();
-        if (!RegExp(r'^[6-9][0-9]{9}$').hasMatch(phone)) {
+        if (!PlatformRecordMetadata.isValidPhone(phone, (booking['countryCode'] ?? 'IN').toString())) {
           throw Exception('प्रदाता का मोबाइल नंबर सत्यापित नहीं है।');
         }
         final batch = db.batch();
@@ -55,12 +59,14 @@ class AdminServiceMatchingScreen extends StatelessWidget {
         });
         await batch.commit();
       }
-      await IntelligentDiaryService.instance.record(
-        action: decision == 'approved' ? 'Admin approved provider matching proposal' : 'Admin rejected provider matching proposal',
-        how: 'Manual decision in Smart Draft Box / provider proposal review',
-        why: 'AI provider proposal का अंतिम Admin निर्णय',
-        result: decision == 'approved' ? 'मंजूरी के बाद provider booking से जोड़ा गया।' : 'प्रस्ताव अस्वीकार करके मौजूदा प्रक्रिया के अनुसार हटाया गया।',
-        status: 'success', safeDetails: {'proposalId': proposal.id, 'decision': decision});
+      if (decision == 'approved') {
+        await IntelligentDiaryService.instance.record(
+          action: 'Admin approved provider matching proposal',
+          how: 'Manual decision in Smart Draft Box / provider proposal review',
+          why: 'AI provider proposal का अंतिम Admin निर्णय',
+          result: 'मंजूरी के बाद provider booking से जोड़ा गया।',
+          status: 'success', safeDetails: {'proposalId': proposal.id, 'decision': decision});
+      }
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(decision == 'approved'

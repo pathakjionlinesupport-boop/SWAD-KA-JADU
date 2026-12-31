@@ -7,6 +7,8 @@ import 'map_location_picker_screen.dart';
 import '../widgets/customer_chat_action.dart';
 import '../widgets/service_brand_poster.dart';
 import '../utils/service_localization.dart';
+import '../services/app_settings.dart';
+import '../services/platform_record_metadata.dart';
 import 'service_provider_registration_screen.dart';
 
 class HaridwarTravelBookingScreen extends StatefulWidget {
@@ -141,9 +143,10 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
     try {
       final ref = FirebaseFirestore.instance.collection('haridwarTravelBookings').doc();
       await ref.set({
+        ...PlatformRecordMetadata.current(recordId: ref.id, serviceKey: 'haridwar_yatra'),
         'uid': user.uid, 'customerEmail': user.email ?? '',
         'customerName': _name.text.trim(), 'customerPhone': _phone.text.trim(),
-        'city': 'Haridwar', 'bookingType': _kind,
+        'city': AppSettings.instance.city.value, 'bookingType': _kind,
         'vehicleType': _kind == 'vehicle' ? _vehicle : '',
         'pickupLocation': _kind == 'vehicle' ? _pickup!.address : '',
         'pickupLatitude': _kind == 'vehicle' ? _pickup!.latitude : null,
@@ -188,7 +191,7 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
         const SizedBox(height: 14),
         Form(key: _formKey, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _field('यात्री का नाम', _name, validator: (v) => v == null || v.trim().isEmpty ? 'नाम आवश्यक है' : null),
-          _field('मोबाइल नंबर', _phone, keyboard: TextInputType.phone, validator: (v) => v == null || !RegExp(r'^[6-9][0-9]{9}$').hasMatch(v.trim()) ? '10 अंकों का सही मोबाइल नंबर भरें' : null),
+          _field('मोबाइल नंबर', _phone, keyboard: TextInputType.phone, validator: (v) => v == null || !PlatformRecordMetadata.isValidPhone(v.trim(), AppSettings.instance.country.value) ? '10 अंकों का सही मोबाइल नंबर भरें' : null),
           if (_kind == 'vehicle') ...[
             const SizedBox(height: 3),
             Text(serviceText(context, 'अपनी यात्रा के स्थान चुनें'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppTheme.adaptiveTextColor(AppTheme.forest))),

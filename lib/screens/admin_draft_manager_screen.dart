@@ -6,11 +6,14 @@ import 'package:flutter/material.dart';
 import '../widgets/brand_identity.dart';
 import 'package:flutter/services.dart';
 import '../services/admin_draft_store.dart';
+import '../services/trash_action_coordinator.dart';
+import '../services/firestore_trash_service.dart';
 import '../services/intelligent_diary_service.dart';
 import '../services/ai_command_orchestrator.dart' show AiCommandOrchestrator;
 import '../services/owner_security_service.dart';
 import '../theme/app_theme.dart';
 import 'admin_gemini_matching_screen.dart';
+import 'admin_government_schemes_screen.dart';
 
 class AdminDraftManagerScreen extends StatefulWidget {
   AdminDraftManagerScreen({super.key, this.embedded = false});
@@ -214,21 +217,36 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
   }
 
   Future<void> _reject(AdminDraft draft) async {
-    if (mounted) {
-      setState(() => _busyDraftIds.add(draft.id));
-      try {
-        await AdminDraftStore.instance.delete(draft.id);
-        await IntelligentDiaryService.instance.record(
-          action: 'Admin rejected Draft', how: 'Smart Draft Box Reject action',
-          why: draft.title, result: 'Draft अस्वीकार करके मौजूदा नीति के अनुसार हटाया गया।',
-          status: 'success', safeDetails: {'draftId': draft.id});
-        await _load();
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Draft रद्द करके हटा दिया गया।')));
-      } catch (error) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Draft हट नहीं सका: $error')));
-      } finally {
-        if (mounted) setState(() => _busyDraftIds.remove(draft.id));
-      }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Draft को कूड़ादान में भेजें?'),
+        content: const Text('Draft 30 दिन तक Restore किया जा सकेगा। अभी स्थायी रूप से नहीं मिटेगा।'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('रद्द')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('कूड़ादान में भेजें')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _busyDraftIds.add(draft.id));
+    try {
+      await FirestoreTrashService.instance.archiveLocalDraft(draft);
+      await AdminDraftStore.instance.trash(draft.id);
+      await IntelligentDiaryService.instance.record(
+        action: 'Admin rejected Draft',
+        how: 'Smart Draft Box Reject → local 30-day Trash',
+        why: draft.title,
+        result: 'Draft 30 दिन के लिए Trash में सुरक्षित; Restore उपलब्ध।',
+        status: 'success',
+        safeDetails: {'draftId': draft.id},
+      );
+      await _load();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Draft 30 दिन के लिए कूड़ादान में सुरक्षित है।')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Draft कूड़ादान में नहीं गया: $error')));
+    } finally {
+      if (mounted) setState(() => _busyDraftIds.remove(draft.id));
     }
   }
 
@@ -249,12 +267,12 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
   }
 
   Future<void> _rejectGovernmentDraft(QueryDocumentSnapshot<Map<String, dynamic>> draft) async {
-    await draft.reference.delete();
-    await IntelligentDiaryService.instance.record(
-      action: 'Government scheme Draft rejected', how: 'Smart Draft Box → Reject',
-      why: 'Admin ने प्रस्ताव अस्वीकार किया', result: 'सरकारी Draft मौजूदा Reject प्रक्रिया से हटाया गया।',
-      status: 'success', safeDetails: {'draftId': draft.id});
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Draft हटाया गया।')));
+    await TrashActionCoordinator.move(
+      context: context,
+      collection: 'governmentSchemeDrafts',
+      id: draft.id,
+      displayName: (draft.data()['title'] ?? draft.data()['name'] ?? 'सरकारी योजना Draft').toString(),
+    );
   }
 
   Future<void> _alternativeGovernmentDraft(QueryDocumentSnapshot<Map<String, dynamic>> draft) async {
@@ -371,6 +389,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
           body: _loading ? const Center(child: CircularProgressIndicator()) : RefreshIndicator(
             onRefresh: _load,
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 190), children: [
+              const AdminGovernmentSchemesScreen(embedded: true),
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
