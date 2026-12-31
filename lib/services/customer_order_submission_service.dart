@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'app_settings.dart';
+import 'platform_catalogue_service.dart';
 
 class CustomerOrderSubmissionService {
   static Future<String> submit({
@@ -116,6 +117,8 @@ class CustomerOrderSubmissionService {
 
     final encoded = bytes == null ? null : base64Encode(bytes);
 
+    final serviceAvailable = await PlatformCatalogueService.instance.isServiceEnabledAtLocation(
+      countryCode: selectedCountry, city: selectedCity, serviceId: 'swad_ka_jadu');
     final firestore = FirebaseFirestore.instance;
     final orderRef = firestore.collection('orders').doc(orderId);
     final proofRef = orderRef.collection('paymentProof').doc('submission');
@@ -126,7 +129,7 @@ class CustomerOrderSubmissionService {
     // are still written together atomically below.
     final batch = firestore.batch();
 
-    batch.set(orderRef, {\n      'recordId': orderRef.id,\n      'serviceKey': 'swad_ka_jadu',\n      'countryCode': selectedCountry,\n      'countryName': countryName ?? AppSettings.instance.countryName.value,\n      'city': selectedCity,\n      'currencyCode': selectedCurrency,\n      'availabilityStatus': 'pending_admin_availability_check',\n      'paymentMethod': domesticPayment ? 'upi' : 'quote_after_review',
+    batch.set(orderRef, {\n      'recordId': orderRef.id,\n      'serviceKey': 'swad_ka_jadu',\n      'countryCode': selectedCountry,\n      'countryName': countryName ?? AppSettings.instance.countryName.value,\n      'city': selectedCity,\n      'currencyCode': selectedCurrency,\n      'availabilityStatus': serviceAvailable ? 'available' : 'unavailable',\n      'paymentMethod': domesticPayment ? 'upi' : 'quote_after_review',
       'uid': user.uid,
       'customerEmail': user.email ?? '',
       'customerName': cleanName,
