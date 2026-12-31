@@ -1028,6 +1028,11 @@ const Map<String, String> _english = {
   'PayPal जानकारी कॉपी करें': 'Copy PayPal details',
   'PayPal payment link खोलें': 'Open PayPal payment link',
   'एडमिन ने अभी भुगतान विवरण उपलब्ध नहीं कराए हैं। भुगतान न करें.': 'The admin has not provided payment details yet. Do not pay.',
+  'कृपया सही UPI UTR दर्ज करें।': 'Please enter a valid UPI UTR.',
+  'ऑर्डर अनुरोध': 'Order request',
+  'आपका अनुरोध चुने गए देश और शहर के साथ Order Box में जाएगा। भारत के बाहर अभी कोई ऑनलाइन भुगतान नहीं लिया जाएगा। Admin उपलब्धता और कोटेशन की पुष्टि करेगा।': 'Your request will go to the Order Box with your selected country and city. Online payments are not currently accepted outside India. The admin will confirm availability and provide a quotation.',
+  'ऑर्डर अनुरोध भेजें': 'Send order request',
+  'विदेशी अनुरोध Order Box में जाएगा; भुगतान Admin के कोटेशन और अलग पुष्टि के बाद होगा।': 'Your international request will go to the Order Box; payment will follow the admin quotation and separate confirmation.',
 
   'Play Store से ऐप अपडेट करें।': 'Update the app from the Play Store.',
   'अपडेट की जाँच या डाउनलोड पहले से चल रहा है।': 'An update check or download is already in progress.',
