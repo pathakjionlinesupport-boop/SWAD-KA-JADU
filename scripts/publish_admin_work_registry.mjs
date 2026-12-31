@@ -42,17 +42,8 @@ let tasks = parseTasks(summary).filter(t =>
 ).slice(0,80);
 let source = 'admin-gemini-daily-audit';
 if (!tasks.length) {
-  source = 'free-local-fallback';
-  const groups = [
-    {title:'Flutter screens/routes/buttons का exception और input-validation audit',owner:'Gemini',paths:sourceFiles.filter(p=>p.startsWith('lib/screens/')).slice(0,40)},
-    {title:'Services, models और async/state flows का duplicate तथा failure-path audit',owner:'Gemini',paths:sourceFiles.filter(p=>p.startsWith('lib/services/')||p.startsWith('lib/models/')).slice(0,40)},
-    {title:'Firestore rules, indexes और Admin/customer data-boundary verification',owner:'रजिया',paths:sourceFiles.filter(p=>p.includes('firestore')||p.includes('firebase')||p.includes('cloudflare/')).slice(0,40)},
-    {title:'Android build, app permissions और release configuration का audit',owner:'Gemini',paths:sourceFiles.filter(p=>p.startsWith('android/')||p.startsWith('.github/workflows/')).slice(0,40)},
-    {title:'सातों सेवाओं का फोन पर वास्तविक UI और navigation परीक्षण',owner:'Admin',paths:sourceFiles.filter(p=>p.startsWith('lib/screens/')).slice(0,40)}
-  ];
-  tasks = groups.filter(g=>g.paths.length).map(g=>({title:g.title,details:'Free local inventory coverage task; not a confirmed defect.',owner:g.owner,status:'pending',reason:'Gemini unavailable or invalid output ('+outcome+'); local fallback used',sourcePaths:g.paths,evidence:'',priority:'medium',permissionRequired:g.owner==='Admin',risk:'Audit-only; no production setting changes.'}));
+  throw new Error('No valid actionable Audit tasks were returned; no Drafts or Registry records were written.');
 }
-if (!tasks.length) throw new Error('No valid repository audit tasks; registry untouched.');
 
 const norm = value => String(value||'').toLocaleLowerCase('en').normalize('NFKC')
   .replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
