@@ -26,6 +26,10 @@ class DailyUpdateSourcesScreen extends StatelessWidget {
           ? 'तिथि सूर्य और चंद्रमा के भू-केंद्रीय क्रांतिवृत्तीय देशांतर के अंतर से निकाली जाती है: प्रत्येक 12° का अंतर एक तिथि है। गणना Meeus के सूर्य-चंद्र भू-केंद्रीय खगोलीय स्थान मॉडल से होती है। चंद्र-महीने का नाम अमांत और पूर्णिमांत दोनों पद्धतियों में दिखता है। यह कार्ड वर्तमान तिथि बताता है; नक्षत्र, योग, करण, सूर्योदय-आधारित व्रत निर्णय और स्थानीय मुहूर्त इसमें शामिल नहीं हैं।'
           : 'Tithi is calculated from the difference between the geocentric ecliptic longitudes of the Moon and Sun; each 12° interval is one tithi. Positions use the Meeus geocentric Sun/Moon model. Both Amanta and Purnimanta lunar month names are shown. Nakshatra, yoga, karana, sunrise-based observances and local muhurta are not included.'),
 
+        Text(hi
+          ? 'आगामी पर्व तिथियाँ: Haridwar के स्थानीय पंचांग संदर्भ से जनवरी 2027 की तारीखें जोड़ी गई हैं। एकादशी/व्रत की तिथि परंपरा के अनुसार एक दिन बदल सकती है; ऐप में केवल अगला सूचीबद्ध पर्व दिखता है। संदर्भ: https://www.drikpanchang.com/ और https://www.astrolal.com/panchang/india/haridwar/month/2027-01'
+          : 'Upcoming festival dates: January 2027 dates are drawn from Haridwar city Panchang references. Ekadashi/vrat observance may vary by tradition; the app shows only the next listed observance. References: https://www.drikpanchang.com/ and https://www.astrolal.com/panchang/india/haridwar/month/2027-01'),
+        
         const SizedBox(height: 16),
         Text(hi ? 'मुद्रा दर स्रोत' : 'Exchange-rate source', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         Text(hi
