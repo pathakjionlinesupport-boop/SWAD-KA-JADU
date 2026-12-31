@@ -274,7 +274,6 @@ class CustomerProfileScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(18),
         children: [
-          const ServiceBrandPoster(brand: 'seva'),
           Container(
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
