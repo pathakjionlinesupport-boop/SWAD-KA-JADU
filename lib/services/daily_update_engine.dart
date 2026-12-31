@@ -533,7 +533,7 @@ String dailyContentGroupFor(DailyServiceItem item) {
   if (c == 'मौसम-खेती') return '';
   if (c == 'भाव-पैसा') return '';
   if (c == 'सरकारी स्कीम-ID') {
-    if (id.endsWith('-01') || id.endsWith('-02') || id.endsWith('-03')) return 'सरकारी योजना';
+    if (id.endsWith('-01') || id.endsWith('-02')) return '';\n    if (id.endsWith('-03')) return 'सरकारी कागज';
     return 'सरकारी कागज';
   }
   if (c == 'नौकरी-परीक्षा') return '';
@@ -551,7 +551,7 @@ String dailyContentGroupFor(DailyServiceItem item) {
     return 'बच्चे की पढ़ाई';
   }
   if (c == 'महिला-परिवार') {
-    if (n.contains('मातृत्व') || n.contains('बेटी शिक्षा') || n.contains('सहायता योजना')) return 'सरकारी योजना';
+    if (n.contains('मातृत्व')) return 'सरकारी योजना';\n    if (n.contains('बेटी शिक्षा') || n.contains('सहायता योजना')) return 'महिला सुझाव';
     if (n.contains('दस्तावेज')) return 'सरकारी कागज';
     return 'महिला सुझाव';
   }
@@ -1267,7 +1267,7 @@ class DailyUpdateEngine {
     final content = _dailyContentGroups(date)[group];
     if (content == null || content.isEmpty) return '';
     final relevant = content.where((entry) => _contentMatchesTopic(item, entry)).toList();
-    final pool = relevant.isNotEmpty ? relevant : content;
+    if ((item.contentGroup == 'सरकारी कागज' || item.contentGroup == 'सरकारी योजना') && relevant.isEmpty && item.name != 'आवेदन दस्तावेज') return '';\n    final pool = relevant.isNotEmpty ? relevant : content;
     return '${item.name}\n${pool[_idx(date, pool.length)]}';
   }
   bool _contentMatchesTopic(DailyServiceItem item, String entry) {
@@ -1278,7 +1278,7 @@ class DailyUpdateEngine {
     }
     if (item.contentGroup == 'सरकारी योजना') {
       final keys = <String>['ई-श्रम','PM-KISAN','आयुष्मान','उज्ज्वला','जन-धन','अटल पेंशन','PM-SYM','आवास','सुकन्या','मातृ वंदना','वृद्धावस्था','छात्रवृत्ति','Vishwakarma','किसान क्रेडिट','खाद्य सुरक्षा','स्वनिधि','मुद्रा','Stand-Up','PMEGP','ग्रामीण आजीविका','PM पोषण','वय वंदना'];
-      for (final key in keys) { if (n.toLowerCase().contains(key.toLowerCase()) && entry.toLowerCase().contains(key.toLowerCase())) return true; }
+      for (final key in keys) { if (n.toLowerCase().contains(key.toLowerCase()) && entry.toLowerCase().contains(key.toLowerCase())) return true;\n        if (n.contains('मातृत्व') && entry.contains('मातृ वंदना')) return true;\n        if (n.contains('बेटी शिक्षा') && entry.contains('सुकन्या')) return true;\n        if (n.contains('वरिष्ठ नागरिक') && (entry.contains('वय वंदना') || entry.contains('वृद्धावस्था'))) return true;\n        if (n.contains('पेंशन') && entry.contains('वृद्धावस्था')) return true; }
     }
     if (item.contentGroup == 'बचत सुझाव') {
       if (n.contains('बिजली')) return entry.contains('बिजली');
@@ -1535,7 +1535,7 @@ class _DailyServiceContentScreenState extends State<DailyServiceContentScreen> {
         const SizedBox(height: 8),
         Text('\${now.day.toString().padLeft(2,'0')}-\${now.month.toString().padLeft(2,'0')}-\${now.year}', style: Theme.of(context).textTheme.labelMedium),
         const SizedBox(height: 12),
-        Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(content, style: Theme.of(context).textTheme.bodyLarge))),
+        if (content.isNotEmpty) Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(content, style: Theme.of(context).textTheme.bodyLarge))),
         if (widget.item.hasExternalLiveData)
           FutureBuilder<Map<String,String>>(
             future: _live,
@@ -1567,13 +1567,27 @@ class DailyCategoriesScreen extends StatefulWidget {
 }
 class _DailyCategoriesScreenState extends State<DailyCategoriesScreen>{
  final controller=TextEditingController(); String query='';
+ late Future<Map<String,String>> _availability;
+ @override void initState(){super.initState();_availability=DailyUpdateEngine.instance.loadHomeCards();}
  @override void dispose(){controller.dispose();super.dispose();}
+ bool _liveAvailable(DailyServiceItem item, Map<String,String> data) {
+   if (!item.hasExternalLiveData) return true;
+   final key = item.id == 'भाव-पैसा-06' ? 'डॉलर-रुपया' : 'मौसम';
+   return data.containsKey(key);
+ }
  @override Widget build(BuildContext context){
   final hi=Localizations.localeOf(context).languageCode!='en';
-  final filtered=dailyServiceCatalogue.where((e)=>('${e.category} ${e.name}').toLowerCase().contains(query.toLowerCase())).toList();
-  return Scaffold(appBar:AppBar(title:Text(hi?'दैनिक सेवाएँ • 500':'Daily services • 500')),body:Column(children:[
+  return Scaffold(appBar:AppBar(title:Text(hi?'उपलब्ध दैनिक सेवाएँ':'Available daily topics')),body:Column(children:[
    Padding(padding:const EdgeInsets.all(12),child:TextField(controller:controller,onChanged:(v)=>setState(()=>query=v),decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:hi?'सेवा या कैटेगरी खोजें':'Search service or category',border:const OutlineInputBorder()))),
-   Expanded(child:ListView.builder(itemCount:filtered.length,itemBuilder:(context,index){final item=filtered[index];return ListTile(title:Text(item.name),subtitle:Text(item.category),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DailyServiceContentScreen(item:item))));}))
+   Expanded(child:FutureBuilder<Map<String,String>>(future:_availability,builder:(context,snapshot){
+     if (!snapshot.hasData && snapshot.connectionState==ConnectionState.waiting) return const Center(child:CircularProgressIndicator());
+     final data=snapshot.data ?? const <String,String>{};
+     final filtered=dailyServiceCatalogue.where((e)=>e.hasDailyContent && _liveAvailable(e,data) && ('${e.category} ${e.name}').toLowerCase().contains(query.toLowerCase())).toList();
+     return Column(children:[
+       Padding(padding:const EdgeInsets.symmetric(horizontal:12,vertical:4),child:Align(alignment:Alignment.centerLeft,child:Text(hi?'${filtered.length} विषय उपलब्ध':'${filtered.length} topics available'))),
+       Expanded(child:filtered.isEmpty?Center(child:Text(hi?'अभी कोई सत्यापित सामग्री उपलब्ध नहीं है।':'No verified content is available right now.')):ListView.builder(itemCount:filtered.length,itemBuilder:(context,index){final item=filtered[index];return ListTile(title:Text(item.name),subtitle:Text(item.category),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DailyServiceContentScreen(item:item))));}))
+     ]);
+   }))
   ]));
  }
 }
