@@ -188,7 +188,6 @@ class _CateringBookingScreenState extends State<CateringBookingScreen> {
         'needHalwai': _needHalwai,
         'menu': selectedMenu,
         'eventAddress': _eventLocation!.address,
-        'eventCity': AppSettings.instance.city.value,
         'eventLatitude': _eventLocation!.latitude,
         'eventLongitude': _eventLocation!.longitude,
         'notes': _notes.text.trim(),
