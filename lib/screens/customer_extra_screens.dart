@@ -33,7 +33,7 @@ class CustomerOrdersScreen extends StatelessWidget {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     return Scaffold(
       appBar: AppBar(actions: [IconButton(
-            tooltip: hi ? 'ग्राहक सहायता' : 'Customer support',
+            tooltip: serviceText(context, 'सेवा संगम स्वाद का जादू कस्टमर चैट'),
             icon: const Icon(Icons.chat_bubble_rounded),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CustomerSupportScreen())),
           ), IconButton(tooltip: serviceText(context, 'ऑर्डर की स्थिति'), icon: const Icon(Icons.track_changes), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CustomerBookingStatusScreen())))], title: Text(hi ? 'मेरे ऑर्डर' : 'My Orders'),
@@ -536,10 +536,11 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
     });
     _scrollToBottom();
     try {
-      final geminiPrompt = wasInInterview
-          ? 'ग्राहक ने खाता हटाने की पूर्व-जाँच के सवाल ${_deletionAnswers.length}/10 का उत्तर दिया है। उत्तर को संक्षेप में स्वीकार करें। कोई पासवर्ड, OTP, भुगतान या अतिरिक्त निजी जानकारी न माँगें। अगला सवाल ऐप स्वयं पूछेगा। उत्तर: $prompt'
-          : prompt;
-      final answer = await GeminiApiService.instance.sendCustomerMessage(geminiPrompt, history: history);
+      // Account-deletion interview answers are handled locally by the app.
+      // Interview answers are never sent to an external intelligence service.
+      final answer = wasInInterview
+          ? 'आपका जवाब दर्ज हो गया। अगला सवाल ऐप पूछेगा।'
+          : await GeminiApiService.instance.sendCustomerMessage(prompt, history: history);
       if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
     } catch (e) {
       if (mounted) setState(() => _messages.add({'role': 'error', 'text': e.toString().replaceFirst('Exception: ', '')}));
@@ -638,7 +639,7 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
-            isUser ? 'आप' : (isError ? 'सहायता संदेश' : 'SEVA SANGAM सहायता'),
+            isUser ? 'आप' : (isError ? 'सहायता संदेश' : 'कस्टमर चैट'),
             style: TextStyle(
               fontWeight: FontWeight.w800,
               color: isUser ? Colors.white : (isError ? Colors.red.shade700 : AppTheme.adaptiveTextColor(AppTheme.emerald)),
@@ -668,7 +669,7 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     return Scaffold(
       appBar: AppBar(
-        title: Text(hi ? 'ग्राहक सहायता' : 'Customer Support'),
+        title: Text(serviceText(context, 'सेवा संगम स्वाद का जादू कस्टमर चैट')),
         actions: [
           IconButton(
             tooltip: hi ? 'शिकायत दर्ज करें' : 'Submit complaint',
@@ -893,7 +894,7 @@ class HaridwarTravelGuideScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(hi ? 'हरिद्वार यात्रा साथी' : 'Haridwar Travel Companion'),
         actions: [IconButton(
-            tooltip: Localizations.localeOf(context).languageCode != 'en' ? 'ग्राहक सहायता' : 'Customer support',
+            tooltip: serviceText(context, 'सेवा संगम स्वाद का जादू कस्टमर चैट'),
             icon: const Icon(Icons.chat_bubble_rounded),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CustomerSupportScreen())),
           ),],

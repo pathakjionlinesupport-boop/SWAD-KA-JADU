@@ -124,7 +124,14 @@ class FirestoreTrashService {
     await _requireAdmin();
     final trashId = 'localAdminDrafts__${draft.id}';
     final trashRef = _db.collection('adminTrash').doc(trashId);
-    if ((await trashRef.get()).exists) throw StateError('यह Draft पहले से cloud Trash में है।');
+    final existingTrash = await trashRef.get();
+    if (existingTrash.exists) {
+      final data = existingTrash.data()!;
+      if (data['sourceCollection'] != 'localAdminDrafts' || data['sourceId'] != draft.id) {
+        throw StateError('इस Draft ID के लिए अलग cloud Trash रिकॉर्ड मौजूद है; उसे overwrite नहीं किया।');
+      }
+      return trashId;
+    }
     final user = _auth.currentUser!;
     await trashRef.set({
       'trashId': trashId,

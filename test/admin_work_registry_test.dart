@@ -1,39 +1,78 @@
-import 'package:flutter/material.dart';
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:swad_ka_jadu/screens/admin_work_registry_screen.dart';
 
 void main() {
-  testWidgets('Admin and Automatic dropdowns show every task status and totals',
-      (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: AdminWorkRegistryScreen()));
+  test('Work Registry is Firestore-backed and done requires evidence', () {
+    final source = File('lib/screens/admin_work_registry_screen.dart').readAsStringSync();
+    expect(source, contains("collection('adminWorkRegistry')"));
+    expect(source, contains("'done' &&"));
+    expect(source, contains("'evidence'"));
+    expect(source, contains("'running'=>'चल रहा है'"));
+    expect(source, contains("'blocked'=>'अटका है'"));
+    expect(source, contains('firstBlockedAt'));
+    expect(source, isNot(contains('static const _items')));
+  });
 
-    expect(find.textContaining('कुल 21 काम'), findsOneWidget);
-    expect(find.textContaining('चालू 16 (76.2%) • बाकी 5 (23.8%)'), findsOneWidget);
-    expect(
-      find.textContaining(
-          'Admin करेगा: 15 (चालू 12 / बाकी 3) • Automatic होगा: 6 (चालू 4 / बाकी 2)'),
-      findsOneWidget,
-    );
-    expect(find.textContaining('Automatic 4/16 (25%)'), findsOneWidget);
-    expect(find.textContaining('Admin 12/16 (75%)'), findsOneWidget);
+  test('Registry uses fixed categories and Audit writes Drafts only', () {
+    final screen = File('lib/screens/admin_work_registry_screen.dart').readAsStringSync();
+    final publisher = File('scripts/publish_admin_work_registry.mjs').readAsStringSync();
+    for (final category in [
+      'Navigation & Screens',
+      'Services & Service Modules',
+      'Orders & Payments',
+      'Firestore & Data',
+      'Security & Access',
+      'AI & Governance',
+      'Admin Workflow & Draft Box',
+      'Localization & Global Settings',
+      'Notifications & Updates',
+      'Backend & Cloudflare',
+      'Android & Release',
+      'Testing & Quality',
+      'Documentation & Compliance',
+      'Retention & Recovery',
+      'General & Integration',
+    ]) {
+      expect(screen, contains(category));
+      expect(publisher, contains(category));
+    }
+    expect(screen, contains('खाना:'));
+    expect(publisher, contains("mode:'INCREMENTAL_DRAFT_ONLY'"));
+    expect(publisher, contains("db.collection('localAdminDrafts')"));
+    expect(publisher, contains('draftRef.create(draft)'));
+    expect(publisher, contains('registryFullCollectionReads:0'));
+    expect(publisher, contains('auditHistoryReads:0'));
+    expect(publisher, contains("db.collection('adminWorkRegistry').doc(taskIdentity)"));
+    expect(publisher, contains("db.collection('adminTrash').doc('localAdminDrafts__'+taskIdentity)"));
+    expect(publisher, contains('quotaStopped'));
+    expect(publisher, contains('break; // One stop. No retries or subsequent candidate reads.'));
+    expect(publisher, isNot(contains("db.collection('adminWorkRegistry').get()")));
+    expect(publisher, isNot(contains("doc.ref.collection('auditHistory')")));
+  });
 
-    await tester.scrollUntilVisible(find.text('Admin करेगा'), 300,
-        scrollable: find.byType(Scrollable).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Admin करेगा'));
-    await tester.pumpAndSettle();
-    expect(find.text('पूरे App के screens/features बदलना, हटाना या ON/OFF करना'),
-        findsOneWidget);
-    expect(find.text('चालू'), findsWidgets);
-    expect(find.text('बाकी'), findsWidgets);
+  test('Audit Drafts use the existing Smart Draft Box and only Accept promotes work', () {
+    final store = File('lib/services/admin_draft_store.dart').readAsStringSync();
+    final actions = File('lib/services/admin_draft_action_service.dart').readAsStringSync();
+    final rules = File('firestore.rules').readAsStringSync();
+    final manager = File('lib/screens/admin_draft_manager_screen.dart').readAsStringSync();
+    expect(store, contains("collection('localAdminDrafts')"));
+    expect(store, contains("ref.update({'status': updated.status})"));
+    expect(store, contains('byId[doc.id] = AdminDraft.fromJson(data)'));
+    expect(actions, contains("case 'add_work_registry_task': return _addWorkRegistryTask(payload);"));
+    expect(actions, contains("_db.collection('adminWorkRegistry').doc(taskId)"));
+    expect(actions, contains('if (current.exists) return;'));
+    expect(actions, contains("'status': 'pending'"));
+    expect(manager, contains('_approve(draft)'));
+    expect(manager, contains('_reject(draft)'));
+    expect(manager, contains('_alternative(draft)'));
+    expect(rules, contains('match /localAdminDrafts/{draftId}'));
+    expect(rules, contains("request.resource.data.status == 'pending'"));
+  });
 
-    await tester.scrollUntilVisible(find.text('Automatic होगा'), 300,
-        scrollable: find.byType(Scrollable).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Automatic होगा'));
-    await tester.pumpAndSettle();
-    expect(find.text('Admin ऐप offline होने पर matching चलाना'), findsOneWidget);
-    expect(find.text('सभी सात services में 95% end-to-end automation'),
-        findsOneWidget);
+  test('Customer chat title and tooltips use the bilingual service dictionary', () {
+    final screen = File('lib/screens/customer_extra_screens.dart').readAsStringSync();
+    final dictionary = File('lib/utils/service_localization.dart').readAsStringSync();
+    expect(screen, contains("serviceText(context, 'सेवा संगम स्वाद का जादू कस्टमर चैट')"));
+    expect(dictionary, contains("'सेवा संगम स्वाद का जादू कस्टमर चैट': 'Seva Sangam Swad Ka Jadu Customer Chat'"));
   });
 }
