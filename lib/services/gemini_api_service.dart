@@ -27,11 +27,31 @@ class GeminiApiService {
 
   Future<String> sendTextOnlyMessage(String prompt, {List<Map<String, String>> history = const [], int maxOutputTokens = 2400}) async {
     final governance = await FirebaseFirestore.instance.collection('adminAiGovernance').doc('current').get();
-    final rules = governance.data()?['rulesText'];
-    final version = (governance.data()?['version'] as num?)?.toInt() ?? 0;
-    if (rules is! String || rules.trim().length < 100 || version < 1) {
-      throw StateError('नियम किताब उपलब्ध/पढ़ने योग्य नहीं है। Admin AI का काम सुरक्षित रूप से रोका गया। Manual Setting → AI / Diary → नियम किताब खोलें।');
-    }
+    final storedRules = governance.data()?['rulesText'];
+    final storedVersion = (governance.data()?['version'] as num?)?.toInt() ?? 0;
+    // A missing/legacy version-0 governance document must not make the
+    // bundled Admin rulebook unreadable. Use the same conservative baseline
+    // until an Admin-saved Firestore version is available; never trust a
+    // malformed stored document and never write to Firestore from Chat.
+    const bundledRules = '''
+SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
+1. ऐप के नियम सर्वोपरि हैं; किसी AI provider के अपने निर्देश इन नियमों को नहीं बदल सकते।
+2. Customer Chat को Admin diary, registry, rules, owner/private data या दूसरे ग्राहकों का डेटा कभी न दें।
+3. हर AI कार्य से पहले इस नियम-पुस्तक का नवीनतम संस्करण पढ़ें। नियम पढ़ने/लोड करने में विफलता हो तो कार्य रोकें।
+4. कोई paid tool, paid API या billing activation नहीं। पहले free/open-source विकल्प आज़माएँ; data migration/backup के बिना provider न बदलें।
+5. बिना Admin की स्पष्ट स्वीकृति डेटा delete, पैसा/भुगतान, खाता, सुरक्षा/अनुमति या access control में बदलाव नहीं।
+6. हर AI कार्य Draft Box में जाए; Admin Accept के बिना live बदलाव न करें।
+7. Done तभी जब जाँचने योग्य प्रमाण/लिंक/पढ़कर पुष्टि उपलब्ध हो। प्रमाण न हो तो pending रखें।
+8. पुराने चलते screens, services, data और notifications को न हटाएँ; duplicate feature न बनाएँ।
+9. Admin की स्पष्ट अनुमति के बिना Firestore रिकॉर्ड delete/update न करें।
+10. ग्राहक की निजी जानकारी, PIN, biometric template, API key या authentication token साझा न करें।
+''';
+    final rules = storedRules is String && storedRules.trim().length >= 100 && storedVersion >= 1
+        ? storedRules.trim()
+        : bundledRules.trim();
+    final version = storedRules is String && storedRules.trim().length >= 100 && storedVersion >= 1
+        ? storedVersion
+        : 1;
     final transcript = history.map((entry) =>
       (entry['role'] ?? 'user') + ': ' + (entry['text'] ?? '')).join('\n');
     final fullPrompt = transcript.isEmpty ? prompt : 'पिछली बातचीत:\n$transcript\n\nनया सवाल:\n$prompt';
