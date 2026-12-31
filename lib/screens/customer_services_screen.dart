@@ -135,97 +135,72 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
     ],
   };
 
-  void _openSubService(BuildContext context, int serviceIndex, String title) {
+  void _openSubService(BuildContext context, int serviceIndex, String subserviceId, String title) {
     final Widget page = switch (serviceIndex) {
-      0 => title == 'मेन्यू और व्यंजन'
+      0 => subserviceId == 'meals'
         ? const RestaurantMarketplaceScreen()
-        : FoodCityAccessGate(child: CateringBookingScreen(
-            serviceType: switch (title) {
-              'कस्टम थाली' => 'कस्टमाइज्ड थाली',
-              'कस्टम नाश्ता' => 'कस्टमाइज्ड नाश्ता',
-              _ => title,
-            },
-            brand: 'food', foodOnly: true,
-          )),
-      1 => SpecialServicesScreen(initialCategory: switch (title) {
-        'बढ़ई / फर्नीचर' => 'बढ़ई / फर्नीचर निर्माता',
-        'AC / फ्रिज रिपेयर' => 'AC / फ्रिज मैकेनिक',
-        'RO रिपेयर' => 'RO / वाटर प्यूरिफायर मैकेनिक',
-        'घर की सफाई' => 'घर की सफाई कर्मचारी',
-        'घर का कुक' => 'घर में खाना बनाने वाला / कुक',
-        'धुलाई / प्रेस' => 'कपड़े धोने / प्रेस करने वाला',
-        'माली' => 'माली / गार्डनर',
-        'कीट नियंत्रण' => 'कीट नियंत्रण सेवा',
-        'पैकिंग / शिफ्टिंग' => 'पैकिंग / शिफ्टिंग मजदूर',
-        'कार / बाइक मैकेनिक' => 'कार / बाइक मैकेनिक',
-        'दर्जी' => 'दर्जी / कपड़ा सिलाई',
-        'ब्यूटी / मेकअप' => 'ब्यूटी / मेकअप सेवा',
-        'ड्राइवर' => 'ड्राइवर (कार)',
-        'ऑफिस / दुकान सफाई' => 'ऑफिस / दुकान सफाई कर्मचारी',
-        'CCTV / नेटवर्क' => 'नेटवर्क / CCTV तकनीशियन',
-        _ => title,
-      }),
+        : FoodCityAccessGate(child: CateringBookingScreen(serviceType: title, brand: 'food', foodOnly: true)),
+      1 => SpecialServicesScreen(initialCategory: title),
       2 => PanditBookingScreen(initialWork: title),
-      3 => MarriageIntroductionScreen(initialGender: title == 'वधू परिचय' ? 'वधू' : 'वर'),
-      4 => CateringBookingScreen(serviceType: switch (title) {
-        'भंडारा' => 'भंडारा',
-        'लंगर सेवा' => 'लंगर सेवा',
-        'प्रसाद वितरण' => 'प्रसाद वितरण',
-        'कैटरिंग सेवा' => 'भंडारा / कार्यक्रम कैटरिंग',
-        'कथा / सत्संग भोजन' => 'कथा / सत्संग / धार्मिक आयोजन',
-        'तीर्थयात्री समूह भोजन' => 'तीर्थयात्री समूह का भोजन',
-        'शादी / विवाह भोजन' => 'शादी / विवाह',
-        'जन्मदिन / पार्टी' => 'जन्मदिन / पार्टी',
-        'सगाई / सालगिरह' => 'सगाई / सालगिरह',
-        _ => 'अन्य',
-      }),
-      5 => HaridwarTravelBookingScreen(initialKind: title == 'कमरा / ठहराव' ? 'room' : 'vehicle'),
-      _ => title == 'मेरे असाइन किए काम'
+      3 => MarriageIntroductionScreen(initialGender: title.toLowerCase().contains('वधू') ? 'वधू' : title),
+      4 => CateringBookingScreen(serviceType: title),
+      5 => HaridwarTravelBookingScreen(initialKind: subserviceId == 'room' ? 'room' : 'vehicle'),
+      _ => subserviceId == 'job_opportunities'
         ? const ServiceProviderJobsScreen()
         : const WorkerRegistrationScreen(),
     };
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
   }
 
-  Widget _subServiceRail(BuildContext context, int serviceIndex, bool hi, bool dark) {
-    final options = _subServices(serviceIndex);
-    return SizedBox(
-      height: 78,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        itemCount: options.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 9),
-        itemBuilder: (context, index) {
-          final item = options[index];
-          return Material(
-            color: dark ? const Color(0xFF203329) : const Color(0xFFF5F8F1),
-            borderRadius: BorderRadius.circular(15),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(15),
-              onTap: () => _openSubService(context, serviceIndex, item.title),
-              child: Container(
-                width: 112,
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
-                decoration: BoxDecoration(
+  Widget _subServiceRail(BuildContext context, int serviceIndex, bool hi, bool dark) =>
+    StreamBuilder<List<PlatformServiceDefinition>>(
+      stream: PlatformCatalogueService.instance.watchServices(),
+      builder: (context, snapshot) {
+        final services = snapshot.data ?? PlatformCatalogueService.defaults;
+        if (serviceIndex >= services.length) return const SizedBox.shrink();
+        final service = services[serviceIndex];
+        final options = service.subservices.where((item) => item.enabled).toList();
+        if (options.isEmpty) return const SizedBox.shrink();
+        final legacy = _subServices(serviceIndex);
+        return SizedBox(
+          height: 78,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: options.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 9),
+            itemBuilder: (context, index) {
+              final item = options[index];
+              final icon = legacy.where((old) => old.title == item.name).map((old) => old.icon).firstOrNull ?? Icons.miscellaneous_services_rounded;
+              return Material(
+                color: dark ? const Color(0xFF203329) : const Color(0xFFF5F8F1),
+                borderRadius: BorderRadius.circular(15),
+                child: InkWell(
                   borderRadius: BorderRadius.circular(15),
-                  border: Border.all(color: AppTheme.gold.withOpacity(.65)),
+                  onTap: () => _openSubService(context, serviceIndex, item.id, item.name),
+                  child: Container(
+                    width: 112,
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(color: AppTheme.gold.withOpacity(.65)),
+                    ),
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(icon, size: 23, color: dark ? AppTheme.gold : AppTheme.emerald),
+                      const SizedBox(height: 5),
+                      Text(item.name, textAlign: TextAlign.center, maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11, height: 1.1, fontWeight: FontWeight.w800,
+                          color: dark ? Colors.white : AppTheme.forest)),
+                    ]),
+                  ),
                 ),
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(item.icon, size: 23, color: dark ? AppTheme.gold : AppTheme.emerald),
-                  const SizedBox(height: 5),
-                  Text(item.title, textAlign: TextAlign.center, maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, height: 1.1, fontWeight: FontWeight.w800,
-                      color: dark ? Colors.white : AppTheme.forest)),
-                ]),
-              ),
-            ),
-          );
-        },
-      ),
+              );
+            },
+          ),
+        );
+      },
     );
-  }
 
   Widget _publishedPoster() => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
     stream: FirebaseFirestore.instance.doc('publishedPosters/current').snapshots(),
