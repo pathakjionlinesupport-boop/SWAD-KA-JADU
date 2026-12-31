@@ -7,6 +7,7 @@ import '../widgets/brand_identity.dart';
 import 'package:flutter/services.dart';
 import '../services/admin_draft_store.dart';
 import '../services/trash_action_coordinator.dart';
+import '../services/firestore_trash_service.dart';
 import '../services/intelligent_diary_service.dart';
 import '../services/ai_command_orchestrator.dart' show AiCommandOrchestrator;
 import '../services/owner_security_service.dart';
@@ -230,6 +231,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
     if (confirmed != true || !mounted) return;
     setState(() => _busyDraftIds.add(draft.id));
     try {
+      await FirestoreTrashService.instance.archiveLocalDraft(draft);
       await AdminDraftStore.instance.trash(draft.id);
       await IntelligentDiaryService.instance.record(
         action: 'Admin rejected Draft',
