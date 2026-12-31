@@ -10,7 +10,10 @@ class GeminiApiService {
   Future<bool> hasApiKey() async => AdminWorkerClient.instance.isConfigured;
 
   Future<void> saveApiKey(String key) async {
-    throw StateError('Gemini API Key मोबाइल ऐप में सेव नहीं होगी। इसे Cloudflare Worker Secret में रखें।');
+    final message = AppSettings.instance.language.value == 'en'
+        ? 'The Gemini API key cannot be stored in the mobile app. Store it as a Cloudflare Worker secret.'
+        : 'Gemini API Key मोबाइल ऐप में सेव नहीं होगी। इसे Cloudflare Worker Secret में रखें।';
+    throw StateError(message);
   }
 
   Future<void> deleteApiKey() async {}
@@ -27,7 +30,7 @@ class GeminiApiService {
   }
 
   Future<String> sendTextOnlyMessage(String prompt, {List<Map<String, String>> history = const [], int maxOutputTokens = 2400}) async {
-    final governance = await FirebaseFirestore.instance.collection('adminAiGovernance').doc('current').get();
+    final english = AppSettings.instance.language.value == 'en';\n    final governance = await FirebaseFirestore.instance.collection('adminAiGovernance').doc('current').get();
     final storedRules = governance.data()?['rulesText'];
     final storedVersion = (governance.data()?['version'] as num?)?.toInt() ?? 0;
     // A missing/legacy version-0 governance document must not make the
@@ -64,7 +67,7 @@ SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
     });
     final answer = result['answer'];
     if (answer is! String || answer.trim().isEmpty) {
-      throw StateError('Cloudflare Worker से Gemini का जवाब नहीं मिला।');
+      throw StateError(english ? 'Gemini did not return a response from the Cloudflare Worker.' : 'Cloudflare Worker से Gemini का जवाब नहीं मिला।');
     }
     return 'I am ready\n${answer.trim()}';
   }
