@@ -84,4 +84,10 @@ const report={schemaVersion:1,collection:'adminWorkRegistry',expectedCount,backu
 fs.writeFileSync('admin-work-registry-review.json',JSON.stringify(report,null,2)+'\n',{flag:'wx'});
 const reportBytes=fs.readFileSync('admin-work-registry-review.json');
 const reportHash=crypto.createHash('sha256').update(reportBytes).digest('hex');
-console.log(JSON.stringify({backupCount:records.length,expectedCount,backupSha256:digest,encryptedBytes:encryptedEnvelope.length,backupReadAfterWriteVerified:true,reportSha256:reportHash,groupsFound:groupReports.length,duplicateCandidates:report.duplicateCandidates,nonActionableCandidates:nonActionable.length,ownerAssignments:ownerReport.length,deletionPerformed:false},null,2));
+const reportIv=crypto.randomBytes(12), reportCipher=crypto.createCipheriv('aes-256-gcm',key,reportIv);
+const encryptedReport=Buffer.concat([reportCipher.update(reportBytes),reportCipher.final()]);
+const encryptedReportEnvelope=Buffer.concat([Buffer.from('SEVA-REGISTRY-REPORT-V1\\n'),reportIv,reportCipher.getAuthTag(),encryptedReport]);
+fs.writeFileSync('admin-work-registry-review.enc',encryptedReportEnvelope,{flag:'wx'});
+if(!fs.readFileSync('admin-work-registry-review.enc').equals(encryptedReportEnvelope)) throw new Error('Encrypted report read-after-write verification failed.');
+fs.unlinkSync('admin-work-registry-review.json');
+console.log(JSON.stringify({backupCount:records.length,expectedCount,backupSha256:digest,encryptedBytes:encryptedEnvelope.length,backupReadAfterWriteVerified:true,reportSha256:reportHash,encryptedReportBytes:encryptedReportEnvelope.length,reportReadAfterWriteVerified:true,groupsFound:groupReports.length,duplicateCandidates:report.duplicateCandidates,nonActionableCandidates:nonActionable.length,ownerAssignments:ownerReport.length,deletionPerformed:false},null,2));
