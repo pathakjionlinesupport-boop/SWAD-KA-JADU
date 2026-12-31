@@ -42,6 +42,15 @@ void main() {
     expect(screen, contains('काम का पूरा विवरण'));
     expect(screen, contains('कुल असली काम'));
     expect(screen, contains('ExpansionTile('));
+    expect(screen, contains("d['howTo']"));
+    expect(screen, contains("d['appPath']"));
+    expect(screen, contains("d['detailsHi']"));
+    expect(screen, contains("d['detailsEn']"));
+    expect(screen, isNot(contains('पहचान:')));
+    expect(screen, isNot(contains('स्रोत फाइलें:')));
+    expect(screen, contains('Order '));
+    expect(screen, contains('Work List'));
+    expect(File('firestore.rules').readAsStringSync(), contains("'appPath'"));
     expect(screen, isNot(contains("if(nextRepeat>=2) owner=")));
     expect(publisher, contains("mode:'INCREMENTAL_DRAFT_ONLY'"));
     expect(publisher, contains("db.collection('localAdminDrafts')"));
