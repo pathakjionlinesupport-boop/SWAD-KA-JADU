@@ -56,7 +56,7 @@ if (!tasks.length) throw new Error('No valid repository audit tasks; registry un
 
 const norm = value => String(value||'').toLocaleLowerCase('en').normalize('NFKC')
   .replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
-const tokens = value => new Set(norm(value).split(' ').filter(x=>x.length>2));
+const tokens = value => new Set(norm(value).split(' ').filter(x=>x.length>2).map(x=>x.length>4 && x.endsWith('s') ? x.slice(0,-1) : x));
 const titleSimilarity = (a,b) => {
   const A=tokens(a), B=tokens(b); if(!A.size || !B.size) return 0;
   let n=0; for(const x of A) if(B.has(x)) n++;
