@@ -65,7 +65,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             Expanded(child: FutureBuilder<List<WorldCountry>>(
               future: countries,
               builder: (context, snapshot) {
-                if (snapshot.hasError) return Center(child: Text(_language == 'hi' ? 'देशों की सूची नहीं मिली: ${snapshot.error}' : 'Country list unavailable: ${snapshot.error}'));
+                if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(20), child: Text(_language == 'hi' ? 'देशों की सूची अभी उपलब्ध नहीं है। कृपया इंटरनेट जाँचकर दोबारा प्रयास करें।' : 'The country list is temporarily unavailable. Please check your internet connection and try again.', textAlign: TextAlign.center)));
                 if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
                 final q = _countrySearch.text.trim().toLowerCase();
                 final list = snapshot.data!.where((item) => q.isEmpty || item.name.toLowerCase().contains(q) || item.code.toLowerCase() == q).toList();
