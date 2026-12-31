@@ -55,7 +55,22 @@ class AdminWorkRegistryScreen extends StatelessWidget {
     if(raw=='done' && (d['evidence'] is! String || (d['evidence'] as String).trim().isEmpty)) return 'pending';
     return raw;
   }
-  String _label(String s)=>switch(s){'running'=>'चल रहा है','done'=>'हो गया','blocked'=>'अटका है',_=>'Pending'};
+  String _label(String s)=>switch(s){'running'=>'चल रहा है','done'=>'हो गया',_=>'बाकी है'};
+  String _priorityLabel(dynamic value)=>switch((value??'medium').toString()){'high'=>'बहुत जरूरी','medium'=>'सामान्य','low'=>'कम जरूरी',_=>'सामान्य'};
+  String _simpleTitle(Map<String,dynamic> d) {
+    final supplied=(d['titleHi']??d['simpleTitle']??'').toString().trim();
+    if(supplied.isNotEmpty)return supplied;
+    var title=(d['title']??'काम').toString();
+    const words={'Verify':'जाँचें','verification':'जाँच','Review':'समीक्षा','review':'समीक्षा','Update':'सुधारें','update':'सुधार','Create':'बनाएँ','create':'बनाना','Add':'जोड़ें','add':'जोड़ना','Fix':'ठीक करें','fix':'ठीक करना','Check':'जाँचें','check':'जाँच','Test':'परीक्षण','test':'परीक्षण','screen':'स्क्रीन','Screen':'स्क्रीन','service':'सेवा','Service':'सेवा','workflow':'काम का तरीका','Workflow':'काम का तरीका','backup':'बैकअप','Backup':'बैकअप','security':'सुरक्षा','Security':'सुरक्षा','rules':'नियम','Rules':'नियम','notification':'सूचना','Notification':'सूचना','payment':'भुगतान','Payment':'भुगतान','order':'ऑर्डर','Order':'ऑर्डर','navigation':'रास्ता','Navigation':'रास्ता'};
+    for(final entry in words.entries){title=title.replaceAll(entry.key,entry.value);}
+    return title;
+  }
+  String _workKey(Map<String,dynamic> d,String id) {
+    final explicit=(d['duplicateGroupId']??d['workGroupId']??d['canonicalWorkId']??'').toString().trim();
+    if(explicit.isNotEmpty)return 'group:$explicit';
+    final title=(d['title']??'').toString().toLowerCase().replaceAll(RegExp(r'[^a-z0-9\\u0900-\\u097f]+'),' ').trim();
+    return title.isEmpty?'record:$id':'title:$title';
+  }
   int _days(Map<String,dynamic> d) {
     final t=d['firstBlockedAt'];
     return t is Timestamp?DateTime.now().difference(t.toDate()).inDays:0;
@@ -116,23 +131,22 @@ class AdminWorkRegistryScreen extends StatelessWidget {
     try{
       final d=doc.data(), oldReason=(d['reason']??'').toString(), repeat=(d['repeatReasonCount'] as num?)?.toInt()??0;
       final same=oldReason.trim().toLowerCase()==reason.text.trim().toLowerCase(), nextRepeat=same?repeat+1:0;
-      var owner=(d['owner']??'Gemini').toString();
-      if(nextRepeat>=2) owner=owner=='Gemini'?'रजिया':'Admin';
+      final owner=(d['owner']??'Gemini').toString();
       final attempts=List<Map<String,dynamic>>.from((d['attempts'] as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
       attempts.add({'action':'blocked','reason':reason.text.trim(),'tried':tried.text.trim(),'date':DateTime.now().toIso8601String()});
       await doc.reference.update({'status':'blocked','reason':reason.text.trim(),'lastTriedAt':FieldValue.serverTimestamp(),
         'firstBlockedAt':d['firstBlockedAt']??FieldValue.serverTimestamp(),'repeatReasonCount':nextRepeat,
-        'owner':owner,'attempts':attempts.take(30).toList(),'updatedAt':FieldValue.serverTimestamp()});
+        'attempts':attempts.take(30).toList(),'updatedAt':FieldValue.serverTimestamp()});
       final control=FirebaseFirestore.instance.collection('adminWorkRegistryControl').doc('current');
       await FirebaseFirestore.instance.runTransaction((tx)async{final s=await tx.get(control);if((s.data()?['activeTaskId']??'')==doc.id)tx.set(control,{'activeTaskId':'','updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));});
-      if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('अटका दर्ज। बार-बार वही कारण आने पर जिम्मेदारी $owner को दी गई।')));
+      if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('अटका दर्ज हुआ। जिम्मेदारी नहीं बदली गई।')));
     }catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('दर्ज नहीं हुआ: $e')));}
     reason.dispose();tried.dispose();
   }
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Row(children:[BrandEmblem(size:28),const SizedBox(width:8),const Expanded(child:Text('कार्य सूची और Controller'))])),
+    appBar:AppBar(title:Row(children:[BrandEmblem(size:28),const SizedBox(width:8),const Expanded(child:Text('काम की सूची'))])),
     body:StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
       stream:FirebaseFirestore.instance.collection('adminWorkRegistry').orderBy('updatedAt',descending:true).snapshots(),
       builder:(context,snapshot){
@@ -140,11 +154,15 @@ class AdminWorkRegistryScreen extends StatelessWidget {
         if(!snapshot.hasData)return const Center(child:CircularProgressIndicator());
         final docs=snapshot.data!.docs;
         if(docs.isEmpty)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('पहला Repository Audit पूरा होने पर Gemini वास्तविक कार्य सूची यहाँ प्रकाशित करेगा।')));
-        final running=docs.where((d)=>_status(d.data())=='running').toList();
+        final uniqueByKey=<String,QueryDocumentSnapshot<Map<String,dynamic>>>{};
+        for(final doc in docs){uniqueByKey.putIfAbsent(_workKey(doc.data(),doc.id),()=>doc);}
+        final actual=uniqueByKey.values.toList();
+        final running=actual.where((d)=>_status(d.data())=='running').toList();
+        final countFor=(String owner)=>actual.where((d)=>(d.data()['owner']??'Admin')==owner).length;
         return ListView(padding:const EdgeInsets.all(12),children:[
-          Text('कुल ${docs.length} कार्य • Gemini: ${docs.where((d)=>d.data()['owner']=='Gemini').length} • रजिया: ${docs.where((d)=>d.data()['owner']=='रजिया').length} • Admin: ${docs.where((d)=>d.data()['owner']=='Admin').length}',style:const TextStyle(fontWeight:FontWeight.w900)),
-          if(running.isNotEmpty)Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Text('Controller: अभी केवल “${running.first.data()['title']}” चल रहा है।',style:const TextStyle(fontWeight:FontWeight.w800))),
-          for(final doc in docs) _taskCard(context,doc),
+          Text('कुल असली काम ${actual.length} • Gemini: ${countFor('Gemini')} • रजिया: ${countFor('रजिया')} • Admin: ${countFor('Admin')}',style:const TextStyle(fontWeight:FontWeight.w900)),
+          if(running.isNotEmpty)Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Text('अभी केवल “${_simpleTitle(running.first.data())}” काम चल रहा है।',style:const TextStyle(fontWeight:FontWeight.w800))),
+          for(final doc in actual) _taskCard(context,doc),
         ]);
       }),
   );
@@ -152,11 +170,18 @@ class AdminWorkRegistryScreen extends StatelessWidget {
     final d=doc.data(), status=_status(d), owner=(d['owner']??'Admin').toString(), reason=(d['reason']??'').toString(), evidence=(d['evidence']??'').toString();
     final paths=(d['sourcePaths'] as List? ?? []).map((e)=>e.toString()).join(', ');
     return Card(child:Padding(padding:const EdgeInsets.all(10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Text((d['title']??doc.id).toString(),style:const TextStyle(fontWeight:FontWeight.w900)),
-      const SizedBox(height:4),Text('खाना: ${_category(d)} • जिम्मेदार: $owner • ${_label(status)} • प्राथमिकता: ${d['priority']??'medium'}'),
-      Text('Task ID: ${doc.id}',style:const TextStyle(fontSize:10)),
-      if((d['details']??'').toString().isNotEmpty)Text((d['details']??'').toString()),
-      if(paths.isNotEmpty)Text('स्रोत: $paths',style:const TextStyle(fontSize:11)),
+      Text(_simpleTitle(d),maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w900)),
+      const SizedBox(height:4),Text('जिम्मेदार: $owner • ${_label(status)} • जरूरी: ${_priorityLabel(d['priority'])}'),
+      ExpansionTile(
+        tilePadding:EdgeInsets.zero,childrenPadding:const EdgeInsets.only(bottom:8),
+        title:const Text('काम का पूरा विवरण',style:TextStyle(fontSize:12)),
+        children:[
+          if((d['title']??'').toString().isNotEmpty)Text('मूल नाम: ${d['title']}'),
+          if((d['details']??'').toString().isNotEmpty)Text((d['details']??'').toString()),
+          Text('पहचान: ${doc.id}',style:const TextStyle(fontSize:10)),
+          if(paths.isNotEmpty)Text('स्रोत फाइलें: $paths',style:const TextStyle(fontSize:11)),
+        ],
+      ),
       if(reason.isNotEmpty)Text('कारण: $reason'),
       if(status=='blocked')Text('अटका: ${_days(d)} दिन • दोहराया कारण: ${d['repeatReasonCount']??0} • प्रयास: ${(d['attempts'] as List? ?? []).length}'),
       for(final attempt in (d['attempts'] as List? ?? []).whereType<Map>().toList().reversed.take(3))
