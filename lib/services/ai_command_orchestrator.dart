@@ -261,12 +261,34 @@ $command
 मौजूदा उत्पाद कैटलॉग:
 ${catalogue.take(120).toList()}
 
-स्पष्ट, सीमित और कम-जोखिम वाले काम सीधे करने के लिए केवल ये Action बनाएं:
-1) update_product: ऊपर दिए गए exact productId पर price (>0), available (boolean), discountPercent (0..100 integer), name, description या categoryId बदलें। categoryId केवल breakfast, indian, fast_food, chinese, south_indian, snacks, chaat_street_food, paratha_kulcha में हो।
-2) set_category_visibility: exact categoryId और visible true/false।
-3) update_global_settings: केवल customer contact settings के title, message, phone, whatsapp, email, website, facebook, instagram, youtube, telegram, other और show* fields।
-4) publish_poster: title, headline, message और theme food/temple/festival/service।
-इन चार में कमांड स्पष्ट हो तो एक सही ACTION_JSON दें। PIN + device authorization पहले हो चुका है; app allow-list validate करके action सीधे apply और read-back verify करेगी। इस स्थिति में Draft नहीं बनाना।
+सेवा कैटलॉग:
+${serviceCatalog.map((s) => {'serviceId':s.id,'name':s.name,'subservices':s.subservices.map((x) => {'id':x.id,'name':x.name,'enabled':x.enabled}).toList()}).toList()}
+
+Food categories:
+${categoryCatalog.map((c) => {'id':c.id,'name':c.name,'enabled':c.enabled}).toList()}
+
+500 विषयों की ID और नाम सूची:
+$topicCatalog
+
+स्पष्ट, सीमित और कम-जोखिम वाले काम सीधे करने के लिए ये Action उपलब्ध हैं:
+1) update_product: exact productId पर price (>0 INR), available, discountPercent (0..100), name, description या categoryId बदलें।
+2) set_category_visibility: categoryId और visible true/false।
+3) update_product_category: categoryId का name, iconCodePoint या enabled बदलें।
+4) add_product_category: name।
+5) set_service_enabled: serviceId और enabled।
+6) update_service: serviceId का name और/या iconCodePoint।
+7) set_subservice_enabled: serviceId, subserviceId और enabled।
+8) update_subservice: serviceId, subserviceId और नया name।
+9) add_subservice: serviceId और name।
+10) set_location_service_availability: serviceId, ISO countryCode, countryName, city और enabled।
+11) set_topic_enabled: exact topicId और enabled।
+12) update_topic_content: exact topicId और content।
+13) set_poster_visibility: visible true/false।
+14) set_government_scheme_visibility: exact schemeId और visible true/false।
+15) update_government_scheme: schemeId तथा title/summary/description/sourceUrl/deadline/status में आवश्यक बदलाव।
+16) update_global_settings: केवल customer contact settings के title, message, phone, whatsapp, email, website, facebook, instagram, youtube, telegram, other और show* fields।
+17) publish_poster: title, headline, message और theme food/temple/festival/service।
+इनमें कमांड स्पष्ट हो तो सही ACTION_JSON दें। PIN + device authorization पहले हो चुका है; app allow-list validate करके action सीधे apply और read-back verify करेगी। इस स्थिति में Draft नहीं बनाना।
 
 Code change, नई सुविधा/स्क्रीन, GitHub patch या बड़ा जोखिम वाला बदलाव हो तो github_patch JSON बनाएं। files में path और पूरा content दें; केवल lib/, test/, assets/, docs/, pubspec.yaml या README.md। Secret, login, payment methods, Firestore data, Firebase rules, सात सेवाओं के मूल व्यवहार या security bypass न बदलें।
 Payment/UTR verification, booking accept/reject, provider assignment, matching approval, contact disclosure, security, customer deletion या अन्य high-risk काम सीधे न करें। ऐसे काम के लिए बताएं कि Admin को Smart Order Box या Manual Setting में निर्णय करना होगा।
