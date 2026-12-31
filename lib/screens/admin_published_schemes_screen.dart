@@ -43,7 +43,7 @@ class AdminPublishedSchemesScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('प्रकाशित सरकारी स्कीम')),
     body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance.collection('governmentSchemes').orderBy('createdAt', descending: true).snapshots(),
+      stream: FirebaseFirestore.instance.collection('governmentSchemes').snapshots(),
       builder: (context, snapshot) {
         if (snapshot.hasError) return Center(child: Text('स्कीम सूची नहीं मिली: ${snapshot.error}'));
         if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
