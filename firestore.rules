@@ -225,7 +225,7 @@ service cloud.firestore {
       allow create: if isApprovedAdmin()
         && request.resource.data.keys().hasOnly([
           'id', 'name', 'description', 'categoryId', 'price',
-          'available', 'imageUrl', 'discountPercent', 'createdAt', 'updatedAt', 'createdBy', 'legacyId'
+          'available', 'imageUrl', 'discountPercent', 'createdAt', 'updatedAt', 'createdBy', 'legacyId', 'restoredFromTrash'
         ])
         && request.resource.data.keys().hasAll([
           'id', 'name', 'description', 'categoryId', 'price',
@@ -243,7 +243,8 @@ service cloud.firestore {
         && request.resource.data.available is bool
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time;
+        && request.resource.data.updatedAt == request.time
+        && (!request.resource.data.keys().hasAny(['restoredFromTrash']) || request.resource.data.restoredFromTrash == true);
       allow update: if isApprovedAdmin()
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['name', 'description', 'categoryId', 'price', 'available', 'imageUrl', 'discountPercent', 'updatedAt'])
