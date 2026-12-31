@@ -1258,7 +1258,7 @@ service cloud.firestore {
     match /adminWorkRegistry/{taskId} {
       allow get, list: if isApprovedAdmin();
       allow create, update: if isApprovedAdmin()
-        && request.resource.data.keys().hasOnly(['taskId','title','details','owner','status','reason','attempts','evidence','createdAt','updatedAt','firstBlockedAt','lastTriedAt','repeatReasonCount','sourcePaths','priority','permissionRequired','risk','auditSource','auditDate','auditModel','startedAt','completedAt'])
+        && request.resource.data.keys().hasOnly(['taskId','title','titleHi','titleEn','simpleTitle','details','detailsHi','detailsEn','howTo','method','steps','appPath','navigationPath','screenPath','ownerReason','assignmentReason','sequence','order','sortOrder','owner','status','reason','attempts','evidence','createdAt','updatedAt','firstBlockedAt','lastTriedAt','repeatReasonCount','sourcePaths','priority','permissionRequired','risk','auditSource','auditDate','auditModel','startedAt','completedAt'])
         && request.resource.data.taskId == taskId
         && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 180
         && request.resource.data.details is string && request.resource.data.details.size() <= 3000
@@ -1276,7 +1276,23 @@ service cloud.firestore {
         && (!request.resource.data.keys().hasAny(['auditDate']) || request.resource.data.auditDate is string)
         && (!request.resource.data.keys().hasAny(['auditModel']) || request.resource.data.auditModel is string)
         && (!request.resource.data.keys().hasAny(['startedAt']) || request.resource.data.startedAt is timestamp)
-        && (!request.resource.data.keys().hasAny(['completedAt']) || request.resource.data.completedAt is timestamp);
+        && (!request.resource.data.keys().hasAny(['completedAt']) || request.resource.data.completedAt is timestamp)
+        && (!request.resource.data.keys().hasAny(['titleHi']) || (request.resource.data.titleHi is string && request.resource.data.titleHi.size() <= 180))
+        && (!request.resource.data.keys().hasAny(['titleEn']) || (request.resource.data.titleEn is string && request.resource.data.titleEn.size() <= 180))
+        && (!request.resource.data.keys().hasAny(['simpleTitle']) || (request.resource.data.simpleTitle is string && request.resource.data.simpleTitle.size() <= 180))
+        && (!request.resource.data.keys().hasAny(['detailsHi']) || (request.resource.data.detailsHi is string && request.resource.data.detailsHi.size() <= 3000))
+        && (!request.resource.data.keys().hasAny(['detailsEn']) || (request.resource.data.detailsEn is string && request.resource.data.detailsEn.size() <= 3000))
+        && (!request.resource.data.keys().hasAny(['howTo']) || (request.resource.data.howTo is string && request.resource.data.howTo.size() <= 1500))
+        && (!request.resource.data.keys().hasAny(['method']) || (request.resource.data.method is string && request.resource.data.method.size() <= 1500))
+        && (!request.resource.data.keys().hasAny(['steps']) || (request.resource.data.steps is string && request.resource.data.steps.size() <= 1500))
+        && (!request.resource.data.keys().hasAny(['appPath']) || (request.resource.data.appPath is string && request.resource.data.appPath.size() <= 500))
+        && (!request.resource.data.keys().hasAny(['navigationPath']) || (request.resource.data.navigationPath is string && request.resource.data.navigationPath.size() <= 500))
+        && (!request.resource.data.keys().hasAny(['screenPath']) || (request.resource.data.screenPath is string && request.resource.data.screenPath.size() <= 500))
+        && (!request.resource.data.keys().hasAny(['ownerReason']) || (request.resource.data.ownerReason is string && request.resource.data.ownerReason.size() <= 1000))
+        && (!request.resource.data.keys().hasAny(['assignmentReason']) || (request.resource.data.assignmentReason is string && request.resource.data.assignmentReason.size() <= 1000))
+        && (!request.resource.data.keys().hasAny(['sequence']) || request.resource.data.sequence is int)
+        && (!request.resource.data.keys().hasAny(['order']) || request.resource.data.order is int)
+        && (!request.resource.data.keys().hasAny(['sortOrder']) || request.resource.data.sortOrder is int);
       allow delete: if false;
     }
     match /adminAiPermissions/{permissionId} {
