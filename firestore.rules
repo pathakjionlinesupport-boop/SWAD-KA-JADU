@@ -263,6 +263,31 @@ service cloud.firestore {
       allow delete: if isApprovedAdmin() && hasTrashRecord('products', productId);
     }
 
+    match /productCategories/{categoryId} {
+      allow read: if true;
+      allow create: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['id','name','iconCodePoint','sortOrder','enabled','updatedAt'])
+        && request.resource.data.id == categoryId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.iconCodePoint is int
+        && request.resource.data.sortOrder is int
+        && request.resource.data.enabled is bool
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','iconCodePoint','sortOrder','enabled','updatedAt'])
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.iconCodePoint is int
+        && request.resource.data.sortOrder is int
+        && request.resource.data.enabled is bool
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isApprovedAdmin() && hasTrashRecord('productCategories', categoryId);
+    }
+
     // Public category visibility; only approved Admins can change it.
     match /categorySettings/current {
       allow read: if true;
@@ -270,7 +295,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['visibleCategoryIds', 'updatedAt'])
         && request.resource.data.visibleCategoryIds is list
         && request.resource.data.visibleCategoryIds.size() >= 1
-        && request.resource.data.visibleCategoryIds.size() <= 8
+        && request.resource.data.visibleCategoryIds.size() <= 100
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }
@@ -1934,7 +1959,7 @@ service cloud.firestore {
         ])
         && request.resource.data.trashId == trashId
         && request.resource.data.sourceCollection in [
-          'products','matchingDrafts','serviceMatchProposals','governmentSchemeDrafts','governmentSchemes','localAdminDrafts'
+          'products','productCategories','matchingDrafts','serviceMatchProposals','governmentSchemeDrafts','governmentSchemes','localAdminDrafts'
         ]
         && request.resource.data.sourceId is string
         && request.resource.data.snapshot is map
