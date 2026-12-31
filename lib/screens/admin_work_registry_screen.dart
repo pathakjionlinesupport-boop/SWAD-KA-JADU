@@ -131,7 +131,6 @@ class AdminWorkRegistryScreen extends StatelessWidget {
     try{
       final d=doc.data(), oldReason=(d['reason']??'').toString(), repeat=(d['repeatReasonCount'] as num?)?.toInt()??0;
       final same=oldReason.trim().toLowerCase()==reason.text.trim().toLowerCase(), nextRepeat=same?repeat+1:0;
-      final owner=(d['owner']??'Gemini').toString();
       final attempts=List<Map<String,dynamic>>.from((d['attempts'] as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
       attempts.add({'action':'blocked','reason':reason.text.trim(),'tried':tried.text.trim(),'date':DateTime.now().toIso8601String()});
       await doc.reference.update({'status':'blocked','reason':reason.text.trim(),'lastTriedAt':FieldValue.serverTimestamp(),
