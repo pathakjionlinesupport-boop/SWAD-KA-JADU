@@ -146,7 +146,7 @@ class AdminDraftStore {
   Future<void> save(List<AdminDraft> drafts) async {
     // Cloud-backed Audit Drafts stay in localAdminDrafts; do not duplicate
     // them into device-local storage when a manual Draft is saved.
-    final localOnly = drafts.where((draft) => !RegExp(r'^[a-f0-9]{32}).toList();
+    final localOnly = drafts.where((draft) => !RegExp(r'^[a-f0-9]{32}$').hasMatch(draft.id)).toList();
     await _storage.write(key: _key, value: jsonEncode(localOnly.map((draft) => draft.toJson()).toList()));
   }
 
@@ -162,7 +162,7 @@ class AdminDraftStore {
     final index = drafts.indexWhere((draft) => draft.id == updated.id);
     if (index >= 0) {
       drafts[index] = updated;
-      await save(drafts.where((draft) => !draft.id.startsWith('audit_')).toList());
+      await save(drafts.where((draft) => !RegExp(r'^[a-f0-9]{32}$').hasMatch(draft.id)).toList());
     }
     if (_canUseCloud) {
       final ref = _db.collection('localAdminDrafts').doc(updated.id);
@@ -184,7 +184,7 @@ class AdminDraftStore {
     entries.add(AdminTrashEntry(id: id, draft: draft, trashedAt: now, expiresAt: now.add(retention)));
     await _saveTrash(entries);
     drafts.removeWhere((item) => item.id == id);
-    await save(drafts.where((item) => !RegExp(r'^[a-f0-9]{32}).toList());
+    await save(drafts.where((item) => !RegExp(r'^[a-f0-9]{32}$').hasMatch(item.id)).toList());
     if (_canUseCloud) {
       final cloudRef = _db.collection('localAdminDrafts').doc(id);
       if ((await cloudRef.get()).exists) await cloudRef.delete();
