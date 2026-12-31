@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'intelligent_diary_service.dart';
+import 'admin_draft_store.dart';
 import 'owner_security_service.dart';
 
 class FirestoreTrashPreview {
@@ -106,6 +107,28 @@ class FirestoreTrashService {
     return trashId;
   }
 
+  Future<String> archiveLocalDraft(AdminDraft draft) async {
+    await _requireAdmin();
+    final trashId = 'localAdminDrafts__${draft.id}';
+    final trashRef = _db.collection('adminTrash').doc(trashId);
+    if ((await trashRef.get()).exists) throw StateError('यह Draft पहले से cloud Trash में है।');
+    final user = _auth.currentUser!;
+    await trashRef.set({
+      'trashId': trashId,
+      'sourceCollection': 'localAdminDrafts',
+      'sourceId': draft.id,
+      'snapshot': draft.toJson(),
+      'deletedBy': user.uid,
+      'deletedAt': FieldValue.serverTimestamp(),
+      'expiresAt': Timestamp.fromDate(DateTime.now().toUtc().add(const Duration(days: retentionDays))),
+      'linkedRecordCount': 0,
+      'linkedCountComplete': true,
+    });
+    final check = await trashRef.get();
+    if (!check.exists) throw StateError('Draft का cloud Trash backup सत्यापित नहीं हुआ।');
+    return trashId;
+  }
+
   Future<void> restore(String trashId) async {
     await _requireAdmin();
     final trashRef = _db.collection('adminTrash').doc(trashId);
@@ -116,7 +139,20 @@ class FirestoreTrashService {
     if (expires is! Timestamp || !expires.toDate().isAfter(DateTime.now())) throw StateError('Restore की 30 दिन की अवधि समाप्त हो चुकी है।');
     final collection = (data['sourceCollection'] ?? '').toString();
     final id = (data['sourceId'] ?? '').toString();
-    if (!_allowedCollections.contains(collection) || id.isEmpty || data['snapshot'] is! Map) throw StateError('Trash record का source सुरक्षित allowlist में नहीं है।');
+    if ((!_allowedCollections.contains(collection) && collection != 'localAdminDrafts') || id.isEmpty || data['snapshot'] is! Map) throw StateError('Trash record का source सुरक्षित allowlist में नहीं है।');
+    if (collection == 'localAdminDrafts') {
+      await AdminDraftStore.instance.restoreSnapshot(Map<String, dynamic>.from(data['snapshot'] as Map));
+      await trashRef.delete();
+      await IntelligentDiaryService.instance.record(
+        action: 'Local Draft restored from cloud Trash',
+        how: 'Manual Setting → Trash → local Draft recovery',
+        why: 'Draft ID $id को वापस लाना',
+        result: 'Draft मूल ID पर स्थानीय Draft Box में Restore हुआ।',
+        status: 'success',
+        safeDetails: {'sourceCollection': collection, 'sourceId': id},
+      );
+      return;
+    }
     final sourceRef = _db.collection(collection).doc(id);
     if ((await sourceRef.get()).exists) throw StateError('उसी ID का रिकॉर्ड पहले से मौजूद है; overwrite नहीं किया गया।');
     final restored = Map<String, dynamic>.from(data['snapshot'] as Map);
