@@ -98,9 +98,15 @@ const groupReports=[...groups.entries()].map(([key,items])=>{
   const original=ranked[0];
   return {group:key,count:items.length,original:{documentId:original.documentId,title:original.data.title||'',status:original.data.status||'unknown',evidence:original.data.evidence||'',attemptCount:history(original.data).length,createdAt:encode(original.data.createdAt),reason:'Suggested only: verified completion evidence first, then history/attempt count, then earliest creation date. No record was changed.'},duplicateCandidates:ranked.slice(1).map(x=>({documentId:x.documentId,title:x.data.title||'',status:x.data.status||'unknown',attemptCount:history(x.data).length}))};
 });
-const nonActionable=records.filter(r=>r.data.status==='done' && String(r.data.evidence||'').trim().length>=12).map(r=>({documentId:r.documentId,title:r.data.title||'',reason:'Marked done with evidence; Admin must review whether it should remain in the active list.'}));
+const duplicateGroups=groupReports.filter(group=>group.count>1);
+const duplicateCandidateCount=duplicateGroups.reduce((n,group)=>n+group.duplicateCandidates.length,0);
+const uniqueOriginals=groupReports.map(group=>group.original);
+const nonActionable=uniqueOriginals.filter(r=>r.status==='done' && String(r.evidence||'').trim().length>=12).map(r=>({documentId:r.documentId,title:r.title||'',reason:'Suggested unique original is marked done with evidence; Admin must review whether it should remain in the active list.'}));
 const ownerReport=records.map(r=>({documentId:r.documentId,title:r.data.title||'',owner:r.data.owner||'Admin',reason:String(r.data.ownerReason||r.data.assignmentReason||r.data.reason||'').trim() || 'No explicit assignment reason is recorded; Admin review required.',geminiBlockReason:r.data.owner==='Gemini'?'':String(r.data.geminiBlockReason||r.data.risk||'').trim() || 'No specific reason Gemini cannot do this is recorded; do not reassign automatically.'}));
-const report={schemaVersion:1,collection:'adminWorkRegistry',expectedCount,backupCount:records.length,backupSha256:digest,exportedAt,groupsFound:groupReports.length,duplicateCandidates:groupReports.reduce((n,g)=>n+g.duplicateCandidates.length,0),groups:groupReports,nonActionableCandidates:nonActionable,ownerAssignments:ownerReport,deletionPerformed:false,warning:'Grouping uses explicit title aliases, normalized exact titles, or high title similarity plus overlapping source paths. Candidate originals are suggestions only. Admin must review every group; no record is deleted or modified.'};
+const countOwners=list=>list.reduce((counts,item)=>{const owner=item.owner||'Admin';counts[owner]=(counts[owner]||0)+1;return counts;},{});
+const ownerRecordCounts=countOwners(ownerReport);
+const uniqueOwnerCounts=countOwners(uniqueOriginals.map(item=>({owner:item.data.owner||'Admin'})));
+const report={schemaVersion:1,collection:'adminWorkRegistry',expectedCount,backupCount:records.length,backupSha256:digest,exportedAt,uniqueWorkCount:groupReports.length,groupsFound:duplicateGroups.length,duplicateCandidates:duplicateCandidateCount,ownerRecordCounts,uniqueOwnerCounts,groups:duplicateGroups,nonActionableCandidates:nonActionable,ownerAssignments:ownerReport,deletionPerformed:false,warning:'Grouping uses explicit title aliases, normalized exact titles, or high title similarity plus overlapping source paths. Candidate originals are suggestions only. Admin must review every group; no record is deleted or modified.'};
 const reportText=JSON.stringify(report,null,2);
 const reportHash=sha256(reportText);
 const recordChunks=splitByBytes(records,300000);
@@ -111,7 +117,7 @@ const metadata={
   backupId,sourceCollection:'adminWorkRegistry',projectId:account.project_id,
   expectedCount,backupCount:records.length,backupSha256:digest,
   reportSha256:reportHash,recordChunkCount:recordChunks.length,reportChunkCount:reportChunks.length,
-  groupsFound:groupReports.length,duplicateCandidates:report.duplicateCandidates,
+  uniqueWorkCount:report.uniqueWorkCount,groupsFound:report.groupsFound,duplicateCandidates:report.duplicateCandidates,ownerRecordCounts:report.ownerRecordCounts,uniqueOwnerCounts:report.uniqueOwnerCounts,
   completedWorkCandidates:nonActionable.length,ownerAssignments:ownerReport.length,
   exportedAt,status:'writing',schemaVersion:1,createdAt:Timestamp.now()
 };
