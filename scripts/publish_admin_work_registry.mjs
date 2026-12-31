@@ -9,7 +9,8 @@ const serviceAccountRaw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '';
 if (!serviceAccountRaw) throw new Error('FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU secret missing; registry was not modified.');
 let serviceAccount;
 try { serviceAccount = JSON.parse(serviceAccountRaw); }
-catch { throw new Error('Firebase service account secret is not valid JSON; registry was not modified.'); }
+catch { try { serviceAccount = JSON.parse(Buffer.from(serviceAccountRaw, 'base64').toString('utf8')); } catch { throw new Error('Firebase service account secret is neither JSON nor valid base64 JSON; registry was not modified.'); } }
+if (serviceAccount.project_id !== projectId) throw new Error('Firebase service account project_id does not match ' + projectId + '; registry was not modified.');
 
 function parseTasks(raw) {
   const candidates = [raw, raw.match(/```(?:json)?\s*([\s\S]*?)\s*```/)?.[1]];
