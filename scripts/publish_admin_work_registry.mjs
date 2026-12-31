@@ -98,7 +98,7 @@ const records=await Promise.all(existing.docs.map(async doc=>{
     identityPaths:[...new Set([...(data.identityPaths||[]),...(data.sourcePaths||[]),...historicalPaths].filter(Boolean))]
   };
 }));
-function findDuplicateGroups(items) {
+function findComponents(items) {
   const parent=items.map((_,i)=>i);
   const root=i=>parent[i]===i?i:(parent[i]=root(parent[i]));
   for(let i=0;i<items.length;i++) for(let j=i+1;j<items.length;j++) {
@@ -106,8 +106,15 @@ function findDuplicateGroups(items) {
   }
   const byRoot=new Map();
   for(let i=0;i<items.length;i++) { const r=root(i); if(!byRoot.has(r)) byRoot.set(r,[]); byRoot.get(r).push(items[i]); }
-  return [...byRoot.values()].filter(g=>g.length>1);
+  return [...byRoot.values()];
 }
+const findDuplicateGroups=items=>findComponents(items).filter(g=>g.length>1);
+const aggregateComponent=group=>({
+  title:group.map(x=>x.title||'').join(' '),
+  identityTitles:group.flatMap(titleVariants),
+  sourcePaths:group.flatMap(pathVariants),
+  identityPaths:group.flatMap(pathVariants)
+});
 const groups=findDuplicateGroups(records);
 const duplicateRecords=groups.reduce((n,g)=>n+g.length-1,0);
 const uniqueWorkItems=records.length-duplicateRecords;
@@ -128,8 +135,10 @@ for(const rawTask of tasks) {
     + (item.status==='running'?40:0) + (item.status==='blocked'?30:0)
     + (typeof item.evidence==='string' && item.evidence.trim()?20:0)
     + (Array.isArray(item.attempts)?Math.min(item.attempts.length,10):0);
-  const candidates=virtual.filter(item=>sameWork(item,task)).sort((a,b)=>quality(b)-quality(a));
-  let matching=candidates.find(item=>!matchedIds.has(item.id)) || candidates[0];
+  const matchingGroup=findComponents(virtual).find(group=>sameWork(aggregateComponent(group),task))||[];
+  const alreadyMatched=matchingGroup.find(item=>matchedIds.has(item.id));
+  if(alreadyMatched) { coalesced++; continue; }
+  const matching=[...matchingGroup].sort((a,b)=>quality(b)-quality(a))[0];
   const stable=matching?.id || identityFor(task);
   const old=matching||{};
   if(matching && matchedIds.has(matching.id)) { coalesced++; continue; }
@@ -161,7 +170,9 @@ for(const rawTask of tasks) {
   };
   const ref=db.collection('adminWorkRegistry').doc(stable);
   writes.push({ref,payload,old,wasExisting:!!matching});
-  virtual.push({id:stable,...old,...payload});
+  const virtualIndex=virtual.findIndex(item=>item.id===stable);
+  if(virtualIndex>=0) virtual[virtualIndex]={...virtual[virtualIndex],...payload};
+  else virtual.push({id:stable,...payload});
 }
 for(let i=0;i<writes.length;i+=350) {
   const batch=db.batch();
