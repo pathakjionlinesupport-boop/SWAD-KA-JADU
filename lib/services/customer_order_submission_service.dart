@@ -187,6 +187,14 @@ class CustomerOrderSubmissionService {
       'paymentStatus': domesticPayment ? 'pending_verification' : 'unpaid',
       'createdAt': FieldValue.serverTimestamp(),
     });
+    for (final productId in localItems.map((item) => item['productId']).whereType<String>().toSet()) {
+      batch.set(firestore.collection('productOrderLinks').doc(productId), {
+        'productId': productId,
+        'orderCount': FieldValue.increment(1),
+        'lastOrderId': orderRef.id,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    }
     if (domesticPayment && encoded != null && contentType != null) {
       batch.set(proofRef, {
         'uid': user.uid, 'imageBase64': encoded, 'contentType': contentType,
