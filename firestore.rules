@@ -77,7 +77,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['value'])
         && request.resource.data.value is int
         && request.resource.data.value == 1;
-      allow update: if isApprovedAdmin()
+      allow update: if (isApprovedAdmin()
         && validRecordType()
         && request.resource.data.keys().hasOnly(['value'])
         && request.resource.data.value is int
