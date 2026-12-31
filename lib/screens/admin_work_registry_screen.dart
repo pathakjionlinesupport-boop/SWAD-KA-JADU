@@ -79,14 +79,14 @@ class AdminWorkRegistryScreen extends StatelessWidget {
     final db=FirebaseFirestore.instance, task=doc.reference, control=db.collection('adminWorkRegistryControl').doc('current');
     try {
       final alreadyRunning=await db.collection('adminWorkRegistry').where('status',isEqualTo:'running').limit(1).get();
-      if(alreadyRunning.docs.any((item)=>item.id!=doc.id)) throw StateError('पहले चल रहा कार्य पूरा/अटका दर्ज करें: ${alreadyRunning.docs.first.data()['title']??alreadyRunning.docs.first.id}');
+      if(alreadyRunning.docs.any((item)=>item.id!=doc.id)) throw StateError('पहले चल रहा काम पूरा/अटका दर्ज करें: ${alreadyRunning.docs.first.data()['title']??alreadyRunning.docs.first.id}');
       await db.runTransaction((tx) async {
         final lock=await tx.get(control), current=await tx.get(task);
         if(!current.exists) throw StateError('कार्य सूची से हट गया।');
         final active=(lock.data()?['activeTaskId']??'').toString();
-        if(active.isNotEmpty && active!=doc.id) throw StateError('पहले चल रहा कार्य पूरा/रोकें: $active');
+        if(active.isNotEmpty && active!=doc.id) throw StateError('पहले चल रहा काम पूरा/रोकें: $active');
         final d=current.data()!;
-        if((d['status']??'pending')=='running' && active!=doc.id) throw StateError('दूसरा कार्य पहले से running है।');
+        if((d['status']??'pending')=='running' && active!=doc.id) throw StateError('दूसरा काम पहले से चल रहा है।');
         if(d['permissionRequired']==true) {
           final approvals=await db.collection('adminAiPermissions').where('taskId',isEqualTo:doc.id).limit(20).get();
           if(!approvals.docs.any((item)=>item.data()['approved']==true)) throw StateError('इस काम की अनुमति अभी मंजूर नहीं है। पहले अनुमति स्क्रीन से मंजूरी लें।');
@@ -103,14 +103,14 @@ class AdminWorkRegistryScreen extends StatelessWidget {
     final evidence=TextEditingController();
     final accepted=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
       title:const Text('पूरा होने का सबूत'),
-      content:TextField(controller:evidence,minLines:3,maxLines:6,decoration:const InputDecoration(labelText:'जाँचने योग्य प्रमाण / लिंक / test result',border:OutlineInputBorder())),
+      content:TextField(controller:evidence,minLines:3,maxLines:6,decoration:const InputDecoration(labelText:'जाँचने योग्य प्रमाण / लिंक / परीक्षण परिणाम',border:OutlineInputBorder())),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('रद्द')),FilledButton(onPressed:()=>Navigator.pop(ctx,evidence.text.trim().length>=12),child:const Text('सबूत जमा करें'))]));
     if(accepted!=true){evidence.dispose();return;}
     try {
       final db=FirebaseFirestore.instance, control=db.collection('adminWorkRegistryControl').doc('current');
       await db.runTransaction((tx)async{
         final lock=await tx.get(control), current=await tx.get(doc.reference);
-        if((lock.data()?['activeTaskId']??'')!=doc.id) throw StateError('यह कार्य Controller का सक्रिय कार्य नहीं है।');
+        if((lock.data()?['activeTaskId']??'')!=doc.id) throw StateError('यह काम अभी सक्रिय काम नहीं है।');
         if(!current.exists || (current.data()?['status']??'')!='running') throw StateError('कार्य running स्थिति में नहीं है।');
         tx.update(doc.reference,{'status':'done','evidence':evidence.text.trim(),'completedAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp()});
         tx.set(control,{'activeTaskId':'','updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
@@ -152,7 +152,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
         if(snapshot.hasError)return Center(child:Padding(padding:const EdgeInsets.all(20),child:Text('कार्य सूची नहीं पढ़ी जा सकी: ${snapshot.error}')));
         if(!snapshot.hasData)return const Center(child:CircularProgressIndicator());
         final docs=snapshot.data!.docs;
-        if(docs.isEmpty)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('पहला Repository Audit पूरा होने पर Gemini वास्तविक कार्य सूची यहाँ प्रकाशित करेगा।')));
+        if(docs.isEmpty)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Gemini की पहली जाँच पूरी होने पर असली काम यहाँ दिखेंगे।')));
         final uniqueByKey=<String,QueryDocumentSnapshot<Map<String,dynamic>>>{};
         for(final doc in docs){uniqueByKey.putIfAbsent(_workKey(doc.data(),doc.id),()=>doc);}
         final actual=uniqueByKey.values.toList();
