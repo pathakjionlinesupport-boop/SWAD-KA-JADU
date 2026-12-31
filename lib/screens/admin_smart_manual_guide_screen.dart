@@ -122,6 +122,7 @@ class _AdminSmartManualGuideScreenState extends State<AdminSmartManualGuideScree
     ]),
   );
 }
+}
 
 class _GuideSection {
   const _GuideSection(this.title, this.body);
