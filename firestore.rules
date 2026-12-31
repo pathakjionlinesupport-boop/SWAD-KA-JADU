@@ -485,7 +485,6 @@ service cloud.firestore {
         && request.auth.token.email_verified == true
         && request.resource.data.keys().hasOnly([
           'recordId', 'serviceKey', 'countryCode', 'countryName', 'city', 'currencyCode',
-          'recordId', 'serviceKey', 'countryCode', 'countryName', 'city', 'currencyCode',
           'uid', 'customerEmail', 'customerName', 'customerPhone',
           'serviceType', 'eventType', 'eventDate', 'guestCount',
           'needHalwai', 'menu', 'eventAddress', 'eventLatitude',
@@ -493,6 +492,7 @@ service cloud.firestore {
           'bookingStatus', 'paymentStatus', 'createdAt'
         ])
         && request.resource.data.keys().hasAll([
+          'recordId', 'serviceKey', 'countryCode', 'countryName', 'city', 'currencyCode',
           'uid', 'customerEmail', 'customerName', 'customerPhone',
           'serviceType', 'eventType', 'eventDate', 'guestCount',
           'needHalwai', 'menu', 'eventAddress', 'eventLatitude',
@@ -500,13 +500,24 @@ service cloud.firestore {
           'bookingStatus', 'paymentStatus', 'createdAt'
         ])
         && request.resource.data.recordId == bookingId
-        && request.resource.data.serviceKey == 'haridwar_yatra'
+        && request.resource.data.serviceKey in ['swad_ka_jadu', 'daawat']
         && request.resource.data.countryCode is string
-        && request.resource.data.countryCode.matches('^[A-Z]{2}
+        && request.resource.data.countryCode.matches('^[A-Z]{2}$')
+        && request.resource.data.countryName is string
+        && request.resource.data.countryName.size() > 0
+        && request.resource.data.countryName.size() <= 100
+        && request.resource.data.city is string
+        && request.resource.data.city.size() > 0
+        && request.resource.data.city.size() <= 100
+        && request.resource.data.currencyCode is string
+        && request.resource.data.currencyCode.matches('^[A-Z]{3}$')
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.customerEmail == request.auth.token.email
+        && request.resource.data.customerName is string
         && request.resource.data.customerName.size() > 0
         && request.resource.data.customerName.size() <= 100
         && request.resource.data.customerPhone is string
-        && request.resource.data.customerPhone.matches('^[6-9][0-9]{9}$')
+        && request.resource.data.customerPhone.matches('^([6-9][0-9]{9}|\\+[1-9][0-9]{7,14})$')
         && request.resource.data.serviceType is string
         && request.resource.data.eventType is string
         && request.resource.data.eventDate is timestamp
@@ -543,11 +554,12 @@ service cloud.firestore {
         && (!request.resource.data.keys().hasAny(['adminNotes']) || request.resource.data.adminNotes is string)
         && (!request.resource.data.keys().hasAny(['assignedProviderId']) || (request.resource.data.assignedProviderId is string && request.resource.data.assignedProviderId.size() <= 128))
         && (!request.resource.data.keys().hasAny(['assignedProviderName']) || (request.resource.data.assignedProviderName is string && request.resource.data.assignedProviderName.size() <= 120))
-        && (!request.resource.data.keys().hasAny(['assignedProviderPhone']) || (request.resource.data.assignedProviderPhone is string && request.resource.data.assignedProviderPhone.matches('^[6-9][0-9]{9}$')))
+        && (!request.resource.data.keys().hasAny(['assignedProviderPhone']) || (request.resource.data.assignedProviderPhone is string && request.resource.data.assignedProviderPhone.size() <= 32))
         && (!request.resource.data.keys().hasAny(['assignedProviderRate']) || (request.resource.data.assignedProviderRate is string && request.resource.data.assignedProviderRate.size() <= 100))
         && request.resource.data.updatedAt == request.time;
       allow update: if signedIn()
         && resource.data.uid == request.auth.uid
+        && resource.data.countryCode == 'IN'
         && resource.data.bookingStatus == 'confirmed'
         && resource.data.paymentAmount is number
         && resource.data.paymentAmount > 0
@@ -561,15 +573,12 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Haridwar vehicle and room booking requests. Customers may create and
-    // read only their own requests; approved admins review and update status.
-    match /haridwarTravelBookings/{bookingId} {
+        match /haridwarTravelBookings/{bookingId} {
       allow get, list: if isApprovedAdmin()
         || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if signedIn()
         && request.auth.token.email_verified == true
         && request.resource.data.keys().hasOnly([
-          'recordId', 'serviceKey', 'countryCode', 'countryName', 'currencyCode',
           'recordId', 'serviceKey', 'countryCode', 'countryName', 'currencyCode',
           'uid', 'customerEmail', 'customerName', 'customerPhone', 'city',
           'bookingType', 'vehicleType', 'pickupLocation', 'pickupLatitude', 'pickupLongitude',
@@ -578,19 +587,28 @@ service cloud.firestore {
           'roomCount', 'notes', 'bookingStatus', 'adminNote', 'createdAt'
         ])
         && request.resource.data.keys().hasAll([
+          'recordId', 'serviceKey', 'countryCode', 'countryName', 'currencyCode',
           'uid', 'customerEmail', 'customerName', 'customerPhone', 'city',
           'bookingType', 'vehicleType', 'pickupLocation', 'dropLocation',
           'roomType', 'startDate', 'endDate', 'travelTime', 'peopleCount',
           'roomCount', 'notes', 'bookingStatus', 'adminNote', 'createdAt'
         ])
         && request.resource.data.recordId == bookingId
-        && request.resource.data.serviceKey in ['ghar_seva', 'sanskar_seva']
+        && request.resource.data.serviceKey == 'haridwar_yatra'
         && request.resource.data.countryCode is string
-        && request.resource.data.countryCode.matches('^[A-Z]{2}
+        && request.resource.data.countryCode.matches('^[A-Z]{2}$')
+        && request.resource.data.countryName is string
+        && request.resource.data.countryName.size() > 0
+        && request.resource.data.countryName.size() <= 100
+        && request.resource.data.currencyCode is string
+        && request.resource.data.currencyCode.matches('^[A-Z]{3}$')
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.customerEmail == request.auth.token.email
+        && request.resource.data.customerName is string
         && request.resource.data.customerName.size() > 0
         && request.resource.data.customerName.size() <= 100
         && request.resource.data.customerPhone is string
-        && request.resource.data.customerPhone.matches('^[6-9][0-9]{9}$')
+        && request.resource.data.customerPhone.matches('^([6-9][0-9]{9}|\\+[1-9][0-9]{7,14})$')
         && request.resource.data.city is string
         && request.resource.data.city.size() > 0
         && request.resource.data.city.size() <= 100
@@ -646,11 +664,12 @@ service cloud.firestore {
           request.resource.data.paymentStatus in ['unpaid', 'pending_verification', 'verified', 'rejected'])
         && (!request.resource.data.keys().hasAny(['assignedProviderId']) || (request.resource.data.assignedProviderId is string && request.resource.data.assignedProviderId.size() <= 128))
         && (!request.resource.data.keys().hasAny(['assignedProviderName']) || (request.resource.data.assignedProviderName is string && request.resource.data.assignedProviderName.size() <= 120))
-        && (!request.resource.data.keys().hasAny(['assignedProviderPhone']) || (request.resource.data.assignedProviderPhone is string && request.resource.data.assignedProviderPhone.matches('^[6-9][0-9]{9}$')))
+        && (!request.resource.data.keys().hasAny(['assignedProviderPhone']) || (request.resource.data.assignedProviderPhone is string && request.resource.data.assignedProviderPhone.size() <= 32))
         && (!request.resource.data.keys().hasAny(['assignedProviderRate']) || (request.resource.data.assignedProviderRate is string && request.resource.data.assignedProviderRate.size() <= 100))
         && request.resource.data.updatedAt == request.time;
       allow update: if signedIn()
         && resource.data.uid == request.auth.uid
+        && resource.data.countryCode == 'IN'
         && resource.data.bookingStatus == 'confirmed'
         && resource.data.paymentAmount is number
         && resource.data.paymentAmount > 0
@@ -664,8 +683,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Special service work requests: customers can submit and read only their own requests.
-    match /specialServiceBookings/{bookingId} {
+        match /specialServiceBookings/{bookingId} {
       allow get, list: if isApprovedAdmin() || (signedIn() && (resource.data.uid == request.auth.uid || resource.data.workerUid == request.auth.uid));
       allow create: if signedIn()
         && request.auth.token.email_verified == true
@@ -678,13 +696,25 @@ service cloud.firestore {
           'customerConfirmed', 'workerConfirmed', 'feeStatus', 'paymentAmount', 'paymentStatus', 'paymentUtr', 'termsAccepted',
           'termsVersion', 'termsAcceptedAt', 'createdAt'
         ])
+        && request.resource.data.recordId == bookingId
+        && request.resource.data.serviceKey in ['ghar_seva', 'sanskar_seva']
+        && request.resource.data.countryCode is string
+        && request.resource.data.countryCode.matches('^[A-Z]{2}$')
+        && request.resource.data.countryName is string
+        && request.resource.data.countryName.size() > 0
+        && request.resource.data.countryName.size() <= 100
+        && request.resource.data.city is string
+        && request.resource.data.city.size() > 0
+        && request.resource.data.city.size() <= 100
+        && request.resource.data.currencyCode is string
+        && request.resource.data.currencyCode.matches('^[A-Z]{3}$')
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.customerEmail == request.auth.token.email
         && request.resource.data.customerName is string
         && request.resource.data.customerName.size() > 0
         && request.resource.data.customerName.size() <= 100
         && request.resource.data.customerPhone is string
-        && request.resource.data.customerPhone.matches('^[6-9][0-9]{9}$')
+        && request.resource.data.customerPhone.matches('^([6-9][0-9]{9}|\\+[1-9][0-9]{7,14})$')
         && request.resource.data.serviceCategory is string
         && request.resource.data.workType is string
         && request.resource.data.description is string
@@ -735,9 +765,8 @@ service cloud.firestore {
         && request.resource.data.jobAmount is number && request.resource.data.jobAmount >= 0 && request.resource.data.jobAmount <= 10000000
         && request.resource.data.customerConfirmed is bool
         && request.resource.data.workerConfirmed is bool
-        && request.resource.data.customerFeePercent == resource.data.customerFeePercent
-        && request.resource.data.workerFeePercent == resource.data.workerFeePercent
-        && request.resource.data.feeStatus in ['not_due', 'due', 'paid', 'waived']
+        && request.resource.data.feeStatus is string
+        && request.resource.data.feeStatus in ['not_due', 'pending', 'paid', 'waived', 'refunded']
         && (!request.resource.data.keys().hasAny(['paymentAmount']) || (request.resource.data.paymentAmount is number && request.resource.data.paymentAmount > 0 && request.resource.data.paymentAmount <= 1000000))
         && (!request.resource.data.keys().hasAny(['paymentStatus']) || request.resource.data.paymentStatus in ['unpaid', 'pending_verification', 'verified', 'rejected'])
         && (!request.resource.data.keys().hasAny(['paymentUtr']) || (request.resource.data.paymentUtr is string && request.resource.data.paymentUtr.size() <= 40))
@@ -747,15 +776,7 @@ service cloud.firestore {
         && (!request.resource.data.keys().hasAny(['assignedWorkerName']) || request.resource.data.assignedWorkerName is string)
         && (!request.resource.data.keys().hasAny(['assignedWorkerPhone']) || request.resource.data.assignedWorkerPhone is string)
         && (!request.resource.data.keys().hasAny(['workerUid']) || request.resource.data.workerUid is string)
-        && (request.resource.data.feeStatus != 'due' || (request.resource.data.bookingStatus == 'completed' && request.resource.data.jobAmount > 0 && request.resource.data.customerConfirmed && request.resource.data.workerConfirmed))
         && request.resource.data.updatedAt == request.time)
-        || (signedIn()
-          && resource.data.uid == request.auth.uid
-          && resource.data.bookingStatus == 'confirmed'
-          && resource.data.customerConfirmed == false
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['customerConfirmed', 'updatedAt'])
-          && request.resource.data.customerConfirmed == true
-          && request.resource.data.updatedAt == request.time)
         || (signedIn()
           && resource.data.uid == request.auth.uid
           && resource.data.bookingStatus == 'confirmed'
@@ -766,19 +787,11 @@ service cloud.firestore {
           && request.resource.data.paymentUtr is string
           && request.resource.data.paymentUtr.matches('^[A-Za-z0-9-]{8,40}$')
           && request.resource.data.paymentStatus == 'pending_verification'
-          && request.resource.data.updatedAt == request.time)
-        || (signedIn()
-          && resource.data.workerUid == request.auth.uid
-          && resource.data.bookingStatus == 'confirmed'
-          && resource.data.workerConfirmed == false
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['workerConfirmed', 'updatedAt'])
-          && request.resource.data.workerConfirmed == true
-          && request.resource.data.updatedAt == request.time);
+          && request.resource.data.updatedAt == request.time));
       allow delete: if false;
     }
 
-    // Vehicle, room and catering providers: only Admin-approved providers are eligible for proposals.
-    match /serviceProviders/{providerId} {
+        match /serviceProviders/{providerId} {
       allow get: if isApprovedAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
       allow list: if isApprovedAdmin();
       allow create: if signedIn()
