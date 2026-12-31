@@ -564,7 +564,7 @@ class _WorkerRegistrationFormState extends State<_WorkerRegistrationForm> {
         TextField(controller: _rate, decoration: InputDecoration(labelText: serviceText(context, 'मजदूरी / फीस (वैकल्पिक)'))),
       ]),
       _ServiceFormSection(title: 'मुफ्त पंजीकरण और सहमति', icon: Icons.verified_user_outlined, children: [
-        Text(serviceText(context, 'पंजीकरण पूरी तरह मुफ्त है। स्वीकृति के बाद आपकी प्रोफाइल योग्य काम के लिए देखी जा सकेगी। काम, मजदूरी और समय की शर्तें ग्राहक से सीधे तय होंगी। SWAD KA JADU केवल संपर्क माध्यम है, नियोक्ता नहीं; काम या कमाई की गारंटी नहीं देता।'), style: TextStyle(fontSize: 12, height: 1.45)),
+        Text(serviceText(context, 'पंजीकरण पूरी तरह मुफ्त है। स्वीकृति के बाद आपकी प्रोफाइल योग्य काम के लिए देखी जा सकेगी। काम, मजदूरी और समय की शर्तें ग्राहक से सीधे तय होंगी। SEVA SANGAM केवल संपर्क माध्यम है, नियोक्ता नहीं; काम या कमाई की गारंटी नहीं देता।'), style: TextStyle(fontSize: 12, height: 1.45)),
         CheckboxListTile(value: _termsAccepted, onChanged: (v) => setState(() => _termsAccepted = v ?? false), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, title: Text(serviceText(context, 'मैं स्वतंत्र सेवा प्रदाता के रूप में पंजीकरण और शर्तें स्वीकार करता/करती हूँ।'))),
       ]),
       OutlinedButton.icon(
