@@ -99,6 +99,29 @@ class _AdminFoodEditorScreenState extends State<AdminFoodEditorScreen> {
     } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('नाम नहीं बदला: $e'))); }
   }
 
+  Future<void> _chooseCategoryIcon(ProductCategory category) async {
+    const icons = <IconData>[
+      Icons.breakfast_dining_rounded, Icons.rice_bowl_rounded,
+      Icons.local_pizza_rounded, Icons.ramen_dining_rounded,
+      Icons.soup_kitchen_rounded, Icons.fastfood_rounded,
+      Icons.tapas_rounded, Icons.lunch_dining_rounded,
+    ];
+    final selected = await showDialog<int>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Category आइकॉन चुनें'),
+      content: Wrap(spacing: 10, runSpacing: 10, children: [
+        for (final icon in icons)
+          IconButton.filledTonal(onPressed: () => Navigator.pop(ctx, icon.codePoint), icon: Icon(icon)),
+      ]),
+    ));
+    if (selected == null) return;
+    try {
+      await ProductCategoryCatalogService.instance.save(ProductCategory(
+        id: category.id, name: category.name, iconCodePoint: selected,
+        sortOrder: category.sortOrder, enabled: category.enabled,
+      ));
+    } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Category आइकॉन नहीं बदला: $e'))); }
+  }
+
   Future<void> _deleteCategory(ProductCategory category) async {
     try {
       final preview = await FirestoreTrashService.instance.preview('productCategories', category.id);
@@ -139,6 +162,7 @@ class _AdminFoodEditorScreenState extends State<AdminFoodEditorScreen> {
             title: Text(category.name, style: const TextStyle(fontWeight: FontWeight.w800)),
             subtitle: Text(category.id),
             trailing: Wrap(spacing: 0, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              IconButton(tooltip: 'आइकॉन बदलें', onPressed: () => _chooseCategoryIcon(category), icon: const Icon(Icons.palette_outlined)),
               Switch(value: category.enabled, onChanged: (v) async {
                 try { await ProductCategoryCatalogService.instance.setEnabled(category, v); }
                 catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('स्थिति नहीं बदली: $e'))); }
