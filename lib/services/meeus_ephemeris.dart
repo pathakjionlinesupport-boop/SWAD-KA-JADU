@@ -7,6 +7,7 @@ typedef _Vec3 = (double, double, double);
 const double _j2000 = 2451545.0;
 const double _daysPerJulianCentury = 36525.0;
 const double _deg2rad = math.pi / 180.0;
+const double _auKm = 149597870.7;
 
 /// Geocentric ecliptic longitudes derived from the Sun/Moon position vectors.
 /// UTC-to-TT uses TAI-UTC = 37 seconds (current leap-second offset) + 32.184s.
