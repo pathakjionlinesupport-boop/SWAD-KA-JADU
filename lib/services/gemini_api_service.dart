@@ -20,17 +20,23 @@ class GeminiApiService {
 
   /// Customer chat uses a separate verified-customer endpoint and no Admin context.
   Future<String> sendCustomerMessage(String prompt, {List<Map<String, String>> history = const []}) async {
+    final english = AppSettings.instance.language.value == 'en';
     final transcript = history.map((entry) =>
-      (entry['role'] == 'model' ? 'सहायता: ' : 'ग्राहक: ') + (entry['text'] ?? '')).join('\n');
-    final combined = transcript.isEmpty ? prompt : 'ग्राहक सहायता बातचीत:\n$transcript\nनया सवाल:\n$prompt';
+      (entry['role'] == 'model' ? (english ? 'Assistant: ' : 'सहायता: ') : (english ? 'Customer: ' : 'ग्राहक: ')) + (entry['text'] ?? '')).join('\n');
+    final combined = transcript.isEmpty ? prompt : (english
+        ? 'Customer support conversation:\n$transcript\nNew question:\n$prompt'
+        : 'ग्राहक सहायता बातचीत:\n$transcript\nनया सवाल:\n$prompt');
     final result = await AdminWorkerClient.instance.postCustomer('/customer-chat', {'prompt': combined});
     final answer = result['answer'];
-    if (answer is! String || answer.trim().isEmpty) throw StateError('ग्राहक सहायता सर्वर से जवाब नहीं मिला।');
-    return '${AppSettings.instance.language.value == 'en' ? 'I am ready' : 'मैं तैयार हूँ'}\n${answer.trim()}';
+    if (answer is! String || answer.trim().isEmpty) {
+      throw StateError(english ? 'The customer support server did not return a response.' : 'ग्राहक सहायता सर्वर से जवाब नहीं मिला।');
+    }
+    return '${english ? 'I am ready' : 'मैं तैयार हूँ'}\n${answer.trim()}';
   }
 
   Future<String> sendTextOnlyMessage(String prompt, {List<Map<String, String>> history = const [], int maxOutputTokens = 2400}) async {
-    final english = AppSettings.instance.language.value == 'en';\n    final governance = await FirebaseFirestore.instance.collection('adminAiGovernance').doc('current').get();
+    final english = AppSettings.instance.language.value == 'en';
+    final governance = await FirebaseFirestore.instance.collection('adminAiGovernance').doc('current').get();
     final storedRules = governance.data()?['rulesText'];
     final storedVersion = (governance.data()?['version'] as num?)?.toInt() ?? 0;
     // A missing/legacy version-0 governance document must not make the
@@ -50,26 +56,25 @@ SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
 9. Admin की स्पष्ट अनुमति के बिना Firestore रिकॉर्ड delete/update न करें।
 10. ग्राहक की निजी जानकारी, PIN, biometric template, API key या authentication token साझा न करें।
 ''';
-    final rules = storedRules is String && storedRules.trim().length >= 100 && storedVersion >= 1
-        ? storedRules.trim()
-        : bundledRules.trim();
-    final version = storedRules is String && storedRules.trim().length >= 100 && storedVersion >= 1
-        ? storedVersion
-        : 1;
+    final validStoredRules = storedRules is String && storedRules.trim().length >= 100 && storedVersion >= 1;
+    final rules = validStoredRules ? storedRules.trim() : bundledRules.trim();
+    final version = validStoredRules ? storedVersion : 1;
     final transcript = history.map((entry) =>
-      (entry['role'] ?? 'user') + ': ' + (entry['text'] ?? '')).join('\n');
-    final fullPrompt = transcript.isEmpty ? prompt : 'पिछली बातचीत:\n$transcript\n\nनया सवाल:\n$prompt';
+      (entry['role'] == 'model' ? (english ? 'Assistant: ' : 'सहायक: ') : (english ? 'User: ' : 'उपयोगकर्ता: ')) + (entry['text'] ?? '')).join('\n');
+    final fullPrompt = transcript.isEmpty ? prompt : (english
+        ? 'Previous conversation:\n$transcript\n\nNew question:\n$prompt'
+        : 'पिछली बातचीत:\n$transcript\n\nनया सवाल:\n$prompt');
     final result = await AdminWorkerClient.instance.post('/chat', {
       'prompt': fullPrompt,
-      'rulesText': rules.trim(),
+      'rulesText': rules,
       'rulesVersion': version,
-      'readyMessage': AppSettings.instance.language.value == 'en' ? 'I am ready' : 'मैं तैयार हूँ',
+      'readyMessage': english ? 'I am ready' : 'मैं तैयार हूँ',
     });
     final answer = result['answer'];
     if (answer is! String || answer.trim().isEmpty) {
       throw StateError(english ? 'Gemini did not return a response from the Cloudflare Worker.' : 'Cloudflare Worker से Gemini का जवाब नहीं मिला।');
     }
-    return 'I am ready\n${answer.trim()}';
+    return '${english ? 'I am ready' : 'मैं तैयार हूँ'}\n${answer.trim()}';
   }
 
   Future<String> sendMessage(String prompt, {List<Map<String, String>> history = const [], Set<String>? allowedActionNames}) async {
