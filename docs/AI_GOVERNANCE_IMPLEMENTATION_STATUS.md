@@ -51,3 +51,13 @@ PR #100 remains Draft. It must not be merged without the owner's explicit approv
 - Customer scope is limited to app product/service information, order/booking guidance, order-status route, account-deletion request route and help with the customer's own app task. Unknown availability/status is not invented; out-of-scope requests are declined.
 - Fixed rules include privacy of Admin/owner and customer data, truthful/evidence-based completion, free-only tooling, explicit approval for money/deletion/permission/security changes, and no disclosure of provider identity to customers.
 - Source test added: `test/customer_chat_privacy_rules_test.dart`.
+
+## Work Registry duplicate-prevention correction (PR #100)
+
+- Every task now receives a persistent identity (taskIdentity) based on normalized task intent and canonical repository paths. Repeated tasks are matched using normalized title tokens plus source-path overlap; owner is not part of identity.
+- When an existing task is matched, the publisher updates that record instead of creating another. It prefers the record with the strongest preserved state (done with evidence, then running/blocked, then evidence/attempt history).
+- Existing status, evidence, attempts, owner, original creation date and first-blocked metadata are retained. Each audit stores a separate auditHistory subcollection entry containing the prior title/details/owner/status/evidence/reason/date/source paths and the new observation. No old record is deleted or merged away.
+- A read-only inventory reports total records, unique work groups and duplicate candidates with their record IDs/titles. Duplicate cleanup is deliberately not automated; it requires the owner's explicit approval.
+- The publisher reads the registry before publishing, reads it back afterward, and performs a second-pass identity check against the same task batch. The second pass must report zero would-be new records. Built-in tests verify that a title variation with overlapping paths is recognized as the same work and a distinct payment task remains separate.
+- First successful corrected run: Audit #85 read 15 tasks, created 7 genuinely new records and refreshed 8 existing records; Firestore read-back confirmed 15 records; same-batch second-pass new records = 0. Post-run inventory: 269 records, 224 unique work groups and 45 duplicate records/candidates. These existing duplicates remain untouched pending owner approval.
+- App version remains 1.0.4+5. Customer chat branding, fixed policies, readiness handshake and both Admin/Customer rulebook editors are unchanged.
