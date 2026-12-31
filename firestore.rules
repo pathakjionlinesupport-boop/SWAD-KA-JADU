@@ -355,7 +355,7 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.auth.token.email_verified == true
         && request.resource.data.keys().hasOnly([
-          'recordId', 'serviceKey', 'countryCode', 'countryName', 'city', 'currencyCode',
+          'recordId', 'serviceKey', 'countryCode', 'countryName', 'city', 'currencyCode', 'requestedCurrencyCode', 'currencyConversionStatus', 'baseCurrencyCode', 'baseTotalInr',
           'availabilityStatus', 'paymentMethod', 'uid', 'customerEmail', 'customerName', 'customerPhone',
           'deliveryAddress', 'deliveryLatitude', 'deliveryLongitude', 'items', 'total', 'itemCount', 'utr',
           'orderStatus', 'paymentStatus', 'createdAt'
@@ -377,7 +377,167 @@ service cloud.firestore {
         && request.resource.data.city.size() > 0
         && request.resource.data.city.size() <= 100
         && request.resource.data.currencyCode is string
-        && request.resource.data.currencyCode.matches('^[A-Z]{3}$')
+        && request.resource.data.currencyCode.matches('^[A-Z]{3}
+        && request.resource.data.availabilityStatus in ['available', 'unavailable']
+        && request.resource.data.recordId == bookingId
+        && request.resource.data.serviceKey in ['swad_ka_jadu', 'daawat']
+        && request.resource.data.countryCode is string
+        && request.resource.data.countryCode.matches('^[A-Z]{2}
+        && request.resource.data.customerName.size() > 0
+        && request.resource.data.customerName.size() <= 100
+        && request.resource.data.customerPhone is string
+        && request.resource.data.customerPhone.matches('^([6-9][0-9]{9}|\\+[1-9][0-9]{7,14})$')
+        && request.resource.data.deliveryAddress is string
+        && request.resource.data.deliveryAddress.size() >= 2
+        && request.resource.data.deliveryAddress.size() <= 500
+        && request.resource.data.deliveryLatitude is number
+        && request.resource.data.deliveryLatitude >= -90
+        && request.resource.data.deliveryLatitude <= 90
+        && request.resource.data.deliveryLongitude is number
+        && request.resource.data.deliveryLongitude >= -180
+        && request.resource.data.deliveryLongitude <= 180
+        && request.resource.data.items is list
+        && request.resource.data.items.size() > 0
+        && request.resource.data.items.size() <= 40
+        && request.resource.data.total is number
+        && request.resource.data.total > 0
+        && request.resource.data.itemCount is int
+        && request.resource.data.itemCount > 0
+        && request.resource.data.utr is string
+        && request.resource.data.orderStatus == 'new'
+        && request.resource.data.createdAt == request.time
+        && (
+          (request.resource.data.countryCode == 'IN'
+            && request.resource.data.currencyCode == 'INR'
+            && request.resource.data.requestedCurrencyCode == 'INR'
+            && request.resource.data.currencyConversionStatus == 'converted'
+            && request.resource.data.paymentMethod == 'upi'
+            && request.resource.data.utr.matches('^[0-9]{8,20}$')
+            && request.resource.data.paymentStatus == 'pending_verification')
+          ||
+          (request.resource.data.countryCode != 'IN'
+            && request.resource.data.currencyConversionStatus in ['converted', 'rate_unavailable']
+            && (request.resource.data.currencyConversionStatus != 'converted' || request.resource.data.currencyCode == request.resource.data.requestedCurrencyCode)
+            && (request.resource.data.currencyConversionStatus != 'rate_unavailable' || request.resource.data.currencyCode == 'INR')
+            && request.resource.data.paymentMethod == 'quote_after_review'
+            && request.resource.data.utr == ''
+            && request.resource.data.paymentStatus == 'unpaid')
+        );
+
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['orderStatus', 'paymentStatus', 'completedAt', 'updatedAt', 'availabilityStatus'])
+        && request.resource.data.orderStatus in ['new', 'accepted', 'rejected', 'completed']
+        && request.resource.data.paymentStatus in ['pending_verification', 'verified', 'rejected', 'unpaid']
+        && request.resource.data.availabilityStatus in ['available', 'unavailable']
+        && (!request.resource.data.keys().hasAny(['completedAt']) || request.resource.data.completedAt is timestamp)
+        && (request.resource.data.orderStatus != 'completed'
+          || (request.resource.data.paymentStatus == 'verified'
+            && request.resource.data.completedAt == request.time))
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+
+      match /paymentProof/{proofId} {
+        allow get, list: if isApprovedAdmin()
+          || (signedIn()
+            && get(/databases/$(database)/documents/orders/$(orderId)).data.uid == request.auth.uid);
+        allow create: if signedIn()
+          && request.auth.token.email_verified == true
+          && proofId == 'submission'
+          && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.uid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.countryCode == 'IN'
+          && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.paymentMethod == 'upi'
+          && request.resource.data.keys().hasOnly(['uid', 'imageBase64', 'contentType', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.imageBase64 is string
+          && request.resource.data.imageBase64.size() <= 900000
+          && request.resource.data.contentType in ['image/jpeg', 'image/png', 'image/webp']
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+)
+        && request.resource.data.requestedCurrencyCode is string
+        && request.resource.data.requestedCurrencyCode.matches('^[A-Z]{3}
+        && request.resource.data.availabilityStatus in ['available', 'unavailable']
+        && request.resource.data.recordId == bookingId
+        && request.resource.data.serviceKey in ['swad_ka_jadu', 'daawat']
+        && request.resource.data.countryCode is string
+        && request.resource.data.countryCode.matches('^[A-Z]{2}
+        && request.resource.data.customerName.size() > 0
+        && request.resource.data.customerName.size() <= 100
+        && request.resource.data.customerPhone is string
+        && request.resource.data.customerPhone.matches('^([6-9][0-9]{9}|\\+[1-9][0-9]{7,14})$')
+        && request.resource.data.deliveryAddress is string
+        && request.resource.data.deliveryAddress.size() >= 2
+        && request.resource.data.deliveryAddress.size() <= 500
+        && request.resource.data.deliveryLatitude is number
+        && request.resource.data.deliveryLatitude >= -90
+        && request.resource.data.deliveryLatitude <= 90
+        && request.resource.data.deliveryLongitude is number
+        && request.resource.data.deliveryLongitude >= -180
+        && request.resource.data.deliveryLongitude <= 180
+        && request.resource.data.items is list
+        && request.resource.data.items.size() > 0
+        && request.resource.data.items.size() <= 40
+        && request.resource.data.total is number
+        && request.resource.data.total > 0
+        && request.resource.data.itemCount is int
+        && request.resource.data.itemCount > 0
+        && request.resource.data.utr is string
+        && request.resource.data.orderStatus == 'new'
+        && request.resource.data.createdAt == request.time
+        && (
+          (request.resource.data.countryCode == 'IN'
+            && request.resource.data.paymentMethod == 'upi'
+            && request.resource.data.utr.matches('^[0-9]{8,20}$')
+            && request.resource.data.paymentStatus == 'pending_verification')
+          ||
+          (request.resource.data.countryCode != 'IN'
+            && request.resource.data.paymentMethod == 'quote_after_review'
+            && request.resource.data.utr == ''
+            && request.resource.data.paymentStatus == 'unpaid')
+        );
+
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['orderStatus', 'paymentStatus', 'completedAt', 'updatedAt', 'availabilityStatus'])
+        && request.resource.data.orderStatus in ['new', 'accepted', 'rejected', 'completed']
+        && request.resource.data.paymentStatus in ['pending_verification', 'verified', 'rejected', 'unpaid']
+        && request.resource.data.availabilityStatus in ['available', 'unavailable']
+        && (!request.resource.data.keys().hasAny(['completedAt']) || request.resource.data.completedAt is timestamp)
+        && (request.resource.data.orderStatus != 'completed'
+          || (request.resource.data.paymentStatus == 'verified'
+            && request.resource.data.completedAt == request.time))
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+
+      match /paymentProof/{proofId} {
+        allow get, list: if isApprovedAdmin()
+          || (signedIn()
+            && get(/databases/$(database)/documents/orders/$(orderId)).data.uid == request.auth.uid);
+        allow create: if signedIn()
+          && request.auth.token.email_verified == true
+          && proofId == 'submission'
+          && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.uid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.countryCode == 'IN'
+          && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.paymentMethod == 'upi'
+          && request.resource.data.keys().hasOnly(['uid', 'imageBase64', 'contentType', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.imageBase64 is string
+          && request.resource.data.imageBase64.size() <= 900000
+          && request.resource.data.contentType in ['image/jpeg', 'image/png', 'image/webp']
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+)
+        && request.resource.data.currencyConversionStatus in ['converted', 'rate_unavailable']
+        && request.resource.data.baseCurrencyCode == 'INR'
+        && request.resource.data.baseTotalInr is number
+        && request.resource.data.baseTotalInr > 0
         && request.resource.data.availabilityStatus in ['available', 'unavailable']
         && request.resource.data.recordId == bookingId
         && request.resource.data.serviceKey in ['swad_ka_jadu', 'daawat']
