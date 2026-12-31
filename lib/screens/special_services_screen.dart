@@ -222,7 +222,7 @@ class _ServiceFormIntro extends StatelessWidget {
           Row(children: [
             Icon(Icons.verified_user_rounded, color: Color(0xFFFFD978), size: 14),
             SizedBox(width: 5),
-            Text(serviceText(context, 'SWAD KA JADU • सुरक्षित अनुरोध प्रक्रिया'), style: TextStyle(color: Color(0xFFFFD978), fontSize: 10, fontWeight: FontWeight.w800)),
+            Text(serviceText(context, 'SEVA SANGAM • सुरक्षित अनुरोध प्रक्रिया'), style: TextStyle(color: Color(0xFFFFD978), fontSize: 10, fontWeight: FontWeight.w800)),
           ]),
         ])),
       ]),
@@ -448,15 +448,15 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
         decoration: InputDecoration(labelText: serviceText(context, 'कौन-सा संस्कार / कार्यक्रम?')),
         items: _panditWork.map((v) => DropdownMenuItem(value: v, child: Text(serviceText(context, v)))).toList(),
         onChanged: (v) { if (v != null) setState(() => _work = v); }),
-      _ServiceFormSection(title: 'आपकी संपर्क जानकारी', icon: Icons.person_outline_rounded, children: [
+      _ServiceFormSection(title: serviceText(context, 'आपकी संपर्क जानकारी'), icon: Icons.person_outline_rounded, children: [
         TextField(controller: _name, decoration: InputDecoration(labelText: serviceText(context, 'आपका नाम'))),
         const SizedBox(height: 10),
         TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: serviceText(context, 'मोबाइल नंबर'))),
       ]),
-      _ServiceFormSection(title: 'काम का विवरण', icon: Icons.assignment_outlined, children: [
+      _ServiceFormSection(title: serviceText(context, 'काम का विवरण'), icon: Icons.assignment_outlined, children: [
         TextField(controller: _details, minLines: 3, maxLines: 5, decoration: InputDecoration(labelText: serviceText(context, 'काम का पूरा विवरण / जरूरत'))),
       ]),
-      _ServiceFormSection(title: 'तारीख और सेवा स्थान', icon: Icons.location_on_outlined, children: [
+      _ServiceFormSection(title: serviceText(context, 'तारीख और सेवा स्थान'), icon: Icons.location_on_outlined, children: [
         OutlinedButton.icon(onPressed: () async {
           final now = DateTime.now();
           final d = await showDatePicker(context: context, firstDate: DateTime(now.year, now.month, now.day),
@@ -469,10 +469,10 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
           OutlinedButton.icon(onPressed: _chooseMap, icon: const Icon(Icons.map_outlined), label: Text(serviceText(context, 'नक्शे पर चुनें'))),
         ]),
       ]),
-      _ServiceFormSection(title: 'सेवा की शर्तें', icon: Icons.info_outline_rounded, children: [
-        Text(serviceText(context, 'SWAD KA JADU केवल ग्राहक और स्वतंत्र सेवा प्रदाता के बीच संपर्क/बुकिंग का माध्यम है। सेवा प्रदाता हमारा कर्मचारी या एजेंट नहीं है। काम की गुणवत्ता, समय, मजदूरी, व्यवहार और सुरक्षा की शर्तें दोनों पक्ष आपस में तय करेंगे। हम काम या परिणाम की गारंटी नहीं देते। यह शर्त कानून के तहत लागू अनिवार्य अधिकारों/जिम्मेदारियों को समाप्त नहीं करती।'), style: TextStyle(fontSize: 12, height: 1.45)),
+      _ServiceFormSection(title: serviceText(context, 'सेवा की शर्तें'), icon: Icons.info_outline_rounded, children: [
+        Text(serviceText(context, 'SEVA SANGAM केवल ग्राहक और स्वतंत्र सेवा प्रदाता के बीच संपर्क/बुकिंग का माध्यम है। सेवा प्रदाता हमारा कर्मचारी या एजेंट नहीं है। काम की गुणवत्ता, समय, मजदूरी, व्यवहार और सुरक्षा की शर्तें दोनों पक्ष आपस में तय करेंगे। हम काम या परिणाम की गारंटी नहीं देते। यह शर्त कानून के तहत लागू अनिवार्य अधिकारों/जिम्मेदारियों को समाप्त नहीं करती।'), style: TextStyle(fontSize: 12, height: 1.45)),
       ]),
-      _ServiceFormSection(title: 'शुल्क और सहमति', icon: Icons.verified_user_rounded, children: [
+      _ServiceFormSection(title: serviceText(context, 'शुल्क और सहमति'), icon: Icons.verified_user_rounded, children: [
         Text(serviceText(context, 'बुकिंग रिक्वेस्ट भेजना मुफ्त है। सक्रिय Classic कार्ड पर ग्राहक शुल्क 0% रहेगा; बिना सक्रिय Classic कार्ड के काम पूरा होने पर ग्राहक शुल्क 20% होगा। मजदूरी और काम की शर्तें ग्राहक व स्वतंत्र सेवा प्रदाता आपस में तय करेंगे।'), style: TextStyle(fontSize: 12, height: 1.45)),
         CheckboxListTile(value: _termsAccepted, onChanged: (v) => setState(() => _termsAccepted = v ?? false), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, title: Text(serviceText(context, 'मैंने शर्तें पढ़ ली हैं और स्वीकार करता/करती हूँ।'))),
       ]),
