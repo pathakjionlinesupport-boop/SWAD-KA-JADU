@@ -2,6 +2,25 @@ import 'package:flutter/material.dart';
 import '../services/app_settings.dart';
 import '../services/platform_catalogue_service.dart';
 
+IconData _platformServiceIconData(int codePoint) {
+  const available = <IconData>[
+    Icons.restaurant_menu_rounded,
+    Icons.home_repair_service_rounded,
+    Icons.temple_hindu_rounded,
+    Icons.favorite_rounded,
+    Icons.celebration_rounded,
+    Icons.travel_explore_rounded,
+    Icons.work_rounded,
+    Icons.local_shipping_rounded,
+  ];
+  return available.firstWhere(
+    (icon) => icon.codePoint == codePoint,
+    orElse: () => Icons.restaurant_menu_rounded,
+  );
+}
+import '../services/app_settings.dart';
+import '../services/platform_catalogue_service.dart';
+
 class AdminPlatformCatalogueScreen extends StatefulWidget {
   const AdminPlatformCatalogueScreen({super.key});
   @override
@@ -125,7 +144,7 @@ class _AdminPlatformCatalogueScreenState extends State<AdminPlatformCatalogueScr
             Card(
               margin: const EdgeInsets.only(bottom: 8),
               child: ExpansionTile(
-                leading: Icon(IconData(service.iconCodePoint, fontFamily: 'MaterialIcons')),
+                leading: Icon(_platformServiceIconData(service.iconCodePoint)),
                 title: Text(service.name, style: const TextStyle(fontWeight: FontWeight.w900)),
                 subtitle: Text('${service.subservices.length} उप-सेवाएँ · ${service.enabled ? 'सेवा चालू' : 'सेवा बंद'}'),
                 trailing: Switch(value: service.enabled, onChanged: _saving ? null : (v) => _save(service, enabled: v)),
