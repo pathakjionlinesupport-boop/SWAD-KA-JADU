@@ -1260,3 +1260,4 @@ class PreviewFinishedScreen extends StatelessWidget {
       ElevatedButton(onPressed: () => Navigator.popUntil(context, (route) => route.isFirst), child: Text(serviceText(context, 'मुख्य मेनू पर जाएँ'))),
     ]))),
   );
+}
