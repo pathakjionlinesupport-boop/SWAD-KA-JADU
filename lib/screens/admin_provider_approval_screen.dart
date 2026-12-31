@@ -68,7 +68,7 @@ class AdminProviderApprovalScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-    initialIndex: initialTabIndex.clamp(0, 4),
+    initialIndex: initialTabIndex.clamp(0, 4).toInt(),
     length: 5,
     child: Scaffold(
       appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text('Provider और Product मंजूरी', maxLines: 1, overflow: TextOverflow.ellipsis))])),
