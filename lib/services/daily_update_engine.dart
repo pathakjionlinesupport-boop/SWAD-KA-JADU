@@ -587,13 +587,9 @@ class DailyUpdateEngine {
     const amantaMonths = ['वैशाख','ज्येष्ठ','आषाढ़','श्रावण','भाद्रपद','आश्विन','कार्तिक','मार्गशीर्ष','पौष','माघ','फाल्गुन','चैत्र'];
     final amanta = amantaMonths[solarSign];
     final purnimanta = amantaMonths[(solarSign + (tithiNumber > 15 ? 1 : 0)) % 12];
-    final alert = (tithiNumber == 15 || tithiNumber == 30)
-      ? 'आज $tithiName है; व्रत/पर्व का स्थानीय निर्णय सूर्योदय पंचांग से जाँचें।'
-      : 'आज $paksha $tithiName है; स्थानीय पर्व-मुहूर्त अलग से सत्यापित करें।';
     return {
       'तिथि': '$paksha $tithiName',
       'हिंदी महीना': '$purnimanta (पूर्णिमांत) / $amanta (अमान्त)',
-      'त्यौहार अलर्ट': alert,
     };
   }
   Future<Map<String,String>> loadHomeCards() async {
@@ -622,10 +618,10 @@ class _DailyUpdateHomePanelState extends State<DailyUpdateHomePanel>{
   @override Widget build(BuildContext context)=>FutureBuilder<Map<String,String>>(future:_future,builder:(context,snapshot){
     final hi = Localizations.localeOf(context).languageCode != 'en';
     final data=snapshot.data??const <String,String>{};
-    const keys=<String>['तिथि','हिंदी महीना','त्यौहार अलर्ट','सुविचार','कहानी','पहेली','श्लोक','चौपाई','सरकारी कागज','घरेलू नुस्खा'];
+    const keys=<String>['तिथि','हिंदी महीना','त्यौहार जानकारी','सुविचार','कहानी','पहेली','श्लोक','चौपाई','सरकारी कागज','घरेलू नुस्खा'];
     final labels=hi
-      ? const <String,String>{'तिथि':'तिथि','हिंदी महीना':'हिंदी महीना','त्यौहार अलर्ट':'पर्व सूचना','सुविचार':'सुविचार','कहानी':'कहानी','पहेली':'पहेली','श्लोक':'श्लोक','चौपाई':'चौपाई','सरकारी कागज':'सरकारी दस्तावेज़','घरेलू नुस्खा':'घर की सुरक्षा'}
-      : const <String,String>{'तिथि':'Tithi','हिंदी महीना':'Hindu month','त्यौहार अलर्ट':'Festival note','सुविचार':'Thought','कहानी':'Story','पहेली':'Riddle','श्लोक':'Shloka','चौपाई':'Chaupai','सरकारी कागज':'Government documents','घरेलू नुस्खा':'Home safety'};
+      ? const <String,String>{'तिथि':'तिथि','हिंदी महीना':'हिंदी महीना','त्यौहार जानकारी':'पर्व जानकारी','सुविचार':'सुविचार','कहानी':'कहानी','पहेली':'पहेली','श्लोक':'श्लोक','चौपाई':'चौपाई','सरकारी कागज':'सरकारी दस्तावेज़','घरेलू नुस्खा':'घर की सुरक्षा'}
+      : const <String,String>{'तिथि':'Tithi','हिंदी महीना':'Hindu month','त्यौहार जानकारी':'Festival notes','सुविचार':'Thought','कहानी':'Story','पहेली':'Riddle','श्लोक':'Shloka','चौपाई':'Chaupai','सरकारी कागज':'Government documents','घरेलू नुस्खा':'Home safety'};
     final visible=keys.where(data.containsKey).toList();
     if(visible.isEmpty)return const SizedBox.shrink();
     return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[

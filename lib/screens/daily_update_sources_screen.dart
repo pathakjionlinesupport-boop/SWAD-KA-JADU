@@ -17,7 +17,12 @@ class DailyUpdateSourcesScreen extends StatelessWidget {
         Text(hi ? 'हिंदू पंचांग गणना' : 'Hindu calendar calculation', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         Text(hi
           ? 'तिथि सूर्य और चंद्रमा के भू-केंद्रीय क्रांतिवृत्तीय देशांतर के अंतर से निकाली जाती है: प्रत्येक 12° का अंतर एक तिथि है। गणना Meeus के सूर्य-चंद्र भू-केंद्रीय खगोलीय स्थान मॉडल से होती है। चंद्र-महीने का नाम अमांत और पूर्णिमांत दोनों पद्धतियों में दिखता है। Meeus मॉडल में चंद्र देशांतर की प्रकाशित त्रुटि लगभग 0.3° और सूर्य की 0.01° से कम है; तिथि वास्तविक सूर्य-चंद्र देशांतर-अंतर के प्रत्येक 12° से निकाली जाती है। यह कार्ड वर्तमान समय की तिथि बताता है; नक्षत्र, योग, करण, सूर्योदय-आधारित व्रत निर्णय और स्थानीय मुहूर्त इसमें शामिल नहीं हैं।'
-          : 'Tithi is calculated from the difference between the geocentric ecliptic longitudes of the Moon and Sun: each 12° interval is one tithi. Positions are calculated with Meeus geocentric Sun/Moon position model. Both Amanta and Purnimanta lunar month names are shown. This card reports the tithi at the current time; nakshatra, yoga, karana, sunrise-based observances and local muhurta are not included.'),
+          : 'Tithi is calculated from the difference between the geocentric ecliptic longitudes of the Moon and Sun: each 12° interval is one tithi. Positions are calculated with Meeus geocentric Sun/Moon position model. Both Amanta and Purnimanta lunar month names are shown. The Moon longitude model has a published accuracy of about 0.3° and the Sun model is under 0.01°. The 12° tithi divisions are computed from their actual geocentric ecliptic longitudes. This card reports the current tithi; nakshatra, yoga, karana, sunrise-based observances and local muhurta are not included.'),
+        const SizedBox(height: 12),
+        Text(hi ? 'खगोलीय कोड का लाइसेंस' : 'Astronomical code licence', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        Text(hi
+          ? 'Meeus सूर्य-चंद्र स्थिति श्रृंखला MIT लाइसेंस वाले moon_sighting प्रोजेक्ट से अनुकूलित है। पूरा लाइसेंस नोटिस ऐप रिपॉजिटरी में third_party/licenses/moon_sighting_LICENSE.txt में है।'
+          : 'The Meeus Sun/Moon position series is adapted from the MIT-licensed moon_sighting project by Aric Camarata. The full licence notice is in third_party/licenses/moon_sighting_LICENSE.txt in the app repository.'),
         const SizedBox(height: 16),
         Text(hi ? 'मौसम स्रोत' : 'Weather source', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         Text(hi
