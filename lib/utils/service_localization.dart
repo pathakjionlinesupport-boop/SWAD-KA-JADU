@@ -1154,4 +1154,6 @@ const Map<String, String> _english = {
   'Manual में खोजें — सेवा, शहर, खाना, ग्राहक…': 'Search Manual — service, city, food, customer…',
   '10 मुख्य बॉक्स। पुराने screens और data को हटाने के बजाय जहाँ उपलब्ध हैं वहीं से जोड़ा गया है।': 'Ten main sections. Existing screens and data are linked where available instead of being removed.',
   'इस नाम से कोई Manual विकल्प नहीं मिला।': 'No Manual option was found for this name.',
+
+  'पंजीकरण पूरी तरह मुफ्त है। स्वीकृति के बाद आपकी प्रोफाइल योग्य काम के लिए देखी जा सकेगी। काम, मजदूरी और समय की शर्तें ग्राहक से सीधे तय होंगी। SEVA SANGAM केवल संपर्क माध्यम है, नियोक्ता नहीं; काम या कमाई की गारंटी नहीं देता।': 'Registration is completely free. After approval, your profile may be considered for suitable work. Work, wages and timing are agreed directly with the customer. SEVA SANGAM only facilitates contact; it is not an employer and does not guarantee work or earnings.',
 };
