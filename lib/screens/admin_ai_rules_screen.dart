@@ -55,7 +55,7 @@ SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
   ];
 
   @override
-  void initState() { super.initState(); _load(); }
+  void initState() { super.initState(); WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _load(); }); }
 
   Future<void> _load() async {
     final english = Localizations.localeOf(context).languageCode == 'en';
