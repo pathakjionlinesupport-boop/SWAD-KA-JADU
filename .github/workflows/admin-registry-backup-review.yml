@@ -45,6 +45,6 @@ jobs:
           name: admin-work-registry-backup-and-review
           path: |
             admin-work-registry-backup.enc
-            admin-work-registry-review.json
+            admin-work-registry-review.enc
           if-no-files-found: error
           retention-days: 30
