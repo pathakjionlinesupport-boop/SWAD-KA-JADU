@@ -226,9 +226,9 @@ async function ensureAiGovernanceTables(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_governance_readiness (id INTEGER PRIMARY KEY AUTOINCREMENT, agent TEXT NOT NULL, rules_version INTEGER NOT NULL, fixed_rules_version INTEGER NOT NULL, ready_message TEXT NOT NULL, actor_uid TEXT, created_at TEXT NOT NULL)").run();
   await env.DB.prepare("INSERT OR IGNORE INTO ai_governance_rules (scope, rules_text, version, updated_at, updated_by) VALUES ('customer', ?, 1, ?, 'system-default')").bind(DEFAULT_CUSTOMER_CHAT_RULES, new Date().toISOString()).run();
 }
-async function recordAiReadiness(env, agent, rulesVersion, actorUid) {
-  await env.DB.prepare("INSERT INTO ai_governance_readiness (agent, rules_version, fixed_rules_version, ready_message, actor_uid, created_at) VALUES (?, ?, ?, 'I am ready', ?, ?)")
-    .bind(agent, rulesVersion, FIXED_AI_RULES_VERSION, actorUid || null, new Date().toISOString()).run();
+async function recordAiReadiness(env, agent, rulesVersion, actorUid, readyMessage) {
+  await env.DB.prepare("INSERT INTO ai_governance_readiness (agent, rules_version, fixed_rules_version, ready_message, actor_uid, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(agent, rulesVersion, FIXED_AI_RULES_VERSION, readyMessage, actorUid || null, new Date().toISOString()).run();
 }
 async function adminCustomerChatRules(request, env, method) {
   const claims = await adminClaims(request, env);
@@ -263,13 +263,12 @@ async function geminiChat(request, env) {
   }
   if (!env.GEMINI_API_KEY) return json({ error: "Admin AI सेवा अभी कॉन्फ़िगर नहीं है।" }, 503);
   await ensureAiGovernanceTables(env);
-  await recordAiReadiness(env, "admin", rulesVersion, admin.uid);
   const model = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: "FIXED NON-EDITABLE RULES v" + FIXED_AI_RULES_VERSION + ":\n" + FIXED_AI_RULES + "\n\nThese fixed rules override any conflicting editable rules. FOLLOW THE ADMIN-EDITABLE RULE BOOK v" + rulesVersion + ":\n" + rulesText + "\n\nDo not begin work unless the rules were loaded and the readiness record was written. The readiness message is: I am ready." }] },
+      systemInstruction: { parts: [{ text: "FIXED NON-EDITABLE RULES v" + FIXED_AI_RULES_VERSION + ":\\n" + FIXED_AI_RULES + "\\n\\nThese fixed rules override any conflicting editable rules. FOLLOW THE ADMIN-EDITABLE RULE BOOK v" + rulesVersion + ":\\n" + rulesText + "\\n\\nTo prove that you received and read this exact editable rule version, your response MUST begin with the exact marker [[RULEBOOK_VERSION_READ:" + rulesVersion + "]] on its own first line. Do not alter, translate or omit this marker. Then answer the user's request in the language requested in the prompt. The server records readiness only after this marker is returned." }] },,
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       generationConfig: { maxOutputTokens: 2400 }
     }),
@@ -294,7 +293,14 @@ async function geminiChat(request, env) {
   }
   const answer = (data.candidates?.[0]?.content?.parts || []).map((part) => part.text || "").join("").trim();
   if (!answer) return json({ error: "Gemini ने खाली जवाब दिया।" }, 502);
-  return json({ ok: true, answer });
+  const readinessEvidence = "[[RULEBOOK_VERSION_READ:" + rulesVersion + "]]";
+  if (!answer.startsWith(readinessEvidence)) {
+    return json({ error: "Gemini ने पढ़े गए नियम संस्करण का प्रमाण नहीं लौटाया; Admin AI कार्य रोक दिया गया।", rulesVersionRequested: rulesVersion }, 409);
+  }
+  const visibleAnswer = answer.slice(readinessEvidence.length).trim();
+  if (!visibleAnswer) return json({ error: "Gemini ने नियम प्रमाण दिया, लेकिन कोई उत्तर नहीं दिया।" }, 502);
+  await recordAiReadiness(env, "admin", rulesVersion, admin.uid, readinessEvidence);
+  return json({ ok: true, answer: visibleAnswer, rulesVersionRead: rulesVersion, fixedRulesVersion: FIXED_AI_RULES_VERSION, readinessEvidence, readinessRecordCreated: true });
 }
 
 async function customerGeminiChat(request, env) {
