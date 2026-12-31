@@ -95,7 +95,7 @@ class _AdminManualSettingsScreenState extends State<AdminManualSettingsScreen> {
   Widget build(BuildContext context) {
     final query = _search.text.trim().toLowerCase();
     final visible = _boxes.where((box) =>
-      query.isEmpty || ('${box.title} ${box.detail} ${box.keywords}').toLowerCase().contains(query)
+      query.isEmpty || ('${box.title} ${box.detail} ${box.keywords} ${serviceText(context, box.title)} ${serviceText(context, box.detail)}').toLowerCase().contains(query)
     ).toList(growable: false);
 
     return Scaffold(
@@ -119,7 +119,7 @@ class _AdminManualSettingsScreenState extends State<AdminManualSettingsScreen> {
           ),
         )),
         Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 8), child: Text(
-          '10 मुख्य बॉक्स। पुराने screens और data को हटाने के बजाय जहाँ उपलब्ध हैं वहीं से जोड़ा गया है।',
+          serviceText(context, '10 मुख्य बॉक्स। पुराने screens और data को हटाने के बजाय जहाँ उपलब्ध हैं वहीं से जोड़ा गया है।'),
           style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
         )),
         Expanded(child: visible.isEmpty
