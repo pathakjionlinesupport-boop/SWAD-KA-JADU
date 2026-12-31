@@ -361,25 +361,68 @@ Payment/UTR verification, booking accept/reject, provider assignment, matching a
       final payload = Map<String, dynamic>.from(decoded);
       switch (payload['type']) {
         case 'update_product':
-          final id = payload['productId'];
           const allowed = {'type','productId','price','available','discountPercent','name','description','categoryId'};
-          if (id is! String || !id.startsWith('SKJ-PRD-') || payload.keys.any((k) => !allowed.contains(k))) return null;
+          if (payload.keys.any((k) => !allowed.contains(k)) || payload['productId'] is! String || !(payload['productId'] as String).startsWith('SKJ-PRD-')) return null;
           if (payload['price'] != null && (payload['price'] is! num || !(payload['price'] as num).isFinite || (payload['price'] as num) <= 0)) return null;
           if (payload['available'] != null && payload['available'] is! bool) return null;
           if (payload['discountPercent'] != null && (payload['discountPercent'] is! num || (payload['discountPercent'] as num) < 0 || (payload['discountPercent'] as num) > 100 || (payload['discountPercent'] as num) != (payload['discountPercent'] as num).round())) return null;
-          if (payload['categoryId'] != null && !AdminDraftActionService.categoryIds.contains(payload['categoryId'])) return null;
+          if (payload['categoryId'] != null && (payload['categoryId'] is! String || (payload['categoryId'] as String).isEmpty)) return null;
           for (final key in ['name','description']) {
             if (payload[key] != null && (payload[key] is! String || (payload[key] as String).trim().isEmpty)) return null;
           }
           return payload;
         case 'set_category_visibility':
           if (payload.keys.any((k) => !{'type','categoryId','visible'}.contains(k)) ||
-              !AdminDraftActionService.categoryIds.contains(payload['categoryId']) ||
+              payload['categoryId'] is! String || (payload['categoryId'] as String).isEmpty ||
               payload['visible'] is! bool) return null;
           return payload;
         case 'update_global_settings':
           const fields = {'type','title','message','phone','whatsapp','email','website','facebook','instagram','youtube','telegram','other','showPhone','showWhatsapp','showEmail','showWebsite','showFacebook','showInstagram','showYoutube','showTelegram','showOther'};
           if (payload.keys.any((k) => !fields.contains(k)) || payload.length < 2) return null;
+          return payload;
+        case 'set_service_enabled':
+          if (payload.keys.any((k) => !{'type','serviceId','enabled'}.contains(k)) || payload['serviceId'] is! String || payload['enabled'] is! bool) return null;
+          return payload;
+        case 'update_service':
+          if (payload.keys.any((k) => !{'type','serviceId','name','iconCodePoint'}.contains(k)) || payload['serviceId'] is! String || payload.length < 3) return null;
+          if (payload['name'] != null && (payload['name'] is! String || (payload['name'] as String).trim().isEmpty)) return null;
+          if (payload['iconCodePoint'] != null && payload['iconCodePoint'] is! int) return null;
+          return payload;
+        case 'set_subservice_enabled':
+          if (payload.keys.any((k) => !{'type','serviceId','subserviceId','enabled'}.contains(k)) || payload['serviceId'] is! String || payload['subserviceId'] is! String || payload['enabled'] is! bool) return null;
+          return payload;
+        case 'update_subservice':
+          if (payload.keys.any((k) => !{'type','serviceId','subserviceId','name'}.contains(k)) || payload['serviceId'] is! String || payload['subserviceId'] is! String || payload['name'] is! String || (payload['name'] as String).trim().isEmpty) return null;
+          return payload;
+        case 'add_subservice':
+          if (payload.keys.any((k) => !{'type','serviceId','name'}.contains(k)) || payload['serviceId'] is! String || payload['name'] is! String || (payload['name'] as String).trim().isEmpty) return null;
+          return payload;
+        case 'set_location_service_availability':
+          if (payload.keys.any((k) => !{'type','serviceId','countryCode','countryName','city','enabled'}.contains(k)) ||
+              payload['serviceId'] is! String || payload['countryCode'] is! String ||
+              payload['countryName'] is! String || payload['city'] is! String || payload['enabled'] is! bool) return null;
+          return payload;
+        case 'update_product_category':
+          if (payload.keys.any((k) => !{'type','categoryId','name','iconCodePoint','enabled'}.contains(k)) || payload['categoryId'] is! String || payload.length < 3) return null;
+          return payload;
+        case 'add_product_category':
+          if (payload.keys.any((k) => !{'type','name'}.contains(k)) || payload['name'] is! String || (payload['name'] as String).trim().isEmpty) return null;
+          return payload;
+        case 'set_topic_enabled':
+          if (payload.keys.any((k) => !{'type','topicId','enabled'}.contains(k)) || payload['topicId'] is! String || payload['enabled'] is! bool) return null;
+          return payload;
+        case 'update_topic_content':
+          if (payload.keys.any((k) => !{'type','topicId','content'}.contains(k)) || payload['topicId'] is! String || payload['content'] is! String) return null;
+          return payload;
+        case 'set_poster_visibility':
+          if (payload.keys.any((k) => !{'type','visible'}.contains(k)) || payload['visible'] is! bool) return null;
+          return payload;
+        case 'set_government_scheme_visibility':
+          if (payload.keys.any((k) => !{'type','schemeId','visible'}.contains(k)) || payload['schemeId'] is! String || payload['visible'] is! bool) return null;
+          return payload;
+        case 'update_government_scheme':
+          const schemeFields = {'type','schemeId','title','summary','description','sourceUrl','deadline','status'};
+          if (payload.keys.any((k) => !schemeFields.contains(k)) || payload['schemeId'] is! String || payload.length < 3) return null;
           return payload;
         case 'github_patch':
           if (payload.keys.any((k) => !{'type','files'}.contains(k))) return null;
@@ -406,3 +449,44 @@ Payment/UTR verification, booking accept/reject, provider assignment, matching a
         default:
           return null;
       }
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<AiAgentRunResult> createAlternative(AdminDraft original) async {
+    final agentName = original.agentName ?? 'Intelligent';
+    try {
+      final prompt = '''
+मालिक के उसी मूल कमांड के लिए बिल्कुल नया वैकल्पिक प्रस्ताव बनाओ।
+मूल कमांड ID: ${original.sourceCommandId ?? original.title}
+पहले ड्राफ्ट का विषय/सार: ${original.details}
+पहले Draft की भाषा/संरचना/रंग/layout की नकल न करें। केवल शब्द बदलकर पुराना प्रस्ताव न दोहराएँ।
+मौजूदा सुविधाएँ, सुरक्षा और ग्राहक डेटा सुरक्षित रखें। आसान हिंदी में शीर्षक, क्या, क्यों, लाभ, जोखिम, परीक्षण और rollback लिखें।
+यह केवल नया Draft है; कोई Action JSON या live बदलाव न बनाएँ।
+''';
+      final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
+      final id = DateTime.now().microsecondsSinceEpoch.toString();
+      await AdminDraftStore.instance.add(AdminDraft(
+        id: id,
+        title: 'AI का नया विकल्प — ${original.title}',
+        details: answer,
+        category: original.category,
+        cost: '0',
+        costType: 'मुफ्त',
+        createdAt: DateTime.now(),
+        sourceCommandId: original.sourceCommandId,
+        agentName: '$agentName · नया विकल्प',
+        variantOfDraftId: original.id,
+      ));
+      return AiAgentRunResult(agentName: agentName, success: true, draftId: id, summary: answer);
+    } catch (error) {
+      return AiAgentRunResult(agentName: 'Intelligent', success: false, error: error.toString());
+    }
+  }
+
+  String _titleFrom(String command) {
+    final clean = command.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return clean.length <= 42 ? clean : '${clean.substring(0, 39)}...';
+  }
+}
