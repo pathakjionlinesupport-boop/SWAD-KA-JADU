@@ -130,7 +130,17 @@ class ServiceBrandPoster extends StatelessWidget {
   Widget build(BuildContext context) {
     final item = serviceBrands[brand] ?? serviceBrands['food']!;
     final english = Localizations.localeOf(context).languageCode == 'en';
-    final displayName = titleOverride ?? (brand == 'food' && !english ? 'स्वाद का जादू' : item.name);
+    const hindiNames = <String, String>{
+      'food': 'स्वाद का जादू',
+      'ghar': 'घर सेवा',
+      'sanskar': 'संस्कार सेवा',
+      'vivah': 'विवाह संगम',
+      'daawat': 'दावत',
+      'yatra': 'हरिद्वार यात्रा',
+      'rozgar': 'रोज़गार संगम',
+      'government': 'सरकारी योजनाएँ',
+    };
+    final displayName = titleOverride ?? (english ? item.name : (hindiNames[brand] ?? item.hindi));
     final String? imageAsset = switch (brand) {
       'food' => 'assets/images/15_thali_meals.jpg',
       'ghar' => 'assets/images/services/ghar_seva_hero.jpg',
