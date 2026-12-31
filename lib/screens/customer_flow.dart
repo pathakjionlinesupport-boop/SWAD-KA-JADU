@@ -16,6 +16,7 @@ import '../widgets/brand_identity.dart';
 import '../widgets/home_components.dart';
 import '../services/menu_item_store.dart';
 import '../services/app_settings.dart';
+import '../services/platform_record_metadata.dart';
 import '../services/catalogue_defaults.dart';
 import '../services/customer_profile_store.dart';
 import '../services/auth_link_inbox.dart';
@@ -269,7 +270,7 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
     if (!EmailAddress.isValid(customerEmail) ||
         (!_loginMode &&
             (customerName.isEmpty ||
-                !RegExp(r'^[6-9][0-9]{9}$').hasMatch(mobile)))) {
+                !PlatformRecordMetadata.isValidPhone(mobile, AppSettings.instance.country.value)))) {
       _showMessage(!EmailAddress.isValid(customerEmail)
           ? 'ईमेल पता सही प्रारूप में लिखें, जैसे name@gmail.com।'
           : 'पूरा नाम और सही 10 अंकों का मोबाइल भरें।');
@@ -541,9 +542,9 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
                 textInputAction: TextInputAction.next,
                 decoration: InputDecoration(labelText: serviceText(context, 'पूरा नाम'), prefixIcon: const Icon(Icons.person_outline_rounded))),
               const SizedBox(height: 12),
-              TextField(controller: phone, keyboardType: TextInputType.phone, maxLength: 10,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly], textInputAction: TextInputAction.next,
-                decoration: InputDecoration(labelText: serviceText(context, 'मोबाइल नंबर'), prefixIcon: const Icon(Icons.phone_iphone_rounded), prefixText: '+91  ', counterText: '')),
+              TextField(controller: phone, keyboardType: TextInputType.phone, maxLength: AppSettings.instance.country.value == 'IN' ? 10 : 16,
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+]'))], textInputAction: TextInputAction.next,
+                decoration: InputDecoration(labelText: serviceText(context, 'मोबाइल नंबर'), prefixIcon: const Icon(Icons.phone_iphone_rounded), prefixText: AppSettings.instance.country.value == 'IN' ? '+91  ' : null, counterText: '')),
               const SizedBox(height: 12),
             ],
             TextField(controller: email, keyboardType: TextInputType.emailAddress,
@@ -844,7 +845,7 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
 
   Future<void> _next() async {
     if (_profileLoading) return _error('आपकी प्रोफाइल लोड हो रही है। एक क्षण रुकें।');
-    if (_customerName.isEmpty || !RegExp(r'^[6-9][0-9]{9}$').hasMatch(_customerPhone)) {
+    if (_customerName.isEmpty || !PlatformRecordMetadata.isValidPhone(_customerPhone, AppSettings.instance.country.value)) {
       await _loadRegisteredCustomerDetails();
     }
     if (_customerName.isEmpty || !RegExp(r'^[6-9][0-9]{9}$').hasMatch(_customerPhone)) {
