@@ -250,6 +250,9 @@ class AiCommandOrchestrator {
       } catch (_) {
         // Catalogue access is optional for a text-only response.
       }
+      final serviceCatalog = await PlatformCatalogueService.instance.watchServices().first;
+      final categoryCatalog = await ProductCategoryCatalogService.instance.watchCategories().first;
+      final topicCatalog = dailyServiceCatalogue.map((t) => '${t.id}: ${t.name}').join('\\n');
       final answer = await GeminiApiService.instance.sendTextOnlyMessage('''
 आप SEVA SANGAM के Admin Intelligent सहायक हैं। यह मालिक का PIN + device authorization के बाद अधिकृत कमांड है।
 आदेश:
