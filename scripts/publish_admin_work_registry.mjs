@@ -75,7 +75,7 @@ for(let offset=0;offset<tasks.length;offset+=batchLimit) {
     const ref=db.collection('adminWorkRegistry').doc(stable);
     const snap=await ref.get();
     const old=snap.exists?snap.data():{};
-    const preserveStatus=['running','done','blocked'].includes(old.status);
+    const preserveStatus=['running','blocked'].includes(old.status) || (old.status==='done' && typeof old.evidence==='string' && old.evidence.trim().length>0);
     const status=preserveStatus?old.status:'pending';
     const payload={
       taskId:stable,title:task.title.trim().slice(0,180),
