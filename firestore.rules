@@ -861,8 +861,7 @@ service cloud.firestore {
     // existing customer record. It never edits the legacy customer or card.
     match /customerIdentityLinks/{newUid} {
       allow get: if isApprovedAdmin() || (signedIn() && request.auth.uid == newUid
-        && request.auth.token.email_verified == true
-        && resource.data.email == request.auth.token.email);
+        && request.auth.token.email_verified == true);
       allow list: if isApprovedAdmin();
       allow create: if signedIn()
         && request.auth.uid == newUid
