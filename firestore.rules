@@ -1269,7 +1269,8 @@ service cloud.firestore {
     match /governmentSchemes/{schemeId} {
       allow read: if isApprovedAdmin() || (signedIn() && resource.data.status == 'approved'
         && (!('deadline' in resource.data) || resource.data.deadline == null || resource.data.deadline > request.time));
-      allow create, update, delete: if isApprovedAdmin();
+      allow create, update: if isApprovedAdmin();
+      allow delete: if isApprovedAdmin() && hasTrashRecord('governmentSchemes', schemeId);
     }
 
     // Modular service catalogue. The service document is the authoritative
