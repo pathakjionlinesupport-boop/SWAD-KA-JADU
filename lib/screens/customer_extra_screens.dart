@@ -507,18 +507,20 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
   bool _isDeletionIntent(String value) => RegExp(r'(खाता|अकाउंट|account).*(हट|डिलीट|delete|बंद)|(हट|डिलीट|delete).*(खाता|अकाउंट|account)', caseSensitive: false).hasMatch(value);
 
   void _startDeletionInterview() {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
     setState(() {
       _deletionInterviewActive = true;
       _deletionInterviewComplete = false;
       _deletionQuestionIndex = 0;
       _deletionAnswers.clear();
-      _messages.add({'role': 'model', 'text': 'मैं आपकी बात समझ रहा हूँ। अनुरोध फॉर्म खोलने से पहले 10 सवाल एक-एक करके पूछे जाएँगे। पासवर्ड, OTP या भुगतान विवरण कभी न लिखें।'});
-      _messages.add({'role': 'model', 'text': _deletionQuestionsHi[0]});
+      _messages.add({'role': 'model', 'text': hi ? 'मैं आपकी बात समझ रहा हूँ। अनुरोध फॉर्म खोलने से पहले 10 सवाल एक-एक करके पूछे जाएँगे। पासवर्ड, एक बार उपयोग होने वाला संकेत या भुगतान विवरण कभी न लिखें।' : 'I understand. Before opening the request form, I will ask 10 questions one by one. Never share a password, one-time code or payment details.'});
+      _messages.add({'role': 'model', 'text': (hi ? _deletionQuestionsHi : _deletionQuestionsEn)[0]});
     });
     _scrollToBottom();
   }
 
   Future<void> _send() async {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
     final prompt = _input.text.trim();
     if (prompt.isEmpty || _sending) return;
     _input.clear();
@@ -543,7 +545,7 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
           : await GeminiApiService.instance.sendCustomerMessage(prompt, history: history);
       if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
     } catch (e) {
-      if (mounted) setState(() => _messages.add({'role': 'error', 'text': e.toString().replaceFirst('Exception: ', '')}));
+      if (mounted) setState(() => _messages.add({'role': 'error', 'text': hi ? 'संदेश नहीं भेजा जा सका। कृपया फिर प्रयास करें।' : 'The message could not be sent. Please try again.'}));
     } finally {
       if (mounted) {
         if (wasInInterview && _deletionInterviewActive) {
@@ -557,7 +559,7 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
             } else {
               _deletionInterviewComplete = false;
               _deletionAnswers.clear();
-              _messages.add({'role': 'model', 'text': 'अंतिम जवाब में स्पष्ट “हाँ” नहीं मिला, इसलिए अनुरोध फॉर्म नहीं खोला गया। आप चाहें तो बाद में फिर सहायता से बात कर सकते हैं।'});
+              _messages.add({'role': 'model', 'text': hi ? 'अंतिम जवाब में स्पष्ट “हाँ” नहीं मिला, इसलिए अनुरोध फॉर्म नहीं खोला गया। आप चाहें तो बाद में फिर सहायता से बात कर सकते हैं।' : 'A clear “Yes” was not received in the final answer, so the request form was not opened. You can contact support again later.'});
             }
           } else {
             _deletionQuestionIndex = _deletionAnswers.length;
@@ -585,11 +587,12 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
       return;
     }
     final id = 'SSG-${DateTime.now().millisecondsSinceEpoch}';
-    final body = 'शिकायत आईडी: $id\n\nशिकायत का विवरण:\n$description\n\nकृपया इस शिकायत की जाँच करें।';
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    final body = hi ? 'शिकायत पहचान संख्या: $id\n\nशिकायत का विवरण:\n$description\n\nकृपया इस शिकायत की जाँच करें।' : 'Complaint reference: $id\n\nComplaint details:\n$description\n\nPlease review this complaint.';
     final uri = Uri(
       scheme: 'mailto',
       path: 'swadkajaaduindia@gmail.com',
-      query: Uri(queryParameters: {'subject': 'ग्राहक शिकायत $id', 'body': body}).query,
+      query: Uri(queryParameters: {'subject': hi ? 'ग्राहक शिकायत $id' : 'Customer complaint $id', 'body': body}).query,
     );
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!mounted) return;
@@ -622,7 +625,7 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
     });
   }
 
-  Widget _messageBubble(Map<String, String> message) {
+  Widget _messageBubble(Map<String, String> message, bool hi) {
     final role = message['role'];
     final isUser = role == 'user';
     final isError = role == 'error';
@@ -639,7 +642,7 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
-            isUser ? 'आप' : (isError ? 'सहायता संदेश' : 'कस्टमर चैट'),
+            isUser ? (hi ? 'आप' : 'You') : (isError ? (hi ? 'सहायता संदेश' : 'Support message') : (hi ? 'सेवा संगम स्वाद का जादू कस्टमर चैट' : 'Seva Sangam Swad Ka Jadu Customer Chat')),
             style: TextStyle(
               fontWeight: FontWeight.w800,
               color: isUser ? Colors.white : (isError ? Colors.red.shade700 : AppTheme.adaptiveTextColor(AppTheme.emerald)),
@@ -740,7 +743,7 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
                   controller: _scroll,
                   padding: const EdgeInsets.fromLTRB(14, 16, 14, 12),
                   itemCount: _messages.length,
-                  itemBuilder: (context, index) => _messageBubble(_messages[index]),
+                  itemBuilder: (context, index) => _messageBubble(_messages[index], hi),
                 ),
         ),
         if (_deletionInterviewComplete)
