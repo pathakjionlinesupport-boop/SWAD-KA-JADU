@@ -1,10 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
-// ignore: implementation_imports
-import 'package:moon_sighting/src/bodies.dart' as moonBodies;
-// ignore: implementation_imports
-import 'package:moon_sighting/src/time.dart' as moonTime;
+import 'meeus_ephemeris.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../services/intelligent_diary_service.dart';
@@ -532,25 +529,8 @@ class DailyUpdateEngine {
   Map<String,String> _daily(DateTime d)=>{'सुविचार':_thoughts[_idx(d,_thoughts.length)],'कहानी':_stories[_idx(d,_stories.length)],'पहेली':_riddles[_idx(d,_riddles.length)],'श्लोक':_shlokas[_idx(d,_shlokas.length)],'चौपाई':_chaupais[_idx(d,_chaupais.length)],'सरकारी कागज':_govDocs[_idx(d,_govDocs.length)],'घरेलू नुस्खा':_homeTips[_idx(d,_homeTips.length)],'त्यौहार जानकारी':_festival[_idx(d,_festival.length)]};
   double _normalizeDegrees(double value) => (value % 360 + 360) % 360;
 
-  ({double moon, double sun}) _eclipticLongitudes(DateTime date) {
-    final timeScales = moonTime.computeTimeScales(date.toUtc());
-    final vectors = moonBodies.getMoonSunApproximate(timeScales.jdTT);
-    final t = (timeScales.jdTT - 2451545.0) / 36525.0;
-    final obliquity = (23.439291111 -
-            0.013004167 * t -
-            0.0000001638 * t * t +
-            0.0000005036 * t * t * t) *
-        math.pi / 180.0;
-    double longitude((double, double, double) vector) {
-      final eclipticY = vector.$2 * math.cos(obliquity) +
-          vector.$3 * math.sin(obliquity);
-      return _normalizeDegrees(math.atan2(eclipticY, vector.$1) * 180.0 / math.pi);
-    }
-    return (
-      moon: longitude(vectors.moonGCRS),
-      sun: longitude(vectors.sunGCRS),
-    );
-  }
+  ({double moon, double sun}) _eclipticLongitudes(DateTime date) =>
+      eclipticSunMoonLongitudes(date);
 
   double _elongationDegrees(DateTime date) {
     final positions = _eclipticLongitudes(date);
