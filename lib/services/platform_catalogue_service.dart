@@ -117,6 +117,61 @@ class PlatformCatalogueService {
     return _db.collection('platformServiceAvailability').doc(key).snapshots();
   }
 
+  Future<PlatformServiceDefinition> getService(String id) async {
+    final fallback = defaults.where((s) => s.id == id).toList();
+    if (fallback.length != 1) throw StateError('सेवा ID सूची में नहीं मिली।');
+    final doc = await _db.collection('platformServices').doc(id).get();
+    final data = doc.data();
+    if (data == null) return fallback.single;
+    return PlatformServiceDefinition(
+      id: id,
+      name: data['name'] is String && (data['name'] as String).isNotEmpty ? data['name'] as String : fallback.single.name,
+      iconCodePoint: data['iconCodePoint'] is int ? data['iconCodePoint'] as int : fallback.single.iconCodePoint,
+      sortOrder: data['sortOrder'] is int ? data['sortOrder'] as int : fallback.single.sortOrder,
+      enabled: data['enabled'] is bool ? data['enabled'] as bool : fallback.single.enabled,
+      subservices: data['subservices'] is List
+        ? (data['subservices'] as List).whereType<Map>().map((e) => PlatformSubservice.fromMap(Map<String,dynamic>.from(e))).toList()
+        : fallback.single.subservices,
+    );
+  }
+
+  Future<void> updateService(String id, {String? name, int? iconCodePoint, bool? enabled}) async {
+    final current = await getService(id);
+    await saveService(PlatformServiceDefinition(
+      id: current.id, name: name ?? current.name,
+      iconCodePoint: iconCodePoint ?? current.iconCodePoint,
+      sortOrder: current.sortOrder, enabled: enabled ?? current.enabled,
+      subservices: current.subservices,
+    ));
+  }
+
+  Future<void> updateSubservice(String serviceId, String subserviceId, {String? name, bool? enabled}) async {
+    final service = await getService(serviceId);
+    final matches = service.subservices.where((s) => s.id == subserviceId).toList();
+    if (matches.length != 1) throw StateError('उप-सेवा ID इस सेवा में एक बार नहीं मिली।');
+    final target = matches.single;
+    final next = service.subservices.map((s) => s.id == subserviceId
+      ? PlatformSubservice(id: s.id, name: name ?? s.name, enabled: enabled ?? s.enabled)
+      : s).toList();
+    await saveService(PlatformServiceDefinition(
+      id: service.id, name: service.name, iconCodePoint: service.iconCodePoint,
+      sortOrder: service.sortOrder, enabled: service.enabled, subservices: next,
+    ));
+  }
+
+  Future<String> addSubservice(String serviceId, String name) async {
+    final service = await getService(serviceId);
+    final clean = name.trim();
+    if (clean.isEmpty || clean.length > 100) throw ArgumentError('उप-सेवा का नाम 1 से 100 अक्षर रखें।');
+    final id = 'custom_${DateTime.now().microsecondsSinceEpoch}';
+    await saveService(PlatformServiceDefinition(
+      id: service.id, name: service.name, iconCodePoint: service.iconCodePoint,
+      sortOrder: service.sortOrder, enabled: service.enabled,
+      subservices: [...service.subservices, PlatformSubservice(id: id, name: clean)],
+    ));
+    return id;
+  }
+
   Future<void> saveService(PlatformServiceDefinition service) async {
     await _requireAdmin();
     if (service.id.trim().isEmpty || service.name.trim().isEmpty || service.name.length > 80 || service.subservices.length > 200) {
