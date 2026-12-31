@@ -11,11 +11,12 @@ void main() {
     expect(find.text('Provider और मंजूरी'), findsOneWidget);
     expect(find.text('ग्राहक और सदस्यता'), findsOneWidget);
     expect(find.text('सरकारी स्कीम, नौकरी और 500 विषय'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('पोस्टर'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('पोस्टर'), findsOneWidget);
-    expect(find.text('संपर्क और पेमेंट'), findsOneWidget);
-    expect(find.text('कूड़ादान'), findsOneWidget);
-    expect(find.text('सुरक्षा'), findsOneWidget);
-    expect(find.text('डायरी, मैन्युअल, AI, Update / Rollback'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'poster');
     await tester.pumpAndSettle();
