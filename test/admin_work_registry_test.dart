@@ -13,7 +13,7 @@ void main() {
     expect(source, isNot(contains('static const _items')));
   });
 
-  test('Registry uses a fixed category set and audit publisher is read-only', () {
+  test('Registry uses fixed categories and Audit can write Drafts only', () {
     final screen = File('lib/screens/admin_work_registry_screen.dart').readAsStringSync();
     final publisher = File('scripts/publish_admin_work_registry.mjs').readAsStringSync();
     for (final category in [
@@ -37,11 +37,34 @@ void main() {
       expect(publisher, contains(category));
     }
     expect(screen, contains('खाना:'));
-    expect(publisher, contains("mode:'READ_ONLY_REPORT_ONLY'"));
-    expect(publisher, contains('newRegistryRecords:0'));
-    expect(publisher, contains('firestoreWrites:0'));
-    expect(publisher, isNot(contains('batch.commit')));
-    expect(publisher, isNot(contains('batch.set')));
+    expect(publisher, contains("mode:'INCREMENTAL_DRAFT_ONLY'"));
+    expect(publisher, contains("db.collection('localAdminDrafts')"));
+    expect(publisher, contains('draftRef.create(draft)'));
+    expect(publisher, contains('registryFullCollectionReads:0'));
+    expect(publisher, contains('auditHistoryReads:0'));
+    expect(publisher, contains("db.collection('adminWorkRegistry').doc(taskIdentity)"));
+    expect(publisher, contains("db.collection('adminTrash').doc('localAdminDrafts__'+taskIdentity)"));
+    expect(publisher, contains('quotaStopped'));
+    expect(publisher, contains('break; // One stop. No retries or subsequent candidate reads.'));
+    expect(publisher, isNot(contains("db.collection('adminWorkRegistry').get()")));
+    expect(publisher, isNot(contains("doc.ref.collection('auditHistory')")));
+  });
+
+
+  test('Audit Drafts use the existing Smart Draft Box and only Accept promotes work', () {
+    final store = File('lib/services/admin_draft_store.dart').readAsStringSync();
+    final actions = File('lib/services/admin_draft_action_service.dart').readAsStringSync();
+    final rules = File('firestore.rules').readAsStringSync();
+    final manager = File('lib/screens/admin_draft_manager_screen.dart').readAsStringSync();
+    expect(store, contains("collection('localAdminDrafts')"));
+    expect(store, contains('byId[doc.id] = AdminDraft.fromJson(data)'));
+    expect(actions, contains("case 'add_work_registry_task': return _addWorkRegistryTask(payload);"));
+    expect(actions, contains("_db.collection('adminWorkRegistry').doc(taskId)"));
+    expect(manager, contains('_approve(draft)'));
+    expect(manager, contains('_reject(draft)'));
+    expect(manager, contains('_alternative(draft)'));
+    expect(rules, contains('match /localAdminDrafts/{draftId}'));
+    expect(rules, contains("request.resource.data.status == 'pending'"));
   });
 
   test('Customer chat title and tooltips use the bilingual service dictionary', () {
