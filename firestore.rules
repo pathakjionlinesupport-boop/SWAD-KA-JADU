@@ -27,6 +27,13 @@ service cloud.firestore {
       );
     }
 
+    function hasExistingTrashRecord(collectionName, recordId) {
+      let trashPath = /databases/$(database)/documents/adminTrash/$(collectionName + '__' + recordId);
+      return exists(trashPath)
+        && get(trashPath).data.sourceCollection == collectionName
+        && get(trashPath).data.sourceId == recordId;
+    }
+
     function hasTrashRecord(collectionName, recordId) {
       let trashPath = /databases/$(database)/documents/adminTrash/$(collectionName + '__' + recordId);
       return existsAfter(trashPath)
@@ -241,10 +248,10 @@ service cloud.firestore {
         && request.resource.data.price is number
         && request.resource.data.price > 0
         && request.resource.data.available is bool
-        && (request.resource.data.createdBy == request.auth.uid || (request.resource.data.restoredFromTrash == true && exists(/databases/$(database)/documents/adminTrash/products__$(productId)) && get(/databases/$(database)/documents/adminTrash/products__$(productId)).data.sourceId == productId))
+        && (request.resource.data.createdBy == request.auth.uid || (request.resource.data.restoredFromTrash == true && hasExistingTrashRecord('products', productId)))
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
-        && (!request.resource.data.keys().hasAny(['restoredFromTrash']) || (request.resource.data.restoredFromTrash == true && exists(/databases/$(database)/documents/adminTrash/products__$(productId))));
+        && (!request.resource.data.keys().hasAny(['restoredFromTrash']) || (request.resource.data.restoredFromTrash == true && hasExistingTrashRecord('products', productId)));
       allow update: if isApprovedAdmin()
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['name', 'description', 'categoryId', 'price', 'available', 'imageUrl', 'discountPercent', 'updatedAt'])
