@@ -104,3 +104,4 @@ class _AdminIntelligentDiaryScreenState extends State<AdminIntelligentDiaryScree
     ]),
   );
 }
+}
