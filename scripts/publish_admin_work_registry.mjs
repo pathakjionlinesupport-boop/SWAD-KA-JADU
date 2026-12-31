@@ -182,33 +182,35 @@ for(const task of normalizedTasks) {
   const draftRef=db.collection('localAdminDrafts').doc(taskIdentity);
   const trashRef=db.collection('adminTrash').doc('localAdminDrafts__'+taskIdentity);
   try {
-    const [identityRecord,titleMatches,draftRecord,rejectedRecord]=await Promise.all([
-      registryRef.get(),
-      db.collection('adminWorkRegistry').where('title','==',task.title).limit(2).get(),
-      draftRef.get(),
-      trashRef.get()
-    ]);
+    const identityRecord=await registryRef.get();
     registryIdentityReads++;
-    exactTitleReads++;
-    draftIdentityReads++;
-    trashIdentityReads++;
+    if(identityRecord.exists) {
+      matchedExisting.push({title:task.title,category:task.category,matchedRecordId:identityRecord.id,status:identityRecord.data()?.status||'pending'});
+      continue;
+    }
 
+    const titleMatches=await db.collection('adminWorkRegistry').where('title','==',task.title).limit(2).get();
+    exactTitleReads++;
     const existingByTitle=titleMatches.docs.find(doc=>{
       const data=doc.data();
       const overlap=pathOverlap(task.sourcePaths,data.sourcePaths||[]);
-      return overlap>=0.35 || (norm(data.title||'')===norm(task.title));
+      return overlap>=0.35 || norm(data.title||'')===norm(task.title);
     });
-    if(identityRecord.exists || existingByTitle) {
-      const match=identityRecord.exists?identityRecord:existingByTitle;
-      matchedExisting.push({title:task.title,category:task.category,matchedRecordId:match.id,status:match.data()?.status||'pending'});
+    if(existingByTitle) {
+      matchedExisting.push({title:task.title,category:task.category,matchedRecordId:existingByTitle.id,status:existingByTitle.data()?.status||'pending'});
       continue;
     }
-    if(rejectedRecord.exists) {
-      rejectedDraftsSkipped.push({title:task.title,taskIdentity,reason:'Admin rejected earlier; Trash tombstone prevents re-creation'});
-      continue;
-    }
+
+    const draftRecord=await draftRef.get();
+    draftIdentityReads++;
     if(draftRecord.exists) {
       duplicateDraftsSkipped.push({title:task.title,taskIdentity,reason:'same deterministic Draft identity already exists'});
+      continue;
+    }
+    const rejectedRecord=await trashRef.get();
+    trashIdentityReads++;
+    if(rejectedRecord.exists) {
+      rejectedDraftsSkipped.push({title:task.title,taskIdentity,reason:'Admin rejected earlier; Trash tombstone prevents re-creation'});
       continue;
     }
 
