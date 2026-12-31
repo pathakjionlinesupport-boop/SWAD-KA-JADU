@@ -196,34 +196,27 @@ class PlatformCatalogueService {
     await saveService(PlatformServiceDefinition(id: service.id, name: service.name, iconCodePoint: service.iconCodePoint, sortOrder: service.sortOrder, enabled: service.enabled, subservices: next));
   }
 
-  Future<bool> isServiceEnabledAtLocation({required String countryCode, required String city, required String serviceId}) async {
+  Future<bool> isServiceEnabledAtLocation({
+    required String countryCode,
+    required String city,
+    required String serviceId,
+  }) async {
     final cc = countryCode.trim().toUpperCase();
     final place = city.trim();
-    if (!RegExp(r'^[A-Z]{2}
-    await _requireAdmin();
-    final cc = countryCode.trim().toUpperCase();
-    final place = city.trim();
-    if (!RegExp(r'^[A-Z]{2}$').hasMatch(cc) || place.isEmpty || place.length > 100) throw ArgumentError('देश का ISO code और शहर सही भरें।');
-    final key = '${cc}_${place.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_')}';
-    final ref = _db.collection('platformServiceAvailability').doc(key);
-    await ref.set({
-      'countryCode': cc, 'countryName': countryName.trim(), 'city': place,
-      'serviceAvailability': {serviceId: enabled}, 'updatedAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
-    final check = await ref.get();
-    if ((check.data()?['serviceAvailability'] as Map?)?[serviceId] != enabled) throw StateError('देश/शहर सेवा उपलब्धता सत्यापित नहीं हुई।');
-  }
-}
-).hasMatch(cc) || place.isEmpty) return false;
+    if (!RegExp(r'^[A-Z]{2}$').hasMatch(cc) || place.isEmpty) return false;
+
     final key = '${cc}_${place.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_')}';
     final location = await _db.collection('platformServiceAvailability').doc(key).get();
     final map = location.data()?['serviceAvailability'];
     if (map is Map && map.containsKey(serviceId)) return map[serviceId] == true;
+
     final global = await _db.collection('platformServices').doc(serviceId).get();
     if (global.exists && global.data()?['enabled'] == false) return false;
-    // Preserve the legacy Haridwar food-city switch until the owner explicitly
-    // configures the new country/city registry for this location.
-    if (serviceId == 'swad_ka_jadu' && cc == 'IN' &&
+
+    // Preserve the existing Haridwar food-city switch until a location
+    // override is explicitly configured.
+    if (serviceId == 'swad_ka_jadu' &&
+        cc == 'IN' &&
         ['haridwar', 'hardwar', 'हरिद्वार'].contains(place.toLowerCase())) {
       final legacy = await _db.collection('foodCityControls').doc('haridwar').get();
       return legacy.data()?['enabled'] != false;
@@ -231,18 +224,36 @@ class PlatformCatalogueService {
     return false;
   }
 
-  Future<void> saveLocationAvailability({required String countryCode, required String countryName, required String city, required String serviceId, required bool enabled}) async {
+  Future<void> saveLocationAvailability({
+    required String countryCode,
+    required String countryName,
+    required String city,
+    required String serviceId,
+    required bool enabled,
+  }) async {
     await _requireAdmin();
     final cc = countryCode.trim().toUpperCase();
     final place = city.trim();
-    if (!RegExp(r'^[A-Z]{2}$').hasMatch(cc) || place.isEmpty || place.length > 100) throw ArgumentError('देश का ISO code और शहर सही भरें।');
+    if (!RegExp(r'^[A-Z]{2}$').hasMatch(cc) ||
+        place.isEmpty ||
+        place.length > 100 ||
+        serviceId.trim().isEmpty) {
+      throw ArgumentError('देश का ISO code, शहर और सेवा सही भरें।');
+    }
+
     final key = '${cc}_${place.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_')}';
     final ref = _db.collection('platformServiceAvailability').doc(key);
     await ref.set({
-      'countryCode': cc, 'countryName': countryName.trim(), 'city': place,
-      'serviceAvailability': {serviceId: enabled}, 'updatedAt': FieldValue.serverTimestamp(),
+      'countryCode': cc,
+      'countryName': countryName.trim(),
+      'city': place,
+      'serviceAvailability': {serviceId: enabled},
+      'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
+
     final check = await ref.get();
-    if ((check.data()?['serviceAvailability'] as Map?)?[serviceId] != enabled) throw StateError('देश/शहर सेवा उपलब्धता सत्यापित नहीं हुई।');
+    if ((check.data()?['serviceAvailability'] as Map?)?[serviceId] != enabled) {
+      throw StateError('देश/शहर सेवा उपलब्धता सत्यापित नहीं हुई।');
+    }
   }
 }
