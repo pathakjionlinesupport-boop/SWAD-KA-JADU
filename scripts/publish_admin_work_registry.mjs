@@ -191,7 +191,17 @@ for(let i=0;i<writes.length;i+=350) {
   await batch.commit();
 }
 const after=await db.collection('adminWorkRegistry').get();
-const afterRecords=after.docs.map(d=>({id:d.id,...d.data()}));
+const afterRecords=await Promise.all(after.docs.map(async doc=>{
+  const data=doc.data();
+  const history=await doc.ref.collection('auditHistory').get();
+  const historicalTitles=history.docs.flatMap(h=>[h.data().priorTitle,h.data().observedTitle]).filter(Boolean);
+  const historicalPaths=history.docs.flatMap(h=>[...(h.data().priorSourcePaths||[])]);
+  return {
+    id:doc.id,...data,
+    identityTitles:[...new Set([...(data.identityTitles||[]),data.title,...historicalTitles].filter(Boolean))],
+    identityPaths:[...new Set([...(data.identityPaths||[]),...(data.sourcePaths||[]),...historicalPaths].filter(Boolean))]
+  };
+}));
 const published=afterRecords.filter(x=>x.lastAuditRunId===runId && x.lastAuditRunAttempt===runAttempt);
 const finalGroups=findDuplicateGroups(afterRecords);
 const finalDuplicates=finalGroups.reduce((n,g)=>n+g.length-1,0);
