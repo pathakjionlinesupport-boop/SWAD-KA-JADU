@@ -21,7 +21,7 @@ class AdminOrdersScreen extends StatelessWidget {
         content: TextField(
           controller: controller,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(labelText: 'ग्राहक से कुल राशि (₹)'),
+          decoration: InputDecoration(labelText: 'ग्राहक से कुल राशि (${entry.data['currencyCode'] ?? 'INR'})'),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('रद्द')),
@@ -249,7 +249,10 @@ class AdminOrdersScreen extends StatelessWidget {
                             leading: CircleAvatar(child: Icon(entry.icon)),
                             title: Text('$title • $name'),
                             subtitle: Text('ऑर्डर / बुकिंग ID: $uniqueId\nस्थिति: $status'
-                              + (data['paymentAmount'] is num ? '\nराशि: ₹${(data['paymentAmount'] as num).toStringAsFixed(2)}' : '')),
+                              + ((data['city'] ?? '').toString().isNotEmpty ? '\nस्थान: ${data['city']}, ${data['countryName'] ?? data['countryCode'] ?? ''}' : '')
+                              + ((data['currencyCode'] ?? '').toString().isNotEmpty ? '\nमुद्रा: ${data['currencyCode']}' : '')
+                              + (data['availabilityStatus'] != null ? '\nसेवा उपलब्धता: ${data['availabilityStatus']}' : '')
+                              + (data['paymentAmount'] is num ? '\nराशि: ${data['currencyCode'] ?? 'INR'} ${(data['paymentAmount'] as num).toStringAsFixed(2)}' : '')),
                             trailing: const Icon(Icons.receipt_long),
                             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ServiceReceiptScreen(collection: entry.collection, id: entry.id, prefix: entry.prefix))),
                           ),
