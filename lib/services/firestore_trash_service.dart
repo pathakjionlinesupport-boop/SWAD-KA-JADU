@@ -122,6 +122,11 @@ class FirestoreTrashService {
       restored['createdAt'] = FieldValue.serverTimestamp();
       restored['restoredFromTrash'] = true;
     }
+    if (collection == 'products') {
+      restored['createdAt'] = FieldValue.serverTimestamp();
+      restored['updatedAt'] = FieldValue.serverTimestamp();
+      restored['restoredFromTrash'] = true;
+    }
     final batch = _db.batch();
     batch.set(sourceRef, restored);
     batch.delete(trashRef);
