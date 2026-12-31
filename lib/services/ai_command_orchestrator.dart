@@ -46,7 +46,7 @@ class AiCommandOrchestrator {
 
   Future<List<AiAgentRunResult>> dispatch({required String commandId, required String command}) async {
     final intent = _approvalIntent(command);
-    if (intent != null) return [_createApprovalDraft(commandId: commandId, intent: intent)];
+    if (intent != null) return [await _createApprovalDraft(commandId: commandId, intent: intent)];
     final gemini = await _createOnlineDraft(commandId: commandId, command: command);
     return [gemini];
   }
