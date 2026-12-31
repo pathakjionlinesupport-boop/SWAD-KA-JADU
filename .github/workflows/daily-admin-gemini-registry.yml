@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - feature/ai-governance-registry-customer-isolation
+  pull_request:
+    types: [opened, synchronize, reopened]
   schedule:
     - cron: '30 2 * * *'
   workflow_dispatch:
