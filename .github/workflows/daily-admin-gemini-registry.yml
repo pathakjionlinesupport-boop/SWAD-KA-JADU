@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
   audit-and-publish:
+    if: github.actor == 'pathakjionlinesupport-boop'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
