@@ -49,7 +49,7 @@ class _AdminIntelligentDiaryScreenState extends State<AdminIntelligentDiaryScree
       );
     } catch (error) {
       if (!mounted) return;
-      setState(() => _ready = english ? 'Diary reading failed: $error' : 'डायरी पढ़ने में समस्या: $error');
+      setState(() => _ready = english ? 'The diary could not be read. Check Admin access and the saved rulebook, then try again.' : 'डायरी नहीं पढ़ी जा सकी। व्यवस्थापक अनुमति और सेव नियम किताब जाँचकर फिर प्रयास करें।');
       try {
         await IntelligentDiaryService.instance.record(
           action: english ? 'Automatic diary reading failed' : 'डायरी अपने-आप पढ़ने में गलती',
