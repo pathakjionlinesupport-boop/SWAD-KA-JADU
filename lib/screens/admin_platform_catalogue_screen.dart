@@ -86,11 +86,11 @@ class _AdminPlatformCatalogueScreenState extends State<AdminPlatformCatalogueScr
             const Text('देश और शहर के अनुसार उपलब्धता', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
             const SizedBox(height: 8),
             Row(children: [
-              Expanded(child: TextField(controller: _country, textCapitalization: TextCapitalization.characters, maxLength: 2, decoration: const InputDecoration(labelText: 'ISO देश कोड', counterText: ''))),
+              Expanded(child: TextField(controller: _country, onChanged: (_) => setState(() {}), textCapitalization: TextCapitalization.characters, maxLength: 2, decoration: const InputDecoration(labelText: 'ISO देश कोड', counterText: ''))),
               const SizedBox(width: 8),
-              Expanded(child: TextField(controller: _countryName, decoration: const InputDecoration(labelText: 'देश का नाम'))),
+              Expanded(child: TextField(controller: _countryName, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'देश का नाम'))),
             ]),
-            TextField(controller: _city, decoration: const InputDecoration(labelText: 'शहर का नाम')),
+            TextField(controller: _city, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'शहर का नाम')),
             const SizedBox(height: 8),
             const Text('नीचे हर सेवा के लिए इस देश और शहर की उपलब्धता अलग से चालू/बंद करें।'),
           ]))),
@@ -124,19 +124,20 @@ class _AdminPlatformCatalogueScreenState extends State<AdminPlatformCatalogueScr
                     icon: const Icon(Icons.add), label: const Text('नई उप-सेवा जोड़ें'),
                   )),
                   const Divider(),
-                  SwitchListTile(
-                    title: Text('${_country.text.toUpperCase()} · ${_city.text} में उपलब्ध'),
-                    subtitle: const Text('देश कोड और शहर भरकर ही चालू/बंद करें।'),
-                    value: false,
-                    onChanged: _saving || _country.text.trim().length != 2 || _city.text.trim().isEmpty ? null : (v) => _saveAvailability(service, v),
-                  ),
-                  TextButton.icon(
-                    onPressed: _saving || _country.text.trim().length != 2 || _city.text.trim().isEmpty ? null : () => _saveAvailability(service, true),
-                    icon: const Icon(Icons.public), label: const Text('इस देश/शहर में सेवा चालू करें'),
-                  ),
-                  TextButton.icon(
-                    onPressed: _saving || _country.text.trim().length != 2 || _city.text.trim().isEmpty ? null : () => _saveAvailability(service, false),
-                    icon: const Icon(Icons.location_off_outlined), label: const Text('इस देश/शहर में सेवा बंद करें'),
+                  StreamBuilder(
+                    stream: _country.text.trim().length == 2 && _city.text.trim().isNotEmpty
+                      ? PlatformCatalogueService.instance.watchLocationAvailability(_country.text, _city.text)
+                      : null,
+                    builder: (context, availabilitySnapshot) {
+                      final map = availabilitySnapshot.data?.data()?['serviceAvailability'];
+                      final active = map is Map ? map[service.id] == true : false;
+                      return SwitchListTile(
+                        title: Text('${_country.text.toUpperCase()} · ${_city.text} में उपलब्ध'),
+                        subtitle: const Text('देश कोड और शहर भरकर ही चालू/बंद करें।'),
+                        value: active,
+                        onChanged: _saving || _country.text.trim().length != 2 || _city.text.trim().isEmpty ? null : (v) => _saveAvailability(service, v),
+                      );
+                    },
                   ),
                 ],
               ),
