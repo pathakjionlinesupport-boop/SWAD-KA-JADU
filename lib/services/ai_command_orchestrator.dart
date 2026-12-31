@@ -45,8 +45,62 @@ class AiCommandOrchestrator {
   }
 
   Future<List<AiAgentRunResult>> dispatch({required String commandId, required String command}) async {
+    final intent = _approvalIntent(command);
+    if (intent != null) return [_createApprovalDraft(commandId: commandId, intent: intent)];
     final gemini = await _createOnlineDraft(commandId: commandId, command: command);
     return [gemini];
+  }
+
+  Map<String, dynamic>? _approvalIntent(String command) {
+    final value = command.trim().toLowerCase();
+    if (value.contains('नौकरी लाओ') || value.contains('नई नौकरी लाओ')) {
+      return {'type': 'queue_government_research', 'requestType': 'jobs'};
+    }
+    if (value.contains('नई स्कीम लाओ') || value.contains('स्कीम लाओ')) {
+      return {'type': 'queue_government_research', 'requestType': 'schemes'};
+    }
+    if (value.contains('विवाह मैच करो') || value.contains('शादी मैच करो')) {
+      return {'type': 'run_matching', 'matchingType': 'marriage'};
+    }
+    if (value.contains('गाड़ी मैच करो') || value.contains('गाड़ी मैच करो') || value.contains('वाहन मैच करो')) {
+      return {'type': 'run_matching', 'matchingType': 'vehicle'};
+    }
+    return null;
+  }
+
+  Future<AiAgentRunResult> _createApprovalDraft({
+    required String commandId,
+    required Map<String, dynamic> intent,
+  }) async {
+    final requestType = intent['requestType']?.toString();
+    final matchingType = intent['matchingType']?.toString();
+    final title = requestType == 'jobs' ? 'नई नौकरी के स्रोत खोजें'
+        : requestType == 'schemes' ? 'नई सरकारी स्कीम के स्रोत खोजें'
+        : matchingType == 'marriage' ? 'विवाह मैचिंग प्रस्ताव तैयार करें'
+        : 'गाड़ी मैचिंग प्रस्ताव तैयार करें';
+    final details = requestType == 'jobs'
+        ? 'Accept करने पर सत्यापित सरकारी स्रोतों के लिए नौकरी अपडेट अनुरोध Worker queue में जाएगा। Worker से मिले रिकॉर्ड Smart Draft Box में जाँच के लिए आएँगे। कोई नौकरी अपने-आप प्रकाशित या किसी व्यक्ति को असाइन नहीं होगी।'
+        : requestType == 'schemes'
+        ? 'Accept करने पर सरकारी योजना स्रोतों के लिए अपडेट अनुरोध Worker queue में जाएगा। प्राप्त योजना Smart Draft Box में जाँच के लिए आएगी। कोई योजना बिना अलग Admin मंजूरी प्रकाशित नहीं होगी।'
+        : matchingType == 'marriage'
+        ? 'Accept करने पर केवल स्वीकृत विवाह प्रोफाइल से matching proposals तैयार होंगे। दोनों पक्षों की सहमति और Admin की पुष्टि के बिना कोई संपर्क या मैच confirm नहीं होगा।'
+        : 'Accept करने पर pending वाहन/यात्रा अनुरोधों और approved providers के बीच प्रस्ताव बनेंगे। कोई बुकिंग अपने-आप confirm या provider को assign नहीं होगी।';
+    final id = '${commandId}_approval';
+    await AdminDraftStore.instance.add(AdminDraft(
+      id: id, title: title, details: details,
+      category: requestType == 'jobs' ? 'नौकरी' : requestType == 'schemes' ? 'सरकारी योजना' : 'Matching',
+      cost: '0', costType: 'मुफ्त', createdAt: DateTime.now(),
+      sourceCommandId: commandId, agentName: 'Intelligent', actionPayload: intent,
+    ));
+    await IntelligentDiaryService.instance.record(
+      action: 'Admin command created approval Draft',
+      how: 'Smart Chat Box → exact command intent → local Smart Draft Box',
+      why: title, result: 'Draft तैयार; Accept से पहले कोई queue या matching काम नहीं चला।',
+      status: 'pending', workDone: 0, workRemaining: 1, actor: 'Intelligent',
+      safeDetails: {'draftId': id, 'actionType': intent['type']},
+    );
+    return AiAgentRunResult(agentName: 'Intelligent', success: true, draftId: id,
+      summary: 'मंजूरी वाला Draft तैयार है। Accept करने से पहले कोई live काम नहीं हुआ।');
   }
 
   Future<AiAgentRunResult> _createOnlineDraft({required String commandId, required String command}) async {
