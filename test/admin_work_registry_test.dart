@@ -40,6 +40,8 @@ void main() {
     expect(publisher, contains("mode:'INCREMENTAL_DRAFT_ONLY'"));
     expect(publisher, contains("db.collection('localAdminDrafts')"));
     expect(publisher, contains('draftRef.create(draft)'));
+    expect(publisher, contains("db.collection('adminTrash').doc('localAdminDrafts__'+taskIdentity)"));
+    expect(publisher, contains("if(draftRecord.exists)"));
     expect(publisher, contains('registryFullCollectionReads:0'));
     expect(publisher, contains('auditHistoryReads:0'));
     expect(publisher, contains("db.collection('adminWorkRegistry').doc(taskIdentity)"));
@@ -57,6 +59,29 @@ void main() {
     final rules = File('firestore.rules').readAsStringSync();
     final manager = File('lib/screens/admin_draft_manager_screen.dart').readAsStringSync();
     expect(store, contains("collection('localAdminDrafts')"));
+    expect(store, contains("ref.update({'status': updated.status})"));
+    expect(store, contains("RegExp(r'^[a-f0-9]{32}
+    expect(store, contains('byId[doc.id] = AdminDraft.fromJson(data)'));
+    expect(actions, contains("case 'add_work_registry_task': return _addWorkRegistryTask(payload);"));
+    expect(actions, contains("_db.collection('adminWorkRegistry').doc(taskId)"));
+    expect(actions, contains("if (current.exists) return;"));
+    expect(actions, contains("'status': 'pending'"));
+    expect(manager, contains('_approve(draft)'));
+    expect(manager, contains('_reject(draft)'));
+    expect(manager, contains('_alternative(draft)'));
+    expect(rules, contains('match /localAdminDrafts/{draftId}'));
+    expect(rules, contains("request.resource.data.status == 'pending'"));
+  });
+
+  test('Customer chat title and tooltips use the bilingual service dictionary', () {
+    final screen = File('lib/screens/customer_extra_screens.dart').readAsStringSync();
+    final dictionary = File('lib/utils/service_localization.dart').readAsStringSync();
+    expect(screen, contains("serviceText(context, 'सेवा संगम स्वाद का जादू कस्टमर चैट')"));
+    expect(dictionary, contains("'सेवा संगम स्वाद का जादू कस्टमर चैट': 'Seva Sangam Swad Ka Jadu Customer Chat'"));
+  });
+
+}
+).hasMatch(draft.id)"));
     expect(store, contains('byId[doc.id] = AdminDraft.fromJson(data)'));
     expect(actions, contains("case 'add_work_registry_task': return _addWorkRegistryTask(payload);"));
     expect(actions, contains("_db.collection('adminWorkRegistry').doc(taskId)"));
