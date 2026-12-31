@@ -530,14 +530,11 @@ const Map<String,int> dailyServiceCounts = {"कैलेंडर-त्यौ�
 String dailyContentGroupFor(DailyServiceItem item) {
   final c = item.category, n = item.name, id = item.id;
   if (c == 'कैलेंडर-त्यौहार') return 'व्रत-त्यौहार';
-  if (c == 'मौसम-खेती') return '';
-  if (c == 'भाव-पैसा') return '';
+  if (c == 'मौसम-खेती' || c == 'भाव-पैसा' || c == 'नौकरी-परीक्षा' || c == 'यात्रा-स्थानीय') return '';
   if (c == 'सरकारी स्कीम-ID') {
-    if (id.endsWith('-01') || id.endsWith('-02')) return '';\n    if (id.endsWith('-03')) return 'सरकारी कागज';
+    if (id.endsWith('-01') || id.endsWith('-02')) return '';
     return 'सरकारी कागज';
   }
-  if (c == 'नौकरी-परीक्षा') return '';
-  if (c == 'यात्रा-स्थानीय') return '';
   if (c == 'खाना-सेहत-घर') {
     if (n.contains('पोषण') || n.contains('फल') || n.contains('स्वस्थ') || n.contains('प्राथमिक')) return 'स्वास्थ्य सुझाव';
     return 'घरेलू सुझाव';
@@ -551,7 +548,9 @@ String dailyContentGroupFor(DailyServiceItem item) {
     return 'बच्चे की पढ़ाई';
   }
   if (c == 'महिला-परिवार') {
-    if (n.contains('मातृत्व')) return 'सरकारी योजना';\n    if (n.contains('बेटी शिक्षा')) return 'सरकारी योजना';
+    if (n.contains('महिला सहायता योजना') || n.contains('महिला सुरक्षा जानकारी') || n.contains('महिला कौशल प्रशिक्षण')) return '';
+    if (n.contains('मातृत्व') || n.contains('बेटी शिक्षा')) return 'सरकारी योजना';
+    if (n.contains('परिवार बजट')) return 'बचत सुझाव';
     if (n.contains('दस्तावेज')) return 'सरकारी कागज';
     return 'महिला सुझाव';
   }
@@ -559,16 +558,21 @@ String dailyContentGroupFor(DailyServiceItem item) {
     if (n.contains('वरिष्ठ नागरिक योजना') || n.contains('पेंशन जानकारी')) return 'सरकारी योजना';
     return 'बुजुर्ग सुझाव';
   }
-  if (c == 'दुकान-व्यापार') {\n    if (n.contains('लाइसेंस') || n.contains('GST')) return 'सरकारी कागज';\n    if (n.contains('डिजिटल भुगतान')) return '';\n    return 'दुकान सुझाव';\n  }\n  if (c == 'काम-धंधा') return '';
-  if (c == 'गाँव-शहर') {
-    if (n.contains('खेती') || n.contains('किसान') || n.contains('फसल') || n.contains('पशुपालन')) return 'खेती सुझाव';
-    if (n.contains('पानी') || n.contains('सफाई') || n.contains('घर')) return 'घरेलू सुझाव';
-    return '';
+  if (c == 'दुकान-व्यापार') {
+    if (n.contains('लाइसेंस') || n.contains('GST')) return 'सरकारी कागज';
+    if (n.contains('डिजिटल भुगतान')) return '';
+    return 'दुकान सुझाव';
+  }
+  if (c == 'काम-धंधा' || c == 'गाँव-शहर' || c == 'शादी-परिवार') return '';
+  if (c == 'खेती-बाड़ी') {
+    if (n.contains('ट्रैक्टर सेवा') || n.contains('कृषि बिजली') || n.contains('किसान हेल्पलाइन') || n.contains('किसान योजना') || n.contains('फसल बीमा') || n.contains('डेयरी जानकारी')) return '';
+    return 'खेती सुझाव';
   }
   if (c == 'धर्म-संस्कृति' || c == 'मनोरंजन-समाज') {
     if (n.contains('श्लोक')) return 'श्लोक';
-    if (n.contains('चौपाई') || n.contains('रामायण')) return 'चौपाई';
-    if (n.contains('पहेली') || n.contains('प्रश्न') || n.contains('खेल')) return 'पहेली';
+    if (n.contains('चौपाई')) return 'चौपाई';
+    if (n.contains('रामायण प्रसंग')) return 'कहानी';
+    if (n.contains('पहेली') || n.contains('प्रश्न') || n.contains('शब्द खेल') || n.contains('खेल')) return 'पहेली';
     if (n.contains('सुविचार')) return 'सुविचार';
     if (n.contains('कहानी') || n.contains('कथा') || n.contains('प्रसंग')) return 'कहानी';
     if (n.contains('त्योहार') || n.contains('पर्व')) return 'व्रत-त्यौहार';
@@ -580,20 +584,26 @@ String dailyContentGroupFor(DailyServiceItem item) {
   }
   if (c == 'मोबाइल-तकनीक' || c == 'सुरक्षा-आपातकाल' || c == 'सुरक्षा-पैसा-ऐप') return '';
   if (c == 'घर खर्च-बचत') return 'बचत सुझाव';
-  if (c == 'रोजमर्रा-घर') { if (n.contains('घरेलू सेवा बुकिंग') || n.contains('घर खर्च सारांश')) return ''; return 'घरेलू सुझाव'; }
-  if (c == 'सेहत') { if (n.contains('शिविर') || n.contains('सेवा खोज') || n.contains('आपात स्वास्थ्य')) return ''; return 'स्वास्थ्य सुझाव'; }
+  if (c == 'रोजमर्रा-घर') {
+    if (n.contains('घरेलू सेवा बुकिंग') || n.contains('घर खर्च सारांश')) return '';
+    return 'घरेलू सुझाव';
+  }
+  if (c == 'सेहत') {
+    if (n.contains('शिविर') || n.contains('सेवा खोज') || n.contains('आपात स्वास्थ्य') || n.contains('रक्तदान') || n.contains('स्वास्थ्य बीमा')) return '';
+    return 'स्वास्थ्य सुझाव';
+  }
   if (c == 'पढ़ाई-करियर') {
     if (n.contains('गणित')) return 'गणित पहेली';
-    if (n.contains('अंग्रेजी') || n.contains('भाषा')) return 'अंग्रेजी शब्द';
-    if (n.contains('पढ़ाई') || n.contains('अध्ययन') || n.contains('पुस्तक') || n.contains('अभ्यास')) return 'बच्चे की पढ़ाई';
+    if (n.contains('अंग्रेजी') || n.contains('विदेशी भाषा')) return 'अंग्रेजी शब्द';
+    if (n.contains('प्रतियोगी परीक्षा') || n.contains('सामान्य ज्ञान')) return 'नौकरी सवाल';
+    if (n.contains('पढ़ाई') || n.contains('अध्ययन') || n.contains('पुस्तक') || n.contains('अभ्यास') || n.contains('कक्षा')) return 'बच्चे की पढ़ाई';
     return '';
   }
   if (c == 'सरकारी कागज') return 'सरकारी कागज';
   if (c == 'यात्रा-वाहन') {
-    if (n.contains('पैकिंग') || n.contains('योजना') || n.contains('बजट') || n.contains('वरिष्ठ') || n.contains('सुरक्षा') || n.contains('दस्तावेज')) return 'यात्रा सुझाव';
+    if (n.contains('यात्रा बजट') || n.contains('पैकिंग') || n.contains('तीर्थ यात्रा') || n.contains('दर्शन योजना') || n.contains('वरिष्ठ') || n.contains('परिवार यात्रा') || n.contains('यात्रा दस्तावेज') || n.contains('सड़क सुरक्षा')) return 'यात्रा सुझाव';
     return '';
   }
-  if (c == 'सुरक्षा-पैसा-ऐप') return '';
   return '';
 }
 
@@ -1257,7 +1267,16 @@ class DailyUpdateEngine {
     ],
   };
   int _idx(DateTime d,int n)=>DateTime(d.year,d.month,d.day).difference(DateTime(2020,1,1)).inDays % n;
-  Map<String,String> _daily(DateTime d) => {for (final entry in _dailyContentGroups(d).entries) entry.key: entry.key == 'व्रत-त्यौहार' ? _festivalFor(d, entry.key) : entry.value[_idx(d,entry.value.length)]};
+  Map<String,String> _daily(DateTime d) {
+    final result = <String,String>{};
+    for (final entry in _dailyContentGroups(d).entries) {
+      final value = entry.key == 'व्रत-त्यौहार'
+          ? _festivalFor(d, entry.key)
+          : entry.value[_idx(d, entry.value.length)];
+      if (value.isNotEmpty) result[entry.key] = value;
+    }
+    return result;
+  }
 
   Map<String,List<String>> _dailyContentGroups(DateTime date) => _contentSeeds;
   String dailyContentFor(DailyServiceItem item, DateTime date) {
@@ -1267,31 +1286,52 @@ class DailyUpdateEngine {
     final content = _dailyContentGroups(date)[group];
     if (content == null || content.isEmpty) return '';
     final relevant = content.where((entry) => _contentMatchesTopic(item, entry)).toList();
-    if ((item.contentGroup == 'सरकारी कागज' || item.contentGroup == 'सरकारी योजना') && relevant.isEmpty && item.name != 'आवेदन दस्तावेज') return '';\n    final pool = relevant.isNotEmpty ? relevant : content;
+    if ((group == 'सरकारी कागज' || group == 'सरकारी योजना' || group == 'बचत सुझाव') && relevant.isEmpty) return '';
+    final pool = relevant.isNotEmpty ? relevant : content;
     return '${item.name}\n${pool[_idx(date, pool.length)]}';
   }
+
   bool _contentMatchesTopic(DailyServiceItem item, String entry) {
     final n = item.name;
     if (item.contentGroup == 'सरकारी कागज') {
-      final keys = <String>['आधार','PAN','पैन','मतदाता','वोटर','राशन','आयुष्मान','ई-श्रम','श्रमिक','ड्राइविंग','वाहन','RC','पासपोर्ट','बैंक','पेंशन','किसान','भूमि','बिजली','पानी','दुकान','GST','उद्यम','जन्म','मृत्यु','विवाह','जाति','निवास','आय प्रमाण','दिव्यांग','छात्र'];
-      for (final key in keys) { if (n.contains(key) && entry.toLowerCase().contains(key.toLowerCase())) return true; }
+      if (n.contains('वोटर') && entry.contains('मतदाता सूची')) return true;
+      if (n.contains('लाइसेंस') && entry.contains('दुकान लाइसेंस')) return true;
+      const keys = <String>['आधार','PAN','पैन','मतदाता','राशन','आयुष्मान','ई-श्रम','श्रमिक','ड्राइविंग','वाहन','RC','पासपोर्ट','बैंक','पेंशन','किसान','भूमि','बिजली','पानी','दुकान','GST','उद्यम','जन्म','मृत्यु','विवाह','जाति','निवास','आय प्रमाण'];
+      for (final key in keys) {
+        if (n.contains(key) && entry.toLowerCase().contains(key.toLowerCase())) return true;
+      }
+      return n == 'आवेदन दस्तावेज' && entry.isNotEmpty;
     }
     if (item.contentGroup == 'सरकारी योजना') {
-      final keys = <String>['ई-श्रम','PM-KISAN','आयुष्मान','उज्ज्वला','जन-धन','अटल पेंशन','PM-SYM','आवास','सुकन्या','मातृ वंदना','वृद्धावस्था','छात्रवृत्ति','Vishwakarma','किसान क्रेडिट','खाद्य सुरक्षा','स्वनिधि','मुद्रा','Stand-Up','PMEGP','ग्रामीण आजीविका','PM पोषण','वय वंदना'];
-      for (final key in keys) { if (n.toLowerCase().contains(key.toLowerCase()) && entry.toLowerCase().contains(key.toLowerCase())) return true;\n        if (n.contains('मातृत्व') && entry.contains('मातृ वंदना')) return true;\n        if (n.contains('वरिष्ठ नागरिक योजना') && entry.contains('वय वंदना')) return true;\n        if (n.contains('पेंशन जानकारी') && entry.contains('वृद्धावस्था पेंशन')) return true;\n        if (n.contains('बेटी शिक्षा') && entry.contains('सुकन्या')) return true;\n        if (n.contains('वरिष्ठ नागरिक') && entry.contains('वय वंदना')) return true;\n        if (n.contains('पेंशन') && entry.contains('वृद्धावस्था')) return true; }
+      if (n == 'नई सरकारी योजना' || n == 'योजना पात्रता') return false;
+      if (n.contains('मातृत्व') && entry.contains('मातृ वंदना')) return true;
+      if (n.contains('बेटी शिक्षा') && entry.contains('सुकन्या')) return true;
+      if (n.contains('वरिष्ठ नागरिक योजना') && entry.contains('वय वंदना')) return true;
+      if (n.contains('पेंशन जानकारी') && entry.contains('वृद्धावस्था पेंशन')) return true;
+      if (n.contains('छात्रवृत्ति') && entry.contains('छात्रवृत्ति')) return true;
+      if (n.contains('किसान योजना') && entry.contains('किसान क्रेडिट कार्ड')) return true;
+      const keys = <String>['ई-श्रम','PM-KISAN','आयुष्मान','उज्ज्वला','जन-धन','अटल पेंशन','PM-SYM','आवास','सुकन्या','मातृ वंदना','वृद्धावस्था','छात्रवृत्ति','Vishwakarma','किसान क्रेडिट','खाद्य सुरक्षा','स्वनिधि','मुद्रा','Stand-Up','PMEGP','ग्रामीण आजीविका','PM पोषण','वय वंदना'];
+      for (final key in keys) {
+        if (n.toLowerCase().contains(key.toLowerCase()) && entry.toLowerCase().contains(key.toLowerCase())) return true;
+      }
+      return false;
     }
     if (item.contentGroup == 'बचत सुझाव') {
+      if (n.contains('दैनिक खर्च')) return entry.contains('दैनिक नकद खर्च') || entry.contains('खर्च');
+      if (n.contains('मासिक बजट') || n.contains('परिवार बजट')) return entry.contains('महीने') || entry.contains('बजट');
       if (n.contains('बिजली')) return entry.contains('बिजली');
-      if (n.contains('रिचार्ज')) return entry.contains('रिचार्ज');\n      if (n.contains('पानी')) return entry.contains('पानी');\n      if (n.contains('रसोई')) return entry.contains('भोजन योजना') || entry.contains('किराना');\n      if (n.contains('बचत लक्ष्य')) return entry.contains('बचत लक्ष्य');\n      if (n.contains('अनावश्यक खर्च')) return entry.contains('अनावश्यक') || entry.contains('खर्च');\n      if (n.contains('ईंधन')) return entry.contains('ईंधन');\n      if (n.contains('बिल')) return entry.contains('बिल');
-      if (n.contains('किराना') || n.contains('खरीद')) return entry.contains('खरीद') || entry.contains('किराना');
-      if (n.contains('बैंक')) return entry.contains('बैंक') || entry.contains('स्टेटमेंट');
-      if (n.contains('UPI') || n.contains('भुगतान')) return entry.contains('UPI') || entry.contains('भुगतान');
-      if (n.contains('बीमा')) return entry.contains('बीमा');
-      if (n.contains('ऋण') || n.contains('लोन')) return entry.contains('ऋण') || entry.contains('लोन');
-      if (n.contains('बजट')) return entry.contains('बजट') || entry.contains('खर्च');
+      if (n.contains('पानी')) return entry.contains('पानी बचत');
+      if (n.contains('रसोई')) return entry.contains('भोजन योजना');
+      if (n.contains('बचत लक्ष्य')) return entry.contains('बचत लक्ष्य');
+      if (n.contains('खरीदारी')) return entry.contains('खरीदारी सूची');
+      if (n.contains('अनावश्यक खर्च')) return entry.contains('अनावश्यक खर्च');
+      if (n.contains('ईंधन')) return entry.contains('ईंधन बचत');
+      if (n.contains('बिल')) return entry.contains('बिल अनुस्मारक');
+      return false;
     }
     return true;
   }
+
   String _festivalFor(DateTime date, String topic) {
     final candidates = <DateTime,String>{
       DateTime(2027,1,3): 'सफला एकादशी — 3 जनवरी 2027। तिथि और पारण स्थानीय पंचांग से मिलाएँ।',
@@ -1305,10 +1345,11 @@ class DailyUpdateEngine {
       DateTime(2027,1,25): 'सकट चौथ — 25 जनवरी 2027। चंद्रोदय समय स्थानीय पंचांग से देखें।',
       DateTime(2027,1,26): 'गणतंत्र दिवस — 26 जनवरी। राष्ट्रीय पर्व के सार्वजनिक कार्यक्रम स्थानीय प्रशासन तय करता है।',
     };
-    final upcoming = candidates.entries.where((e) => !e.key.isBefore(DateTime(date.year,date.month,date.day))).toList()..sort((a,b)=>a.key.compareTo(b.key));
+    final today = DateTime(date.year,date.month,date.day);
+    final upcoming = candidates.entries.where((e) => !e.key.isBefore(today)).toList()..sort((a,b)=>a.key.compareTo(b.key));
     if (upcoming.isEmpty) return '';
     final next = upcoming.first;
-    final days = next.key.difference(DateTime(date.year,date.month,date.day)).inDays;
+    final days = next.key.difference(today).inDays;
     return '${topic}\nअगला निकटवर्ती पर्व: ${days == 0 ? 'आज' : '$days दिन बाद'} — ${next.value}';
   }
 
