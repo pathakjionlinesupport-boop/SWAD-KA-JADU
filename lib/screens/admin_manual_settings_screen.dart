@@ -14,6 +14,7 @@ import 'admin_government_schemes_screen.dart';
 import 'daily_update_sources_screen.dart';
 import 'admin_poster_visibility_screen.dart';
 import 'admin_gemini_chat_screen.dart';
+import 'admin_smart_manual_guide_screen.dart';
 import '../services/app_update_service.dart';
 
 class AdminManualSettingsScreen extends StatefulWidget {
@@ -59,6 +60,7 @@ class _AdminManualSettingsScreenState extends State<AdminManualSettingsScreen> {
       AdminLocalSecurityScreen()),
     _ManualBox('डायरी, मैन्युअल, AI, Update / Rollback', 'Intelligent Diary, मैन्युअल, AI Provider, Update और Rollback प्रवेश', 'diary manual ai provider update rollback build',
       _ManualGroupScreen(title: 'डायरी, मैन्युअल, AI, Update / Rollback', links: [
+        _ManualLink('Smart Manual Guide', 'हर काम की खोज, Chat कमांड, Manual steps, Draft और सुरक्षा नियम', const AdminSmartManualGuideScreen()),
         _ManualLink('डायरी और Work Registry', 'Intelligent Diary, Owner Manual और Work Registry', const AdminOperationsHubScreen()),
         _ManualLink('AI Provider', 'मौजूदा Provider / Model और connection check', const AdminAiProviderScreen()),
         _ManualLink('ऐप अपडेट जाँचें', 'मौजूदा in-app updater', _ActionScreen(onOpen: () => AppUpdateService.instance.checkForUpdate(manual: true))),
