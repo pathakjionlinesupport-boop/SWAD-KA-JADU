@@ -1118,6 +1118,24 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Permanent private snapshots of the Admin Work Registry.
+    // The trusted Admin-only Actions service account writes these records;
+    // client sessions can only read them after Admin verification.
+    match /adminWorkRegistryBackups/{backupId} {
+      allow get, list: if isApprovedAdmin();
+      allow create, update, delete: if false;
+
+      match /recordChunks/{chunkId} {
+        allow get, list: if isApprovedAdmin();
+        allow create, update, delete: if false;
+      }
+
+      match /reportChunks/{chunkId} {
+        allow get, list: if isApprovedAdmin();
+        allow create, update, delete: if false;
+      }
+    }
+
     // Government scheme requests are created only by verified Admins; worker uses Admin SDK.
     match /governmentSchemeRequests/{requestId} {
       allow read, create, update, delete: if isApprovedAdmin();
