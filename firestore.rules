@@ -1272,7 +1272,6 @@ service cloud.firestore {
       allow create, update, delete: if isApprovedAdmin();
     }
 
-  }
     // Modular service catalogue. The service document is the authoritative
     // definition; availability for a country/city is stored separately.
     match /platformServices/{serviceId} {
@@ -1973,6 +1972,5 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if isApprovedAdmin();
     }
-
-
+  }
 }
