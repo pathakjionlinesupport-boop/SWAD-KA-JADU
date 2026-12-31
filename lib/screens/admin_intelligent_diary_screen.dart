@@ -25,7 +25,6 @@ class _AdminIntelligentDiaryScreenState extends State<AdminIntelligentDiaryScree
   Future<void> _readAndPrepare() async {
     if (_loading) return;
     final english = Localizations.localeOf(context).languageCode == 'en';
-    final readyToken = english ? 'I am ready' : 'मैं तैयार हूँ';
     setState(() { _loading = true; _ready = english ? 'Reading diary…' : 'डायरी पढ़ी जा रही है…'; });
     try {
       final entries = await IntelligentDiaryService.instance.readRecent(limit: 100);
@@ -35,26 +34,27 @@ class _AdminIntelligentDiaryScreenState extends State<AdminIntelligentDiaryScree
         'workRemaining': e['workRemaining'], 'createdAt': e['createdAt']?.toString(),
       }).toList();
       final prompt = english
-        ? 'You are the SEVA SANGAM Admin assistant. Read these real operational diary records. Do not take action or ask for PINs, keys or tokens. Identify failed and remaining work. Reply only in English. If the records were read and understood, start exactly with "' + readyToken + '" and then give a short summary. Preserve names, addresses, dates, times, quantities and numbers. If the diary is empty, say so.\\nDIARY RECORDS:\\n' + summary.toString()
-        : 'आप SEVA SANGAM के Admin सहायक हैं। नीचे वास्तविक काम के रिकॉर्ड पढ़ें। कोई कार्रवाई न करें और PIN, गुप्त कुंजी या टोकन न माँगें। असफल और बाकी काम पहचानें। पूरा उत्तर केवल हिंदी में दें। रिकॉर्ड पढ़कर समझने पर उत्तर ठीक "' + readyToken + '" से शुरू करें और छोटा सार दें। नाम, पते, तारीख, समय, मात्रा और अंक जैसे हैं वैसे रखें। डायरी खाली हो तो साफ बताएं।\\nकाम के रिकॉर्ड:\\n' + summary.toString();
-      final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt, maxOutputTokens: 300);
+        ? 'Read these real Admin work diary records. Do not perform actions or ask for secrets. Identify completed, failed and remaining work. Reply only in English. Preserve personal names, addresses, dates, times, quantities and numbers. Give a concise factual summary. If the diary is empty, say so.\\nDIARY RECORDS:\\n' + summary.toString()
+        : 'इन वास्तविक Admin काम के रिकॉर्ड को पढ़ें। कोई कार्रवाई न करें और कोई गोपनीय जानकारी न माँगें। पूरे हुए, असफल और बाकी काम पहचानें। उत्तर केवल शुद्ध हिंदी में दें। व्यक्ति के नाम, पते, तारीख, समय, मात्रा और अंक जैसे हैं वैसे रखें। छोटा तथ्यात्मक सार दें। डायरी खाली हो तो साफ बताएं।\\nकाम के रिकॉर्ड:\\n' + summary.toString();
+      final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt, maxOutputTokens: 300, includeGovernanceProof: true);
       if (!mounted) return;
-      setState(() { _entries = entries; _ready = answer.trim().isEmpty ? 'Intelligent से पुष्टि नहीं मिली।' : answer.trim(); });
+      setState(() { _entries = entries; _ready = answer.trim().isEmpty ? (english ? 'No verified rulebook-read proof was received.' : 'नियम किताब पढ़ने का सत्यापित प्रमाण नहीं मिला।') : answer.trim(); });
       await IntelligentDiaryService.instance.record(
-        action: 'Intelligent ने operational diary पढ़ी',
-        how: 'Firestore से नवीनतम ${entries.length} records पढ़कर Gemini को सुरक्षित सार भेजा',
-        why: 'नया Intelligent पिछले काम, असफलताओं और बाकी काम को समझकर आगे तैयार हो',
-        result: answer, status: answer.toLowerCase().startsWith(readyToken.toLowerCase()) ? 'success' : 'failed',
+        action: english ? 'Admin diary read automatically' : 'Admin डायरी अपने-आप पढ़ी गई',
+        how: english ? 'Read ${entries.length} recent records and sent a protected summary to Gemini' : 'नवीनतम ${entries.length} रिकॉर्ड पढ़कर सुरक्षित सार Gemini को भेजा',
+        why: english ? 'Understand previous work, failures and remaining tasks' : 'पिछले काम, असफलता और बाकी काम समझना',
+        result: answer, status: answer.startsWith(english ? 'Admin rulebook version ' : 'Admin नियम किताब का संस्करण ') ? 'success' : 'failed',
         workDone: entries.length,
         workRemaining: entries.where((e) => e['status'] == 'failed' || (e['workRemaining'] is num && (e['workRemaining'] as num) > 0)).length,
       );
     } catch (error) {
       if (!mounted) return;
-      setState(() => _ready = 'डायरी पढ़ने में समस्या: $error');
+      setState(() => _ready = english ? 'Diary reading failed: $error' : 'डायरी पढ़ने में समस्या: $error');
       try {
         await IntelligentDiaryService.instance.record(
-          action: 'Intelligent diary read failed', how: 'Firestore diary fetch / Gemini read',
-          why: 'नई session readiness जाँच', result: error.toString(), status: 'failed',
+          action: english ? 'Automatic diary reading failed' : 'डायरी अपने-आप पढ़ने में गलती',
+          how: english ? 'Firestore diary fetch / Gemini read' : 'डायरी पढ़ना / Gemini से पढ़वाना',
+          why: english ? 'Automatic readiness check' : 'अपने-आप तैयारी की जाँच', result: error.toString(), status: 'failed',
           workDone: 0, workRemaining: 1);
       } catch (_) {}
     } finally {
