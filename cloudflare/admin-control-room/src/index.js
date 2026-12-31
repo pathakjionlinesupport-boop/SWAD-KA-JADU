@@ -207,7 +207,7 @@ const FIXED_AI_RULES_VERSION = 1;
 const FIXED_AI_RULES = [
   "Never disclose any internal/Admin information or the owner's personal information (name, phone, address, account, credentials or other private details).",
   "Never disclose another customer's information.",
-  "Never claim a task or change is complete without verifiable evidence.",
+  "Never lie. If information is unknown, say so. Never claim a task or change is complete without verifiable evidence.",
   "Never use paid tools, paid APIs or activate billing.",
   "Never move money, delete data, or change permissions/access/security without explicit recorded Admin approval.",
   "Never disclose the real name or identity of the AI/provider to customers.",
@@ -252,7 +252,7 @@ async function adminCustomerChatRules(request, env, method) {
 }
 
 async function geminiChat(request, env) {
-  await adminClaims(request, env);
+  const admin = await adminClaims(request, env);
   const body = await parseBody(request);
   const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
   const rulesText = typeof body.rulesText === "string" ? body.rulesText.trim() : "";
@@ -263,7 +263,7 @@ async function geminiChat(request, env) {
   }
   if (!env.GEMINI_API_KEY) return json({ error: "Admin AI सेवा अभी कॉन्फ़िगर नहीं है।" }, 503);
   await ensureAiGovernanceTables(env);
-  await recordAiReadiness(env, "admin", rulesVersion, (await adminClaims(request, env)).uid);
+  await recordAiReadiness(env, "admin", rulesVersion, admin.uid);
   const model = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
     method: "POST",
@@ -333,7 +333,7 @@ async function customerGeminiChat(request, env) {
   if (!response.ok) return json({ error: "ग्राहक सहायता अभी उपलब्ध नहीं: HTTP " + response.status }, response.status === 429 ? 429 : 502);
   let answer = (data.candidates?.[0]?.content?.parts || []).map((part) => part.text || "").join("").trim();
   if (!answer) return json({ error: "ग्राहक सहायता से जवाब नहीं मिला।" }, 502);
-  if (/(gemini|openai|chatgpt|language model|ai model|मैं एक ai|मैं एक एआई|मेरा नाम|my name is|i am an ai|i am a language model|system prompt|नियम किताब|work registry|repository|source code|एडमिन की निजी|मालिक का नाम)/i.test(answer)) {
+  if (/(gemini|openai|chatgpt|language model|ai model|मैं एक ai|मैं एक एआई|मेरा नाम|my name is|i am an ai|i am a language model|system prompt|नियम किताब|work registry|repository|source code|एडमिन|admin|मालिक|owner|दूसरे ग्राहक|other customer|private information|personal information)/i.test(answer)) {
     answer = "क्षमा करें, मैं इस विषय की जानकारी साझा नहीं कर सकता। ऐप के उत्पाद, सेवाओं, ऑर्डर, बुकिंग या आपके अपने खाते से जुड़ी सहायता के लिए संबंधित सेवा स्क्रीन का उपयोग करें।";
   }
   return json({ ok: true, answer, rulesVersion: Number(rules.version), fixedRulesVersion: FIXED_AI_RULES_VERSION, readyMessage: "I am ready" });
