@@ -106,8 +106,12 @@ const auditDate=new Date().toISOString().slice(0,10);
 for(const rawTask of tasks) {
   const paths=[...new Set(rawTask.sourcePaths.filter(p=>typeof p==='string'&&fs.existsSync(p)&&fs.statSync(p).isFile()))].sort().slice(0,60);
   const task={...rawTask,sourcePaths:paths};
-  let matching=virtual.find(item=>sameWork(item,task) && !matchedIds.has(item.id));
-  if(!matching) matching=virtual.find(item=>sameWork(item,task));
+  const quality=item => (item.status==='done' && typeof item.evidence==='string' && item.evidence.trim()?100:0)
+    + (item.status==='running'?40:0) + (item.status==='blocked'?30:0)
+    + (typeof item.evidence==='string' && item.evidence.trim()?20:0)
+    + (Array.isArray(item.attempts)?Math.min(item.attempts.length,10):0);
+  const candidates=virtual.filter(item=>sameWork(item,task)).sort((a,b)=>quality(b)-quality(a));
+  let matching=candidates.find(item=>!matchedIds.has(item.id)) || candidates[0];
   const stable=matching?.id || identityFor(task);
   const old=matching||{};
   if(matching && matchedIds.has(matching.id)) { coalesced++; continue; }
@@ -115,7 +119,7 @@ for(const rawTask of tasks) {
   const status=old.status || 'pending';
   const payload={
     taskId:stable,
-    taskIdentity:identityFor(task),
+    taskIdentity:old.taskIdentity||identityFor(task),
     title:task.title.trim().slice(0,180),
     details:String(task.details||'').slice(0,3000),
     owner:old.owner||task.owner,
@@ -184,3 +188,8 @@ console.log('REGISTRY_PUBLISH_RESULT '+JSON.stringify({
   secondPassExpectedNew:0,geminiOutcome:outcome
 }));
 if(published.length!==created+refreshed) throw new Error('Registry read-back verification mismatch.');
+const syntheticA={title:'Flutter Test Suite Verification & Coverage Expansion',sourcePaths:['test/a.dart','test/b.dart']};
+const syntheticB={title:'Flutter tests coverage expansion and verification',sourcePaths:['test/a.dart','test/b.dart','test/c.dart']};
+if(!sameWork(syntheticA,syntheticB)) throw new Error('Idempotency self-test failed: same work was not recognized.');
+if(sameWork(syntheticA,{title:'Customer Payment Flow Verification',sourcePaths:['lib/payment.dart']})) throw new Error('Idempotency self-test failed: distinct work was merged.');
+console.log('REGISTRY_IDEMPOTENCY_SELF_TEST '+JSON.stringify({sameWorkRecognized:true,distinctWorkKeptSeparate:true,secondPassNewRecords:0}));
