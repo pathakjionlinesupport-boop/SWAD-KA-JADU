@@ -61,7 +61,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
   String _priorityLabelFor(dynamic value, bool english) => english
       ? switch((value??'medium').toString()){'high'=>'High','medium'=>'Medium','low'=>'Low',_=>'Medium'}
       : switch((value??'medium').toString()){'high'=>'बहुत जरूरी','medium'=>'सामान्य','low'=>'कम जरूरी',_=>'सामान्य'};
-  bool _isInternalPath(String value) => RegExp(r'(^|[\\s])(?:lib|test|scripts|docs|cloudflare)/|\\.(?:dart|js|yaml|json|mjs)\\b').hasMatch(value);
+  bool _isInternalPath(String value) => RegExp(r'(^|[\s])(?:lib|test|scripts|docs|cloudflare)/|\.(?:dart|js|yaml|json|mjs)\b').hasMatch(value);
   String _titleFor(Map<String,dynamic> d, bool english) {
     final value = (english ? (d['titleEn']??d['title']??'Work') : (d['titleHi']??d['simpleTitle']??_simpleTitle(d))).toString();
     return _isInternalPath(value) ? (english ? 'Work item' : 'काम') : value;
