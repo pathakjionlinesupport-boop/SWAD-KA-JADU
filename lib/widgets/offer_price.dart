@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/menu_item_store.dart';
+import 'global_money_text.dart';
 
 /// Displays the actual sale price, original price and savings together.
 class OfferPrice extends StatelessWidget {
@@ -17,10 +18,10 @@ class OfferPrice extends StatelessWidget {
       runSpacing: 3,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text('₹${(hasOffer ? item.salePrice : item.price).toStringAsFixed(2)}',
+        GlobalMoneyText(amountInr: hasOffer ? item.salePrice : item.price,
           style: TextStyle(color: priceColor, fontWeight: FontWeight.w900, fontSize: 14)),
         if (hasOffer) ...[
-          Text('₹${item.price.toStringAsFixed(2)}',
+          GlobalMoneyText(amountInr: item.price,
             style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant,
               decoration: TextDecoration.lineThrough, fontSize: 12)),
           Container(
@@ -30,8 +31,10 @@ class OfferPrice extends StatelessWidget {
             child: Text(hi ? '${item.discountPercent}% छूट' : '${item.discountPercent}% OFF',
               style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 10)),
           ),
-          Text(hi ? 'बचत ₹${savings.toStringAsFixed(2)}' : 'Save ₹${savings.toStringAsFixed(2)}',
-            style: TextStyle(color: priceColor, fontWeight: FontWeight.w600, fontSize: 11)),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(hi ? 'बचत ' : 'Save ', style: TextStyle(color: priceColor, fontWeight: FontWeight.w600, fontSize: 11)),
+            GlobalMoneyText(amountInr: savings, style: TextStyle(color: priceColor, fontWeight: FontWeight.w600, fontSize: 11)),
+          ]),
         ],
       ],
     );
