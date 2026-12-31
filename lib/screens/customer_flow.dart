@@ -481,7 +481,7 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
         if (existingPhone.isNotEmpty) {
           await _secureStorage.write(key: 'swad_customer_profile_phone_v1', value: existingPhone);
         }
-        if (number is int && number > 0) {
+        if (number > 0) {
           await _secureStorage.write(key: 'swad_customer_profile_id_v1',
             value: 'SSG-CUS-${number.toString().padLeft(6, '0')}');
         }
