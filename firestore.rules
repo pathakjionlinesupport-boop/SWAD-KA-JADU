@@ -310,6 +310,27 @@ service cloud.firestore {
 
     // Customer orders are submitted by the authenticated customer and are visible
     // only to that customer and the two approved owner accounts.
+    match /productOrderLinks/{productId} {
+      allow get, list: if isApprovedAdmin();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['productId','orderCount','lastOrderId','updatedAt'])
+        && request.resource.data.productId == productId
+        && request.resource.data.orderCount == 1
+        && request.resource.data.lastOrderId is string
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.productIds.hasAny([productId])
+        && request.resource.data.updatedAt == request.time;
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['orderCount','lastOrderId','updatedAt'])
+        && request.resource.data.productId == resource.data.productId
+        && request.resource.data.orderCount == resource.data.orderCount + 1
+        && request.resource.data.lastOrderId is string
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId)).data.productIds.hasAny([productId])
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
     match /orders/{orderId} {
       allow get, list: if isApprovedAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if signedIn()
