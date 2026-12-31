@@ -9,7 +9,6 @@ import '../services/ai_command_orchestrator.dart' show AiCommandOrchestrator;
 import '../services/admin_draft_store.dart';
 import '../services/intelligent_diary_service.dart';
 import '../services/auth_link_inbox.dart';
-import 'admin_smart_draft_box_screen.dart';
 import '../services/owner_security_service.dart';
 import '../ai/ai_provider_defaults.dart';
 import '../ai/ai_handover_context.dart';
@@ -451,10 +450,9 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
               title: Text('सामान्य सवाल-जवाब — PIN नहीं')),
             const ListTile(dense: true, leading: Icon(Icons.lock_outline),
               title: Text('सुरक्षित कमांड सीधे · जरूरी मंजूरी पर Draft — PIN + fingerprint')),
-            ListTile(dense: true, leading: const Icon(Icons.inventory_2_outlined),
-              title: const Text('Smart Draft Box जाँचना / Accept / Reject'),
-              trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 15),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminSmartDraftBoxScreen()))),
+            const ListTile(dense: true, leading: Icon(Icons.bolt_rounded),
+              title: Text('कमांड: नौकरी लाओ · नई स्कीम लाओ · विवाह मैच करो · गाड़ी मैच करो'),
+              subtitle: Text('हर कमांड पहले Smart Draft Box में आएगी; Accept के बाद ही काम चलेगा।')),
             ListTile(dense: true, leading: const Icon(Icons.terminal_rounded),
               title: const Text('GitHub Build की खबर चैट में'), onTap: _checkBuilds),
             ListTile(dense: true, leading: const Icon(Icons.restore_rounded),
