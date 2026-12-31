@@ -25,7 +25,7 @@ void main() {
     );
     expect(find.text('पोस्टर'), findsOneWidget);
 
-    await tester.ensureVisible(find.byType(TextField));
+    await tester.drag(find.byType(ListView), const Offset(0, 1000));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'poster');
     await tester.pumpAndSettle();
