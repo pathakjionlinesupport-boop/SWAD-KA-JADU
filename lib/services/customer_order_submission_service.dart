@@ -179,6 +179,7 @@ class CustomerOrderSubmissionService {
       'deliveryLatitude': deliveryLatitude,
       'deliveryLongitude': deliveryLongitude,
       'items': localItems,
+      'productIds': localItems.map((item) => item['productId']).whereType<String>().toSet().toList(),
       'total': localTotal,
       'itemCount': calculatedCount,
       'utr': cleanUtr,
