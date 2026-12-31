@@ -14,7 +14,7 @@ class SensitiveActionConfirmation {
           const SizedBox(height: 12),
           TextField(
             controller: controller, obscureText: true, keyboardType: TextInputType.number,
-            maxLength: 12, decoration: const InputDecoration(labelText: serviceText(dialogContext, 'Admin PIN'), counterText: ''),
+            maxLength: 12, decoration: InputDecoration(labelText: serviceText(dialogContext, 'Admin PIN'), counterText: ''),
           ),
           const SizedBox(height: 6),
           Text(serviceText(dialogContext, 'अगले चरण में PIN सत्यापन और डिवाइस fingerprint/biometric दोनों जाँचे जाएँगे। किसी भी जाँच में विफलता पर Delete रुक जाएगा।'), style: TextStyle(fontSize: 12)),
