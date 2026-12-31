@@ -17,6 +17,7 @@ import 'admin_trash_screen.dart';
 import 'admin_gemini_chat_screen.dart';
 import 'admin_smart_manual_guide_screen.dart';
 import 'admin_ai_rules_screen.dart';
+import 'admin_ai_permission_screen.dart';
 import 'admin_platform_catalogue_screen.dart';
 import 'admin_food_editor_screen.dart';
 import 'admin_topic_editor_screen.dart';
@@ -70,6 +71,7 @@ class _AdminManualSettingsScreenState extends State<AdminManualSettingsScreen> {
     _ManualBox('AI / Diary', 'नियम किताब, Intelligent Diary, कार्य सूची, AI Provider और Update', 'diary manual ai provider update rollback build',
       _ManualGroupScreen(title: 'AI / Diary', links: [
         _ManualLink('नियम किताब', 'AI के लिए ऐप के नियम; Admin ही बदल सकता है', const AdminAiRulesScreen()),
+        _ManualLink('अनुमति और Admin मंजूरी', 'किस अनुमति की जरूरत, कारण, खतरा, दूसरा रास्ता और आपका दर्ज निर्णय', const AdminAiPermissionScreen()),
         _ManualLink('Smart Manual Guide', 'हर काम की खोज, Chat कमांड, Manual steps, Draft और सुरक्षा नियम', const AdminSmartManualGuideScreen()),
         _ManualLink('डायरी और Work Registry', 'Intelligent Diary, Owner Manual और Work Registry', const AdminOperationsHubScreen()),
         _ManualLink('AI Provider', 'मौजूदा Provider / Model और connection check', const AdminAiProviderScreen()),
