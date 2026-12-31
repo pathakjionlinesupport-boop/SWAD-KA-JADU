@@ -1177,6 +1177,7 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
                     deliveryLongitude: widget.longitude,
                     utr: widget.utr,
                     items: items.map((line) => {
+                      'productId': line.item.id,
                       'name': line.item.name,
                       'price': line.item.salePrice,
                       'quantity': line.quantity,
