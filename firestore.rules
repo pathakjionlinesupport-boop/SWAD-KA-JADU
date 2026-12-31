@@ -1950,6 +1950,16 @@ service cloud.firestore {
 
     // Gemini matching proposals are visible and mutable only by the two verified admins.
     // Gemini writes through the authenticated admin app; participants never see drafts.
+    match /dailyTopicSettings/{topicId} {
+      allow read: if true;
+      allow create, update: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['enabled','content','updatedAt'])
+        && (!request.resource.data.keys().hasAny(['enabled']) || request.resource.data.enabled is bool)
+        && (!request.resource.data.keys().hasAny(['content']) || (request.resource.data.content is string && request.resource.data.content.size() <= 4000))
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
     match /adminTrash/{trashId} {
       allow get, list: if isApprovedAdmin();
       allow create: if isApprovedAdmin()
