@@ -21,8 +21,10 @@ class AppSettings {
   final ValueNotifier<String> city = ValueNotifier<String>('');
   bool welcomeCompleted = false;
 
+  static String _supportedLanguage(String? value) => value == 'en' ? 'en' : 'hi';
+
   Future<void> load() async {
-    language.value = await _storage.read(key: _languageKey) ?? 'hi';
+    language.value = _supportedLanguage(await _storage.read(key: _languageKey));
     country.value = (await _storage.read(key: _countryKey) ?? 'IN').toUpperCase();
     countryName.value = await _storage.read(key: _countryNameKey) ?? (country.value == 'IN' ? 'India' : country.value);
     currencyCode.value = (await _storage.read(key: _currencyKey) ?? (country.value == 'IN' ? 'INR' : '')).toUpperCase();
@@ -33,13 +35,13 @@ class AppSettings {
   }
 
   Future<void> saveSelection({required String languageCode, required String countryCode, String? countryDisplayName, String? currency, String? cityName}) async {
-    language.value = languageCode;
+    language.value = _supportedLanguage(languageCode);
     country.value = countryCode.toUpperCase();
     countryName.value = (countryDisplayName ?? countryCode).trim();
     currencyCode.value = (currency ?? '').toUpperCase();
     city.value = (cityName ?? '').trim();
     welcomeCompleted = true;
-    await _storage.write(key: _languageKey, value: languageCode);
+    await _storage.write(key: _languageKey, value: language.value);
     await _storage.write(key: _countryKey, value: countryCode.toUpperCase());
     await _storage.write(key: _countryNameKey, value: countryName.value);
     await _storage.write(key: _currencyKey, value: currencyCode.value);
@@ -48,8 +50,8 @@ class AppSettings {
   }
 
   Future<void> changeLanguage(String languageCode) async {
-    language.value = languageCode;
-    await _storage.write(key: _languageKey, value: languageCode);
+    language.value = _supportedLanguage(languageCode);
+    await _storage.write(key: _languageKey, value: language.value);
   }
 
   Future<void> changeThemeMode(String mode) async {
