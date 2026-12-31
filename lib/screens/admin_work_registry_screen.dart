@@ -83,57 +83,60 @@ class AdminWorkRegistryScreen extends StatelessWidget {
     return t is Timestamp?DateTime.now().difference(t.toDate()).inDays:0;
   }
   Future<void> _start(BuildContext context, QueryDocumentSnapshot<Map<String,dynamic>> doc) async {
+    final english=Localizations.localeOf(context).languageCode == 'en';
     final db=FirebaseFirestore.instance, task=doc.reference, control=db.collection('adminWorkRegistryControl').doc('current');
     try {
       final alreadyRunning=await db.collection('adminWorkRegistry').where('status',isEqualTo:'running').limit(1).get();
-      if(alreadyRunning.docs.any((item)=>item.id!=doc.id)) throw StateError('पहले चल रहा काम पूरा/अटका दर्ज करें: ${alreadyRunning.docs.first.data()['title']??alreadyRunning.docs.first.id}');
+      if(alreadyRunning.docs.any((item)=>item.id!=doc.id)) throw StateError(english?'Finish or mark the current task blocked before starting another.':'पहले चल रहा काम पूरा करें या अटका दर्ज करें।');
       await db.runTransaction((tx) async {
         final lock=await tx.get(control), current=await tx.get(task);
-        if(!current.exists) throw StateError('कार्य सूची से हट गया।');
+        if(!current.exists) throw StateError(english?'This task is no longer available.':'यह काम अभी उपलब्ध नहीं है।');
         final active=(lock.data()?['activeTaskId']??'').toString();
-        if(active.isNotEmpty && active!=doc.id) throw StateError('पहले चल रहा काम पूरा/रोकें: $active');
+        if(active.isNotEmpty && active!=doc.id) throw StateError(english?'Finish or stop the active task first.':'पहले चल रहा काम पूरा करें या रोकें।');
         final d=current.data()!;
-        if((d['status']??'pending')=='running' && active!=doc.id) throw StateError('दूसरा काम पहले से चल रहा है।');
+        if((d['status']??'pending')=='running' && active!=doc.id) throw StateError(english?'Another task is already running.':'दूसरा काम पहले से चल रहा है।');
         if(d['permissionRequired']==true) {
           final approvals=await db.collection('adminAiPermissions').where('taskId',isEqualTo:doc.id).limit(20).get();
-          if(!approvals.docs.any((item)=>item.data()['approved']==true)) throw StateError('इस काम की अनुमति अभी मंजूर नहीं है। पहले अनुमति स्क्रीन से मंजूरी लें।');
+          if(!approvals.docs.any((item)=>item.data()['approved']==true)) throw StateError(english?'Approval is required before this task can start.':'यह काम शुरू करने से पहले अनुमति मंजूर होना जरूरी है।');
         }
         final attempts=List<Map<String,dynamic>>.from((d['attempts'] as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
         attempts.add({'action':'start','at':Timestamp.now(),'by':FirebaseAuth.instance.currentUser?.uid??'admin'});
         tx.set(control,{'activeTaskId':doc.id,'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
         tx.update(task,{'status':'running','startedAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp(),'attempts':attempts.take(30).toList()});
       });
-      if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('एकमात्र सक्रिय कार्य शुरू हुआ।')));
-    } catch(e) { if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Bad state: ','')))); }
+      if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'The task has started.':'काम शुरू हो गया है।')));
+    } catch(e) { if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Could not start the task. Check its status and approval.':'काम शुरू नहीं हुआ। उसकी स्थिति और अनुमति जाँचें।'))); }
   }
   Future<void> _finish(BuildContext context, QueryDocumentSnapshot<Map<String,dynamic>> doc) async {
+    final english=Localizations.localeOf(context).languageCode == 'en';
     final evidence=TextEditingController();
     final accepted=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('पूरा होने का सबूत'),
-      content:TextField(controller:evidence,minLines:3,maxLines:6,decoration:const InputDecoration(labelText:'जाँचने योग्य प्रमाण / लिंक / परीक्षण परिणाम',border:OutlineInputBorder())),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('रद्द')),FilledButton(onPressed:()=>Navigator.pop(ctx,evidence.text.trim().length>=12),child:const Text('सबूत जमा करें'))]));
+      title:Text(english?'Proof of completion':'पूरा होने का सबूत'),
+      content:TextField(controller:evidence,minLines:3,maxLines:6,decoration:InputDecoration(labelText:english?'Verifiable proof / link / test result':'जाँचने योग्य प्रमाण / लिंक / परीक्षण परिणाम',border:const OutlineInputBorder())),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(english?'Cancel':'रद्द')),FilledButton(onPressed:()=>Navigator.pop(ctx,evidence.text.trim().length>=12),child:Text(english?'Submit proof':'सबूत जमा करें'))]));
     if(accepted!=true){evidence.dispose();return;}
     try {
       final db=FirebaseFirestore.instance, control=db.collection('adminWorkRegistryControl').doc('current');
       await db.runTransaction((tx)async{
         final lock=await tx.get(control), current=await tx.get(doc.reference);
-        if((lock.data()?['activeTaskId']??'')!=doc.id) throw StateError('यह काम अभी सक्रिय काम नहीं है।');
-        if(!current.exists || (current.data()?['status']??'')!='running') throw StateError('कार्य running स्थिति में नहीं है।');
+        if((lock.data()?['activeTaskId']??'')!=doc.id) throw StateError(english?'This is not the active task.':'यह अभी चल रहा काम नहीं है।');
+        if(!current.exists || (current.data()?['status']??'')!='running') throw StateError(english?'The task is not in the running state.':'काम अभी चलने की स्थिति में नहीं है।');
         tx.update(doc.reference,{'status':'done','evidence':evidence.text.trim(),'completedAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp()});
         tx.set(control,{'activeTaskId':'','updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
       });
-      if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('सबूत सहित कार्य पूरा दर्ज हुआ। अब अगला कार्य शुरू हो सकता है।')));
-    }catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}
+      if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Completion was saved with proof. The next task can start.':'प्रमाण सहित काम पूरा दर्ज हुआ। अब अगला काम शुरू हो सकता है।')));
+    }catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Could not save completion. Please try again.':'काम पूरा दर्ज नहीं हुआ। कृपया दोबारा प्रयास करें।')));}
     evidence.dispose();
   }
   Future<void> _block(BuildContext context, QueryDocumentSnapshot<Map<String,dynamic>> doc) async {
+    final english=Localizations.localeOf(context).languageCode == 'en';
     final reason=TextEditingController(), tried=TextEditingController();
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('काम अटका है — विवरण'),
+      title:Text(english?'Task blocked — details':'काम अटका है — विवरण'),
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        TextField(controller:reason,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'ठीक कारण',border:OutlineInputBorder())),
-        const SizedBox(height:10),TextField(controller:tried,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'आज क्या-क्या आज़माया',border:OutlineInputBorder()))])),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('रद्द')),FilledButton(onPressed:()=>Navigator.pop(ctx,reason.text.trim().length>=8&&tried.text.trim().length>=8),child:const Text('अटका दर्ज करें'))]));
+        TextField(controller:reason,minLines:2,maxLines:4,decoration:InputDecoration(labelText:english?'Exact reason':'ठीक कारण',border:const OutlineInputBorder())),
+        const SizedBox(height:10),TextField(controller:tried,minLines:2,maxLines:4,decoration:InputDecoration(labelText:english?'What was tried today':'आज क्या-क्या आज़माया',border:const OutlineInputBorder()))])),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(english?'Cancel':'रद्द')),FilledButton(onPressed:()=>Navigator.pop(ctx,reason.text.trim().length>=8&&tried.text.trim().length>=8),child:Text(english?'Mark blocked':'अटका दर्ज करें'))]));
     if(ok!=true){reason.dispose();tried.dispose();return;}
     try{
       final d=doc.data(), oldReason=(d['reason']??'').toString(), repeat=(d['repeatReasonCount'] as num?)?.toInt()??0;
@@ -145,8 +148,8 @@ class AdminWorkRegistryScreen extends StatelessWidget {
         'attempts':attempts.take(30).toList(),'updatedAt':FieldValue.serverTimestamp()});
       final control=FirebaseFirestore.instance.collection('adminWorkRegistryControl').doc('current');
       await FirebaseFirestore.instance.runTransaction((tx)async{final s=await tx.get(control);if((s.data()?['activeTaskId']??'')==doc.id)tx.set(control,{'activeTaskId':'','updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));});
-      if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('अटका दर्ज हुआ। जिम्मेदारी नहीं बदली गई।')));
-    }catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('दर्ज नहीं हुआ: $e')));}
+      if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Task marked blocked. Ownership was not changed.':'काम अटका दर्ज हुआ। जिम्मेदारी नहीं बदली गई।')));
+    }catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Could not save the blocked status. Please try again.':'अटका हुआ दर्ज नहीं हुआ। कृपया दोबारा प्रयास करें।')));}
     reason.dispose();tried.dispose();
   }
 
