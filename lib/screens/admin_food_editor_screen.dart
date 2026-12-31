@@ -9,6 +9,32 @@ import '../services/firestore_trash_service.dart';
 import '../services/trash_action_coordinator.dart';
 import '../widgets/product_image.dart';
 
+IconData _categoryIconData(int codePoint) {
+  const available = <IconData>[
+    Icons.breakfast_dining_rounded,
+    Icons.rice_bowl_rounded,
+    Icons.local_pizza_rounded,
+    Icons.ramen_dining_rounded,
+    Icons.soup_kitchen_rounded,
+    Icons.fastfood_rounded,
+    Icons.tapas_rounded,
+    Icons.lunch_dining_rounded,
+  ];
+  return available.firstWhere(
+    (icon) => icon.codePoint == codePoint,
+    orElse: () => Icons.fastfood_rounded,
+  );
+}
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import '../services/menu_item_store.dart';
+import '../services/product_cloud_store.dart';
+import '../services/product_category_catalog_service.dart';
+import '../services/firestore_trash_service.dart';
+import '../services/trash_action_coordinator.dart';
+import '../widgets/product_image.dart';
+
 class AdminFoodEditorScreen extends StatefulWidget {
   const AdminFoodEditorScreen({super.key});
   @override
@@ -158,7 +184,7 @@ class _AdminFoodEditorScreenState extends State<AdminFoodEditorScreen> {
       return ListView(padding: const EdgeInsets.all(12), children: [
         for (final category in categories)
           Card(child: ListTile(
-            leading: Icon(IconData(category.iconCodePoint, fontFamily: 'MaterialIcons')),
+            leading: Icon(_categoryIconData(category.iconCodePoint)),
             title: Text(category.name, style: const TextStyle(fontWeight: FontWeight.w800)),
             subtitle: Text(category.id),
             trailing: Wrap(spacing: 0, crossAxisAlignment: WrapCrossAlignment.center, children: [
