@@ -1246,17 +1246,31 @@ service cloud.firestore {
     match /adminAiPermissions/{permissionId} {
       allow get, list: if isApprovedAdmin();
       allow create: if isApprovedAdmin()
-        && request.resource.data.keys().hasOnly(['permissionId','permission','purpose','risk','alternative','approved','approvedAt','approvedBy','createdAt'])
+        && request.resource.data.keys().hasOnly(['permissionId','permission','purpose','risk','alternative','approved','approvedAt','approvedBy','createdAt','taskId','requestedBy'])
         && request.resource.data.permissionId == permissionId
         && request.resource.data.permission is string && request.resource.data.permission.size() <= 300
         && request.resource.data.purpose is string && request.resource.data.purpose.size() <= 1000
         && request.resource.data.risk is string && request.resource.data.risk.size() <= 1000
         && request.resource.data.alternative is string && request.resource.data.alternative.size() <= 1000
         && request.resource.data.approved is bool
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        && (!request.resource.data.keys().hasAny(['taskId']) || (request.resource.data.taskId is string && request.resource.data.taskId.size() <= 100))
+        && (!request.resource.data.keys().hasAny(['requestedBy']) || request.resource.data.requestedBy == request.auth.uid);
       allow update: if isApprovedAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approved','approvedAt','approvedBy'])
-        && request.resource.data.approved is bool;
+        && request.resource.data.approved is bool
+        && request.resource.data.approvedAt == request.time
+        && request.resource.data.approvedBy == request.auth.uid;
+      allow delete: if false;
+    }
+    // A single Admin-only lease serializes registry work across devices.
+    match /adminWorkRegistryControl/{controlId} {
+      allow get, list: if isApprovedAdmin();
+      allow create, update: if isApprovedAdmin()
+        && controlId == 'current'
+        && request.resource.data.keys().hasOnly(['activeTaskId','updatedAt'])
+        && request.resource.data.activeTaskId is string
+        && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }
 
