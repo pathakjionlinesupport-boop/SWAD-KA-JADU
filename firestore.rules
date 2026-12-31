@@ -1246,7 +1246,7 @@ service cloud.firestore {
     match /adminAiPermissions/{permissionId} {
       allow get, list: if isApprovedAdmin();
       allow create: if isApprovedAdmin()
-        && request.resource.data.keys().hasOnly(['permissionId','permission','purpose','risk','alternative','approved','approvedAt','approvedBy','createdAt','taskId','requestedBy'])
+        && request.resource.data.keys().hasOnly(['permissionId','permission','purpose','risk','alternative','approved','decision','approvedAt','approvedBy','createdAt','taskId','requestedBy'])
         && request.resource.data.permissionId == permissionId
         && request.resource.data.permission is string && request.resource.data.permission.size() <= 300
         && request.resource.data.purpose is string && request.resource.data.purpose.size() <= 1000
@@ -1257,8 +1257,9 @@ service cloud.firestore {
         && (!request.resource.data.keys().hasAny(['taskId']) || (request.resource.data.taskId is string && request.resource.data.taskId.size() <= 100))
         && (!request.resource.data.keys().hasAny(['requestedBy']) || request.resource.data.requestedBy == request.auth.uid);
       allow update: if isApprovedAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approved','approvedAt','approvedBy'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approved','decision','approvedAt','approvedBy'])
         && request.resource.data.approved is bool
+        && request.resource.data.decision in ['approved','rejected']
         && request.resource.data.approvedAt == request.time
         && request.resource.data.approvedBy == request.auth.uid;
       allow delete: if false;
