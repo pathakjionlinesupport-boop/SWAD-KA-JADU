@@ -318,7 +318,7 @@ service cloud.firestore {
           'recordId','serviceKey','countryCode','countryName','city','currencyCode','requestedCurrencyCode',
           'currencyConversionStatus','baseCurrencyCode','baseTotalInr','availabilityStatus','paymentMethod',
           'uid','customerEmail','customerName','customerPhone','deliveryAddress','deliveryLatitude','deliveryLongitude',
-          'items','total','itemCount','utr','orderStatus','paymentStatus','createdAt'
+          'items','productIds','total','itemCount','utr','orderStatus','paymentStatus','createdAt'
         ])
         && request.resource.data.keys().hasAll([
           'recordId','serviceKey','countryCode','countryName','city','currencyCode','requestedCurrencyCode',
@@ -345,6 +345,7 @@ service cloud.firestore {
         && request.resource.data.deliveryLatitude is number && request.resource.data.deliveryLatitude >= -90 && request.resource.data.deliveryLatitude <= 90
         && request.resource.data.deliveryLongitude is number && request.resource.data.deliveryLongitude >= -180 && request.resource.data.deliveryLongitude <= 180
         && request.resource.data.items is list && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 40
+        && request.resource.data.productIds is list && request.resource.data.productIds.size() > 0 && request.resource.data.productIds.size() <= 40
         && request.resource.data.total is number && request.resource.data.total > 0
         && request.resource.data.itemCount is int && request.resource.data.itemCount > 0
         && request.resource.data.utr is string
