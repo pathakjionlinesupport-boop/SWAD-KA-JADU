@@ -28,6 +28,7 @@ void main() {
     final route = worker.substring(start, end);
     expect(route, contains("SELECT rules_text, version FROM ai_governance_rules WHERE scope = 'customer'"));
     expect(route, contains('recordAiReadiness(env, "customer"'));
+    expect(route, contains('readyMessage: "I am ready"'));
     expect(route, contains('FIXED NON-EDITABLE RULES'));
     expect(route, contains('privateRequest'));
     expect(route, isNot(contains('body.rulesText')));
@@ -41,5 +42,7 @@ void main() {
     expect(rulesScreen, contains('नया नियम जोड़ें'));
     expect(rulesScreen, contains('आखिरी कस्टम नियम हटाएँ'));
     expect(rulesScreen, contains('_fixedRules'));
+    final service = File('lib/services/gemini_api_service.dart').readAsStringSync();
+    expect(service, contains("return 'I am ready\\n${answer.trim()}';"));
   });
 }
