@@ -1,5 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
+import 'package:astronomia/astronomia.dart' as astro;
+import 'package:astronomia/solar.dart' as solar;
+import 'package:astronomia/moonposition.dart' as moon;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../services/intelligent_diary_service.dart';
@@ -525,17 +529,73 @@ class DailyUpdateEngine {
   static const _festival=['व्रत/पर्व की स्थानीय तिथि सूर्योदय पंचांग से मिलाएँ।','चंद्र तिथि क्षेत्र के अनुसार बदल सकती है; स्थानीय पंचांग की पुष्टि करें।','आज के लिए कोई सत्यापित विशेष पर्व प्रविष्टि उपलब्ध नहीं है।'];
   int _idx(DateTime d,int n)=>DateTime(d.year,d.month,d.day).difference(DateTime(2020,1,1)).inDays % n;
   Map<String,String> _daily(DateTime d)=>{'सुविचार':_thoughts[_idx(d,_thoughts.length)],'कहानी':_stories[_idx(d,_stories.length)],'पहेली':_riddles[_idx(d,_riddles.length)],'श्लोक':_shlokas[_idx(d,_shlokas.length)],'चौपाई':_chaupais[_idx(d,_chaupais.length)],'सरकारी कागज':_govDocs[_idx(d,_govDocs.length)],'घरेलू नुस्खा':_homeTips[_idx(d,_homeTips.length)],'त्यौहार जानकारी':_festival[_idx(d,_festival.length)]};
-  Map<String,String> _panchang(DateTime d){
-    const syn=29.530588853;
-    final days=DateTime.utc(d.year,d.month,d.day,12).difference(DateTime.utc(2000,1,6,18,14)).inMinutes/1440.0;
-    final age=((days%syn)+syn)%syn;
-    final t=((age/syn)*30).floor().clamp(0,29)+1;
-    const names=['प्रतिपदा','द्वितीया','तृतीया','चतुर्थी','पंचमी','षष्ठी','सप्तमी','अष्टमी','नवमी','दशमी','एकादशी','द्वादशी','त्रयोदशी','चतुर्दशी','पूर्णिमा'];
-    final tn=t==30?'अमावस्या':names[(t-1)%15], pak=t<=15?'शुक्ल पक्ष':'कृष्ण पक्ष';
-    const months=['माघ','फाल्गुन','चैत्र','वैशाख','ज्येष्ठ','आषाढ़','श्रावण','भाद्रपद','आश्विन','कार्तिक','मार्गशीर्ष','पौष'];
-    final mi=((days/syn).floor()+1)%12;
-    final alert=(t==15||t==30)?'आज '+tn+' है; पूजा/व्रत का समय स्थानीय सूर्योदय पंचांग से जाँचें।':'आज '+pak+' '+tn+'; कोई अलग सत्यापित पर्व प्रविष्टि नहीं।';
-    return {'तिथि':pak+' '+tn+' (अनुमानित)','हिंदी महीना':months[mi]+' (चंद्र-चक्र अनुमान)','त्यौहार अलर्ट':alert};
+  double _normalizeDegrees(double value) => (value % 360 + 360) % 360;
+
+  double _elongationDegrees(double jd) {
+    final moonLongitude = astro.toDeg(moon.position(jd).lon);
+    final sunLongitude = astro.toDeg(solar.apparentLongitude(astro.j2000Century(jd)));
+    return _normalizeDegrees(moonLongitude - sunLongitude);
+  }
+
+  double _previousNewMoon(double jd) {
+    var newerJd = jd;
+    var newerAngle = _elongationDegrees(newerJd);
+    var olderJd = jd;
+    var olderAngle = newerAngle;
+    var found = false;
+    for (var hour = 1; hour <= 800; hour++) {
+      olderJd = jd - hour / 24.0;
+      olderAngle = _elongationDegrees(olderJd);
+      if (olderAngle > 300.0 && newerAngle < 60.0) {
+        found = true;
+        break;
+      }
+      newerJd = olderJd;
+      newerAngle = olderAngle;
+    }
+    if (!found) throw StateError('Previous astronomical new moon was not found.');
+    var low = olderJd;
+    var high = newerJd;
+    for (var i = 0; i < 42; i++) {
+      final mid = (low + high) / 2.0;
+      if (_elongationDegrees(mid) > 180.0) {
+        low = mid;
+      } else {
+        high = mid;
+      }
+    }
+    return (low + high) / 2.0;
+  }
+
+  Map<String,String> _panchang(DateTime d) {
+    final utc = d.toUtc();
+    final decimalDay = utc.day + (utc.hour + utc.minute / 60.0 + utc.second / 3600.0) / 24.0;
+    final jd = astro.calendarGregorianToJD(utc.year, utc.month, decimalDay);
+    final elongation = _elongationDegrees(jd);
+    final tithiNumber = (elongation / 12.0).floor().clamp(0, 29) + 1;
+    const tithis = ['प्रतिपदा','द्वितीया','तृतीया','चतुर्थी','पंचमी','षष्ठी','सप्तमी','अष्टमी','नवमी','दशमी','एकादशी','द्वादशी','त्रयोदशी','चतुर्दशी','पूर्णिमा'];
+    final paksha = tithiNumber <= 15 ? 'शुक्ल पक्ष' : 'कृष्ण पक्ष';
+    final tithiName = tithis[(tithiNumber - 1) % 15];
+    final newMoonJd = _previousNewMoon(jd);
+    final newMoonDate = astro.jdToCalendar(newMoonJd);
+    final newMoonSun = astro.toDeg(solar.apparentLongitude(astro.j2000Century(newMoonJd)));
+    final yearDecimal = newMoonDate.year + (newMoonDate.month - 1) / 12.0;
+    final lahiriAyanamsa = 23.853055 + (50.290966 / 3600.0) * (yearDecimal - 2000.0);
+    final siderealSun = _normalizeDegrees(newMoonSun - lahiriAyanamsa);
+    final solarSign = (siderealSun / 30.0).floor() % 12;
+    const amantaMonths = ['वैशाख','ज्येष्ठ','आषाढ़','श्रावण','भाद्रपद','आश्विन','कार्तिक','मार्गशीर्ष','पौष','माघ','फाल्गुन','चैत्र'];
+    final amantaIndex = solarSign;
+    final purnimantaIndex = (amantaIndex + (tithiNumber > 15 ? 1 : 0)) % 12;
+    final amanta = amantaMonths[amantaIndex];
+    final purnimanta = amantaMonths[purnimantaIndex];
+    final alert = (tithiNumber == 15 || tithiNumber == 30)
+      ? 'आज $tithiName है; व्रत/पर्व का स्थानीय निर्णय सूर्योदय पंचांग से जाँचें।'
+      : 'आज $paksha $tithiName है; स्थानीय पर्व-मुहूर्त अलग से सत्यापित करें।';
+    return {
+      'तिथि': '$paksha $tithiName',
+      'हिंदी महीना': '$purnimanta (पूर्णिमांत) / $amanta (अमान्त)',
+      'त्यौहार अलर्ट': alert,
+    };
   }
   Future<Map<String,String>> loadHomeCards() async {
     final now=DateTime.now(), result=<String,String>{};
@@ -561,13 +621,18 @@ class _DailyUpdateHomePanelState extends State<DailyUpdateHomePanel>{
   late Future<Map<String,String>> _future;
   @override void initState(){super.initState();_future=DailyUpdateEngine.instance.loadHomeCards();}
   @override Widget build(BuildContext context)=>FutureBuilder<Map<String,String>>(future:_future,builder:(context,snapshot){
+    final hi = Localizations.localeOf(context).languageCode != 'en';
     final data=snapshot.data??const <String,String>{};
-    final visible=<String>['तिथि','हिंदी महीना','त्यौहार अलर्ट','सुविचार','कहानी','पहेली','श्लोक','चौपाई','सरकारी कागज','घरेलू नुस्खा'].where(data.containsKey).toList();
+    const keys=<String>['तिथि','हिंदी महीना','त्यौहार अलर्ट','सुविचार','कहानी','पहेली','श्लोक','चौपाई','सरकारी कागज','घरेलू नुस्खा'];
+    final labels=hi
+      ? const <String,String>{'तिथि':'तिथि','हिंदी महीना':'हिंदी महीना','त्यौहार अलर्ट':'पर्व सूचना','सुविचार':'सुविचार','कहानी':'कहानी','पहेली':'पहेली','श्लोक':'श्लोक','चौपाई':'चौपाई','सरकारी कागज':'सरकारी दस्तावेज़','घरेलू नुस्खा':'घर की सुरक्षा'}
+      : const <String,String>{'तिथि':'Tithi','हिंदी महीना':'Hindu month','त्यौहार अलर्ट':'Festival note','सुविचार':'Thought','कहानी':'Story','पहेली':'Riddle','श्लोक':'Shloka','चौपाई':'Chaupai','सरकारी कागज':'Government documents','घरेलू नुस्खा':'Home safety'};
+    final visible=keys.where(data.containsKey).toList();
     if(visible.isEmpty)return const SizedBox.shrink();
     return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Row(children:[const Expanded(child:Text('आज की जानकारी',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900))),IconButton(tooltip:'फिर से अपडेट करें',onPressed:()=>setState(()=>_future=DailyUpdateEngine.instance.loadHomeCards()),icon:const Icon(Icons.refresh))]),
-      GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,childAspectRatio:2.8,crossAxisSpacing:8,mainAxisSpacing:8),itemCount:visible.length,itemBuilder:(context,index){final key=visible[index];return Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(12)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Text(key,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800)),Text(data[key]!,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12))]));}),
-      Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const DailyCategoriesScreen())),icon:const Icon(Icons.grid_view),label:const Text('सभी सेवाएँ देखें')))
+      Row(children:[Expanded(child:Text(hi?'आज की जानकारी':'Today at a glance',style:const TextStyle(fontSize:18,fontWeight:FontWeight.w900))),IconButton(tooltip:hi?'फिर से अपडेट करें':'Refresh',onPressed:()=>setState(()=>_future=DailyUpdateEngine.instance.loadHomeCards()),icon:const Icon(Icons.refresh))]),
+      GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,childAspectRatio:2.8,crossAxisSpacing:8,mainAxisSpacing:8),itemCount:visible.length,itemBuilder:(context,index){final key=visible[index];return Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(12)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Text(labels[key]!,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800)),Text(data[key]!,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12))]));}),
+      Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const DailyCategoriesScreen())),icon:const Icon(Icons.grid_view),label:Text(hi?'सभी सेवाएँ देखें':'Browse all categories')))
     ]);
   });
 }
@@ -579,10 +644,11 @@ class _DailyCategoriesScreenState extends State<DailyCategoriesScreen>{
  final controller=TextEditingController(); String query='';
  @override void dispose(){controller.dispose();super.dispose();}
  @override Widget build(BuildContext context){
+  final hi=Localizations.localeOf(context).languageCode!='en';
   final filtered=dailyServiceCatalogue.where((e)=>('${e.category} ${e.name}').toLowerCase().contains(query.toLowerCase())).toList();
-  return Scaffold(appBar:AppBar(title:const Text('दैनिक सेवाएँ • 500')),body:Column(children:[
-   Padding(padding:const EdgeInsets.all(12),child:TextField(controller:controller,onChanged:(v)=>setState(()=>query=v),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'सेवा या कैटेगरी खोजें',border:OutlineInputBorder()))),
-   Expanded(child:ListView.builder(itemCount:filtered.length,itemBuilder:(context,index){final item=filtered[index];return ListTile(title:Text(item.name),subtitle:Text(item.category),trailing:const Icon(Icons.chevron_right),onTap:()=>showDialog(context:context,builder:(_)=>AlertDialog(title:Text(item.name),content:Text('यह सेवा सूची में पंजीकृत है। लाइव डेटा उपलब्ध होने पर ही अपडेट कार्ड दिखेगा।'),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('ठीक है'))])));}))
+  return Scaffold(appBar:AppBar(title:Text(hi?'दैनिक सेवाएँ • 500':'Daily services • 500')),body:Column(children:[
+   Padding(padding:const EdgeInsets.all(12),child:TextField(controller:controller,onChanged:(v)=>setState(()=>query=v),decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:hi?'सेवा या कैटेगरी खोजें':'Search service or category',border:const OutlineInputBorder()))),
+   Expanded(child:ListView.builder(itemCount:filtered.length,itemBuilder:(context,index){final item=filtered[index];return ListTile(title:Text(item.name),subtitle:Text(item.category),trailing:const Icon(Icons.chevron_right),onTap:()=>showDialog(context:context,builder:(_)=>AlertDialog(title:Text(item.name),content:Text(hi?'यह सेवा सूची में पंजीकृत है। लाइव डेटा उपलब्ध होने पर ही अपडेट कार्ड दिखेगा।':'This item is registered in the catalogue. An update card appears only when verified data is available.'),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:Text(hi?'ठीक है':'Close'))])));}))
   ]));
  }
 }
