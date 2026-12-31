@@ -53,12 +53,13 @@ jobs:
             Owner policy: read-only analysis, test writing and safe non-destructive code changes = Gemini; integration requiring judgement/coordination = रजिया; phone UI testing, owner decision, secrets, destructive/payment/security/access changes = Admin.
             केवल valid JSON लौटाएं: {"tasks":[...]}। अधिकतम 80 tasks। कोई defect न मिले तो invent न करें; वास्तविक coverage/verification tasks बनाएं।
             Repository path अस्तित्व में होना चाहिए। No code changes.
-      - name: Publish tasks to Firestore (preserve existing work and evidence)
+      - name: Generate read-only registry report (Firestore writes disabled)
         env:
           GEMINI_SUMMARY: ${{ steps.gemini.outputs.summary }}
           GEMINI_OUTCOME: ${{ steps.gemini.outcome }}
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
           FIREBASE_PROJECT_ID: swad-ka-jadu
+          REGISTRY_MODE: report-only
         run: |
           npm install --no-save firebase-admin
           node scripts/publish_admin_work_registry.mjs
@@ -67,4 +68,4 @@ jobs:
         if: always()
         run: |
           echo "Gemini step outcome: ${{ steps.gemini.outcome }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "Registry publishing is verified by the publisher's Firestore read-back." >> "$GITHUB_STEP_SUMMARY"
+          echo "Registry audit is report-only: Firestore writes, updates, merges and deletes are disabled." >> "$GITHUB_STEP_SUMMARY"
