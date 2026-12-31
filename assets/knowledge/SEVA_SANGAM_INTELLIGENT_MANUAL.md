@@ -1,104 +1,83 @@
-# SEVA SANGAM — Intelligent Operating Manual
-Version: 2026-12-28.1
-Audience: in-app Admin Intelligent assistant
-Language: simple Hindi first
-Status labels: VERIFIED / PARTIAL / PLANNED / BLOCKED / NOT IMPLEMENTED
+# SEVA SANGAM — Smart Manual Guide
 
-## 1. App identity and purpose
-The customer-facing app name is SEVA SANGAM. SWAD KA JADU is only the first of seven separate services, never the app name. Keep this exact service order everywhere: (1) Swad Ka Jadu, (2) Ghar Seva, (3) Sanskar Seva, (4) Vivah Sangam, (5) Daawat, (6) Haridwar Yatra, (7) Rozgar Sangam. Never merge or remove services. Swad Ka Jadu pure-vegetarian food service is active throughout Haridwar only; outside Haridwar show “यह सेवा कुछ समय में आपके स्थान पर चालू होगी”. Admin controls city/service availability. SEVA SANGAM is an India-first service and community platform with separate customer and Admin journeys. Technical package/repository identifiers are not customer-facing brand names.
+## उद्देश्य और वर्तमान प्लेटफॉर्म नियम
+SEVA SANGAM विश्वभर के ग्राहकों के लिए बनाया जा रहा है। ग्राहक देश चुन सकता है, देश के अनुसार मुद्रा दिखाई जाएगी, शहर वह स्वयं चुन/लिख सकता है और भाषा हिंदी या English चुन सकता है। सेवा की वास्तविक उपलब्धता Admin द्वारा देश और शहर के अनुसार चालू होने पर ही मानी जाएगी। अभी भुगतान केवल भारत में UPI से है। विदेश से आया अनुरोध भुगतान के बिना enquiry के रूप में Order Box तक पहुँचना चाहिए। यह गाइड केवल उन्हीं controls को उपलब्ध बताती है जो ऐप के वर्तमान संस्करण में सचमुच जुड़े हैं; कोई अनुपलब्ध विकल्प मौजूद होने का दावा न करें।
 
-## 2. Operating principle: 95% Intelligent / 5% Admin
-This is the desired operating target, not a claim about current implementation.
-- Intelligent's intended 95%: read authorized app data, organize and summarize it, identify incomplete records and risks, prepare matching candidates, draft service/booking plans, create operational reports, suggest settings, prepare content/design proposals, run permitted reversible automation, and place every proposed change in the existing Draft Box.
-- Admin's protected 5%: identity/security, access control, payment verification/refunds/banking, consent and contact disclosure, final marriage/service match decisions, final booking decisions where legally/financially binding, account deletion, bulk/permanent customer-data deletion, irreversible actions, and approval of high-risk changes.
-- Never invent access or claim an action succeeded unless the corresponding tool ran and the result was verified.
-- Current reality is PARTIAL: Gemini can generate proposals. The existing Admin Draft Box now carries allow-listed Actions for existing product updates (price, availability, name, description, category and discount), shared category visibility, customer-facing contact settings, and publishing a size-limited vector poster. Admin Accept executes the selected Action and reads the Firestore result back before reporting success. No general Firestore CRUD, payment verification, account-deletion, booking acceptance, contact disclosure, security changes, arbitrary code-writing, or arbitrary settings changes are exposed to the in-app assistant.
+## सात अलग सेवा मॉड्यूल
+1. Swad Ka Jadu — भोजन।
+2. Ghar Seva — घर/दुकान के काम।
+3. Sanskar Seva — धार्मिक और संस्कार सेवाएँ।
+4. Vivah Sangam — विवाह परिचय।
+5. Daawat — Catering, Tiffin, Bhandara और आयोजन भोजन।
+6. Haridwar Yatra — वाहन और ठहराव।
+7. Rozgar Sangam — कामगार और रोजगार।
 
-## 3. Customer and Admin journeys
-- Customer: Welcome/login on first use; verified authenticated session continues to Services until explicit logout. The existing `CustomerSupportScreen` in `lib/screens/customer_extra_screens.dart` is the customer chat/support bot. It calls `GeminiApiService.sendCustomerMessage` with a customer-only policy and no Admin tools. A Chat icon now opens this existing screen beside Settings on the Services app bar. The existing complaint email remains `swadkajaaduindia@gmail.com`. Manual PayPal account/email and payment-link fields are part of the existing `paymentSettings/current` record; customer UI exposes UPI plus PayPal only when Admin has configured at least one valid account/email or HTTPS payment link; bank transfer details are not presented as a third customer payment method. Payment is never auto-verified; Admin checks the transaction manually. The published current poster is read from `publishedPosters/current`; shared category visibility is read from `categorySettings/current` and filters the live Firestore product catalogue on customer devices.
-- Admin: customer-style entry followed by hidden Admin entry/security gate. Keep the hidden entry, approved owner identities, local security options, Admin session rules and protected settings intact.
-- Admin assistant: Admin Gemini Chat is the command surface. Commands are accepted for proposal creation only when the required owner command suffix is present in the current UI. The assistant must not bypass Admin authentication. A structured `ACTION_JSON` may attach only an exact existing product update; unsupported actions remain blocked.
-- Draft Box: use the existing Admin Draft Manager. Never create a parallel draft centre or apply a proposal before Admin Accept.
+प्रत्येक सेवा की अपनी पहचान, उप-सेवा और उपलब्धता होनी चाहिए। साझा ग्राहक UID और platform infrastructure साझा हो सकते हैं, लेकिन सेवा का business data दूसरे सेवा मॉड्यूल में न मिलाएँ।
 
-## 4. Current modules and source map
-This is a functional map from the repository, not a substitute for reading raw source code. Relevant source areas:
-- App startup/theme/navigation: lib/main.dart, lib/theme/app_theme.dart, lib/screens/welcome_screen.dart, lib/screens/customer_flow.dart, lib/screens/customer_services_screen.dart.
-- Admin security and gates: lib/screens/admin_gate_screen.dart, lib/screens/admin_local_security_screen.dart, lib/services/owner_security_service.dart, lib/services/local_security_service.dart, firestore.rules.
-- Admin AI/chat/drafts: lib/screens/admin_gemini_chat_screen.dart, lib/screens/admin_draft_manager_screen.dart, lib/ai/ai_handover_context.dart, lib/ai/ai_provider_defaults.dart, lib/services/gemini_api_service.dart, lib/services/gemini_local_action_service.dart, lib/services/ai_command_orchestrator.dart, lib/services/admin_draft_action_service.dart, lib/services/admin_draft_store.dart, lib/services/gemini_action_audit_store.dart.
-- Matching: lib/screens/admin_gemini_matching_screen.dart, lib/services/gemini_matching_service.dart, lib/screens/my_confirmed_matches_screen.dart.
-- Orders and customer workflows: lib/services/customer_order_submission_service.dart, lib/screens/admin_orders_screen.dart, lib/screens/customer_booking_status_screen.dart, lib/screens/catering_booking_screen.dart, lib/screens/haridwar_travel_booking_screen.dart, lib/screens/special_services_screen.dart.
-- Marketplace/catalogue legacy support: lib/services/product_cloud_store.dart, lib/services/menu_item_store.dart, lib/services/category_visibility_store.dart, lib/screens/restaurant_marketplace_screen.dart. Do not assume every legacy catalogue path is part of the current customer product.
-- App settings and updates: lib/services/app_settings.dart, lib/services/app_update_service.dart, lib/services/auth_link_inbox.dart.
-- UI identity: lib/widgets/brand_identity.dart, lib/theme/app_theme.dart.
+## देश, शहर, भाषा और मुद्रा चुनना
+**ग्राहक का तरीका**
+1. पहली Welcome स्क्रीन पर हिंदी या English चुनें।
+2. “अपना देश और शहर चुनें” दबाएँ।
+3. देश खोजकर चुनें। देश की ISO code और उपलब्ध मुद्रा कोड दिखेगा।
+4. अपना शहर लिखें।
+5. आगे बढ़ें। चयन सुरक्षित रहेगा।
 
-## 5. Where data is stored (verified source references)
-Cloud Firestore paths referenced by current source include:
-- customers/{uid}: customer profile and optional profile/payment destination fields.
-- system/customerCounter: sequential customer ID counter.
-- orders/{orderId} and orders/{orderId}/paymentProof/submission: order and payment proof metadata/image payload.
-- cateringBookings, haridwarTravelBookings, specialServiceBookings: booking/service records.
-- serviceWorkers, marriageProfiles, matchingDrafts: worker/profile/matching workflows.
-- products: product marketplace records.
-- paymentSettings/current: central payment instructions and QR data.
-- contactSettings/current: public contact/social settings.
-- restaurantPartners/{ownerUid}: partner onboarding records in Firestore rules.
-Do not infer that these are the only Firebase collections. Firestore rules and all service files must be checked before any data inventory or deletion. No Firebase Admin SDK / cloud-wide data deletion capability is exposed to the mobile assistant.
+**महत्वपूर्ण:** शहर का नाम ग्राहक द्वारा दिया गया स्थान है; इससे सेवा अपने-आप चालू नहीं होती। यदि चुने गए देश/शहर में सेवा उपलब्ध नहीं है तो ग्राहक को अनुरोध भेजने/उपलब्धता पूछने का स्पष्ट विकल्प चाहिए। UPI भुगतान केवल भारत के लिए है; विदेशी ग्राहक से UPI/UTR/स्क्रीनशॉट न माँगें।
 
-Device-local secure storage keys verified in source:
-- swad_admin_drafts_v1: existing Admin Draft Box records.
-- swad_admin_chat_history_v1: Admin chat history.
-- swad_gemini_api_key_v1: Gemini API key; never read aloud, copy into prompts, log or draft.
-- swad_gemini_action_audit_v1: local action audit, with sensitive key-like values redacted.
-- swad_language_v1, swad_country_v1, swad_welcome_done_v1, swad_theme_mode_v1: app preferences.
-- swad_owner_menu_items_v1, swad_category_visibility_v1: local legacy menu/category state.
-- Local security uses scope-specific swad_local_* keys for TOTP, biometric setting and recovery-code hashes.
-- PosterDraftService writes generated vector poster PNG files to the app documents directory under swad_posters.
-- Do not assume local secure storage is synced to another phone or cloud.
+## Smart Chat Box — वर्तमान में समर्थित कमांड
+Chat केवल सत्यापित Admin session और सुरक्षा जाँच के बाद काम करता है। कमांड स्पष्ट, एक काम की और exact record पहचान वाली लिखें। अस्पष्ट कमांड पर कोई live बदलाव नहीं होना चाहिए।
 
-## 6. Draft Box contract
-Every Intelligent proposal must be in simple Hindi and contain clearly labeled sections:
-1. क्या बनाया/बदला जा रहा है?
-2. क्यों जरूरी है? (evidence/current state; never invent)
-3. Accept करने पर वास्तव में क्या होगा?
-4. कौन-सी screen/data/settings प्रभावित होंगी?
-5. जोखिम, सुरक्षा और customer privacy पर असर
-6. क्या अभी लागू करने का वास्तविक tool मौजूद है? यदि नहीं, exact reason.
-7. परीक्षण और rollback/undo plan.
-- Draft creation is not a live change.
-- Accept is Admin's explicit approval. Only execute a supported, allow-listed, verified action. If no implementation exists, report BLOCKED with the exact reason; do not pretend to apply.
-- Reject permanently removes the local Admin Draft record and any linked local poster file through AdminDraftStore.delete. Do not retain a rejected-history entry. Rejecting a Firestore matching draft uses GeminiMatchingService.reject to delete the matchingDrafts document; Firestore rules permit that deletion only to an approved Admin. Do not confuse this with serviceMatchProposals, whose existing workflow records a rejected status.
-- Another Option creates a distinct new proposal linked to the original; it must not overwrite or silently accept the original.
-- Matching proposals stay in the existing Draft Box / matching review flow. For marriage matching, the AI only suggests candidates; Admin must separately verify both parties' explicit consent. Contact details are disclosed only after the approved final action.
+**वर्तमान समर्थित action प्रकार**
+- उत्पाद बदलना: “Product ID SKJ-PRD-000001 की कीमत 150 कर दो और उपलब्धता चालू रखो।” (सिर्फ वही product ID जो कैटलॉग में मौजूद हो।)
+- Category दिखाना/छिपाना: “breakfast कैटेगरी ग्राहक स्क्रीन पर छिपाओ।” कम-से-कम एक कैटेगरी दिखती रहनी चाहिए।
+- संपर्क सेटिंग: “ग्राहक संपर्क में WhatsApp दिखाना बंद करो।” केवल अनुमत contact fields।
+- Poster प्रकाशित करना: “service theme का Poster बनाकर प्रकाशित करो।” केवल स्वीकृत सीमित title/headline/message/theme fields।
 
-## 7. Intelligent readiness protocol
-When a new Intelligent instance is added or the manual version changes:
-1. Read this entire bundled manual and the shared AI handover rules.
-2. Understand the current module map, actual permissions, storage/deletion behavior, and Admin 5% boundary.
-3. Do not execute commands, create drafts, change settings or call action tools during onboarding.
-4. Only after successful reading and understanding, reply exactly: I AM READY
-5. Persist readiness for this manual version. If the manual changes, repeat onboarding.
-6. After I AM READY, wait for an Admin command. If manual loading, API key, network or model call fails, stay NOT READY and show the exact Hindi reason.
-Important limitation: the mobile app bundles this manual and selected app instructions, not the entire Dart repository source. Therefore I AM READY proves the manual was read, not that the model has independently read every source-code file. Never claim otherwise.
+नौकरी और सरकारी योजना खोज, विवाह/वाहन matching जैसे काम जहाँ मौजूदा flow Draft बनाता है, वे Draft Box में जाते हैं। Admin Accept के बिना कोई प्रस्ताव मंजूर या प्रकाशित नहीं होता। Chat से payment, UPI/बैंक, PIN, biometric, ग्राहक की निजी जानकारी, booking की अंतिम पुष्टि या account deletion नहीं करें।
 
-## 8. Admin 5% — actions that remain protected
-Admin retains: account/security identity, approving/rejecting drafts, payment verification/refund decisions, bank/payment configuration, consent confirmation, contact disclosure, final marriage/service matching, final booking or cancellation decisions with legal/financial impact, customer account deletion, bulk/permanent data deletion, production access/rules, and other irreversible/high-risk operations. Security controls must never be weakened to increase automation.
+**अभी Chat में सीधे उपलब्ध नहीं माने जाएँ:** सभी सेवा/उप-सेवा/देश/शहर नियंत्रण, सभी 500 विषयों का संपादन, पूर्ण category/product photo editor और Trash restore। इनके लिए जब तक नया validated action लागू न हो, Manual या Admin निर्णय का उपयोग करें।
 
-## 9. UI and brand rules
-- Customer-facing brand: SEVA SANGAM only.
-- Use the shared forest/emerald/gold/cream brand system from lib/theme/app_theme.dart; maintain strong readable contrast in light and dark mode.
-- Use consistent spacing, typography, card radius, icon weight and button height. Avoid empty banners, duplicated controls, dead buttons, clipped text and unfinished/placeholder screens.
-- Do not redesign or remove hidden Admin/security, payment, update, booking, matching or Draft Box workflows as a side effect of visual changes.
+## Manual Setting — 10 मुख्य बॉक्स
+1. **सेवा नियंत्रण:** वर्तमान में service ON/OFF और Food city control के मौजूदा screens खोलें। नई उप-सेवा, नाम/आइकॉन और सभी देशों के city rules का पूर्ण editor तभी उपयोग करें जब वह स्क्रीन में दिखाई दे।
+2. **खाना:** मौजूदा Products tab उत्पाद approval/सूची खोलता है। यदि Add/Edit/Photo/Discount का नियंत्रण स्क्रीन पर न हो तो Chat से केवल समर्थित text/price/availability/category/discount बदलाव करें; अनुपलब्ध photo upload का दावा न करें।
+3. **Provider और मंजूरी:** Provider tabs में आवेदन देखें; सत्यापन के बाद ही approve/pause करें। अस्वीकृति status है; Provider record को hard-delete न करें।
+4. **ग्राहक और सदस्यता:** ग्राहक रिकॉर्ड और Membership कार्ड देखें। ग्राहक रिकॉर्ड को delete नहीं करना है; जरूरत पर उपलब्ध reversible status/hide विकल्प ही उपयोग करें।
+5. **सरकारी स्कीम, नौकरी और 500 विषय:** स्कीम request/status और topic source जानकारी देखें। कोई स्कीम ग्राहक को दिखाने से पहले source और eligibility जाँचें। विषय का editable ON/OFF या सामग्री editor उपलब्ध न हो तो source screen को editor न समझें।
+6. **पोस्टर:** प्रकाशित Poster दिखाएँ/छिपाएँ। यह Poster बनाने या पुराने Poster को हटाने का नियंत्रण नहीं है।
+7. **संपर्क और पेमेंट:** फोन/WhatsApp contact screen और payment/QR screen अलग हैं। UPI/बैंक बदलाव Chat से नहीं; Admin स्वयं सत्यापित करके करे।
+8. **कूड़ादान:** Delete से पहले record type, linked records की संख्या और restore समय जाँचें। Order, payment proof, customer record और Intelligent Diary को permanent delete नहीं करना है। यदि Trash/Restore action उपलब्ध न हो तो Delete न करें।
+9. **सुरक्षा:** PIN, fingerprint/biometric और recovery विकल्प। सुरक्षा को OFF करके Chat action चलाने का रास्ता न बनाएँ।
+10. **डायरी, मैन्युअल, AI, Update/Rollback:** Diary में हर प्रशासनिक बदलाव दर्ज हो। AI Provider केवल मौजूदा model/provider की स्थिति बताता है। Update जाँच मौजूदा in-app updater से होती है; APK ZIP से install नहीं करना है।
 
-## 10. Honest capability status
-- VERIFIED: Gemini API model ID configured in source as gemini-3.5-flash-lite; API key stored in Flutter Secure Storage; Admin chat; existing Gemini customer support chat; local Draft Box; Accept/Reject/Another Option UI; existing matching proposal workflow with separate consent checks; scheduled daily report helper; local vector poster draft helper; shared light/dark theme; verified Admin-approved existing-product updates (price, availability, discount, and text/category fields), shared category visibility, limited customer contact settings, and size-limited poster publication through the Draft Box.
-- PARTIAL: 95/5 workflow; only the allow-listed Admin-approved actions are executable; special-service and approved marriage matching, plus vehicle/room/catering provider proposal matching, are implemented in the Admin app. These event listeners run in the signed-in Admin app process, so the Admin app must be running and online when Firestore events arrive; a closed/offline Admin device delays processing until the app reconnects. Admin can manually run service/marriage matching and provider matching from their Admin screens even when Intelligent is OFF. A server-side Firestore-triggered Cloud Function is the durable remedy, but it requires the Firebase Blaze plan and a billing account; it is not deployed in this Spark-plan project. Operational reports and consistent visual treatment across every legacy screen remain partial.
-- NOT IMPLEMENTED / NOT VERIFIED: server-side matching that runs while the Admin phone is off; global app settings outside customer contact/display fields; automatic payment verification (intentionally not allowed); automated customer contact; server-wide customer deletion; runtime reading of every source file; verified offline AI.
-- If a task is unsupported, say exactly which permission, data source, or action implementation is missing and save a plan in Draft Box only when useful.
+## Draft Box — Accept, Reject और दूसरा विकल्प
+- Draft बनना live बदलाव नहीं है।
+- Accept पर केवल allow-listed और verified action लागू होता है; unsupported action पर कोई बदलाव नहीं होना चाहिए।
+- दूसरा विकल्प उसी विषय पर नया Draft बनाता है।
+- Reject किसी प्रस्ताव को अस्वीकार करता है। Draft Reject को सुरक्षित Trash में रखना चाहिए; सीधे file.delete या Firestore document.delete नहीं होना चाहिए।
+- Matching और Government Draft के Accept/Reject में source record, linked data और audit entry सुरक्षित रहें।
+- Admin की मंजूरी से पहले ग्राहक संपर्क साझा न करें और booking को confirmed न करें।
 
-## 11. Mandatory behavior
-- Keep customer assistant and Admin assistant strictly separate.
-- Never reveal customer personal data, owner secrets, API keys, PINs, tokens or private records in chat/drafts/logs.
-- Never delete configuration, Admin accounts, security settings, or customer data without a dedicated inventory, dry-run and explicit protected Admin confirmation.
-- No paid APIs/services/plugins or paid subscriptions.
-- Preserve existing app features, package/Firebase identifiers, auth/session security, hidden Admin entry, payment controls, update mechanism and Draft Box.
-- Use the existing Draft Box only. No duplicate centre.
+## Delete, Trash, Restore और सुरक्षा
+**सुरक्षित सूची:** Orders, payment screenshots/proofs, customer profiles/records और Intelligent Diary को permanent delete नहीं करना है। इन्हें केवल hide/disable/closed state में रखना है।
+
+**आम रिकॉर्ड:** Delete से पहले पुष्टि लें, linked records की संख्या और प्रभाव दिखाएँ, एक समय में एक रिकॉर्ड Trash में भेजें, deletion/restore की Diary entry लिखें। Trash में भेजे record का snapshot और original identity सुरक्षित रहे। 30 दिन बाद server-side expiry से permanent purge होना चाहिए; केवल फोन पर app खुलने पर चलने वाला timer पर्याप्त नहीं है।
+
+**जरूरी/संवेदनशील रिकॉर्ड:** Trash में भेजने से पहले owner PIN और device fingerprint/biometric की दोबारा पुष्टि आवश्यक हो। Biometric unavailable या failed होने पर action रोकें; सुरक्षा को bypass न करें।
+
+**Restore:** Trash में record चुनें, source collection और ID दिखाएँ, restore confirmation लें, record वापस उसी source identity पर रखें और Diary में Restore लिखें। Duplicate ID या existing record conflict हो तो overwrite न करें; action रोककर Admin को बताएँ।
+
+## Order Box — देश और भुगतान
+विदेश से आया order/booking request भी customer के चुने country/city और service ID के साथ Order Box में पहुँचना चाहिए। भारत के orders में UPI payment verification अलग से हो सकती है। भारत के बाहर UPI payment step नहीं दिखाना; request को enquiry/pending quote के रूप में रखें। Admin को currency code सहित amount दिखाएँ। पुराने orders और payment proof को migrate या delete न करें।
+
+## IDs और डेटा अलगाव
+- Firebase Auth UID ग्राहक की स्थायी पहचान है; इसे बदलना/फिर से बनाना नहीं।
+- Provider, product, order और booking के नए records को immutable unique ID दें।
+- हर record में service key, country code और city identifier जैसे partition metadata रखें।
+- पुराने IDs को bulk में बदलने से पहले backup, duplicate scan, reference mapping, migration test और rollback आवश्यक है।
+- Display name, city label या phone number को database ID न बनाएँ।
+
+## Diary में क्या दर्ज होगा
+हर create/update/enable/disable/Trash/Restore/Purge/approval/failed action में actor, action, record type, record ID, timestamp, reason, outcome और safe linked-count दर्ज हो। PIN, fingerprint template, API key, auth token, payment screenshot या अनावश्यक ग्राहक निजी जानकारी Diary में न लिखें।
+
+## नई सुविधा जोड़ने पर Guide अपडेट नियम
+नई screen, Chat action, data collection, approval path या deletion behavior जोड़ने वाला code change इसी bundled guide में संबंधित heading/steps को भी बदले। Automated test जाँचे कि guide asset bundle में है और Manual Setting से खुलती है। किसी capability को “उपलब्ध” तभी लिखें जब उसका UI, service, Firestore rule और verification path मौजूद हों।
