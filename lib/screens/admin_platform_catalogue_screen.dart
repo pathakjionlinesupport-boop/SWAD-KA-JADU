@@ -18,8 +18,6 @@ IconData _platformServiceIconData(int codePoint) {
     orElse: () => Icons.restaurant_menu_rounded,
   );
 }
-import '../services/app_settings.dart';
-import '../services/platform_catalogue_service.dart';
 
 class AdminPlatformCatalogueScreen extends StatefulWidget {
   const AdminPlatformCatalogueScreen({super.key});
