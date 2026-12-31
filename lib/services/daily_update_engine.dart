@@ -536,7 +536,7 @@ String dailyContentGroupFor(DailyServiceItem item) {
     'नौकरी-परीक्षा-01', 'नौकरी-परीक्षा-02', 'नौकरी-परीक्षा-08', 'नौकरी-परीक्षा-09',
     'यात्रा-स्थानीय-02', 'यात्रा-स्थानीय-03',
   };
-  if (liveOnlyIds.contains(id) || item.hasExternalLiveData) return 'विषय मार्गदर्शन';
+  if (liveOnlyIds.contains(id) || item.hasExternalLiveData) return '';
   if (c == 'कैलेंडर-त्यौहार') {
     if (id.endsWith('-01') || id.endsWith('-02') || id.endsWith('-03') || id.endsWith('-04') || id.endsWith('-05') || id.endsWith('-06')) return 'व्रत-त्यौहार';
     return 'विषय मार्गदर्शन';
