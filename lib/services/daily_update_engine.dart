@@ -535,7 +535,8 @@ String dailyContentGroupFor(DailyServiceItem item) {
   }
   if (c == 'मौसम-खेती' || c == 'भाव-पैसा' || c == 'नौकरी-परीक्षा' || c == 'यात्रा-स्थानीय') return '';
   if (c == 'सरकारी स्कीम-ID') {
-    if (id.endsWith('-01') || id.endsWith('-02')) return '';
+    if (id.endsWith('-01')) return '';
+    if (id.endsWith('-02') || id.endsWith('-08')) return 'सरकारी योजना';
     return 'सरकारी कागज';
   }
   if (c == 'खाना-सेहत-घर') {
@@ -568,7 +569,8 @@ String dailyContentGroupFor(DailyServiceItem item) {
   }
   if (c == 'काम-धंधा' || c == 'गाँव-शहर' || c == 'शादी-परिवार') return '';
   if (c == 'खेती-बाड़ी') {
-    if (n.contains('ट्रैक्टर सेवा') || n.contains('कृषि बिजली') || n.contains('किसान हेल्पलाइन') || n.contains('किसान योजना') || n.contains('फसल बीमा') || n.contains('डेयरी जानकारी') || n.contains('मधुमक्खी') || n.contains('मशरूम') || n.contains('पशुपालन') || n.contains('कृषि प्रशिक्षण') || n.contains('कृषि यंत्र') || n.contains('फसल मौसम')) return '';
+    if (n.contains('किसान योजना')) return 'सरकारी योजना';
+    if (n.contains('ट्रैक्टर सेवा') || n.contains('कृषि बिजली') || n.contains('किसान हेल्पलाइन') || n.contains('फसल बीमा') || n.contains('डेयरी जानकारी') || n.contains('मधुमक्खी') || n.contains('मशरूम') || n.contains('पशुपालन') || n.contains('कृषि प्रशिक्षण') || n.contains('कृषि यंत्र') || n.contains('फसल मौसम')) return '';
     return 'खेती सुझाव';
   }
   if (c == 'धर्म-संस्कृति' || c == 'मनोरंजन-समाज') {
@@ -1298,7 +1300,9 @@ class DailyUpdateEngine {
       return n == 'आवेदन दस्तावेज' && entry.isNotEmpty;
     }
     if (item.contentGroup == 'सरकारी योजना') {
-      if (n == 'नई सरकारी योजना') return false;\n      if (n == 'योजना पात्रता') return true;
+      if (n == 'नई सरकारी योजना') return false;
+      if (n == 'योजना पात्रता') return true;
+      if (n.contains('आयुष्मान') && entry.contains('आयुष्मान')) return true;\n      if (n == 'योजना पात्रता') return true;
       if (n.contains('मातृत्व') && entry.contains('मातृ वंदना')) return true;
       if (n.contains('बेटी शिक्षा') && entry.contains('सुकन्या')) return true;
       if (n.contains('वरिष्ठ नागरिक योजना') && entry.contains('वय वंदना')) return true;
