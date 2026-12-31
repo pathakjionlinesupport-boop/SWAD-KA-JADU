@@ -60,7 +60,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             Padding(padding: const EdgeInsets.all(12), child: TextField(
               controller: _countrySearch,
               onChanged: (_) => setSheetState(() {}),
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: _language == 'hi' ? 'देश खोजें' : 'Search country'),
+              decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: _language == 'hi' ? 'देश खोजें' : 'Search country'),
             )),
             Expanded(child: FutureBuilder<List<WorldCountry>>(
               future: countries,
