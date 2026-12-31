@@ -7,11 +7,21 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../services/intelligent_diary_service.dart';
 
+const List<String> dailyContentGroupNames = [
+  'सुविचार', 'कहानी', 'पहेली', 'श्लोक', 'चौपाई', 'सरकारी कागज',
+  'घरेलू सुझाव', 'व्रत-त्यौहार', 'सरकारी योजना', 'नौकरी सवाल',
+  'अंग्रेजी शब्द', 'गणित पहेली', 'स्वास्थ्य सुझाव', 'खेती सुझाव',
+  'बचत सुझाव', 'बच्चे की पढ़ाई', 'महिला सुझाव', 'बुजुर्ग सुझाव',
+  'दुकान सुझाव', 'यात्रा सुझाव',
+];
+
 class DailyServiceItem {
   const DailyServiceItem({required this.id,required this.category,required this.name});
   final String id,category,name;
   String get contentGroup => dailyContentGroupFor(this);
-  bool get isLiveTopic => id.startsWith('मौसम-खेती-01') || id.startsWith('मौसम-खेती-03') || id.startsWith('मौसम-खेती-04') || id.startsWith('मौसम-खेती-05') || id == 'भाव-पैसा-06';
+  bool get hasDailyContent => dailyContentGroupNames.contains(contentGroup);
+  // External-feed status is separate from the user's daily-content definition.
+  bool get hasExternalLiveData => id.startsWith('मौसम-खेती-01') || id.startsWith('मौसम-खेती-03') || id.startsWith('मौसम-खेती-04') || id.startsWith('मौसम-खेती-05') || id == 'भाव-पैसा-06';
 }
 const List<DailyServiceItem> dailyServiceCatalogue = [
   DailyServiceItem(id:"कैलेंडर-त्यौहार-01",category:"कैलेंडर-त्यौहार",name:"आज की तिथि"),
@@ -695,7 +705,10 @@ class DailyUpdateEngine {
     if (content == null || content.isEmpty) return 'आज इस विषय की सामग्री उपलब्ध नहीं है।';
     return content[_idx(date, 30)];
   }
-  int get liveTopicCount => dailyServiceCatalogue.where((item) => item.isLiveTopic).length;
+  // A topic is live in the app when tapping it shows today's date-indexed content.
+  int get liveTopicCount => dailyServiceCatalogue.where((item) => item.hasDailyContent).length;
+  int get externalLiveTopicCount => dailyServiceCatalogue.where((item) => item.hasExternalLiveData).length;
+  int get remainingDailyContentTopics => dailyServiceCatalogue.length - liveTopicCount;
   Future<Map<String,String>> loadSolarTimes() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       throw StateError('स्थान सेवा बंद है।');
@@ -880,7 +893,7 @@ class _DailyServiceContentScreenState extends State<DailyServiceContentScreen> {
         Text('\${now.day.toString().padLeft(2,'0')}-\${now.month.toString().padLeft(2,'0')}-\${now.year}', style: Theme.of(context).textTheme.labelMedium),
         const SizedBox(height: 12),
         Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(content, style: Theme.of(context).textTheme.bodyLarge))),
-        if (widget.item.isLiveTopic)
+        if (widget.item.hasExternalLiveData)
           FutureBuilder<Map<String,String>>(
             future: _live,
             builder: (context, snapshot) {
