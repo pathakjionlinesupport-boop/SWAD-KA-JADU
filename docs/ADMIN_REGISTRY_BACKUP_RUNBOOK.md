@@ -1,24 +1,34 @@
-# Admin-only Work Registry backup and review
+# SEVA SANGAM — Admin-only Work Registry backup
 
-This workflow is manual only. It has no schedule and never changes or deletes Firestore records.
+यह workflow केवल Admin के हाथ से चलती है। इसमें कोई schedule नहीं है। स्रोत `adminWorkRegistry` के रिकॉर्ड केवल पढ़े जाते हैं; कोई पुराना काम, duplicate या मूल रिकॉर्ड बदला या मिटाया नहीं जाता।
 
-## One-time secret required
-Before the Admin runs the workflow, add a repository Actions secret named `ADMIN_REGISTRY_BACKUP_KEY`. Generate 32 random bytes and encode them as base64, for example:
+## स्थायी निजी जगह
 
-```sh
-openssl rand -base64 32
-```
+- बैकअप Firebase Cloud Firestore की `adminWorkRegistryBackups` collection में रखा जाता है।
+- हर बैकअप का अपना अलग दस्तावेज़ होता है। पूरा रिकॉर्ड अलग-अलग `recordChunks` में और जाँच रिपोर्ट `reportChunks` में रहती है।
+- दोनों में SHA-256 जाँच, रिकॉर्ड की गिनती और read-back सत्यापन होता है।
+- Firestore नियम केवल सत्यापित Admin को बैकअप और उसके हिस्से पढ़ने देते हैं। ग्राहक को पढ़ने की अनुमति नहीं है।
+- कोई अपने-आप मिटने की तारीख या 30 दिन की समाप्ति नहीं है। बैकअप स्थायी रहता है; इसे हटाने का कोई स्वचालित काम इस workflow में नहीं है।
+- कोई नया गुप्त शब्द या नया GitHub secret नहीं चाहिए। मौजूदा `FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU` का उपयोग होता है। इस सेवा खाते को Firestore में बैकअप collection लिखने की अनुमति होनी चाहिए; अनुमति न होने पर workflow विफल होगा और स्रोत रिकॉर्ड नहीं बदलेगा।
 
-Paste the generated value into GitHub repository Settings → Secrets and variables → Actions → New repository secret. Do not commit the key or share it in chat. The existing `FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU` secret is reused for read-only Firestore access.
+## चलाने और जाँचने का तरीका
 
-## Run and verify
-1. Open Actions → “Admin-only Registry Backup and Review Report” → Run workflow.
-2. Keep expected count at 468 unless the Admin has independently confirmed a different count.
-3. The job stops before producing a report if the Firestore count does not exactly match the expected count.
-4. On success, download the private repository artifact `admin-work-registry-backup-and-review`. It contains only two AES-256-GCM encrypted files: the full-record backup and the review report. Both are encrypted using the Admin-held key; the report includes SHA-256 checksums, record count, candidate groups, suggested originals, completed-work candidates, and owner/reason review.
-5. Keep the encryption key separately. Without it, the encrypted backup cannot be decrypted.
+1. GitHub Actions में “Admin-only Registry Backup and Review Report” खोलें।
+2. केवल मालिक के GitHub खाते से Run workflow चलाएँ।
+3. अपेक्षित रिकॉर्ड गिनती 468 रखें, जब तक Admin स्वयं दूसरी संख्या प्रमाणित न करे।
+4. Firestore में वास्तविक गिनती 468 से अलग हुई तो कोई बैकअप पूर्ण घोषित नहीं होगा।
+5. सफल workflow के बाद Firestore में `adminWorkRegistryBackups` खोलें। सबसे नया बैकअप चुनें। उसका `status` केवल read-back और checksum जाँच सफल होने पर `complete` होगा।
+6. `recordChunks` को क्रम से जोड़ने पर पूरा मूल रिकॉर्ड संग्रह मिलता है। `reportChunks` को जोड़ने पर समीक्षा रिपोर्ट मिलती है।
 
-The artifact is available only to people with access to the private GitHub repository/actions, and both files remain encrypted so only a key holder can read them. It is not exposed to the customer app. Retention is 30 days; Admin must download and securely retain it before expiry. To decrypt on a trusted computer, place both downloaded `.enc` files beside the repository script and run `ADMIN_REGISTRY_BACKUP_KEY='<base64-secret>' node scripts/decrypt_admin_work_registry_backup.mjs`. This creates the JSON files locally; protect them and delete them securely when no longer needed.
+## रिपोर्ट में क्या होगा
 
-## Safety boundary
-No duplicate deletion, status change, owner change, or Registry write is included. Grouping and original selection are review suggestions only. Do not approve deletion based solely on automated similarity; inspect each full record and its history first.
+- वास्तविक और अपेक्षित रिकॉर्ड गिनती तथा SHA-256 checksum।
+- मिलते-जुलते कामों के समूह, हर समूह का सुझाया मूल रिकॉर्ड और कारण।
+- duplicate उम्मीदवारों की संख्या।
+- प्रमाण सहित पूरे हुए कामों की समीक्षा सूची।
+- Gemini, रजिया और Admin के नाम से दर्ज जिम्मेदारी और उपलब्ध कारण।
+- कोई duplicate हटाया नहीं जाएगा और किसी मूल रिकॉर्ड को नहीं बदला जाएगा।
+
+## सुरक्षा सीमा
+
+बैकअप केवल Admin पढ़ सकता है। स्रोत संग्रह से डेटा पढ़ा जाता है और स्थायी प्रति नई निजी collection में लिखी जाती है। कोई पुराना रिकॉर्ड नहीं हटता। यदि Firestore write या read-back सत्यापन असफल हो तो बैकअप `writing` स्थिति में रहेगा; उसे पूर्ण या सुरक्षित सत्यापित न मानें।
