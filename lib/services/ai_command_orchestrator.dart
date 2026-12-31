@@ -80,7 +80,6 @@ class AiCommandOrchestrator {
 
   Future<Map<String, dynamic>?> _directCommandPayload(String command) async {
     final text = command.trim();
-    final lower = text.toLowerCase();
     final services = await PlatformCatalogueService.instance.watchServices().first;
     PlatformServiceDefinition? serviceFor(String raw) {
       final value = raw.trim().toLowerCase();
@@ -98,8 +97,99 @@ class AiCommandOrchestrator {
       final matches = dailyServiceCatalogue.where((t) => t.id.toLowerCase() == value || t.name.toLowerCase() == value).toList();
       return matches.length == 1 ? matches.single : null;
     }
-    bool enabledWord(String word) => ['चालू','दिखाओ','enable','on','show'].contains(word.toLowerCase());
-    final poster = RegExp(r'^(?:पोस्टर|poster)\\s+(दिखाओ|छिपाओ|चालू करो|बंद करो|show|hide)
+    bool enabledWord(String word) => ['چालू','दिखाओ','enable','on','show'].contains(word.toLowerCase());
+
+    final poster = RegExp(r'^(?:पोस्टर|poster)\s+(दिखाओ|छिपाओ|चालू करो|बंद करो|show|hide)$', caseSensitive: false).firstMatch(text);
+    if (poster != null) return {'type':'set_poster_visibility','visible':enabledWord(poster.group(1)!)};
+
+    final location = RegExp(r'^देश\s+([A-Za-z]{2})\s+शहर\s+(.+?)\s+में\s+सेवा\s+(.+?)\s+(चालू करो|बंद करो|चालू|बंद)$', caseSensitive: false).firstMatch(text);
+    if (location != null) {
+      final service = serviceFor(location.group(3)!);
+      if (service != null) return {
+        'type':'set_location_service_availability',
+        'countryCode':location.group(1)!.toUpperCase(),
+        'countryName':location.group(1)!.toUpperCase(),
+        'city':location.group(2)!.trim(),
+        'serviceId':service.id,
+        'enabled':enabledWord(location.group(4)!),
+      };
+    }
+
+    final serviceToggle = RegExp(r'^(?:सेवा|service)\s+(.+?)\s+(चालू करो|बंद करो|चालू|बंद|enable|disable|on|off)$', caseSensitive: false).firstMatch(text);
+    if (serviceToggle != null) {
+      final service = serviceFor(serviceToggle.group(1)!);
+      if (service != null) return {'type':'set_service_enabled','serviceId':service.id,'enabled':enabledWord(serviceToggle.group(2)!)};
+    }
+
+    final subToggle = RegExp(r'^उप-सेवा\s+(.+?)\s+(चालू करो|बंद करो|चालू|बंद)$', caseSensitive: false).firstMatch(text);
+    if (subToggle != null) {
+      final value = subToggle.group(1)!.trim().toLowerCase();
+      final matches = <({PlatformServiceDefinition service, PlatformSubservice sub})>[];
+      for (final service in services) {
+        for (final sub in service.subservices.where((s) => s.id.toLowerCase() == value || s.name.toLowerCase() == value)) {
+          matches.add((service:service, sub:sub));
+        }
+      }
+      if (matches.length == 1) return {'type':'set_subservice_enabled','serviceId':matches.single.service.id,'subserviceId':matches.single.sub.id,'enabled':enabledWord(subToggle.group(2)!)};
+    }
+
+    final categoryToggle = RegExp(r'^कैटेगरी\s+(.+?)\s+(दिखाओ|छिपाओ|चालू करो|बंद करो|show|hide)$', caseSensitive: false).firstMatch(text);
+    if (categoryToggle != null) {
+      final category = categoryFor(categoryToggle.group(1)!);
+      if (category != null) return {'type':'set_category_visibility','categoryId':category.id,'visible':enabledWord(categoryToggle.group(2)!)};
+    }
+
+    final topicToggle = RegExp(r'^विषय\s+(.+?)\s+(चालू करो|बंद करो|दिखाओ|छिपाओ)$', caseSensitive: false).firstMatch(text);
+    if (topicToggle != null) {
+      final topic = topicFor(topicToggle.group(1)!);
+      if (topic != null) return {'type':'set_topic_enabled','topicId':topic.id,'enabled':enabledWord(topicToggle.group(2)!)};
+    }
+
+    final schemeToggle = RegExp(r'^स्कीम\s+([A-Za-z0-9_-]+)\s+(दिखाओ|छिपाओ)$', caseSensitive: false).firstMatch(text);
+    if (schemeToggle != null) return {'type':'set_government_scheme_visibility','schemeId':schemeToggle.group(1),'visible':enabledWord(schemeToggle.group(2)!)};
+
+    final addCategory = RegExp(r'^नई कैटेगरी\s+(.+?)\s+जोड़ो$').firstMatch(text);
+    if (addCategory != null) return {'type':'add_product_category','name':addCategory.group(1)!.trim()};
+
+    final addSubservice = RegExp(r'^सेवा\s+(.+?)\s+में\s+नई उप-सेवा\s+(.+?)\s+जोड़ो$').firstMatch(text);
+    if (addSubservice != null) {
+      final service = serviceFor(addSubservice.group(1)!);
+      if (service != null) return {'type':'add_subservice','serviceId':service.id,'name':addSubservice.group(2)!.trim()};
+    }
+
+    final renameService = RegExp(r'^सेवा\s+(.+?)\s+का नाम\s+(.+?)\s+करो$').firstMatch(text);
+    if (renameService != null) {
+      final service = serviceFor(renameService.group(1)!);
+      if (service != null) return {'type':'update_service','serviceId':service.id,'name':renameService.group(2)!.trim()};
+    }
+
+    final renameSubservice = RegExp(r'^उप-सेवा\s+(.+?)\s+का नाम\s+(.+?)\s+करो$').firstMatch(text);
+    if (renameSubservice != null) {
+      final value = renameSubservice.group(1)!.trim().toLowerCase();
+      final matches = <({PlatformServiceDefinition service, PlatformSubservice sub})>[];
+      for (final service in services) {
+        for (final sub in service.subservices.where((s) => s.id.toLowerCase() == value || s.name.toLowerCase() == value)) {
+          matches.add((service:service, sub:sub));
+        }
+      }
+      if (matches.length == 1) return {'type':'update_subservice','serviceId':matches.single.service.id,'subserviceId':matches.single.sub.id,'name':renameSubservice.group(2)!.trim()};
+    }
+
+    final renameCategory = RegExp(r'^कैटेगरी\s+(.+?)\s+का नाम\s+(.+?)\s+करो$').firstMatch(text);
+    if (renameCategory != null) {
+      final category = categoryFor(renameCategory.group(1)!);
+      if (category != null) return {'type':'update_product_category','categoryId':category.id,'name':renameCategory.group(2)!.trim()};
+    }
+
+    final topicContent = RegExp(r'^विषय\s+(.+?)\s+की सामग्री\s+(.+)$', dotAll: true).firstMatch(text);
+    if (topicContent != null) {
+      final topic = topicFor(topicContent.group(1)!);
+      if (topic != null) return {'type':'update_topic_content','topicId':topic.id,'content':topicContent.group(2)!.trim()};
+    }
+    return null;
+  }
+
+  Map<String, dynamic>? _approvalIntent(String command) {
     final value = command.trim().toLowerCase();
     if (value.contains('नौकरी लाओ') || value.contains('नई नौकरी लाओ')) {
       return {'type': 'queue_government_research', 'requestType': 'jobs'};
