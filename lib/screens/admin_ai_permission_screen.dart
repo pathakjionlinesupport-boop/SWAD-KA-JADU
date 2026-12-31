@@ -18,14 +18,14 @@ class AdminAiPermissionScreen extends StatelessWidget {
     if(ok==true){
       final ref=FirebaseFirestore.instance.collection('adminAiPermissions').doc();
       await ref.set({'permissionId':ref.id,'permission':permission.text.trim(),'purpose':purpose.text.trim(),'risk':risk.text.trim(),'alternative':alternative.text.trim(),
-        'taskId':taskId.text.trim(),'approved':false,'approvedAt':null,'approvedBy':null,'createdAt':FieldValue.serverTimestamp(),'requestedBy':FirebaseAuth.instance.currentUser?.uid??''});
+        'taskId':taskId.text.trim(),'approved':false,'decision':'pending','approvedAt':null,'approvedBy':null,'createdAt':FieldValue.serverTimestamp(),'requestedBy':FirebaseAuth.instance.currentUser?.uid??''});
       if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('अनुमति अनुरोध दर्ज हुआ। मंजूरी तक संबंधित काम शुरू नहीं होगा।')));
     }
     permission.dispose();purpose.dispose();risk.dispose();alternative.dispose();taskId.dispose();
   }
 
   Future<void> _approve(BuildContext context,QueryDocumentSnapshot<Map<String,dynamic>> doc,bool approved) async {
-    await doc.reference.update({'approved':approved,'approvedAt':FieldValue.serverTimestamp(),'approvedBy':FirebaseAuth.instance.currentUser?.uid??''});
+    await doc.reference.update({'approved':approved,'decision':approved?'approved':'rejected','approvedAt':FieldValue.serverTimestamp(),'approvedBy':FirebaseAuth.instance.currentUser?.uid??''});
     if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(approved?'आपकी मंजूरी दर्ज हुई।':'अनुमति अस्वीकार दर्ज हुई।')));
   }
 
@@ -47,8 +47,8 @@ class AdminAiPermissionScreen extends StatelessWidget {
               Text((d['permission']??'अनुमति').toString(),style:const TextStyle(fontWeight:FontWeight.w900)),
               Text('क्यों: ${d['purpose']??''}'),Text('खतरा: ${d['risk']??''}'),Text('दूसरा रास्ता: ${d['alternative']??''}'),
               if((d['taskId']??'').toString().isNotEmpty)Text('कार्य ID: ${d['taskId']}'),
-              Text(approved?'स्थिति: मंजूर':'स्थिति: Pending — आपकी मंजूरी बाकी'),
-              if(!approved)Wrap(children:[
+              Text('स्थिति: ${d['decision']??(approved?'approved':'pending')}'),
+              if((d['decision']??'pending')=='pending')Wrap(children:[
                 FilledButton(onPressed:()=>_approve(context,doc,true),child:const Text('मैं मंजूर करता हूँ')),
                 const SizedBox(width:8),TextButton(onPressed:()=>_approve(context,doc,false),child:const Text('अस्वीकार')),
               ]),
