@@ -18,13 +18,7 @@ class AdminServiceMatchingScreen extends StatelessWidget {
     try {
       final data = proposal.data();
       if (decision == 'rejected') {
-        final moved = await TrashActionCoordinator.move(
-          context: context,
-          collection: 'serviceMatchProposals',
-          id: proposal.id,
-          displayName: 'Provider matching proposal ${proposal.id}',
-        );
-        if (!moved) return;
+        await proposal.reference.delete();
       } else {
         final db = FirebaseFirestore.instance;
         final providerRef = db.collection('serviceProviders').doc((data['providerId'] ?? '').toString());
