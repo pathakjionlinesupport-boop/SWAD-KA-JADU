@@ -26,7 +26,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
 
   String _category(Map<String, dynamic> d) {
     final paths = (d['sourcePaths'] as List? ?? []).join(' ').toLowerCase();
-    final value = '\${d['title'] ?? ''} $paths'.toLowerCase();
+    final value = '${d['title'] ?? ''} $paths'.toLowerCase();
     if (value.contains('navigation') || value.contains('routing') || value.contains('route') || value.contains('screen') || value.contains('widget')) return workCategories[0];
     if (value.contains('seven service') || value.contains('service module') || value.contains('service coverage')) return workCategories[1];
     if (value.contains('payment') || value.contains('upi') || value.contains('order') || value.contains('checkout') || value.contains('cart')) return workCategories[2];
