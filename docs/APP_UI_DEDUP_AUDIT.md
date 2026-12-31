@@ -30,25 +30,30 @@ Manual Setting के अंदर मौजूदा नियंत्रण/�
 
 यह सूची code review में मिले और ठीक किए गए ज्ञात दोहरावों को दर्ज करती है। वास्तविक हर device size, locale, login state और navigation route पर अंतिम दृश्य पुष्टि Build install करके करनी होगी।
 
-## Manual Setting — 16 से 9 बॉक्स
+## Manual Setting — 10 मुख्य बॉक्स और खोज
 
-पहले के 16 अलग-अलग प्रवेशों को अब 9 मुख्य बॉक्स में समूहित किया गया है। कोई मूल सेटिंग, स्क्रीन या काम हटाया नहीं गया:
+Manual Setting को मालिक के नवीनतम निर्देश के अनुसार 10 मुख्य बॉक्स में समूहित किया गया है। ऊपर खोज से सभी 10 बॉक्स title, विवरण और keywords से खोजे जा सकते हैं।
 
-1. **सेवा और संपर्क नियंत्रण** — केंद्रीय ऐप/संपर्क, सभी सेवाएँ ON/OFF और Food city controls; तीनों पुराने पूरे स्क्रीन अंदर से खुलते हैं।
-2. **Provider और Product मंजूरी** — मौजूदा approval screen।
-3. **पेमेंट और QR सेटिंग** — मौजूदा payment settings।
-4. **ग्राहक जानकारी** — मौजूदा customer directory।
-5. **सदस्यता कार्ड सेटिंग** — मौजूदा membership settings।
-6. **Admin सुरक्षा** — मौजूदा biometric/authenticator/recovery screen।
-7. **AI Provider** — वर्तमान Gemini Provider/model, Worker URL की configured स्थिति और वास्तविक AI connection check। API Key ऐप में नहीं रखी जाती; GitHub Actions Secret से deploy workflow Cloudflare Worker Secret में भेजता है।
-8. **ऐप अपडेट जाँचें** — मौजूदा manual updater trigger।
-9. **डायरी और मैन्युअल** — Intelligent Diary, Owner Manual और Work Registry के पूरे पुराने screens एक साझा प्रवेश के अंदर।
+1. **सेवा नियंत्रण** — मौजूदा सभी सेवा ON/OFF और Food city controls के पूरे screens; 7 सेवाओं के नाम/icon/subservice CRUD अभी शेष है।
+2. **खाना** — मौजूदा Provider/Product approval screen के Products tab पर सीधा प्रवेश; पूर्ण product editor, photo upload और category CRUD अभी शेष है।
+3. **Provider और मंजूरी** — मौजूदा multi-tab provider/worker/restaurant/product/vehicle/room/catering/marriage approval screen।
+4. **ग्राहक और सदस्यता** — मौजूदा customer directory और membership card screens।
+5. **सरकारी स्कीम, नौकरी और 500 विषय** — मौजूदा government request/status screen और 500-topic source/availability information screen; सभी विषयों का editable ON/OFF/content editor अभी शेष है।
+6. **पोस्टर** — नया screen केवल existing `publishedPosters/current` record का active/hidden switch बदलता है; poster बनाना/बदलना इस screen में नहीं है।
+7. **संपर्क और पेमेंट** — मौजूदा contact settings और payment/QR screens।
+8. **कूड़ादान** — जाँच में साझा 30-दिन Trash/Restore/Undo नहीं मिला। इस increment में केवल gap/status screen है; कोई unsafe delete या fake restore नहीं जोड़ा गया।
+9. **सुरक्षा** — मौजूदा PIN/fingerprint/biometric/Auth options screen।
+10. **डायरी, मैन्युअल, AI, Update/Rollback** — मौजूदा Diary, Owner Manual, Work Registry, AI Provider, updater और Chat के rollback entry points।
 
-### केवल दोहरे रास्ते हटाए / स्थान बदला
+### इस increment में स्पष्ट रूप से शेष
 
-- Manual Setting से विवाह/सेवा Matching का shortcut हटाया; स्क्रीन Smart Draft Box के दूसरे टैब में बनी है।
-- Manual Setting से गाड़ी/कमरा/Catering Matching का shortcut हटाया; स्क्रीन Smart Draft Box के तीसरे टैब में बनी है।
-- सरकारी स्कीम/नौकरी Request button और request status को Smart Draft Box के पहले टैब के ऊपर रखा। Request queue, Worker processing और Draft review/publish logic बरकरार हैं।
-- Gemini Worker का पुराना केवल-जानकारी वाला खाली बॉक्स हटाकर AI Provider status/check screen रखी। Secret/key input ऐप में नहीं जोड़ा गया।
+- हर entity के साथ unified ON/OFF, edit और delete controls।
+- Universal Trash, relationship count, 30-day server-side purge, Restore and protected-record denylist.
+- Seven-service city/subservice/name/icon management.
+- Full food product/catalogue editor.
+- All 500 topics editable and directly manageable from Chat.
+- Direct Chat commands for service, subservice, city, category, product, topic, poster and scheme controls.
+- Platform-wide runtime country/locale/currency/timezone config and module registry integration.
+- New-record stable ID and future partition metadata rollout.
 
-यह navigation regrouping है, feature removal नहीं। पुराने मूल screens और data/services को delete नहीं किया गया।
+यह navigation increment है, पूरे Admin control platform की completion नहीं। कोई source file delete नहीं की गई।
