@@ -97,7 +97,7 @@ const pathVariants=item=>[...new Set([...(item.sourcePaths||[]),...(item.identit
 const sameWork = (a,b) => {
   const titlesA=titleVariants(a), titlesB=titleVariants(b);
   const pathsA=pathVariants(a), pathsB=pathVariants(b);
-  const wa=workstreamKey(a), wb=workstreamKey(b), scopeOverlap=pathOverlap(pathsA,pathsB);
+  const wa=a.workstreamKey||workstreamKey(a), wb=b.workstreamKey||workstreamKey(b), scopeOverlap=pathOverlap(pathsA,pathsB);
   if(wa && wa===wb && scopeOverlap>=0.25) return true;
   for(const ta of titlesA) for(const tb of titlesB) {
     if(norm(ta)===norm(tb)) return true;
@@ -120,7 +120,8 @@ const records=await Promise.all(existing.docs.map(async doc=>{
   return {
     id:doc.id,...data,
     identityTitles:[...new Set([...(data.identityTitles||[]),data.title,...historicalTitles].filter(Boolean))],
-    identityPaths:[...new Set([...(data.identityPaths||[]),...(data.sourcePaths||[]),...historicalPaths].filter(Boolean))]
+    identityPaths:[...new Set([...(data.identityPaths||[]),...(data.sourcePaths||[]),...historicalPaths].filter(Boolean))],
+    workstreamKey:data.workstreamKey||workstreamKey({...data,identityTitles:[...(data.identityTitles||[]),data.title,...historicalTitles]})
   };
 }));
 function findComponents(items) {
@@ -138,7 +139,8 @@ const aggregateComponent=group=>({
   title:group.map(x=>x.title||'').join(' '),
   identityTitles:group.flatMap(titleVariants),
   sourcePaths:group.flatMap(pathVariants),
-  identityPaths:group.flatMap(pathVariants)
+  identityPaths:group.flatMap(pathVariants),
+  workstreamKey:group.map(x=>x.workstreamKey||workstreamKey(x)).find(Boolean)||''
 });
 const groups=findDuplicateGroups(records);
 const duplicateRecords=groups.reduce((n,g)=>n+g.length-1,0);
@@ -150,7 +152,7 @@ console.log('REGISTRY_DUPLICATE_INVENTORY '+JSON.stringify({
 
 let created=0, refreshed=0, coalesced=0;
 const writes=[];
-const virtual=[...records];
+let components=findComponents(records);
 const matchedIds=new Set();
 const auditDate=new Date().toISOString().slice(0,10);
 for(const rawTask of tasks) {
@@ -160,7 +162,9 @@ for(const rawTask of tasks) {
     + (item.status==='running'?40:0) + (item.status==='blocked'?30:0)
     + (typeof item.evidence==='string' && item.evidence.trim()?20:0)
     + (Array.isArray(item.attempts)?Math.min(item.attempts.length,10):0);
-  const matchingGroup=findComponents(virtual).find(group=>sameWork(aggregateComponent(group),task))||[];
+  const matchingIndexes=[];
+  for(let i=0;i<components.length;i++) if(sameWork(aggregateComponent(components[i]),task)) matchingIndexes.push(i);
+  const matchingGroup=matchingIndexes.flatMap(i=>components[i]);
   const alreadyMatched=matchingGroup.find(item=>matchedIds.has(item.id));
   if(alreadyMatched) { coalesced++; continue; }
   const matching=[...matchingGroup].sort((a,b)=>quality(b)-quality(a))[0];
@@ -196,9 +200,15 @@ for(const rawTask of tasks) {
   };
   const ref=db.collection('adminWorkRegistry').doc(stable);
   writes.push({ref,payload,old,wasExisting:!!matching});
-  const virtualIndex=virtual.findIndex(item=>item.id===stable);
-  if(virtualIndex>=0) virtual[virtualIndex]={...virtual[virtualIndex],...payload};
-  else virtual.push({id:stable,...payload});
+  const updatedVirtual={id:stable,...old,...payload};
+  if(matchingIndexes.length) {
+    const matchedSet=new Set(matchingIndexes);
+    components=components.filter((_,i)=>!matchedSet.has(i));
+    const mergedGroup=[...matchingGroup.filter(item=>item.id!==stable),updatedVirtual];
+    components.push(mergedGroup);
+  } else {
+    components.push([updatedVirtual]);
+  }
 }
 for(let i=0;i<writes.length;i+=350) {
   const batch=db.batch();
@@ -236,7 +246,8 @@ const afterRecords=await Promise.all(after.docs.map(async doc=>{
   return {
     id:doc.id,...data,
     identityTitles:[...new Set([...(data.identityTitles||[]),data.title,...historicalTitles].filter(Boolean))],
-    identityPaths:[...new Set([...(data.identityPaths||[]),...(data.sourcePaths||[]),...historicalPaths].filter(Boolean))]
+    identityPaths:[...new Set([...(data.identityPaths||[]),...(data.sourcePaths||[]),...historicalPaths].filter(Boolean))],
+    workstreamKey:data.workstreamKey||workstreamKey({...data,identityTitles:[...(data.identityTitles||[]),data.title,...historicalTitles]})
   };
 }));
 const published=afterRecords.filter(x=>x.lastAuditRunId===runId && x.lastAuditRunAttempt===runAttempt);
