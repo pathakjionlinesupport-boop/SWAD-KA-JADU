@@ -17,7 +17,7 @@ class FirestoreTrashService {
   static final instance = FirestoreTrashService._();
   static const retentionDays = 30;
   static const _allowedCollections = {
-    'products', 'matchingDrafts', 'serviceMatchProposals',
+    'products', 'productCategories', 'matchingDrafts', 'serviceMatchProposals',
     'governmentSchemeDrafts', 'governmentSchemes',
   };
   final _db = FirebaseFirestore.instance;
@@ -54,6 +54,10 @@ class FirestoreTrashService {
         if (b.isNotEmpty) _db.collection('marriageProfiles').doc(b).get(),
       ]);
       return (snapshots.where((s) => s.exists).length, true);
+    }
+    if (collection == 'productCategories') {
+      final products = await _db.collection('products').where('categoryId', isEqualTo: id).get();
+      return (products.docs.length, true);
     }
     if (collection == 'products') {
       final orders = await _db.collection('orders').get();
