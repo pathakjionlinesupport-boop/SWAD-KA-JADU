@@ -415,11 +415,23 @@ service cloud.firestore {
       }
     }
 
+    // A verified Gmail may discover only customer records whose stored email
+    // exactly matches the Firebase-authenticated email. The app limits the
+    // result to two and refuses ambiguous duplicate records.
     match /customers/{uid} {
-      // Customers can read only their own profile. Verified approved admins
-      // may read customer profiles for owner-side administration.
-      allow get: if (signedIn() && request.auth.uid == uid) || isApprovedAdmin();
-      allow list: if isApprovedAdmin();
+      allow get: if isApprovedAdmin()
+        || (signedIn() && request.auth.token.email_verified == true
+          && request.auth.uid == uid
+          && resource.data.email == request.auth.token.email)
+        || (signedIn() && request.auth.token.email_verified == true
+          && exists(/databases/$(database)/documents/customerIdentityLinks/$(request.auth.uid))
+          && get(/databases/$(database)/documents/customerIdentityLinks/$(request.auth.uid)).data.legacyUid == uid
+          && get(/databases/$(database)/documents/customerIdentityLinks/$(request.auth.uid)).data.email == request.auth.token.email
+          && resource.data.email == request.auth.token.email
+          && get(/databases/$(database)/documents/customerIdentityLinks/$(request.auth.uid)).data.customerNumber == resource.data.customerNumber);
+      allow list: if isApprovedAdmin()
+        || (signedIn() && request.auth.token.email_verified == true
+          && resource.data.email == request.auth.token.email);
 
       allow create: if signedIn()
         && request.auth.uid == uid
@@ -845,8 +857,43 @@ service cloud.firestore {
 
     // One permanent Classic membership card per customer account.
     // Only approved admins can issue or suspend cards; customers can read only their own.
+    // Immutable verified-Gmail mapping from the new Firebase UID to the
+    // existing customer record. It never edits the legacy customer or card.
+    match /customerIdentityLinks/{newUid} {
+      allow get: if isApprovedAdmin() || (signedIn() && request.auth.uid == newUid
+        && request.auth.token.email_verified == true);
+      allow list: if isApprovedAdmin();
+      allow create: if signedIn()
+        && request.auth.uid == newUid
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly(['legacyUid','email','customerNumber','createdAt'])
+        && request.resource.data.keys().hasAll(['legacyUid','email','customerNumber','createdAt'])
+        && request.resource.data.legacyUid is string
+        && request.resource.data.legacyUid.size() > 0
+        && request.resource.data.legacyUid != newUid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.customerNumber is int
+        && request.resource.data.customerNumber > 0
+        && request.resource.data.createdAt == request.time
+        && exists(/databases/$(database)/documents/customers/$(request.resource.data.legacyUid))
+        && get(/databases/$(database)/documents/customers/$(request.resource.data.legacyUid)).data.email == request.auth.token.email
+        && get(/databases/$(database)/documents/customers/$(request.resource.data.legacyUid)).data.customerNumber == request.resource.data.customerNumber;
+      allow update, delete: if false;
+    }
+
     match /membershipCards/{uid} {
-      allow get: if isApprovedAdmin() || (signedIn() && request.auth.uid == uid);
+      allow get: if isApprovedAdmin()
+        || (signedIn() && request.auth.token.email_verified == true
+          && request.auth.uid == uid
+          && get(/databases/$(database)/documents/customers/$(uid)).data.email == request.auth.token.email
+          && resource.data.customerNumber == get(/databases/$(database)/documents/customers/$(uid)).data.customerNumber)
+        || (signedIn() && request.auth.token.email_verified == true
+          && exists(/databases/$(database)/documents/customerIdentityLinks/$(request.auth.uid))
+          && get(/databases/$(database)/documents/customerIdentityLinks/$(request.auth.uid)).data.legacyUid == uid
+          && get(/databases/$(database)/documents/customerIdentityLinks/$(request.auth.uid)).data.email == request.auth.token.email
+          && get(/databases/$(database)/documents/customerIdentityLinks/$(request.auth.uid)).data.customerNumber == resource.data.customerNumber
+          && get(/databases/$(database)/documents/customers/$(uid)).data.email == request.auth.token.email
+          && get(/databases/$(database)/documents/customers/$(uid)).data.customerNumber == resource.data.customerNumber);
       allow list: if isApprovedAdmin();
       allow create: if isApprovedAdmin()
         && request.resource.data.keys().hasOnly(['uid', 'customerNumber', 'cardId', 'tier', 'status', 'issuedBy', 'issuedAt', 'createdAt', 'updatedAt'])
