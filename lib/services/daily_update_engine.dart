@@ -529,7 +529,10 @@ const Map<String,int> dailyServiceCounts = {"कैलेंडर-त्यौ�
 
 String dailyContentGroupFor(DailyServiceItem item) {
   final c = item.category, n = item.name, id = item.id;
-  if (c == 'कैलेंडर-त्यौहार') {\n    if (id.endsWith('-01') || id.endsWith('-02') || id.endsWith('-03') || id.endsWith('-04') || id.endsWith('-05') || id.endsWith('-06')) return 'व्रत-त्यौहार';\n    return '';\n  }
+  if (c == 'कैलेंडर-त्यौहार') {
+    if (id.endsWith('-01') || id.endsWith('-02') || id.endsWith('-03') || id.endsWith('-04') || id.endsWith('-05') || id.endsWith('-06')) return 'व्रत-त्यौहार';
+    return '';
+  }
   if (c == 'मौसम-खेती' || c == 'भाव-पैसा' || c == 'नौकरी-परीक्षा' || c == 'यात्रा-स्थानीय') return '';
   if (c == 'सरकारी स्कीम-ID') {
     if (id.endsWith('-01') || id.endsWith('-02')) return '';
@@ -1269,7 +1272,12 @@ class DailyUpdateEngine {
   String dailyContentFor(DailyServiceItem item, DateTime date) {
     final group = item.contentGroup;
     if (group.isEmpty) return '';
-    if (group == 'व्रत-त्यौहार') {\n      if (item.id == 'कैलेंडर-त्यौहार-01') return '${item.name}\\n${_panchang(date)['तिथि']}';\n      if (item.id == 'कैलेंडर-त्यौहार-02') { final p = _panchang(date); return '${item.name}\\n${p['तिथि']}\\n${p['हिंदी महीना']}'; }\n      if (item.id == 'कैलेंडर-त्यौहार-03') return '${item.name}\\n${_panchang(date)['हिंदी महीना']}';\n      return _festivalFor(date, item.name);\n    }
+    if (group == 'व्रत-त्यौहार') {
+      if (item.id == 'कैलेंडर-त्यौहार-01') return '${item.name}\\n${_panchang(date)['तिथि']}';
+      if (item.id == 'कैलेंडर-त्यौहार-02') { final p = _panchang(date); return '${item.name}\\n${p['तिथि']}\\n${p['हिंदी महीना']}'; }
+      if (item.id == 'कैलेंडर-त्यौहार-03') return '${item.name}\\n${_panchang(date)['हिंदी महीना']}';
+      return _festivalFor(date, item.name);
+    }
     final content = _dailyContentGroups()[group];
     if (content == null || content.isEmpty) return '';
     final relevant = content.where((entry) => _contentMatchesTopic(item, entry)).toList();
