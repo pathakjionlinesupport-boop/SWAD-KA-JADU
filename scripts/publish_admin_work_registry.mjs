@@ -57,7 +57,11 @@ if (!tasks.length) throw new Error('No valid repository audit tasks; registry un
 const norm = value => String(value||'').toLocaleLowerCase('en').normalize('NFKC')
   .replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
 const stopWords=new Set(['and','the','for','with','from','into','onto','on','of','to','in','a','an','audit','verification','verify','review','check']);
-const tokens = value => new Set(norm(value).split(' ').filter(x=>x.length>2 && !stopWords.has(x)).map(x=>x.length>4 && x.endsWith('s') ? x.slice(0,-1) : x));
+const synonyms={routing:'route',navigation:'route',routes:'route',suite:'test',unit:'test',widget:'test',tests:'test',handover:'protocol',context:'protocol',lifecycle:'workflow',accept:'action',reject:'action',trail:'audit'};
+const tokens = value => new Set(norm(value).split(' ').filter(x=>x.length>2 && !stopWords.has(x)).map(x=>{
+  const stem=x.length>4 && x.endsWith('s')?x.slice(0,-1):x;
+  return synonyms[stem]||stem;
+}));
 const titleSimilarity = (a,b) => {
   const A=tokens(a), B=tokens(b); if(!A.size || !B.size) return 0;
   let n=0; for(const x of A) if(B.has(x)) n++;
