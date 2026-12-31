@@ -153,11 +153,17 @@ for(let i=0;i<writes.length;i+=350) {
       observedTitle:w.payload.title,
       observedDetails:w.payload.details,
       observedOwner:w.payload.owner,
+      priorTitle:w.old.title||null,
+      priorDetails:w.old.details||'',
+      priorOwner:w.old.owner||null,
       priorStatus:w.old.status||null,
       priorEvidence:w.old.evidence||'',
       priorReason:w.old.reason||'',
+      priorAuditDate:w.old.auditDate||null,
+      priorSourcePaths:Array.isArray(w.old.sourcePaths)?w.old.sourcePaths:[],
       priorUpdatedAt:w.old.updatedAt||null,
       taskIdentity:w.payload.taskIdentity,
+      observedAt:FieldValue.serverTimestamp(),
       createdAt:FieldValue.serverTimestamp()
     },{merge:true});
     if(w.wasExisting) refreshed++; else created++;
@@ -185,9 +191,12 @@ console.log('REGISTRY_PUBLISH_RESULT '+JSON.stringify({
   source,inputTasks:tasks.length,ownerCounts,created,refreshed,coalesced,
   totalRecords:afterRecords.length,uniqueWorkItems:afterRecords.length-finalDuplicates,
   duplicateRecords:finalDuplicates,readBack:published.length,
-  secondPassExpectedNew:0,geminiOutcome:outcome
+  secondPassNewRecords:tasks.filter(task=>!afterRecords.some(record=>sameWork(record,task))).length,
+  geminiOutcome:outcome
 }));
 if(published.length!==created+refreshed) throw new Error('Registry read-back verification mismatch.');
+const secondPassNewRecords=tasks.filter(task=>!afterRecords.some(record=>sameWork(record,task))).length;
+if(secondPassNewRecords!==0) throw new Error('Second-pass idempotency verification failed: '+secondPassNewRecords+' tasks would create new records.');
 const syntheticA={title:'Flutter Test Suite Verification & Coverage Expansion',sourcePaths:['test/a.dart','test/b.dart']};
 const syntheticB={title:'Flutter tests coverage expansion and verification',sourcePaths:['test/a.dart','test/b.dart','test/c.dart']};
 if(!sameWork(syntheticA,syntheticB)) throw new Error('Idempotency self-test failed: same work was not recognized.');
