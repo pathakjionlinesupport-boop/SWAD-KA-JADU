@@ -14,7 +14,6 @@ import '../widgets/home_components.dart';
 import 'customer_flow.dart';
 import '../widgets/customer_bottom_navigation.dart';
 import '../widgets/customer_profile_avatar.dart';
-import '../widgets/service_brand_poster.dart';
 import '../widgets/food_city_access_gate.dart';
 import '../utils/service_localization.dart';
 
