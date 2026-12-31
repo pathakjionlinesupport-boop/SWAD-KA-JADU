@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../services/device_location_service.dart';
+import '../services/platform_record_metadata.dart';
 import '../theme/app_theme.dart';
 import '../widgets/customer_chat_action.dart';
 import '../widgets/service_brand_poster.dart';
@@ -407,7 +408,9 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
       final hasActiveClassic = cardSnapshot.exists && cardData?['tier'] == 'classic' && cardData?['status'] == 'active';
       final customerFeePercent = hasActiveClassic ? 0.0 : 20.0;
       final membershipCardId = hasActiveClassic ? (cardData?['cardId'] ?? '').toString() : '';
-      await FirebaseFirestore.instance.collection('specialServiceBookings').add({
+      final bookingRef = FirebaseFirestore.instance.collection('specialServiceBookings').doc();
+      await bookingRef.set({
+        ...PlatformRecordMetadata.current(recordId: bookingRef.id, serviceKey: widget.panditOnly ? 'sanskar_seva' : 'ghar_seva'),
         'uid': user.uid, 'customerEmail': user.email ?? '', 'customerName': _name.text.trim(),
         'customerPhone': _phone.text.trim(), 'serviceCategory': widget.panditOnly ? 'पंडित / पुरोहित' : _category,
         'workType': widget.panditOnly ? _work : _category, 'description': _details.text.trim(),
