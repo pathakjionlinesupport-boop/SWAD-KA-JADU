@@ -180,9 +180,10 @@ class AdminDraftStore {
     final draft = matches.single;
     final now = DateTime.now().toUtc();
     final entries = await _readTrash();
-    if (entries.any((entry) => entry.id == id)) throw StateError('यह Draft पहले से कूड़ादान में है।');
-    entries.add(AdminTrashEntry(id: id, draft: draft, trashedAt: now, expiresAt: now.add(retention)));
-    await _saveTrash(entries);
+    if (!entries.any((entry) => entry.id == id)) {
+      entries.add(AdminTrashEntry(id: id, draft: draft, trashedAt: now, expiresAt: now.add(retention)));
+      await _saveTrash(entries);
+    }
     drafts.removeWhere((item) => item.id == id);
     await save(drafts.where((item) => !RegExp(r'^[a-f0-9]{32}$').hasMatch(item.id)).toList());
     if (_canUseCloud) {
