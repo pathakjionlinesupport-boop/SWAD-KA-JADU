@@ -23,6 +23,7 @@ import 'admin_food_editor_screen.dart';
 import 'admin_topic_editor_screen.dart';
 import 'admin_published_schemes_screen.dart';
 import '../services/app_update_service.dart';
+import '../utils/service_localization.dart';
 
 class AdminManualSettingsScreen extends StatefulWidget {
   const AdminManualSettingsScreen({super.key});
@@ -100,7 +101,7 @@ class _AdminManualSettingsScreenState extends State<AdminManualSettingsScreen> {
     return Scaffold(
       appBar: AppBar(title: Row(children: [
         BrandEmblem(size: 30), const SizedBox(width: 9),
-        const Expanded(child: Text('MANUAL SETTING', maxLines: 1, overflow: TextOverflow.ellipsis)),
+        Expanded(child: Text(serviceText(context, 'MANUAL SETTING'), maxLines: 1, overflow: TextOverflow.ellipsis)),
       ])),
       body: Column(children: [
         Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 4), child: TextField(
@@ -108,7 +109,7 @@ class _AdminManualSettingsScreenState extends State<AdminManualSettingsScreen> {
           onChanged: (_) => setState(() {}),
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
-            hintText: 'Manual में खोजें — सेवा, शहर, खाना, ग्राहक…',
+            hintText: serviceText(context, 'Manual में खोजें — सेवा, शहर, खाना, ग्राहक…'),
             prefixIcon: const Icon(Icons.search_rounded),
             suffixIcon: _search.text.isEmpty ? null : IconButton(
               onPressed: () { _search.clear(); setState(() {}); },
@@ -122,7 +123,7 @@ class _AdminManualSettingsScreenState extends State<AdminManualSettingsScreen> {
           style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
         )),
         Expanded(child: visible.isEmpty
-          ? const Center(child: Text('इस नाम से कोई Manual विकल्प नहीं मिला।'))
+          ? Center(child: Text(serviceText(context, 'इस नाम से कोई Manual विकल्प नहीं मिला।')))
           : ListView.builder(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
               itemCount: visible.length,
@@ -132,8 +133,8 @@ class _AdminManualSettingsScreenState extends State<AdminManualSettingsScreen> {
                   margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
                     leading: CircleAvatar(child: Text('${_boxes.indexOf(box) + 1}')),
-                    title: Text(box.title, style: const TextStyle(fontWeight: FontWeight.w800)),
-                    subtitle: Text(box.detail),
+                    title: Text(serviceText(context, box.title), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    subtitle: Text(serviceText(context, box.detail)),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => _open(context, box.screen),
                   ),
@@ -164,12 +165,12 @@ class _ManualGroupScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title)),
+    appBar: AppBar(title: Text(serviceText(context, title))),
     body: ListView(padding: const EdgeInsets.all(12), children: [
       for (final link in links)
         Card(child: ListTile(
-          title: Text(link.title, style: const TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: Text(link.detail),
+          title: Text(serviceText(context, link.title), style: const TextStyle(fontWeight: FontWeight.w800)),
+          subtitle: Text(serviceText(context, link.detail)),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => link.screen)),
         )),
