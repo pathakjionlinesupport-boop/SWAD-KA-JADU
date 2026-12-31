@@ -73,6 +73,7 @@ class _SwadAppState extends State<SwadApp> {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
+        locale: Locale(AppSettings.instance.language.value),
         supportedLocales: const [Locale('hi'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: const Scaffold(

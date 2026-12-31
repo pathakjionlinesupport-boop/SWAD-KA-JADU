@@ -58,17 +58,74 @@ SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
   void initState() { super.initState(); _load(); }
 
   Future<void> _load() async {
+    final english = Localizations.localeOf(context).languageCode == 'en';
     try {
-      final snap = await FirebaseFirestore.instance.collection('adminAiGovernance').doc('current').get();
+      final user = FirebaseAuth.instance.currentUser;
+      final ref = FirebaseFirestore.instance.collection('adminAiGovernance').doc('current');
+      final snap = await ref.get();
       if (snap.exists) {
         final data = snap.data()!;
-        _adminController.text = (data['rulesText'] as String?) ?? _initialAdminRules;
-        _adminVersion = (data['version'] as num?)?.toInt() ?? 1;
+        final storedRules = data['rulesText'];
+        final storedVersion = (data['version'] as num?)?.toInt() ?? 0;
+        final validRules = storedRules is String && storedRules.trim().length >= 100;
+        if (validRules && storedVersion >= 1) {
+          _adminController.text = (storedRules as String).trim();
+          _adminVersion = storedVersion;
+        } else if (user != null && user.emailVerified == true) {
+          const allowedKeys = {'rulesText', 'version', 'updatedAt', 'updatedBy'};
+          final hasUnknownFields = data.keys.any((key) => !allowedKeys.contains(key));
+          if (hasUnknownFields) {
+            _adminController.text = validRules ? (storedRules as String).trim() : _initialAdminRules;
+            _adminVersion = storedVersion;
+            _adminMessage = 'पुराने नियम रिकॉर्ड में अतिरिक्त जानकारी मिली। उसे सुरक्षित रखने के लिए अपने-आप बदलाव नहीं किया; Admin की जाँच जरूरी है।';
+          } else {
+            final rulesToSave = validRules ? (storedRules as String).trim() : _initialAdminRules;
+            final nextVersion = storedVersion >= 1 ? storedVersion + 1 : 1;
+            await ref.set({
+              'rulesText': rulesToSave,
+              'version': nextVersion,
+              'updatedAt': FieldValue.serverTimestamp(),
+              'updatedBy': user.uid,
+            });
+            final verify = await ref.get();
+            if (!verify.exists ||
+                verify.data()?['rulesText'] != rulesToSave ||
+                (verify.data()?['version'] as num?)?.toInt() != nextVersion) {
+              throw StateError('Firestore rulebook auto-save read-back did not match.');
+            }
+            _adminController.text = rulesToSave;
+            _adminVersion = nextVersion;
+            _adminMessage = 'नियम किताब का संस्करण $_adminVersion सुरक्षित जगह सेव और दोबारा पढ़कर सत्यापित किया गया।';
+          }
+        } else {
+          _adminController.text = validRules ? (storedRules as String).trim() : _initialAdminRules;
+          _adminVersion = storedVersion;
+          _adminMessage = 'नियम किताब सेव करने के लिए सत्यापित Admin सत्र जरूरी है। अभी कोई बदलाव नहीं किया गया।';
+        }
       } else {
         _adminController.text = _initialAdminRules;
+        if (user != null && user.emailVerified == true) {
+          await ref.set({
+            'rulesText': _initialAdminRules,
+            'version': 1,
+            'updatedAt': FieldValue.serverTimestamp(),
+            'updatedBy': user.uid,
+          });
+          final verify = await ref.get();
+          if (!verify.exists ||
+              verify.data()?['rulesText'] != _initialAdminRules ||
+              (verify.data()?['version'] as num?)?.toInt() != 1) {
+            throw StateError('Firestore rulebook initial save read-back did not match.');
+          }
+          _adminVersion = 1;
+          _adminMessage = 'नियम किताब का संस्करण 1 सुरक्षित जगह सेव और दोबारा पढ़कर सत्यापित किया गया।';
+        } else {
+          _adminVersion = 0;
+          _adminMessage = 'नियम किताब अभी सेव नहीं हुई। इसे सेव करने के लिए सत्यापित Admin सत्र जरूरी है।';
+        }
       }
     } catch (e) {
-      _adminMessage = 'Admin नियम किताब नहीं पढ़ी जा सकी: $e';
+      _adminMessage = english ? 'The rulebook could not be saved or read. Check Admin access and try again.' : 'नियम किताब सुरक्षित जगह सेव या पढ़ी नहीं जा सकी। व्यवस्थापक अनुमति जाँचकर फिर प्रयास करें।';
     }
     try {
       final result = await AdminWorkerClient.instance.get('/admin/customer-chat-rules');
@@ -76,19 +133,20 @@ SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
       _customerVersion = (result['version'] as num?)?.toInt() ?? 0;
     } catch (e) {
       _customerController.text = _initialCustomerRules;
-      _customerMessage = 'Customer Chat नियम सर्वर से नहीं पढ़े जा सके: $e';
+      _customerMessage = english ? 'Customer Chat rules could not be read. Check the Admin connection and try again.' : 'ग्राहक चैट के नियम नहीं पढ़े जा सके। व्यवस्थापक संबंध जाँचकर फिर प्रयास करें।';
     }
     if (mounted) setState(() => _loading = false);
   }
 
   Future<void> _saveAdmin() async {
+    final english = Localizations.localeOf(context).languageCode == 'en';
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || user.emailVerified != true) {
-      setState(() => _adminMessage = 'नियम बदलने के लिए सत्यापित Admin सत्र जरूरी है।'); return;
+      setState(() => _adminMessage = english ? 'A verified Admin session is required to change the rulebook.' : 'नियम बदलने के लिए सत्यापित व्यवस्थापक सत्र जरूरी है।'); return;
     }
     final rules = _adminController.text.trim();
     if (rules.length < 100 || rules.length > 12000) {
-      setState(() => _adminMessage = 'Admin नियम 100 से 12,000 अक्षरों के बीच होने चाहिए।'); return;
+      setState(() => _adminMessage = english ? 'Admin rules must contain 100 to 12,000 characters.' : 'व्यवस्थापक नियम 100 से 12,000 अक्षरों के बीच होने चाहिए।'); return;
     }
     setState(() { _savingAdmin = true; _adminMessage = null; });
     try {
@@ -101,15 +159,16 @@ SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
           (verify.data()?['version'] as num?)?.toInt() != next) {
         throw StateError('Firestore read-back में नया संस्करण मेल नहीं खाया।');
       }
-      if (mounted) setState(() { _adminVersion = next; _adminMessage = 'Admin नियम संस्करण $next सेव और read-back सत्यापित। अगली Admin Intelligence request इसे पढ़ेगी।'; });
-    } catch (e) { if (mounted) setState(() => _adminMessage = 'Admin नियम सेव नहीं हुए: $e'); }
+      if (mounted) setState(() { _adminVersion = next; _adminMessage = english ? 'Admin rulebook version $next was saved and read back successfully. The next Admin Intelligence request will use it.' : 'व्यवस्थापक नियम किताब का संस्करण $next सेव और दोबारा पढ़कर सत्यापित हुआ। अगला व्यवस्थापक बुद्धिमान अनुरोध इसे पढ़ेगा।'; });
+    } catch (e) { if (mounted) setState(() => _adminMessage = english ? 'The Admin rulebook could not be saved. Check access and try again.' : 'व्यवस्थापक नियम सेव नहीं हुए। अनुमति जाँचकर फिर प्रयास करें।'); }
     finally { if (mounted) setState(() => _savingAdmin = false); }
   }
 
   Future<void> _saveCustomer() async {
+    final english = Localizations.localeOf(context).languageCode == 'en';
     final rules = _customerController.text.trim();
     if (rules.length < 30 || rules.length > 10000) {
-      setState(() => _customerMessage = 'Customer Chat नियम 30 से 10,000 अक्षरों के बीच होने चाहिए।'); return;
+      setState(() => _customerMessage = english ? 'Customer Chat rules must contain 30 to 10,000 characters.' : 'ग्राहक चैट के नियम 30 से 10,000 अक्षरों के बीच होने चाहिए।'); return;
     }
     setState(() { _savingCustomer = true; _customerMessage = null; });
     try {
@@ -119,8 +178,8 @@ SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
       if (verify['rulesText'] != rules || (verify['version'] as num?)?.toInt() != version) {
         throw StateError('Worker read-back में नया Customer Chat नियम संस्करण मेल नहीं खाया।');
       }
-      if (mounted) setState(() { _customerVersion = version; _customerMessage = 'Customer Chat नियम संस्करण $version सेव और read-back सत्यापित। अगला ग्राहक संदेश इसी संस्करण से चलेगा।'; });
-    } catch (e) { if (mounted) setState(() => _customerMessage = 'Customer Chat नियम सेव नहीं हुए: $e'); }
+      if (mounted) setState(() { _customerVersion = version; _customerMessage = english ? 'Customer Chat rulebook version $version was saved and read back. The next customer message will use it.' : 'ग्राहक चैट नियम संस्करण $version सेव और दोबारा पढ़कर सत्यापित हुआ। अगला ग्राहक संदेश इसी संस्करण से चलेगा।'; });
+    } catch (e) { if (mounted) setState(() => _customerMessage = english ? 'Customer Chat rules could not be saved. Check Admin access and try again.' : 'ग्राहक चैट के नियम सेव नहीं हुए। व्यवस्थापक अनुमति जाँचकर फिर प्रयास करें।'); }
     finally { if (mounted) setState(() => _savingCustomer = false); }
   }
 

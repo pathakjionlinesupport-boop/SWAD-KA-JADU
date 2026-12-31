@@ -55,118 +55,181 @@ class AdminWorkRegistryScreen extends StatelessWidget {
     if(raw=='done' && (d['evidence'] is! String || (d['evidence'] as String).trim().isEmpty)) return 'pending';
     return raw;
   }
-  String _label(String s)=>switch(s){'running'=>'चल रहा है','done'=>'हो गया','blocked'=>'अटका है',_=>'Pending'};
+  String _labelFor(String s, bool english) => english
+      ? switch(s){'running'=>'Running','done'=>'Completed','blocked'=>'Blocked',_=>'Pending'}
+      : switch(s){'running'=>'चल रहा है','done'=>'हो गया','blocked'=>'अटका है',_=>'बाकी है'};
+  String _priorityLabelFor(dynamic value, bool english) => english
+      ? switch((value??'medium').toString()){'high'=>'High','medium'=>'Medium','low'=>'Low',_=>'Medium'}
+      : switch((value??'medium').toString()){'high'=>'बहुत जरूरी','medium'=>'सामान्य','low'=>'कम जरूरी',_=>'सामान्य'};
+  bool _isInternalPath(String value) => RegExp(r'(^|[\s])(?:lib|test|scripts|docs|cloudflare)/|\.(?:dart|js|yaml|json|mjs)\b').hasMatch(value);
+  String _titleFor(Map<String,dynamic> d, bool english) {
+    final value = (english ? (d['titleEn']??d['title']??'Work') : (d['titleHi']??d['simpleTitle']??_simpleTitle(d))).toString();
+    return _isInternalPath(value) ? (english ? 'Work item' : 'काम') : value;
+  }
+  String _simpleTitle(Map<String,dynamic> d) {
+    final supplied=(d['titleHi']??d['simpleTitle']??'').toString().trim();
+    if(supplied.isNotEmpty)return supplied;
+    var title=(d['title']??'काम').toString();
+    const words={'Verify':'जाँचें','verification':'जाँच','Review':'समीक्षा','review':'समीक्षा','Update':'सुधारें','update':'सुधार','Create':'बनाएँ','create':'बनाना','Add':'जोड़ें','add':'जोड़ना','Fix':'ठीक करें','fix':'ठीक करना','Check':'जाँचें','check':'जाँच','Test':'परीक्षण','test':'परीक्षण','screen':'स्क्रीन','Screen':'स्क्रीन','service':'सेवा','Service':'सेवा','workflow':'काम का तरीका','Workflow':'काम का तरीका','backup':'बैकअप','Backup':'बैकअप','security':'सुरक्षा','Security':'सुरक्षा','rules':'नियम','Rules':'नियम','notification':'सूचना','Notification':'सूचना','payment':'भुगतान','Payment':'भुगतान','order':'ऑर्डर','Order':'ऑर्डर','navigation':'रास्ता','Navigation':'रास्ता'};
+    for(final entry in words.entries){title=title.replaceAll(entry.key,entry.value);}
+    return title;
+  }
+  String _workKey(Map<String,dynamic> d,String id) {
+    final explicit=(d['duplicateGroupId']??d['workGroupId']??d['canonicalWorkId']??'').toString().trim();
+    if(explicit.isNotEmpty)return 'group:$explicit';
+    final title=(d['title']??'').toString().toLowerCase().replaceAll(RegExp(r'[^a-z0-9\u0900-\u097f]+'),' ').trim();
+    return title.isEmpty?'record:$id':'title:$title';
+  }
   int _days(Map<String,dynamic> d) {
     final t=d['firstBlockedAt'];
     return t is Timestamp?DateTime.now().difference(t.toDate()).inDays:0;
   }
   Future<void> _start(BuildContext context, QueryDocumentSnapshot<Map<String,dynamic>> doc) async {
+    final english=Localizations.localeOf(context).languageCode == 'en';
     final db=FirebaseFirestore.instance, task=doc.reference, control=db.collection('adminWorkRegistryControl').doc('current');
     try {
       final alreadyRunning=await db.collection('adminWorkRegistry').where('status',isEqualTo:'running').limit(1).get();
-      if(alreadyRunning.docs.any((item)=>item.id!=doc.id)) throw StateError('पहले चल रहा कार्य पूरा/अटका दर्ज करें: ${alreadyRunning.docs.first.data()['title']??alreadyRunning.docs.first.id}');
+      if(alreadyRunning.docs.any((item)=>item.id!=doc.id)) throw StateError(english?'Finish or mark the current task blocked before starting another.':'पहले चल रहा काम पूरा करें या अटका दर्ज करें।');
       await db.runTransaction((tx) async {
         final lock=await tx.get(control), current=await tx.get(task);
-        if(!current.exists) throw StateError('कार्य सूची से हट गया।');
+        if(!current.exists) throw StateError(english?'This task is no longer available.':'यह काम अभी उपलब्ध नहीं है।');
         final active=(lock.data()?['activeTaskId']??'').toString();
-        if(active.isNotEmpty && active!=doc.id) throw StateError('पहले चल रहा कार्य पूरा/रोकें: $active');
+        if(active.isNotEmpty && active!=doc.id) throw StateError(english?'Finish or stop the active task first.':'पहले चल रहा काम पूरा करें या रोकें।');
         final d=current.data()!;
-        if((d['status']??'pending')=='running' && active!=doc.id) throw StateError('दूसरा कार्य पहले से running है।');
+        if((d['status']??'pending')=='running' && active!=doc.id) throw StateError(english?'Another task is already running.':'दूसरा काम पहले से चल रहा है।');
         if(d['permissionRequired']==true) {
           final approvals=await db.collection('adminAiPermissions').where('taskId',isEqualTo:doc.id).limit(20).get();
-          if(!approvals.docs.any((item)=>item.data()['approved']==true)) throw StateError('इस काम की अनुमति अभी मंजूर नहीं है। पहले अनुमति स्क्रीन से मंजूरी लें।');
+          if(!approvals.docs.any((item)=>item.data()['approved']==true)) throw StateError(english?'Approval is required before this task can start.':'यह काम शुरू करने से पहले अनुमति मंजूर होना जरूरी है।');
         }
         final attempts=List<Map<String,dynamic>>.from((d['attempts'] as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
         attempts.add({'action':'start','at':Timestamp.now(),'by':FirebaseAuth.instance.currentUser?.uid??'admin'});
         tx.set(control,{'activeTaskId':doc.id,'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
         tx.update(task,{'status':'running','startedAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp(),'attempts':attempts.take(30).toList()});
       });
-      if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('एकमात्र सक्रिय कार्य शुरू हुआ।')));
-    } catch(e) { if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Bad state: ','')))); }
+      if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'The task has started.':'काम शुरू हो गया है।')));
+    } catch(e) { if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Could not start the task. Check its status and approval.':'काम शुरू नहीं हुआ। उसकी स्थिति और अनुमति जाँचें।'))); }
   }
   Future<void> _finish(BuildContext context, QueryDocumentSnapshot<Map<String,dynamic>> doc) async {
+    final english=Localizations.localeOf(context).languageCode == 'en';
     final evidence=TextEditingController();
     final accepted=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('पूरा होने का सबूत'),
-      content:TextField(controller:evidence,minLines:3,maxLines:6,decoration:const InputDecoration(labelText:'जाँचने योग्य प्रमाण / लिंक / test result',border:OutlineInputBorder())),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('रद्द')),FilledButton(onPressed:()=>Navigator.pop(ctx,evidence.text.trim().length>=12),child:const Text('सबूत जमा करें'))]));
+      title:Text(english?'Proof of completion':'पूरा होने का सबूत'),
+      content:TextField(controller:evidence,minLines:3,maxLines:6,decoration:InputDecoration(labelText:english?'Verifiable proof / link / test result':'जाँचने योग्य प्रमाण / लिंक / परीक्षण परिणाम',border:const OutlineInputBorder())),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(english?'Cancel':'रद्द')),FilledButton(onPressed:()=>Navigator.pop(ctx,evidence.text.trim().length>=12),child:Text(english?'Submit proof':'सबूत जमा करें'))]));
     if(accepted!=true){evidence.dispose();return;}
     try {
       final db=FirebaseFirestore.instance, control=db.collection('adminWorkRegistryControl').doc('current');
       await db.runTransaction((tx)async{
         final lock=await tx.get(control), current=await tx.get(doc.reference);
-        if((lock.data()?['activeTaskId']??'')!=doc.id) throw StateError('यह कार्य Controller का सक्रिय कार्य नहीं है।');
-        if(!current.exists || (current.data()?['status']??'')!='running') throw StateError('कार्य running स्थिति में नहीं है।');
+        if((lock.data()?['activeTaskId']??'')!=doc.id) throw StateError(english?'This is not the active task.':'यह अभी चल रहा काम नहीं है।');
+        if(!current.exists || (current.data()?['status']??'')!='running') throw StateError(english?'The task is not in the running state.':'काम अभी चलने की स्थिति में नहीं है।');
         tx.update(doc.reference,{'status':'done','evidence':evidence.text.trim(),'completedAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp()});
         tx.set(control,{'activeTaskId':'','updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
       });
-      if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('सबूत सहित कार्य पूरा दर्ज हुआ। अब अगला कार्य शुरू हो सकता है।')));
-    }catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}
+      if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Completion was saved with proof. The next task can start.':'प्रमाण सहित काम पूरा दर्ज हुआ। अब अगला काम शुरू हो सकता है।')));
+    }catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Could not save completion. Please try again.':'काम पूरा दर्ज नहीं हुआ। कृपया दोबारा प्रयास करें।')));}
     evidence.dispose();
   }
   Future<void> _block(BuildContext context, QueryDocumentSnapshot<Map<String,dynamic>> doc) async {
+    final english=Localizations.localeOf(context).languageCode == 'en';
     final reason=TextEditingController(), tried=TextEditingController();
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('काम अटका है — विवरण'),
+      title:Text(english?'Task blocked — details':'काम अटका है — विवरण'),
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        TextField(controller:reason,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'ठीक कारण',border:OutlineInputBorder())),
-        const SizedBox(height:10),TextField(controller:tried,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'आज क्या-क्या आज़माया',border:OutlineInputBorder()))])),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('रद्द')),FilledButton(onPressed:()=>Navigator.pop(ctx,reason.text.trim().length>=8&&tried.text.trim().length>=8),child:const Text('अटका दर्ज करें'))]));
+        TextField(controller:reason,minLines:2,maxLines:4,decoration:InputDecoration(labelText:english?'Exact reason':'ठीक कारण',border:const OutlineInputBorder())),
+        const SizedBox(height:10),TextField(controller:tried,minLines:2,maxLines:4,decoration:InputDecoration(labelText:english?'What was tried today':'आज क्या-क्या आज़माया',border:const OutlineInputBorder()))])),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(english?'Cancel':'रद्द')),FilledButton(onPressed:()=>Navigator.pop(ctx,reason.text.trim().length>=8&&tried.text.trim().length>=8),child:Text(english?'Mark blocked':'अटका दर्ज करें'))]));
     if(ok!=true){reason.dispose();tried.dispose();return;}
     try{
       final d=doc.data(), oldReason=(d['reason']??'').toString(), repeat=(d['repeatReasonCount'] as num?)?.toInt()??0;
       final same=oldReason.trim().toLowerCase()==reason.text.trim().toLowerCase(), nextRepeat=same?repeat+1:0;
-      var owner=(d['owner']??'Gemini').toString();
-      if(nextRepeat>=2) owner=owner=='Gemini'?'रजिया':'Admin';
       final attempts=List<Map<String,dynamic>>.from((d['attempts'] as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
       attempts.add({'action':'blocked','reason':reason.text.trim(),'tried':tried.text.trim(),'date':DateTime.now().toIso8601String()});
       await doc.reference.update({'status':'blocked','reason':reason.text.trim(),'lastTriedAt':FieldValue.serverTimestamp(),
         'firstBlockedAt':d['firstBlockedAt']??FieldValue.serverTimestamp(),'repeatReasonCount':nextRepeat,
-        'owner':owner,'attempts':attempts.take(30).toList(),'updatedAt':FieldValue.serverTimestamp()});
+        'attempts':attempts.take(30).toList(),'updatedAt':FieldValue.serverTimestamp()});
       final control=FirebaseFirestore.instance.collection('adminWorkRegistryControl').doc('current');
       await FirebaseFirestore.instance.runTransaction((tx)async{final s=await tx.get(control);if((s.data()?['activeTaskId']??'')==doc.id)tx.set(control,{'activeTaskId':'','updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));});
-      if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('अटका दर्ज। बार-बार वही कारण आने पर जिम्मेदारी $owner को दी गई।')));
-    }catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('दर्ज नहीं हुआ: $e')));}
+      if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Task marked blocked. Ownership was not changed.':'काम अटका दर्ज हुआ। जिम्मेदारी नहीं बदली गई।')));
+    }catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Could not save the blocked status. Please try again.':'अटका हुआ दर्ज नहीं हुआ। कृपया दोबारा प्रयास करें।')));}
     reason.dispose();tried.dispose();
   }
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Row(children:[BrandEmblem(size:28),const SizedBox(width:8),const Expanded(child:Text('कार्य सूची और Controller'))])),
+    appBar:AppBar(title:Row(children:[BrandEmblem(size:28),const SizedBox(width:8),Expanded(child:Text(Localizations.localeOf(context).languageCode == 'en' ? 'Work List' : 'काम की सूची'))])),
     body:StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
       stream:FirebaseFirestore.instance.collection('adminWorkRegistry').orderBy('updatedAt',descending:true).snapshots(),
       builder:(context,snapshot){
         if(snapshot.hasError)return Center(child:Padding(padding:const EdgeInsets.all(20),child:Text('कार्य सूची नहीं पढ़ी जा सकी: ${snapshot.error}')));
         if(!snapshot.hasData)return const Center(child:CircularProgressIndicator());
         final docs=snapshot.data!.docs;
-        if(docs.isEmpty)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('पहला Repository Audit पूरा होने पर Gemini वास्तविक कार्य सूची यहाँ प्रकाशित करेगा।')));
-        final running=docs.where((d)=>_status(d.data())=='running').toList();
+        if(docs.isEmpty)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('Gemini की पहली जाँच पूरी होने पर असली काम यहाँ दिखेंगे।')));
+        final uniqueByKey=<String,QueryDocumentSnapshot<Map<String,dynamic>>>{};
+        for(final doc in docs){uniqueByKey.putIfAbsent(_workKey(doc.data(),doc.id),()=>doc);}
+        final actual=uniqueByKey.values.toList();
+        int rank(Map<String,dynamic> d) => switch((d['priority']??'medium').toString()){'high'=>0,'medium'=>1,'low'=>2,_=>1};
+        int sequence(Map<String,dynamic> d) => (d['sequence'] as num?)?.toInt() ?? (d['order'] as num?)?.toInt() ?? (d['sortOrder'] as num?)?.toInt() ?? 0;
+        int created(Map<String,dynamic> d) {
+          final value=d['createdAt'];
+          if(value is Timestamp) return value.millisecondsSinceEpoch;
+          if(value is DateTime) return value.millisecondsSinceEpoch;
+          return 0;
+        }
+        actual.sort((a,b){
+          final ad=a.data(), bd=b.data();
+          final priority=rank(ad).compareTo(rank(bd));
+          if(priority!=0)return priority;
+          final aSequence=sequence(ad), bSequence=sequence(bd);
+          if(aSequence>0 && bSequence>0 && aSequence!=bSequence)return aSequence.compareTo(bSequence);
+          return created(ad).compareTo(created(bd));
+        });
+        final running=actual.where((d)=>_status(d.data())=='running').toList();
+        final countFor=(String owner)=>actual.where((d)=>(d.data()['owner']??'Admin')==owner).length;
         return ListView(padding:const EdgeInsets.all(12),children:[
-          Text('कुल ${docs.length} कार्य • Gemini: ${docs.where((d)=>d.data()['owner']=='Gemini').length} • रजिया: ${docs.where((d)=>d.data()['owner']=='रजिया').length} • Admin: ${docs.where((d)=>d.data()['owner']=='Admin').length}',style:const TextStyle(fontWeight:FontWeight.w900)),
-          if(running.isNotEmpty)Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Text('Controller: अभी केवल “${running.first.data()['title']}” चल रहा है।',style:const TextStyle(fontWeight:FontWeight.w800))),
-          for(final doc in docs) _taskCard(context,doc),
+          Text(Localizations.localeOf(context).languageCode == 'en'
+            ? 'Actual work ${actual.length} • Gemini: ${countFor('Gemini')} • Razia: ${countFor('रजिया')} • Admin: ${countFor('Admin')}'
+            : 'कुल असली काम ${actual.length} • जेमिनी: ${countFor('Gemini')} • रजिया: ${countFor('रजिया')} • एडमिन: ${countFor('Admin')}',style:const TextStyle(fontWeight:FontWeight.w900)),
+          if(running.isNotEmpty)Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Text(Localizations.localeOf(context).languageCode == 'en' ? 'Only “${_titleFor(running.first.data(),true)}” is running.' : 'अभी केवल “${_titleFor(running.first.data(),false)}” काम चल रहा है।',style:const TextStyle(fontWeight:FontWeight.w800))),
+          for(var i=0;i<actual.length;i++) _taskCard(context,actual[i],i+1),
         ]);
       }),
   );
-  Widget _taskCard(BuildContext context,QueryDocumentSnapshot<Map<String,dynamic>> doc){
+  Widget _taskCard(BuildContext context,QueryDocumentSnapshot<Map<String,dynamic>> doc,int order){
     final d=doc.data(), status=_status(d), owner=(d['owner']??'Admin').toString(), reason=(d['reason']??'').toString(), evidence=(d['evidence']??'').toString();
-    final paths=(d['sourcePaths'] as List? ?? []).map((e)=>e.toString()).join(', ');
+    final english=Localizations.localeOf(context).languageCode == 'en';
+    final ownerDisplay=english ? (owner=='रजिया'?'Razia':owner=='Admin'?'Admin':'Gemini') : (owner=='Gemini'?'जेमिनी':owner=='Admin'?'एडमिन':'रजिया');
+    final rawMethod=(d['howTo']??d['method']??d['steps']??'').toString().trim();
+    final rawAppPath=(d['appPath']??d['navigationPath']??'').toString().trim();
+    final rawOwnerReason=(d['ownerReason']??d['assignmentReason']??'').toString().trim();
+    final rawDetails=(english ? d['detailsEn'] : d['detailsHi'])?.toString().trim() ?? '';
+    final method=_isInternalPath(rawMethod)?'':rawMethod;
+    final appPath=_isInternalPath(rawAppPath)?'':rawAppPath;
+    final ownerReason=_isInternalPath(rawOwnerReason)?'':rawOwnerReason;
+    final details=_isInternalPath(rawDetails)?'':rawDetails;
     return Card(child:Padding(padding:const EdgeInsets.all(10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Text((d['title']??doc.id).toString(),style:const TextStyle(fontWeight:FontWeight.w900)),
-      const SizedBox(height:4),Text('खाना: ${_category(d)} • जिम्मेदार: $owner • ${_label(status)} • प्राथमिकता: ${d['priority']??'medium'}'),
-      Text('Task ID: ${doc.id}',style:const TextStyle(fontSize:10)),
-      if((d['details']??'').toString().isNotEmpty)Text((d['details']??'').toString()),
-      if(paths.isNotEmpty)Text('स्रोत: $paths',style:const TextStyle(fontSize:11)),
-      if(reason.isNotEmpty)Text('कारण: $reason'),
-      if(status=='blocked')Text('अटका: ${_days(d)} दिन • दोहराया कारण: ${d['repeatReasonCount']??0} • प्रयास: ${(d['attempts'] as List? ?? []).length}'),
+      Text((english?'Order ':'क्रम ')+order.toString()+' • '+_titleFor(d,english),maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w900)),
+      const SizedBox(height:4),Text((english?'Owner: ':'जिम्मेदार: ')+ownerDisplay+' • '+_labelFor(status,english)+' • '+(english?'Priority: ':'जरूरी: ')+_priorityLabelFor(d['priority'],english)),
+      ExpansionTile(
+        tilePadding:EdgeInsets.zero,childrenPadding:const EdgeInsets.only(bottom:8),
+        title:Text(english?'Full work details':'काम का पूरा विवरण',style:const TextStyle(fontSize:12)),
+        children:[
+          if(details.isNotEmpty)Text(details) else Text(english?'Description in this language is not recorded.':'इस भाषा में काम का विवरण अभी दर्ज नहीं है।'),
+          if(method.isNotEmpty)Text((english?'Method: ':'तरीका: ')+method) else Text(english?'Method is not recorded.':'काम करने का तरीका अभी दर्ज नहीं है।'),
+          if(appPath.isNotEmpty)Text((english?'In-app route: ':'ऐप में रास्ता: ')+appPath) else Text(english?'Exact in-app route is not recorded.':'ऐप में सही रास्ता अभी दर्ज नहीं है।'),
+          if(ownerReason.isNotEmpty)Text((english?'Owner reason: ':'जिम्मेदारी का कारण: ')+ownerReason) else Text(english?'Owner assignment reason is not recorded.':'जिम्मेदारी देने का कारण अभी दर्ज नहीं है।'),
+        ],
+      ),
+      if(reason.isNotEmpty)Text((english?'Reason: ':'कारण: ')+reason),
+      if(status=='blocked')Text(english ? 'Blocked: ${_days(d)} days • repeated reason: ${d['repeatReasonCount']??0} • attempts: ${(d['attempts'] as List? ?? []).length}' : 'अटका: ${_days(d)} दिन • दोहराया कारण: ${d['repeatReasonCount']??0} • प्रयास: ${(d['attempts'] as List? ?? []).length}'),
       for(final attempt in (d['attempts'] as List? ?? []).whereType<Map>().toList().reversed.take(3))
-        Text('प्रयास: ${attempt['action']??''} • ${attempt['date']??attempt['at']??''}${attempt['tried']==null?'':' • आज़माया: ${attempt['tried']}'}',style:const TextStyle(fontSize:11)),
+        Text(english ? 'Attempt: ${attempt['action']??''} • ${attempt['date']??attempt['at']??''}${attempt['tried']==null?'':' • tried: ${attempt['tried']}'}' : 'प्रयास: ${attempt['action']??''} • ${attempt['date']??attempt['at']??''}${attempt['tried']==null?'':' • आज़माया: ${attempt['tried']}'}',style:const TextStyle(fontSize:11)),
       if(evidence.isNotEmpty)Text('सबूत: $evidence'),
       if(d['permissionRequired']==true)const Text('इस काम के लिए Admin अनुमति जरूरी है।'),
       Wrap(spacing:8,children:[
-        if(status=='pending'||status=='blocked')OutlinedButton(onPressed:()=>_start(context,doc),child:const Text('एक काम शुरू करें')),
-        if(status=='running')FilledButton(onPressed:()=>_finish(context,doc),child:const Text('सबूत देकर पूरा करें')),
-        if(status=='running'||status=='blocked')TextButton(onPressed:()=>_block(context,doc),child:const Text('अटका दर्ज करें')),
+        if(status=='pending'||status=='blocked')OutlinedButton(onPressed:()=>_start(context,doc),child:Text(english?'Start one task':'एक काम शुरू करें')),
+        if(status=='running')FilledButton(onPressed:()=>_finish(context,doc),child:Text(english?'Complete with evidence':'सबूत देकर पूरा करें')),
+        if(status=='running'||status=='blocked')TextButton(onPressed:()=>_block(context,doc),child:Text(english?'Mark blocked':'अटका दर्ज करें')),
       ]),
     ])));
   }

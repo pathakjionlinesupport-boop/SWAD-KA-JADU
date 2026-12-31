@@ -1,0 +1,39 @@
+name: Admin-only Registry Backup and Review Report
+
+on:
+  workflow_dispatch:
+    inputs:
+      expected_count:
+        description: Expected current Work Registry record count
+        required: true
+        default: "468"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admin-registry-backup-review
+  cancel-in-progress: false
+
+jobs:
+  permanent-private-backup-and-report:
+    if: github.actor == 'pathakjionlinesupport-boop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Save and verify permanent Admin-only Firestore backup (read source, no source changes)
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+          FIREBASE_PROJECT_ID: swad-ka-jadu
+          EXPECTED_REGISTRY_COUNT: ${{ inputs.expected_count }}
+        run: |
+          npm install --no-save firebase-admin
+          node scripts/export_admin_work_registry_backup.mjs

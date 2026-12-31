@@ -8,7 +8,10 @@ void main() {
     expect(source, contains("'done' &&"));
     expect(source, contains("'evidence'"));
     expect(source, contains("'running'=>'चल रहा है'"));
-    expect(source, contains("'blocked'=>'अटका है'"));
+    expect(source, contains("'running'=>'चल रहा है'"));
+    expect(source, contains("_=>'बाकी है'"));
+    expect(source, contains("'high'=>'बहुत जरूरी'"));
+    expect(source, contains("जिम्मेदारी नहीं बदली गई"));
     expect(source, contains('firstBlockedAt'));
     expect(source, isNot(contains('static const _items')));
   });
@@ -36,7 +39,19 @@ void main() {
       expect(screen, contains(category));
       expect(publisher, contains(category));
     }
-    expect(screen, contains('खाना:'));
+    expect(screen, contains('काम का पूरा विवरण'));
+    expect(screen, contains('कुल असली काम'));
+    expect(screen, contains('ExpansionTile('));
+    expect(screen, contains("d['howTo']"));
+    expect(screen, contains("d['appPath']"));
+    expect(screen, contains("d['detailsHi']"));
+    expect(screen, contains("d['detailsEn']"));
+    expect(screen, isNot(contains('पहचान:')));
+    expect(screen, isNot(contains('स्रोत फाइलें:')));
+    expect(screen, contains('Order '));
+    expect(screen, contains('Work List'));
+    expect(File('firestore.rules').readAsStringSync(), contains("'appPath'"));
+    expect(screen, isNot(contains("if(nextRepeat>=2) owner=")));
     expect(publisher, contains("mode:'INCREMENTAL_DRAFT_ONLY'"));
     expect(publisher, contains("db.collection('localAdminDrafts')"));
     expect(publisher, contains('draftRef.create(draft)'));
