@@ -36,6 +36,8 @@ const groupKey = d => {
 };
 const timeValue = v => {
   if (v && typeof v.toDate === 'function') return v.toDate().getTime();
+  if (v && v.__type === 'FirestoreTimestamp') return Number(v.seconds)*1000 + Math.floor(Number(v.nanoseconds||0)/1e6);
+  if (v && v.__type === 'Date') return Date.parse(v.value);
   if (v instanceof Date) return v.getTime();
   const n=Date.parse(v); return Number.isFinite(n)?n:Number.MAX_SAFE_INTEGER;
 };
@@ -66,7 +68,7 @@ const groupReports=[...groups.entries()].map(([key,items])=>{
   return {group:key,count:items.length,original:{documentId:original.documentId,title:original.data.title||'',status:original.data.status||'अज्ञात',evidence:original.data.evidence||'',attemptCount:history(original.data).length,createdAt:encode(original.data.createdAt),reason:'सबसे पहले प्रमाणित पूरा काम; फिर इतिहास/प्रयासों की संख्या; बराबरी पर पुरानी तारीख। यह केवल समीक्षा-सुझाव है, कोई रिकॉर्ड नहीं बदला।'},duplicateCandidates:ranked.slice(1).map(x=>({documentId:x.documentId,title:x.data.title||'',status:x.data.status||'अज्ञात',attemptCount:history(x.data).length}))};
 });
 const nonActionable=records.filter(r=>r.data.status==='done' && String(r.data.evidence||'').trim().length>=12).map(r=>({documentId:r.documentId,title:r.data.title||'',reason:'पूरा दर्ज है और प्रमाण मौजूद है; बाकी दिखना चाहिए या नहीं Admin समीक्षा करे.'}));
-const ownerReport=records.map(r=>({documentId:r.documentId,title:r.data.title||'',owner:r.data.owner||'Admin',reason:r.data.owner==='Gemini'?'Repository में पढ़ने/जाँचने/सुरक्षित कोड कार्य के लिए दर्ज जिम्मेदारी।':r.data.owner==='रजिया'?'एकाधिक हिस्सों का समन्वय या निर्णय-आधारित एकीकरण; रिकॉर्ड के विवरण से Admin पुष्टि करे।':'फोन पर जाँच, मालिक का निर्णय, गोपनीय अनुमति/कुंजी या जोखिमपूर्ण बदलाव; रिकॉर्ड के विवरण से Admin पुष्टि करे.',geminiBlockReason:r.data.owner==='Gemini'?'':(r.data.reason||r.data.risk||'मौजूदा रिकॉर्ड में Gemini न कर सकने का ठोस कारण दर्ज नहीं; Admin समीक्षा आवश्यक.')}));
+const ownerReport=records.map(r=>({documentId:r.documentId,title:r.data.title||'',owner:r.data.owner||'Admin',reason:String(r.data.ownerReason||r.data.assignmentReason||r.data.reason||'').trim() || (r.data.owner==='Gemini'?'रिकॉर्ड में अलग कारण नहीं; जिम्मेदारी Gemini दर्ज है।':'रिकॉर्ड में जिम्मेदारी बदलने का ठोस कारण दर्ज नहीं; Admin समीक्षा जरूरी।'),geminiBlockReason:r.data.owner==='Gemini'?'':String(r.data.geminiBlockReason||r.data.risk||'').trim() || 'Gemini न कर सकने का ठोस कारण रिकॉर्ड में नहीं मिला; जिम्मेदारी बदलने की सिफारिश नहीं।'}));
 const report={schemaVersion:1,collection:'adminWorkRegistry',expectedCount,backupCount:records.length,backupSha256:digest,encryptedBackupFile:'admin-work-registry-backup.enc',backupReadAfterWriteVerified:true,groupsFound:groupReports.length,duplicateCandidates:groupReports.reduce((n,g)=>n+g.duplicateCandidates.length,0),groups:groupReports,nonActionableCandidates:nonActionable,ownerAssignments:ownerReport,deletionPerformed:false,warning:'Grouping uses explicit group identity where present, otherwise normalized exact title. Candidate originals are suggestions scored by verified completion evidence, history count, then oldest creation date. No record is deleted or modified. Admin must review every group; ambiguous near-duplicates are not auto-merged.'};
 fs.writeFileSync('admin-work-registry-review.json',JSON.stringify(report,null,2)+'\n',{flag:'wx'});
 const reportBytes=fs.readFileSync('admin-work-registry-review.json');
