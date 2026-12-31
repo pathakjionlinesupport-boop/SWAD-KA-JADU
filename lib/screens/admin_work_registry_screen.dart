@@ -68,7 +68,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
   String _workKey(Map<String,dynamic> d,String id) {
     final explicit=(d['duplicateGroupId']??d['workGroupId']??d['canonicalWorkId']??'').toString().trim();
     if(explicit.isNotEmpty)return 'group:$explicit';
-    final title=(d['title']??'').toString().toLowerCase().replaceAll(RegExp(r'[^a-z0-9\\u0900-\\u097f]+'),' ').trim();
+    final title=(d['title']??'').toString().toLowerCase().replaceAll(RegExp(r'[^a-z0-9\u0900-\u097f]+'),' ').trim();
     return title.isEmpty?'record:$id':'title:$title';
   }
   int _days(Map<String,dynamic> d) {
