@@ -226,7 +226,7 @@ async function ensureAiGovernanceTables(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_governance_readiness (id INTEGER PRIMARY KEY AUTOINCREMENT, agent TEXT NOT NULL, rules_version INTEGER NOT NULL, fixed_rules_version INTEGER NOT NULL, ready_message TEXT NOT NULL, actor_uid TEXT, created_at TEXT NOT NULL)").run();
   await env.DB.prepare("INSERT OR IGNORE INTO ai_governance_rules (scope, rules_text, version, updated_at, updated_by) VALUES ('customer', ?, 1, ?, 'system-default')").bind(DEFAULT_CUSTOMER_CHAT_RULES, new Date().toISOString()).run();
 }
-async function recordAiReadiness(env, agent, rulesVersion, actorUid, readyMessage = "I am ready") {
+async function recordAiReadiness(env, agent, rulesVersion, actorUid, readyMessage) {
   const inserted = await env.DB.prepare("INSERT INTO ai_governance_readiness (agent, rules_version, fixed_rules_version, ready_message, actor_uid, created_at) VALUES (?, ?, ?, ?, ?, ?)")
     .bind(agent, rulesVersion, FIXED_AI_RULES_VERSION, readyMessage, actorUid || null, new Date().toISOString()).run();
   const id = Number(inserted.meta?.last_row_id || 0);
