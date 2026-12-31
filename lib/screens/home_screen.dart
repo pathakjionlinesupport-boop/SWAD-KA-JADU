@@ -14,6 +14,7 @@ import '../services/catalogue_defaults.dart';
 import 'customer_flow.dart' show PreviewCart, CartScreen;
 import 'customer_extra_screens.dart';
 import 'customer_services_screen.dart';
+import '../services/daily_update_engine.dart';
 
 class HomeScreen extends StatefulWidget {
   HomeScreen({super.key});
@@ -149,6 +150,7 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           if (!canOrder) const FoodServiceAvailabilityNotice(),
           const ServiceBrandPoster(brand: 'food'),
+          const DailyUpdateHomePanel(),
           TextField(
             controller: _searchController,
             onChanged: (value) => setState(() => _searchQuery = value),

@@ -5,6 +5,7 @@ on:
     branches: ["main", "prepare/google-play-release", "secure/cloudflare-admin-control-room"]
   pull_request:
     branches: ["main"]
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
@@ -26,7 +27,15 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Validate Cloudflare Worker JavaScript syntax
-        run: node --check cloudflare/admin-control-room/src/index.js
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORKER_FILE="cloudflare/admin-control-room/src/index.js"
+          if [[ -f "$WORKER_FILE" ]]; then
+            node --check "$WORKER_FILE"
+          else
+            echo "No Cloudflare Admin Control Room Worker source is tracked in this checkout; skipping this unrelated optional syntax check."
+          fi
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -156,6 +165,21 @@ jobs:
           activity = kotlin_files[0]
           activity_source = Path("tool/android/MainActivity.kt").read_text(encoding="utf-8")
           activity.write_text(activity_source, encoding="utf-8")
+          PY
+
+      - name: Verify existing Android application identity
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          gradle = Path("android/app/build.gradle").read_text(encoding="utf-8")
+          expected = "com.swadkajadu.swad_ka_jadu"
+          for field in ("namespace", "applicationId"):
+              match = re.search(r"(?m)^\s*" + field + r"\s*=?\s*['\"]([^'\"]+)['\"]", gradle)
+              if not match or match.group(1) != expected:
+                  raise SystemExit(f"Android {field} must remain {expected}; refusing to build a different app identity")
+          print(f"Verified stable Android package identity: {expected}")
           PY
 
       - name: Configure Android Build Toolchain for Firebase
