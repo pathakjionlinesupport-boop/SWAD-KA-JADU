@@ -33,7 +33,7 @@ class CustomerOrdersScreen extends StatelessWidget {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     return Scaffold(
       appBar: AppBar(actions: [IconButton(
-            tooltip: hi ? 'ग्राहक सहायता' : 'Customer support',
+            tooltip: 'सेवा संगम स्वाद का जादू कस्टमर चैट',
             icon: const Icon(Icons.chat_bubble_rounded),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CustomerSupportScreen())),
           ), IconButton(tooltip: serviceText(context, 'ऑर्डर की स्थिति'), icon: const Icon(Icons.track_changes), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CustomerBookingStatusScreen())))], title: Text(hi ? 'मेरे ऑर्डर' : 'My Orders'),
@@ -642,7 +642,7 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
-            isUser ? 'आप' : (isError ? 'सहायता संदेश' : 'SEVA SANGAM सहायता'),
+            isUser ? 'आप' : (isError ? 'सहायता संदेश' : 'कस्टमर चैट'),
             style: TextStyle(
               fontWeight: FontWeight.w800,
               color: isUser ? Colors.white : (isError ? Colors.red.shade700 : AppTheme.adaptiveTextColor(AppTheme.emerald)),
@@ -672,7 +672,7 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     return Scaffold(
       appBar: AppBar(
-        title: Text(hi ? 'ग्राहक सहायता' : 'Customer Support'),
+        title: const Text('सेवा संगम स्वाद का जादू कस्टमर चैट'),
         actions: [
           IconButton(
             tooltip: hi ? 'शिकायत दर्ज करें' : 'Submit complaint',
