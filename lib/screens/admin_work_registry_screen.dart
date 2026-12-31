@@ -61,9 +61,11 @@ class AdminWorkRegistryScreen extends StatelessWidget {
   String _priorityLabelFor(dynamic value, bool english) => english
       ? switch((value??'medium').toString()){'high'=>'High','medium'=>'Medium','low'=>'Low',_=>'Medium'}
       : switch((value??'medium').toString()){'high'=>'बहुत जरूरी','medium'=>'सामान्य','low'=>'कम जरूरी',_=>'सामान्य'};
-  String _titleFor(Map<String,dynamic> d, bool english) => english
-      ? (d['titleEn']??d['title']??'Work').toString()
-      : (d['titleHi']??d['simpleTitle']??_simpleTitle(d)).toString();
+  bool _isInternalPath(String value) => RegExp(r'(^|[\\s])(?:lib|test|scripts|docs|cloudflare)/|\\.(?:dart|js|yaml|json|mjs)\\b').hasMatch(value);
+  String _titleFor(Map<String,dynamic> d, bool english) {
+    final value = (english ? (d['titleEn']??d['title']??'Work') : (d['titleHi']??d['simpleTitle']??_simpleTitle(d))).toString();
+    return _isInternalPath(value) ? (english ? 'Work item' : 'काम') : value;
+  }
   String _simpleTitle(Map<String,dynamic> d) {
     final supplied=(d['titleHi']??d['simpleTitle']??'').toString().trim();
     if(supplied.isNotEmpty)return supplied;
@@ -197,10 +199,14 @@ class AdminWorkRegistryScreen extends StatelessWidget {
     final d=doc.data(), status=_status(d), owner=(d['owner']??'Admin').toString(), reason=(d['reason']??'').toString(), evidence=(d['evidence']??'').toString();
     final english=Localizations.localeOf(context).languageCode == 'en';
     final ownerDisplay=english ? (owner=='रजिया'?'Razia':owner=='Admin'?'Admin':'Gemini') : (owner=='Gemini'?'जेमिनी':owner=='Admin'?'एडमिन':'रजिया');
-    final method=(d['howTo']??d['method']??d['steps']??'').toString().trim();
-    final appPath=(d['appPath']??d['navigationPath']??'').toString().trim();
-    final ownerReason=(d['ownerReason']??d['assignmentReason']??'').toString().trim();
-    final details=(english ? d['detailsEn'] : d['detailsHi'])?.toString().trim() ?? '';
+    final rawMethod=(d['howTo']??d['method']??d['steps']??'').toString().trim();
+    final rawAppPath=(d['appPath']??d['navigationPath']??'').toString().trim();
+    final rawOwnerReason=(d['ownerReason']??d['assignmentReason']??'').toString().trim();
+    final rawDetails=(english ? d['detailsEn'] : d['detailsHi'])?.toString().trim() ?? '';
+    final method=_isInternalPath(rawMethod)?'':rawMethod;
+    final appPath=_isInternalPath(rawAppPath)?'':rawAppPath;
+    final ownerReason=_isInternalPath(rawOwnerReason)?'':rawOwnerReason;
+    final details=_isInternalPath(rawDetails)?'':rawDetails;
     return Card(child:Padding(padding:const EdgeInsets.all(10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text((english?'Order ':'क्रम ')+order.toString()+' • '+_titleFor(d,english),maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w900)),
       const SizedBox(height:4),Text((english?'Owner: ':'जिम्मेदार: ')+ownerDisplay+' • '+_labelFor(status,english)+' • '+(english?'Priority: ':'जरूरी: ')+_priorityLabelFor(d['priority'],english)),
