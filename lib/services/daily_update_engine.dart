@@ -639,40 +639,8 @@ class DailyUpdateEngine {
   ];
 
   int _idx(DateTime d,int n)=>DateTime(d.year,d.month,d.day).difference(DateTime(2020,1,1)).inDays % n;
-  Map<String,String> _daily(DateTime d) => {for (final entry in _dailyContentGroups(d).entries) entry.key: entry.value[_idx(d,30)]};
+  Map<String,String> _daily(DateTime d) => {for (final entry in _dailyContentGroups(d).entries) entry.key: entry.value[_idx(d,entry.value.length)]};
 
-  static const List<String> _dailyPrompts = [
-    "आज इस बात को अपने दैनिक जीवन में अपनाने का छोटा कदम चुनें।",
-    "परिवार के साथ इस विषय पर दो मिनट चर्चा करें।",
-    "जरूरत पड़ने पर आधिकारिक जानकारी से तथ्य जाँचें।",
-    "आज एक छोटा अभ्यास करें और उसका परिणाम लिखें।",
-    "इसे किसी भरोसेमंद व्यक्ति के साथ साझा करें।",
-    "काम शुरू करने से पहले जरूरी सामान तैयार रखें।",
-    "एक गलती पहचानें और अगली बार सुधार का तरीका तय करें।",
-    "आज समय और खर्च का छोटा हिसाब रखें।",
-    "इस सुझाव को अपनी परिस्थिति के अनुसार अपनाएँ।",
-    "बच्चों को सरल उदाहरण देकर समझाएँ।",
-    "आज का लक्ष्य छोटा और पूरा किया जा सकने वाला रखें।",
-    "किसी भी निर्णय से पहले सुरक्षा और सही जानकारी देखें।",
-    "इस विषय से जुड़ा एक सवाल लिखकर उसका उत्तर खोजें।",
-    "जरूरत हो तो स्थानीय विशेषज्ञ से सलाह लें।",
-    "काम के बाद परिणाम की समीक्षा करें।",
-    "आज एक उपयोगी आदत दोहराएँ।",
-    "महत्वपूर्ण तारीख या काम कैलेंडर में लिखें।",
-    "पहले प्राथमिक काम पूरा करें, फिर अगला कदम लें।",
-    "किसी भी भुगतान से पहले विवरण दोबारा जाँचें।",
-    "जानकारी पुरानी हो सकती है; वर्तमान नियम सत्यापित करें।",
-    "इसे छोटे चरणों में बाँटकर पूरा करें।",
-    "आज किसी एक व्यक्ति की मदद में इसका उपयोग करें।",
-    "अनावश्यक जल्दबाजी से बचें और विकल्प जाँचें।",
-    "साफ-सुथरा रिकॉर्ड सुरक्षित रखें।",
-    "समस्या आए तो प्रमाण और तारीख नोट करें।",
-    "सही समय चुनकर शांत मन से अभ्यास करें।",
-    "जरूरत के अनुसार स्थानीय मौसम और स्थान का ध्यान रखें।",
-    "स्वास्थ्य या सुरक्षा जोखिम हो तो योग्य मदद लें।",
-    "आज सीखी बात को अपने शब्दों में दोहराएँ।",
-    "कल के लिए एक छोटा अगला कदम तय करें।"
-  ];
   static const Map<String,List<String>> _contentSeeds = {
  'सुविचार': _thoughts,
  'कहानी': _stories,
@@ -695,15 +663,41 @@ class DailyUpdateEngine {
     'दुकान सुझाव': ["दैनिक बिक्री और खर्च का हिसाब उसी दिन लिखें।","ग्राहक को कीमत, मात्रा और डिलीवरी समय स्पष्ट बताएँ।","स्टॉक में पहले आया सामान पहले उपयोग करने की व्यवस्था रखें।","ग्राहक की शिकायत सुनकर समाधान और समय स्पष्ट करें।"],
     'यात्रा सुझाव': ["यात्रा से पहले टिकट, पहचान पत्र और जरूरी फोन चार्ज जाँचें।","मौसम और सड़क की स्थिति देखकर यात्रा योजना बनाएँ।","बुजुर्गों के लिए दवा और आपात संपर्क साथ रखें।","अनजान लिंक से टिकट या होटल भुगतान न करें।"],
   };
-  Map<String,List<String>> _dailyContentGroups(DateTime date) => {
-    for (final entry in _contentSeeds.entries)
-      entry.key: List<String>.generate(30, (index) =>
-        '${entry.value[index % entry.value.length]} ${_dailyPrompts[index]}'),
-  };
-  String dailyContentFor(String group, DateTime date) {
+  Map<String,List<String>> _dailyContentGroups(DateTime date) => _contentSeeds;
+  String dailyContentFor(DailyServiceItem item, DateTime date) {
+    final group = item.contentGroup;
+    if (group == 'व्रत-त्यौहार') return _festivalFor(date, item.name);
     final content = _dailyContentGroups(date)[group];
     if (content == null || content.isEmpty) return 'आज इस विषय की सामग्री उपलब्ध नहीं है।';
-    return content[_idx(date, 30)];
+    final detail = content[_idx(date, content.length)];
+    return '${item.name}: ${_topicSpecificLead(item)}\\n$detail';
+  }
+  String _topicSpecificLead(DailyServiceItem item) {
+    final n = item.name;
+    if (n.contains('बचत') || n.contains('खर्च') || n.contains('बजट')) return 'इस विषय में आज का काम: खर्च, बचत और भुगतान का यह खास पहलू समझें।';
+    if (n.contains('बैंक') || n.contains('UPI') || n.contains('भुगतान')) return 'इस विषय में आज का काम: लेन-देन की सुरक्षा और सही रिकॉर्ड पर ध्यान दें।';
+    if (n.contains('किसान') || n.contains('खेती') || n.contains('फसल') || n.contains('बीज')) return 'इस विषय में आज का काम: खेत, फसल और मौसम से जुड़ा यह व्यावहारिक कदम अपनाएँ।';
+    if (n.contains('योजना') || n.contains('पात्रता')) return 'इस विषय में आज का काम: पात्रता, लाभ और आवेदन की प्रक्रिया समझें।';
+    if (n.contains('आधार') || n.contains('पैन') || n.contains('राशन') || n.contains('मतदाता') || n.contains('दस्तावेज़')) return 'इस विषय में आज का काम: जरूरी प्रमाण और आवेदन प्रक्रिया सही रखें।';
+    if (n.contains('पढ़ाई') || n.contains('परीक्षा') || n.contains('गणित') || n.contains('अंग्रेजी')) return 'इस विषय में आज का अभ्यास और उसका हल नीचे दिया है।';
+    if (n.contains('स्वास्थ्य') || n.contains('सेहत') || n.contains('दवा')) return 'इस विषय में आज की सावधानी और उपयोगी जानकारी पढ़ें।';
+    if (n.contains('यात्रा') || n.contains('रेल') || n.contains('बस') || n.contains('तीर्थ')) return 'इस यात्रा विषय के लिए आज की तैयारी और सुरक्षा जानकारी।';
+    return 'इस विषय के लिए आज की उपयोगी, विषय-संबंधित जानकारी।';
+  }
+  String _festivalFor(DateTime date, String topic) {
+    final candidates = <DateTime, String>{
+      DateTime(2027, 1, 3): 'सफला एकादशी: 3 जनवरी 2027 को; व्रत और पारण की स्थानीय परंपरा के अनुसार समय देखें।',
+      DateTime(2027, 1, 14): 'लोहड़ी: 14 जनवरी 2027 को; शाम को अग्नि-पूजन और लोकपरंपराएँ निभाई जाती हैं।',
+      DateTime(2027, 1, 15): 'मकर संक्रांति और पोंगल: 15 जनवरी 2027 को; स्नान, दान और फसल उत्सव की परंपराएँ क्षेत्रानुसार होती हैं।',
+      DateTime(2027, 1, 18): 'पौष पुत्रदा एकादशी: 18 जनवरी 2027 को; तिथि और पारण स्थानीय पंचांग से मिलाएँ।',
+      DateTime(2027, 1, 22): 'पौष पूर्णिमा: 22 जनवरी 2027 को; स्नान-दान की परंपरा स्थान के अनुसार रहती है।',
+      DateTime(2027, 1, 25): 'सकट चौथ: 25 जनवरी 2027 को; चंद्रोदय और व्रत-समापन का स्थानीय समय देखें।',
+    };
+    final upcoming = candidates.entries.where((e) => !e.key.isBefore(DateTime(date.year,date.month,date.day))).toList()..sort((a,b)=>a.key.compareTo(b.key));
+    if (upcoming.isEmpty) return 'इस तारीख के लिए निकटवर्ती पर्व की सत्यापित सूची उपलब्ध नहीं है; गलत पर्व दिखाने के बजाय सूचना रोकी गई है।';
+    final next = upcoming.first;
+    final days = next.key.difference(DateTime(date.year,date.month,date.day)).inDays;
+    return 'अगला पर्व (${days == 0 ? 'आज' : '$days दिन बाद'}): ${next.value}';
   }
   // A topic is live in the app when tapping it shows today's date-indexed content.
   int get liveTopicCount => dailyServiceCatalogue.where((item) => item.hasDailyContent).length;
@@ -884,11 +878,11 @@ class _DailyServiceContentScreenState extends State<DailyServiceContentScreen> {
     final now = DateTime.now();
     final engine = DailyUpdateEngine.instance;
     final group = widget.item.contentGroup;
-    final content = engine.dailyContentFor(group, now);
+    final content = engine.dailyContentFor(widget.item, now);
     return Scaffold(
       appBar: AppBar(title: Text(widget.item.name)),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Text(group, style: Theme.of(context).textTheme.titleLarge),
+        Text(widget.item.name, style: Theme.of(context).textTheme.titleLarge),\n        const SizedBox(height: 4),\n        Text(group, style: Theme.of(context).textTheme.labelLarge),
         const SizedBox(height: 8),
         Text('\${now.day.toString().padLeft(2,'0')}-\${now.month.toString().padLeft(2,'0')}-\${now.year}', style: Theme.of(context).textTheme.labelMedium),
         const SizedBox(height: 12),
