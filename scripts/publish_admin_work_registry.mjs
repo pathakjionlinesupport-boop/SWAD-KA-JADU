@@ -56,7 +56,8 @@ if (!tasks.length) throw new Error('No valid repository audit tasks; registry un
 
 const norm = value => String(value||'').toLocaleLowerCase('en').normalize('NFKC')
   .replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
-const tokens = value => new Set(norm(value).split(' ').filter(x=>x.length>2).map(x=>x.length>4 && x.endsWith('s') ? x.slice(0,-1) : x));
+const stopWords=new Set(['and','the','for','with','from','into','onto','on','of','to','in','a','an','audit','verification','verify','review','check']);
+const tokens = value => new Set(norm(value).split(' ').filter(x=>x.length>2 && !stopWords.has(x)).map(x=>x.length>4 && x.endsWith('s') ? x.slice(0,-1) : x));
 const titleSimilarity = (a,b) => {
   const A=tokens(a), B=tokens(b); if(!A.size || !B.size) return 0;
   let n=0; for(const x of A) if(B.has(x)) n++;
@@ -80,17 +81,17 @@ initializeApp({credential:cert(serviceAccount),projectId});
 const db=getFirestore();
 const existing=await db.collection('adminWorkRegistry').get();
 const records=existing.docs.map(doc=>({id:doc.id,...doc.data()}));
-const groups=[];
-const claimed=new Set();
-for(const item of records) {
-  if(claimed.has(item.id)) continue;
-  const group=[item]; claimed.add(item.id);
-  for(const candidate of records) {
-    if(claimed.has(candidate.id)) continue;
-    if(sameWork(item,candidate)) { group.push(candidate); claimed.add(candidate.id); }
+function findDuplicateGroups(items) {
+  const parent=items.map((_,i)=>i);
+  const root=i=>parent[i]===i?i:(parent[i]=root(parent[i]));
+  for(let i=0;i<items.length;i++) for(let j=i+1;j<items.length;j++) {
+    if(sameWork(items[i],items[j])) { const a=root(i),b=root(j); if(a!==b) parent[b]=a; }
   }
-  if(group.length>1) groups.push(group);
+  const byRoot=new Map();
+  for(let i=0;i<items.length;i++) { const r=root(i); if(!byRoot.has(r)) byRoot.set(r,[]); byRoot.get(r).push(items[i]); }
+  return [...byRoot.values()].filter(g=>g.length>1);
 }
+const groups=findDuplicateGroups(records);
 const duplicateRecords=groups.reduce((n,g)=>n+g.length-1,0);
 const uniqueWorkItems=records.length-duplicateRecords;
 console.log('REGISTRY_DUPLICATE_INVENTORY '+JSON.stringify({
@@ -173,17 +174,7 @@ for(let i=0;i<writes.length;i+=350) {
 const after=await db.collection('adminWorkRegistry').get();
 const afterRecords=after.docs.map(d=>({id:d.id,...d.data()}));
 const published=afterRecords.filter(x=>x.lastAuditRunId===runId && x.lastAuditRunAttempt===runAttempt);
-const finalGroups=[];
-const finalClaimed=new Set();
-for(const item of afterRecords) {
-  if(finalClaimed.has(item.id)) continue;
-  const group=[item]; finalClaimed.add(item.id);
-  for(const candidate of afterRecords) {
-    if(finalClaimed.has(candidate.id)) continue;
-    if(sameWork(item,candidate)) { group.push(candidate); finalClaimed.add(candidate.id); }
-  }
-  if(group.length>1) finalGroups.push(group);
-}
+const finalGroups=findDuplicateGroups(afterRecords);
 const finalDuplicates=finalGroups.reduce((n,g)=>n+g.length-1,0);
 const ownerCounts={Gemini:0,'रजिया':0,Admin:0};
 for(const t of tasks) ownerCounts[t.owner]++;
