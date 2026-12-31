@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'intelligent_diary_service.dart';
+import 'owner_security_service.dart';
 
 class FirestoreTrashPreview {
   const FirestoreTrashPreview({required this.collection, required this.id, required this.data, required this.linkedCount, required this.linkedCountComplete});
@@ -65,8 +66,10 @@ class FirestoreTrashService {
     return (0, true);
   }
 
-  Future<String> moveToTrash(FirestoreTrashPreview preview) async {
+  Future<String> moveToTrash(FirestoreTrashPreview preview, {required String pin}) async {
     await _requireAdmin();
+    await OwnerSecurityService.instance.verifyPin(pin);
+    await OwnerSecurityService.instance.confirmSensitiveAction();
     if (!_allowedCollections.contains(preview.collection)) throw ArgumentError('यह रिकॉर्ड प्रकार Trash allowlist में नहीं है।');
     final sourceRef = _db.collection(preview.collection).doc(preview.id);
     final trashId = '${preview.collection}__${preview.id}';
