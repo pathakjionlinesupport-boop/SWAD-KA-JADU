@@ -12,7 +12,7 @@ try { serviceAccount = JSON.parse(serviceAccountRaw); }
 catch { throw new Error('Firebase service account secret is not valid JSON; registry was not modified.'); }
 
 function parseTasks(raw) {
-  const candidates = [raw, raw.match(/```(?:json)?\\s*([\\s\\S]*?)\\s*```/)?.[1]];
+  const candidates = [raw, raw.match(/```(?:json)?\s*([\s\S]*?)\s*```/)?.[1]];
   for (const candidate of candidates) {
     if (!candidate) continue;
     const start = candidate.indexOf('{'), end = candidate.lastIndexOf('}');
