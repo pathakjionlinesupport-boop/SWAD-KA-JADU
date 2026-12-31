@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'package:geolocator/geolocator.dart';
 import 'meeus_ephemeris.dart';
+import '../screens/daily_update_sources_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../services/intelligent_diary_service.dart';
@@ -1597,13 +1598,13 @@ class _DailyUpdateHomePanelState extends State<DailyUpdateHomePanel>{
   @override Widget build(BuildContext context)=>FutureBuilder<Map<String,String>>(future:_future,builder:(context,snapshot){
     final hi = Localizations.localeOf(context).languageCode != 'en';
     final data=snapshot.data??const <String,String>{};
-    const keys=<String>['तिथि','हिंदी महीना','मौसम','डॉलर-रुपया','सुविचार','कहानी','पहेली','श्लोक','चौपाई','सरकारी कागज','घरेलू सुझाव','व्रत-त्यौहार','सरकारी योजना','नौकरी सवाल','अंग्रेजी शब्द','गणित पहेली','स्वास्थ्य सुझाव','खेती सुझाव','बचत सुझाव','बच्चे की पढ़ाई','महिला सुझाव','बुजुर्ग सुझाव','दुकान सुझाव','यात्रा सुझाव'];
+    const keys=<String>['तिथि','हिंदी महीना','मौसम','डॉलर-रुपया','सुविचार','कहानी','पहेली','श्लोक','चौपाई','सरकारी कागज'];
     final labels = {for (final key in keys) key: (hi ? key : key)};
-    final visible=keys.where(data.containsKey).toList();
+    final visible=keys;
     if(visible.isEmpty)return const SizedBox.shrink();
     return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Row(children:[Expanded(child:Text(hi?'आज की जानकारी':'Today at a glance',style:const TextStyle(fontSize:18,fontWeight:FontWeight.w900))),IconButton(tooltip:hi?'फिर से अपडेट करें':'Refresh',onPressed:()=>setState(()=>_future=DailyUpdateEngine.instance.loadHomeCards()),icon:const Icon(Icons.refresh))]),
-      GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,childAspectRatio:2.8,crossAxisSpacing:8,mainAxisSpacing:8),itemCount:visible.length,itemBuilder:(context,index){final key=visible[index];return Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(12)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Text(labels[key]!,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800)),Text(data[key]!,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12))]));}),
+      GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,childAspectRatio:2.8,crossAxisSpacing:8,mainAxisSpacing:8),itemCount:visible.length,itemBuilder:(context,index){final key=visible[index];final value=data[key] ?? (hi?'अभी लाइव डेटा उपलब्ध नहीं':'Live data unavailable');return Container(padding:const EdgeInsets.all(10),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(12)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Text(labels[key]!,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800)),Text(value,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12))]));}),
       Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const DailyCategoriesScreen())),icon:const Icon(Icons.grid_view),label:Text(hi?'सभी सेवाएँ देखें':'Browse all categories')))
     ]);
   });
@@ -1673,7 +1674,7 @@ class _DailyCategoriesScreenState extends State<DailyCategoriesScreen>{
  }
  @override Widget build(BuildContext context){
   final hi=Localizations.localeOf(context).languageCode!='en';
-  return Scaffold(appBar:AppBar(title:Text(hi?'उपलब्ध दैनिक सेवाएँ':'Available daily topics')),body:Column(children:[
+  return Scaffold(appBar:AppBar(title:Text(hi?'उपलब्ध दैनिक सेवाएँ':'Available daily topics'),actions:[IconButton(tooltip:hi?'स्रोत और लाइसेंस':'Sources & licences',icon:const Icon(Icons.info_outline),onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const DailyUpdateSourcesScreen()))) ]),body:Column(children:[
    Padding(padding:const EdgeInsets.all(12),child:TextField(controller:controller,onChanged:(v)=>setState(()=>query=v),decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:hi?'सेवा या कैटेगरी खोजें':'Search service or category',border:const OutlineInputBorder()))),
    Expanded(child:FutureBuilder<Map<String,String>>(future:_availability,builder:(context,snapshot){
      if (!snapshot.hasData && snapshot.connectionState==ConnectionState.waiting) return const Center(child:CircularProgressIndicator());
