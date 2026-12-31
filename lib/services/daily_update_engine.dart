@@ -681,7 +681,7 @@ class DailyUpdateEngine {
     final content = _dailyContentGroups(date)[group];
     if (content == null || content.isEmpty) return 'आज इस विषय की सामग्री उपलब्ध नहीं है।';
     final detail = content[_idx(date, content.length)];
-    return '${item.name}: ${_topicSpecificLead(item)}\\n$detail';
+    return '${item.name}: ${_topicSpecificLead(item)}\n$detail';
   }
   String _topicSpecificLead(DailyServiceItem item) {
     final n = item.name;
