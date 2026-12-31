@@ -6,6 +6,44 @@ import '../widgets/brand_identity.dart';
 class AdminWorkRegistryScreen extends StatelessWidget {
   const AdminWorkRegistryScreen({super.key});
 
+  static const List<String> workCategories = [
+    'Navigation & Screens',
+    'Services & Service Modules',
+    'Orders & Payments',
+    'Firestore & Data',
+    'Security & Access',
+    'AI & Governance',
+    'Admin Workflow & Draft Box',
+    'Localization & Global Settings',
+    'Notifications & Updates',
+    'Backend & Cloudflare',
+    'Android & Release',
+    'Testing & Quality',
+    'Documentation & Compliance',
+    'Retention & Recovery',
+    'General & Integration',
+  ];
+
+  String _category(Map<String, dynamic> d) {
+    final paths = (d['sourcePaths'] as List? ?? []).join(' ').toLowerCase();
+    final value = '\${d['title'] ?? ''} $paths'.toLowerCase();
+    if (value.contains('navigation') || value.contains('routing') || value.contains('route') || value.contains('screen') || value.contains('widget')) return workCategories[0];
+    if (value.contains('seven service') || value.contains('service module') || value.contains('service coverage')) return workCategories[1];
+    if (value.contains('payment') || value.contains('upi') || value.contains('order') || value.contains('checkout') || value.contains('cart')) return workCategories[2];
+    if (value.contains('firestore') || value.contains('firebase') || value.contains('database') || value.contains('index') || value.contains('rules')) return workCategories[3];
+    if (value.contains('security') || value.contains('auth') || value.contains('owner') || value.contains('pin') || value.contains('biometric') || value.contains('permission')) return workCategories[4];
+    if (value.contains('gemini') || value.contains('ai ') || value.contains('governance') || value.contains('provider') || value.contains('handover') || value.contains('intelligence')) return workCategories[5];
+    if (value.contains('draft') || value.contains('admin workflow') || value.contains('admin panel') || value.contains('controller')) return workCategories[6];
+    if (value.contains('localization') || value.contains('language') || value.contains('country') || value.contains('city') || value.contains('currency') || value.contains('locale')) return workCategories[7];
+    if (value.contains('notification') || value.contains('push token') || value.contains('update system')) return workCategories[8];
+    if (value.contains('cloudflare') || value.contains('worker') || value.contains('migration') || value.contains('backend')) return workCategories[9];
+    if (value.contains('android') || value.contains('gradle') || value.contains('keystore') || value.contains('release') || value.contains('apk') || value.contains('aab')) return workCategories[10];
+    if (value.contains('test') || value.contains('coverage') || value.contains('quality') || value.contains('regression')) return workCategories[11];
+    if (value.contains('documentation') || value.contains('privacy policy') || value.contains('data safety') || value.contains('compliance') || value.contains('manual')) return workCategories[12];
+    if (value.contains('trash') || value.contains('restore') || value.contains('retention') || value.contains('purge') || value.contains('deletion') || value.contains('archive')) return workCategories[13];
+    return workCategories[14];
+  }
+
   String _status(Map<String,dynamic> d) {
     final raw=(d['status']??'pending').toString();
     if(raw=='done' && (d['evidence'] is! String || (d['evidence'] as String).trim().isEmpty)) return 'pending';
@@ -109,7 +147,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
     final paths=(d['sourcePaths'] as List? ?? []).map((e)=>e.toString()).join(', ');
     return Card(child:Padding(padding:const EdgeInsets.all(10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text((d['title']??doc.id).toString(),style:const TextStyle(fontWeight:FontWeight.w900)),
-      const SizedBox(height:4),Text('जिम्मेदार: $owner • ${_label(status)} • प्राथमिकता: ${d['priority']??'medium'}'),
+      const SizedBox(height:4),Text('खाना: ${_category(d)} • जिम्मेदार: $owner • ${_label(status)} • प्राथमिकता: ${d['priority']??'medium'}'),
       Text('Task ID: ${doc.id}',style:const TextStyle(fontSize:10)),
       if((d['details']??'').toString().isNotEmpty)Text((d['details']??'').toString()),
       if(paths.isNotEmpty)Text('स्रोत: $paths',style:const TextStyle(fontSize:11)),
