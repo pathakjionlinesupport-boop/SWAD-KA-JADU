@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import admin from 'firebase-admin';
+import { initializeApp, cert } from 'firebase-admin/app';
+import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
 
 const summary = (process.env.GEMINI_SUMMARY || '').trim();
 const outcome = process.env.GEMINI_OUTCOME || 'unknown';
@@ -40,8 +41,7 @@ const sourceFiles = allFiles.filter(p => /^(lib|cloudflare|functions|android|tes
 let tasks = parseTasks(summary).filter(t =>
   t && typeof t.title === 'string' && t.title.trim() &&
   ['Gemini','रजिया','Admin'].includes(t.owner) &&
-  Array.isArray(t.sourcePaths) && t.sourcePaths.length &&
-  t.sourcePaths.every(p => typeof p === 'string' && fs.existsSync(p) && fs.statSync(p).isFile())
+  Array.isArray(t.sourcePaths) && t.sourcePaths.some(p => typeof p === 'string' && fs.existsSync(p) && fs.statSync(p).isFile())
 ).slice(0,80);
 
 let source = 'admin-gemini-daily-audit';
@@ -63,15 +63,15 @@ if (!tasks.length) {
 }
 if (!tasks.length) throw new Error('Repository में audit के लिए source files नहीं मिलीं; registry untouched.');
 
-admin.initializeApp({credential:admin.credential.cert(serviceAccount),projectId});
-const db=admin.firestore();
-const now=admin.firestore.FieldValue.serverTimestamp();
+initializeApp({credential:cert(serviceAccount),projectId});
+const db=getFirestore();
+const now=FieldValue.serverTimestamp();
 const batchLimit=400;
 let created=0, refreshed=0;
 for(let offset=0;offset<tasks.length;offset+=batchLimit) {
   const batch=db.batch();
   for(const task of tasks.slice(offset,offset+batchLimit)) {
-    const paths=[...new Set(task.sourcePaths)].slice(0,60);
+    const paths=[...new Set(task.sourcePaths.filter(p=>typeof p==='string'&&fs.existsSync(p)&&fs.statSync(p).isFile()))].slice(0,60);
     const stable=crypto.createHash('sha256').update(task.owner+'|'+task.title+'|'+paths.join('|')).digest('hex').slice(0,32);
     const ref=db.collection('adminWorkRegistry').doc(stable);
     const snap=await ref.get();
@@ -85,7 +85,7 @@ for(let offset=0;offset<tasks.length;offset+=batchLimit) {
       reason:preserveStatus?String(old.reason||'').slice(0,2000):String(task.reason||'').slice(0,2000),
       attempts:Array.isArray(old.attempts)?old.attempts.slice(-30):[],
       evidence:typeof old.evidence==='string'?old.evidence.slice(0,3000):'',
-      createdAt:old.createdAt||admin.firestore.Timestamp.now(),
+      createdAt:old.createdAt||Timestamp.now(),
       updatedAt:now,
       sourcePaths:paths,
       priority:['high','medium','low'].includes(task.priority)?task.priority:'medium',
@@ -105,4 +105,5 @@ for(let offset=0;offset<tasks.length;offset+=batchLimit) {
 }
 const published=await db.collection('adminWorkRegistry').where('auditDate','==',new Date().toISOString().slice(0,10)).get();
 if(published.empty) throw new Error('Firestore read-back returned no tasks; publish verification failed.');
-console.log(JSON.stringify({source,total:tasks.length,created,refreshed,readBack:published.size,geminiOutcome:outcome}));
+const counts={Gemini:0,'रजिया':0,Admin:0}; for(const task of tasks) counts[task.owner]++;
+console.log(JSON.stringify({source,total:tasks.length,owners:counts,created,refreshed,readBack:published.size,geminiOutcome:outcome}));
