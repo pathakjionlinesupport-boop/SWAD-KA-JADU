@@ -114,7 +114,9 @@ class AdminWorkRegistryScreen extends StatelessWidget {
       if((d['details']??'').toString().isNotEmpty)Text((d['details']??'').toString()),
       if(paths.isNotEmpty)Text('स्रोत: $paths',style:const TextStyle(fontSize:11)),
       if(reason.isNotEmpty)Text('कारण: $reason'),
-      if(status=='blocked')Text('अटका: ${_days(d)} दिन • प्रयास: ${(d['attempts'] as List? ?? []).length}'),
+      if(status=='blocked')Text('अटका: ${_days(d)} दिन • दोहराया कारण: ${d['repeatReasonCount']??0} • प्रयास: ${(d['attempts'] as List? ?? []).length}'),
+      for(final attempt in (d['attempts'] as List? ?? []).whereType<Map>().toList().reversed.take(3))
+        Text('प्रयास: ${attempt['action']??''} • ${attempt['date']??attempt['at']??''}${attempt['tried']==null?'':' • आज़माया: ${attempt['tried']}'}',style:const TextStyle(fontSize:11)),
       if(evidence.isNotEmpty)Text('सबूत: $evidence'),
       if(d['permissionRequired']==true)const Text('इस काम के लिए Admin अनुमति जरूरी है।'),
       Wrap(spacing:8,children:[
