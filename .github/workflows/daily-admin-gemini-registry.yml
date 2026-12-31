@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  audit-report-only:
+  audit-stage-drafts:
     if: github.actor == 'pathakjionlinesupport-boop'
     runs-on: ubuntu-latest
     timeout-minutes: 20
