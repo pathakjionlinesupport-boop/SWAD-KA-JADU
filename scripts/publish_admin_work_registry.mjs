@@ -7,11 +7,13 @@ const summary = (process.env.GEMINI_SUMMARY || '').trim();
 const outcome = process.env.GEMINI_OUTCOME || 'unknown';
 const projectId = process.env.FIREBASE_PROJECT_ID || 'swad-ka-jadu';
 const serviceAccountRaw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '';
-if (!serviceAccountRaw) throw new Error('FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU secret missing; registry was not modified.');
+const runId = process.env.GITHUB_RUN_ID || 'manual';
+const runAttempt = process.env.GITHUB_RUN_ATTEMPT || '1';
+if (!serviceAccountRaw) throw new Error('Firebase service account secret missing; registry was not modified.');
 let serviceAccount;
 try { serviceAccount = JSON.parse(serviceAccountRaw); }
-catch { try { serviceAccount = JSON.parse(Buffer.from(serviceAccountRaw, 'base64').toString('utf8')); } catch { throw new Error('Firebase service account secret is neither JSON nor valid base64 JSON; registry was not modified.'); } }
-if (serviceAccount.project_id !== projectId) throw new Error('Firebase service account project_id does not match ' + projectId + '; registry was not modified.');
+catch { try { serviceAccount = JSON.parse(Buffer.from(serviceAccountRaw, 'base64').toString('utf8')); } catch { throw new Error('Firebase service account secret is invalid; registry was not modified.'); } }
+if (serviceAccount.project_id !== projectId) throw new Error('Firebase service account project mismatch; registry was not modified.');
 
 function parseTasks(raw) {
   const candidates = [raw, raw.match(/```(?:json)?\s*([\s\S]*?)\s*```/)?.[1]];
@@ -19,21 +21,16 @@ function parseTasks(raw) {
     if (!candidate) continue;
     const start = candidate.indexOf('{'), end = candidate.lastIndexOf('}');
     if (start < 0 || end <= start) continue;
-    try {
-      const parsed = JSON.parse(candidate.slice(start, end + 1));
-      if (Array.isArray(parsed.tasks)) return parsed.tasks;
-    } catch {}
+    try { const parsed = JSON.parse(candidate.slice(start, end + 1)); if (Array.isArray(parsed.tasks)) return parsed.tasks; } catch {}
   }
   return [];
 }
-
 const allFiles = [];
 function walk(dir) {
   for (const entry of fs.readdirSync(dir, {withFileTypes:true})) {
     if (['.git','build','.dart_tool','node_modules'].includes(entry.name)) continue;
     const p = dir + '/' + entry.name;
-    if (entry.isDirectory()) walk(p);
-    else allFiles.push(p.replace(/^\.\//,''));
+    if (entry.isDirectory()) walk(p); else allFiles.push(p.replace(/^\.\//,''));
   }
 }
 walk('.');
@@ -43,70 +40,147 @@ let tasks = parseTasks(summary).filter(t =>
   ['Gemini','रजिया','Admin'].includes(t.owner) &&
   Array.isArray(t.sourcePaths) && t.sourcePaths.some(p => typeof p === 'string' && fs.existsSync(p) && fs.statSync(p).isFile())
 ).slice(0,80);
-
 let source = 'admin-gemini-daily-audit';
 if (!tasks.length) {
   source = 'free-local-fallback';
   const groups = [
     {title:'Flutter screens/routes/buttons का exception और input-validation audit',owner:'Gemini',paths:sourceFiles.filter(p=>p.startsWith('lib/screens/')).slice(0,40)},
     {title:'Services, models और async/state flows का duplicate तथा failure-path audit',owner:'Gemini',paths:sourceFiles.filter(p=>p.startsWith('lib/services/')||p.startsWith('lib/models/')).slice(0,40)},
-    {title:'Firestore rules, indexes और Admin/customer data-boundary verification',owner:'रजिया',paths:sourceFiles.filter(p=>p.includes('firestore')||p.includes('firebase')||p.includes('cloudflare/')) .slice(0,40)},
+    {title:'Firestore rules, indexes और Admin/customer data-boundary verification',owner:'रजिया',paths:sourceFiles.filter(p=>p.includes('firestore')||p.includes('firebase')||p.includes('cloudflare/')).slice(0,40)},
     {title:'Android build, app permissions और release configuration का audit',owner:'Gemini',paths:sourceFiles.filter(p=>p.startsWith('android/')||p.startsWith('.github/workflows/')).slice(0,40)},
     {title:'सातों सेवाओं का फोन पर वास्तविक UI और navigation परीक्षण',owner:'Admin',paths:sourceFiles.filter(p=>p.startsWith('lib/screens/')).slice(0,40)}
   ];
-  tasks = groups.filter(g=>g.paths.length).map(g=>({
-    title:g.title, details:'Gemini API quota/response उपलब्ध न होने पर free local repository inventory से बनाया गया coverage task। यह प्रमाणित defect नहीं है; वास्तविक file review और निष्कर्ष अभी बाकी हैं।',
-    owner:g.owner,status:'pending',reason:outcome==='success'?'Gemini output schema invalid; local fallback used':'Gemini unavailable ('+outcome+'); local fallback used',
-    sourcePaths:g.paths,evidence:'',priority:'medium',permissionRequired:g.owner==='Admin',
-    risk:'Audit-only; कोई app data या production setting नहीं बदलेगी.'
-  }));
+  tasks = groups.filter(g=>g.paths.length).map(g=>({title:g.title,details:'Free local inventory coverage task; not a confirmed defect.',owner:g.owner,status:'pending',reason:'Gemini unavailable or invalid output ('+outcome+'); local fallback used',sourcePaths:g.paths,evidence:'',priority:'medium',permissionRequired:g.owner==='Admin',risk:'Audit-only; no production setting changes.'}));
 }
-if (!tasks.length) throw new Error('Repository में audit के लिए source files नहीं मिलीं; registry untouched.');
+if (!tasks.length) throw new Error('No valid repository audit tasks; registry untouched.');
+
+const norm = value => String(value||'').toLocaleLowerCase('en').normalize('NFKC')
+  .replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
+const tokens = value => new Set(norm(value).split(' ').filter(x=>x.length>2));
+const titleSimilarity = (a,b) => {
+  const A=tokens(a), B=tokens(b); if(!A.size || !B.size) return 0;
+  let n=0; for(const x of A) if(B.has(x)) n++;
+  return n/(A.size+B.size-n);
+};
+const pathSet = value => new Set((Array.isArray(value)?value:[]).map(x=>String(x).replace(/^\.\//,'').replace(/\\/g,'/').toLowerCase()).filter(Boolean));
+const pathOverlap = (a,b) => {
+  const A=pathSet(a), B=pathSet(b); if(!A.size || !B.size) return 0;
+  let n=0; for(const x of A) if(B.has(x)) n++;
+  return n/Math.min(A.size,B.size);
+};
+const sameWork = (a,b) => {
+  if(norm(a.title)===norm(b.title)) return true;
+  const ts=titleSimilarity(a.title,b.title), ps=pathOverlap(a.sourcePaths,b.sourcePaths);
+  return (ts>=0.82 && ps>=0.50) || (ts>=0.72 && ps>=0.85);
+};
+const identityFor = task => crypto.createHash('sha256')
+  .update(norm(task.title)+'|'+[...pathSet(task.sourcePaths)].sort().join('|')).digest('hex').slice(0,32);
 
 initializeApp({credential:cert(serviceAccount),projectId});
 const db=getFirestore();
-const now=FieldValue.serverTimestamp();
-const batchLimit=400;
-const existingRegistry=await db.collection('adminWorkRegistry').get();
-const normalizeTitle=value=>String(value||'').toLowerCase().replace(/[|,:;()–—-]+/g,' ').trim().replace(/\s+/g,' ');
-let created=0, refreshed=0;
-for(let offset=0;offset<tasks.length;offset+=batchLimit) {
+const existing=await db.collection('adminWorkRegistry').get();
+const records=existing.docs.map(doc=>({id:doc.id,...doc.data()}));
+const groups=[];
+const claimed=new Set();
+for(const item of records) {
+  if(claimed.has(item.id)) continue;
+  const group=[item]; claimed.add(item.id);
+  for(const candidate of records) {
+    if(claimed.has(candidate.id)) continue;
+    if(sameWork(item,candidate)) { group.push(candidate); claimed.add(candidate.id); }
+  }
+  if(group.length>1) groups.push(group);
+}
+const duplicateRecords=groups.reduce((n,g)=>n+g.length-1,0);
+const uniqueWorkItems=records.length-duplicateRecords;
+console.log('REGISTRY_DUPLICATE_INVENTORY '+JSON.stringify({
+  totalRecords:records.length,uniqueWorkItems,duplicateRecords,
+  groups:groups.map(g=>({canonicalId:g[0].id,title:g[0].title,recordIds:g.map(x=>x.id),titles:g.map(x=>x.title)}))
+}));
+
+let created=0, refreshed=0, coalesced=0;
+const writes=[];
+const virtual=[...records];
+const matchedIds=new Set();
+const auditDate=new Date().toISOString().slice(0,10);
+for(const rawTask of tasks) {
+  const paths=[...new Set(rawTask.sourcePaths.filter(p=>typeof p==='string'&&fs.existsSync(p)&&fs.statSync(p).isFile()))].sort().slice(0,60);
+  const task={...rawTask,sourcePaths:paths};
+  let matching=virtual.find(item=>sameWork(item,task) && !matchedIds.has(item.id));
+  if(!matching) matching=virtual.find(item=>sameWork(item,task));
+  const stable=matching?.id || identityFor(task);
+  const old=matching||{};
+  if(matching && matchedIds.has(matching.id)) { coalesced++; continue; }
+  matchedIds.add(stable);
+  const status=old.status || 'pending';
+  const payload={
+    taskId:stable,
+    taskIdentity:identityFor(task),
+    title:task.title.trim().slice(0,180),
+    details:String(task.details||'').slice(0,3000),
+    owner:old.owner||task.owner,
+    status,
+    reason:String(old.reason||task.reason||'').slice(0,2000),
+    attempts:Array.isArray(old.attempts)?old.attempts:[],
+    evidence:typeof old.evidence==='string'?old.evidence:'',
+    createdAt:old.createdAt||Timestamp.now(),
+    updatedAt:FieldValue.serverTimestamp(),
+    sourcePaths:[...new Set([...(old.sourcePaths||[]),...paths])].slice(0,60),
+    priority:['high','medium','low'].includes(task.priority)?task.priority:(old.priority||'medium'),
+    permissionRequired:old.permissionRequired===true || task.permissionRequired===true,
+    risk:String(task.risk||old.risk||'').slice(0,1000),
+    auditSource:source,
+    auditDate,
+    auditModel:source==='admin-gemini-daily-audit'?'gemini-3.5-flash-lite':'local-fallback',
+    lastAuditRunId:runId,
+    lastAuditRunAttempt:runAttempt
+  };
+  const ref=db.collection('adminWorkRegistry').doc(stable);
+  writes.push({ref,payload,old,wasExisting:!!matching});
+  virtual.push({id:stable,...old,...payload});
+}
+for(let i=0;i<writes.length;i+=350) {
   const batch=db.batch();
-  for(const task of tasks.slice(offset,offset+batchLimit)) {
-    const paths=[...new Set(task.sourcePaths.filter(p=>typeof p==='string'&&fs.existsSync(p)&&fs.statSync(p).isFile()))].slice(0,60);
-    const matching=existingRegistry.docs.find(item=>normalizeTitle(item.data().title)===normalizeTitle(task.title));
-    const stable=matching?.id || crypto.createHash('sha256').update(task.owner+'|'+normalizeTitle(task.title)+'|'+paths.join('|')).digest('hex').slice(0,32);
-    const ref=db.collection('adminWorkRegistry').doc(stable);
-    const snap=matching || await ref.get();
-    const old=snap.exists?snap.data():{};
-    const preserveStatus=['running','blocked'].includes(old.status) || (old.status==='done' && typeof old.evidence==='string' && old.evidence.trim().length>0);
-    const status=preserveStatus?old.status:'pending';
-    const payload={
-      taskId:stable,title:task.title.trim().slice(0,180),
-      details:String(task.details||'').slice(0,3000),
-      owner:preserveStatus?(old.owner||task.owner):task.owner,status,
-      reason:preserveStatus?String(old.reason||'').slice(0,2000):String(task.reason||'').slice(0,2000),
-      attempts:Array.isArray(old.attempts)?old.attempts.slice(-30):[],
-      evidence:typeof old.evidence==='string'?old.evidence.slice(0,3000):'',
-      createdAt:old.createdAt||Timestamp.now(),
-      updatedAt:now,
-      sourcePaths:paths,
-      priority:['high','medium','low'].includes(task.priority)?task.priority:'medium',
-      permissionRequired:task.permissionRequired===true,
-      risk:String(task.risk||'').slice(0,1000),
-      auditSource:source,
-      auditDate:new Date().toISOString().slice(0,10),
-      auditModel:source==='admin-gemini-daily-audit'?'gemini-3.5-flash-lite':'local-fallback'
-    };
-    if(old.firstBlockedAt) payload.firstBlockedAt=old.firstBlockedAt;
-    if(old.lastTriedAt) payload.lastTriedAt=old.lastTriedAt;
-    if(typeof old.repeatReasonCount==='number') payload.repeatReasonCount=old.repeatReasonCount;
-    batch.set(ref,payload,{merge:true});
-    if(snap.exists) refreshed++; else created++;
+  for(const w of writes.slice(i,i+350)) {
+    batch.set(w.ref,w.payload,{merge:true});
+    const historyRef=w.ref.collection('auditHistory').doc(runId+'-'+runAttempt);
+    batch.set(historyRef,{
+      auditDate,runId,runAttempt,source,
+      observedTitle:w.payload.title,
+      observedDetails:w.payload.details,
+      observedOwner:w.payload.owner,
+      priorStatus:w.old.status||null,
+      priorEvidence:w.old.evidence||'',
+      priorReason:w.old.reason||'',
+      priorUpdatedAt:w.old.updatedAt||null,
+      taskIdentity:w.payload.taskIdentity,
+      createdAt:FieldValue.serverTimestamp()
+    },{merge:true});
+    if(w.wasExisting) refreshed++; else created++;
   }
   await batch.commit();
 }
-const published=await db.collection('adminWorkRegistry').where('auditDate','==',new Date().toISOString().slice(0,10)).get();
-if(published.empty) throw new Error('Firestore read-back returned no tasks; publish verification failed.');
-const counts={Gemini:0,'रजिया':0,Admin:0}; for(const task of tasks) counts[task.owner]++;
-console.log(JSON.stringify({source,total:tasks.length,owners:counts,created,refreshed,readBack:published.size,geminiOutcome:outcome}));
+const after=await db.collection('adminWorkRegistry').get();
+const afterRecords=after.docs.map(d=>({id:d.id,...d.data()}));
+const published=afterRecords.filter(x=>x.lastAuditRunId===runId && x.lastAuditRunAttempt===runAttempt);
+const finalGroups=[];
+const finalClaimed=new Set();
+for(const item of afterRecords) {
+  if(finalClaimed.has(item.id)) continue;
+  const group=[item]; finalClaimed.add(item.id);
+  for(const candidate of afterRecords) {
+    if(finalClaimed.has(candidate.id)) continue;
+    if(sameWork(item,candidate)) { group.push(candidate); finalClaimed.add(candidate.id); }
+  }
+  if(group.length>1) finalGroups.push(group);
+}
+const finalDuplicates=finalGroups.reduce((n,g)=>n+g.length-1,0);
+const ownerCounts={Gemini:0,'रजिया':0,Admin:0};
+for(const t of tasks) ownerCounts[t.owner]++;
+console.log('REGISTRY_PUBLISH_RESULT '+JSON.stringify({
+  source,inputTasks:tasks.length,ownerCounts,created,refreshed,coalesced,
+  totalRecords:afterRecords.length,uniqueWorkItems:afterRecords.length-finalDuplicates,
+  duplicateRecords:finalDuplicates,readBack:published.length,
+  secondPassExpectedNew:0,geminiOutcome:outcome
+}));
+if(published.length!==created+refreshed) throw new Error('Registry read-back verification mismatch.');
