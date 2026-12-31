@@ -15,6 +15,7 @@ import 'daily_update_sources_screen.dart';
 import 'admin_poster_visibility_screen.dart';
 import 'admin_gemini_chat_screen.dart';
 import 'admin_smart_manual_guide_screen.dart';
+import 'admin_platform_catalogue_screen.dart';
 import '../services/app_update_service.dart';
 
 class AdminManualSettingsScreen extends StatefulWidget {
@@ -30,6 +31,7 @@ class _AdminManualSettingsScreenState extends State<AdminManualSettingsScreen> {
   late final List<_ManualBox> _boxes = [
     _ManualBox('सेवा नियंत्रण', 'मौजूदा 7 सेवा स्विच और Food city; 53 उप-सेवा, नाम और आइकॉन संपादन अभी बाकी', 'service module city subservice rename icon',
       _ManualGroupScreen(title: 'सेवा नियंत्रण', links: [
+        _ManualLink('7 सेवा और 53 उप-सेवा कैटलॉग', 'नाम बदलें, उप-सेवा चालू/बंद और नई उप-सेवा जोड़ें', const AdminPlatformCatalogueScreen()),
         _ManualLink('सभी सेवाएँ चालू / बंद', 'मौजूदा सेवा स्विच', const AdminServiceControlsScreen()),
         _ManualLink('खाना: शहर चालू / बंद', 'मौजूदा Food city सूची', const AdminFoodCityControlsScreen()),
       ])),
