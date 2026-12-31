@@ -96,18 +96,13 @@ const workstreamKey=item=>classifyTitleWorkstream(item.title);
 const titleVariants=item=>[...new Set([item.title,...(item.identityTitles||[]),...(item.titleAliases||[])].filter(Boolean))];
 const pathVariants=item=>[...new Set([...(item.sourcePaths||[]),...(item.identityPaths||[]),...(item.sourcePathAliases||[])].filter(Boolean))];
 const sameWork = (a,b) => {
-  const titlesA=titleVariants(a), titlesB=titleVariants(b);
   const pathsA=pathVariants(a), pathsB=pathVariants(b);
-  const wa=new Set(titlesA.map(classifyTitleWorkstream).filter(Boolean));
-  const wb=new Set(titlesB.map(classifyTitleWorkstream).filter(Boolean));
   const scopeOverlap=pathOverlap(pathsA,pathsB);
-  if([...wa].some(key=>wb.has(key)) && scopeOverlap>=0.35) return true;
-  for(const ta of titlesA) for(const tb of titlesB) {
-    if(norm(ta)===norm(tb)) return true;
-    const ts=titleSimilarity(ta,tb), ps=pathOverlap(pathsA,pathsB);
-    if((ts>=0.82 && ps>=0.50) || (ts>=0.72 && ps>=0.85)) return true;
-  }
-  return false;
+  const wa=classifyTitleWorkstream(a.title), wb=classifyTitleWorkstream(b.title);
+  if(wa && wb && wa===wb && scopeOverlap>=0.35) return true;
+  if(norm(a.title)===norm(b.title)) return true;
+  const ts=titleSimilarity(a.title,b.title);
+  return (ts>=0.55 && scopeOverlap>=0.35) || (ts>=0.40 && scopeOverlap>=0.65) || (ts>=0.28 && scopeOverlap>=0.90);
 };
 const identityFor = task => crypto.createHash('sha256')
   .update(norm(task.title)+'|'+[...pathSet(task.sourcePaths)].sort().join('|')).digest('hex').slice(0,32);
@@ -137,14 +132,7 @@ function findComponents(items) {
   for(let i=0;i<items.length;i++) { const r=root(i); if(!byRoot.has(r)) byRoot.set(r,[]); byRoot.get(r).push(items[i]); }
   return [...byRoot.values()];
 }
-const findDuplicateGroups=items=>findComponents(items).filter(g=>g.length>1);
-const aggregateComponent=group=>({
-  title:group.map(x=>x.title||'').join(' '),
-  identityTitles:group.flatMap(titleVariants),
-  sourcePaths:group.flatMap(pathVariants),
-  identityPaths:group.flatMap(pathVariants),
-  workstreamKey:group.map(x=>x.workstreamKey||workstreamKey(x)).find(Boolean)||''
-});
+
 const groups=findDuplicateGroups(records);
 const duplicateRecords=groups.reduce((n,g)=>n+g.length-1,0);
 const uniqueWorkItems=records.length-duplicateRecords;
@@ -155,7 +143,7 @@ console.log('REGISTRY_DUPLICATE_INVENTORY '+JSON.stringify({
 
 let created=0, refreshed=0, coalesced=0;
 const writes=[];
-let components=findComponents(records);
+let virtual=[...records];
 const matchedIds=new Set();
 const auditDate=new Date().toISOString().slice(0,10);
 for(const rawTask of tasks) {
@@ -165,12 +153,9 @@ for(const rawTask of tasks) {
     + (item.status==='running'?40:0) + (item.status==='blocked'?30:0)
     + (typeof item.evidence==='string' && item.evidence.trim()?20:0)
     + (Array.isArray(item.attempts)?Math.min(item.attempts.length,10):0);
-  const matchingIndexes=[];
-  for(let i=0;i<components.length;i++) if(sameWork(aggregateComponent(components[i]),task)) matchingIndexes.push(i);
-  const matchingGroup=matchingIndexes.flatMap(i=>components[i]);
-  const alreadyMatched=matchingGroup.find(item=>matchedIds.has(item.id));
-  if(alreadyMatched) { coalesced++; continue; }
-  const matching=[...matchingGroup].sort((a,b)=>quality(b)-quality(a))[0];
+  const candidates=virtual.filter(item=>sameWork(item,task)).sort((a,b)=>quality(b)-quality(a));
+  const matching=candidates.find(item=>!matchedIds.has(item.id))||candidates[0];
+  if(matching && matchedIds.has(matching.id)) { coalesced++; continue; }
   const stable=matching?.id || identityFor(task);
   const old=matching||{};
   if(matching && matchedIds.has(matching.id)) { coalesced++; continue; }
@@ -204,14 +189,9 @@ for(const rawTask of tasks) {
   const ref=db.collection('adminWorkRegistry').doc(stable);
   writes.push({ref,payload,old,wasExisting:!!matching});
   const updatedVirtual={id:stable,...old,...payload};
-  if(matchingIndexes.length) {
-    const matchedSet=new Set(matchingIndexes);
-    components=components.filter((_,i)=>!matchedSet.has(i));
-    const mergedGroup=[...matchingGroup.filter(item=>item.id!==stable),updatedVirtual];
-    components.push(mergedGroup);
-  } else {
-    components.push([updatedVirtual]);
-  }
+  const virtualIndex=virtual.findIndex(item=>item.id===stable);
+  if(virtualIndex>=0) virtual[virtualIndex]=updatedVirtual;
+  else virtual.push(updatedVirtual);
 }
 for(let i=0;i<writes.length;i+=350) {
   const batch=db.batch();
