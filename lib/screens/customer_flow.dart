@@ -14,6 +14,7 @@ import '../theme/app_theme.dart';
 import '../widgets/brand_identity.dart';
 import '../widgets/home_components.dart';
 import '../services/menu_item_store.dart';
+import '../services/app_settings.dart';
 import '../services/catalogue_defaults.dart';
 import '../services/customer_profile_store.dart';
 import '../services/auth_link_inbox.dart';
@@ -980,7 +981,264 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
   }
 
   void _submit() {
-    if (!RegExp(r'^[A-Za-z0-9-]{8,40}$').hasMatch(utr.text.trim())) {
+    final domestic = AppSettings.instance.country.value == 'IN';
+    if (!domestic) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) =>
+        OrderReviewScreen(address: widget.address, latitude: widget.latitude, longitude: widget.longitude, customerName: widget.customerName, customerPhone: widget.customerPhone, utr: '', method: 'International request · payment after Admin quotation', paymentScreenshotPath: null)));
+      return;
+    }
+    if (!RegExp(r'^[A-Za-z0-9-]{8,40}
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'कृपया सही UPI UTR / PayPal Transaction Reference दर्ज करें।'))));
+      return;
+    }
+    if (screenshotPath == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'भुगतान का स्क्रीनशॉट चुनना जरूरी है।'))));
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) =>
+      OrderReviewScreen(address: widget.address, latitude: widget.latitude, longitude: widget.longitude, customerName: widget.customerName, customerPhone: widget.customerPhone, utr: utr.text.trim(), method: 'UPI / PayPal • Transaction Ref: ${utr.text.trim()}', paymentScreenshotPath: screenshotPath)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final amount = PreviewCart.instance.total;
+    final domestic = AppSettings.instance.country.value == 'IN';
+    return Scaffold(
+      appBar: AppBar(title: Text(domestic ? serviceText(context, 'UPI भुगतान') : serviceText(context, 'ऑर्डर अनुरोध')), actions: const [CustomerChatAction()],
+        bottom: HaridwarWelcomePoster(title: serviceText(context, 'सहज भुगतान का अनुभव'), subtitle: serviceText(context, 'भुगतान के चरण पूरे करें।'))),
+      body: SafeArea(child: Column(children: [
+        Expanded(child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const ServiceBrandPoster(brand: 'food', compact: true),
+            // Show the actual catalogue discount before payment. The UPI amount
+            // remains the same cart total used by the order review.
+            Card(child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(Localizations.localeOf(context).languageCode == 'en'
+                    ? 'Order savings' : 'ऑर्डर की बचत',
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                for (final line in PreviewCart.instance.items.value.values)
+                  if (line.item.discountPercent > 0)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Text('${line.item.name} × ${line.quantity}: '
+                        '₹${(line.item.price * line.quantity).toStringAsFixed(2)} → '
+                        '₹${line.total.toStringAsFixed(2)} '
+                        '(${line.item.discountPercent}% off)'),
+                    ),
+                Text(Localizations.localeOf(context).languageCode == 'en'
+                    ? 'Total saved: ₹${PreviewCart.instance.items.value.values.fold<double>(0, (sum, line) => sum + (line.item.price * line.quantity - line.total)).toStringAsFixed(2)}'
+                    : 'कुल बचत: ₹${PreviewCart.instance.items.value.values.fold<double>(0, (sum, line) => sum + (line.item.price * line.quantity - line.total)).toStringAsFixed(2)}',
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text(Localizations.localeOf(context).languageCode == 'en'
+                    ? 'Total payable: ₹${amount.toStringAsFixed(2)}'
+                    : 'कुल भुगतान: ₹${amount.toStringAsFixed(2)}'),
+              ]),
+            )),
+            const SizedBox(height: 8),
+            if (domestic) ...[
+            PaymentDetailsPanel(amount: amount,
+              onPayWithUpi: upiId.isEmpty ? null : _openUpiApp),
+            const SizedBox(height: 16),
+            TextField(controller: utr, keyboardType: TextInputType.text, textCapitalization: TextCapitalization.characters, maxLength: 40,
+              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9-]'))],
+              decoration: InputDecoration(labelText: 'UPI UTR / PayPal Transaction Reference',
+                prefixIcon: Icon(Icons.receipt_long_rounded),
+                helperText: serviceText(context, 'भुगतान पूरा होने के बाद UTR दर्ज करें।'), counterText: '')),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(onPressed: _chooseScreenshot, icon: const Icon(Icons.upload_file_rounded),
+              label: Text(serviceText(context, screenshotPath == null ? 'पेमेंट स्क्रीनशॉट चुनें' : 'स्क्रीनशॉट चुना गया'))),
+            if (screenshotPath != null) ...[
+              const SizedBox(height: 8),
+              SizedBox(height: 150, child: ClipRRect(borderRadius: BorderRadius.circular(12),
+                child: Image.file(File(screenshotPath!), fit: BoxFit.contain))),
+            ],
+            const SizedBox(height: 8),
+            Text(serviceText(context, 'भुगतान की पुष्टि UTR और बैंक रिकॉर्ड के मिलान के बाद ही होगी।'),
+              textAlign: TextAlign.center, style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: 11)),
+            ] else ...[
+              Card(child: Padding(padding: const EdgeInsets.all(14), child: Text(serviceText(context, 'आपका अनुरोध चुने गए देश और शहर के साथ Order Box में जाएगा। भारत के बाहर अभी कोई ऑनलाइन भुगतान नहीं लिया जाएगा। Admin उपलब्धता और कोटेशन की पुष्टि करेगा।'), style: const TextStyle(fontWeight: FontWeight.w700)))),
+            ],
+          ]),
+        )),
+        SafeArea(top: false, child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
+          child: SizedBox(width: double.infinity, child: ElevatedButton.icon(
+            onPressed: () { FocusScope.of(context).unfocus(); _submit(); },
+            icon: const Icon(Icons.check_circle_outline_rounded),
+            label: Text(domestic ? serviceText(context, 'भुगतान विवरण जमा करें') : serviceText(context, 'ऑर्डर अनुरोध भेजें')))),
+        )),
+      ])),
+    );
+  }
+}
+
+class OrderReviewScreen extends StatefulWidget {
+  OrderReviewScreen({super.key, required this.address, required this.latitude, required this.longitude, required this.customerName, required this.customerPhone, required this.utr, required this.method, this.paymentScreenshotPath});
+  final String address;
+  final double latitude;
+  final double longitude;
+  final String customerName;
+  final String customerPhone;
+  final String utr;
+  final String method;
+  final String? paymentScreenshotPath;
+
+  @override
+  State<OrderReviewScreen> createState() => _OrderReviewScreenState();
+}
+
+class _OrderReviewScreenState extends State<OrderReviewScreen> {
+  bool _submitting = false;
+  late final String _submissionOrderId = FirebaseFirestore.instance.collection('orders').doc().id;
+  @override
+  Widget build(BuildContext context) {
+    final items = PreviewCart.instance.items.value.values.toList();
+    final domestic = AppSettings.instance.country.value == 'IN';
+    final total = PreviewCart.instance.total;
+    final itemCount = items.fold<int>(0, (sum, line) => sum + line.quantity);
+    Widget section(String title, Widget child) => Card(
+      child: Padding(padding: const EdgeInsets.all(14), child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8), child,
+        ],
+      )),
+    );
+    return Scaffold(
+      appBar: AppBar(title: Text(serviceText(context, 'ऑर्डर की समीक्षा')), actions: const [CustomerChatAction()]),
+      body: SafeArea(child: Column(children: [
+        Expanded(child: ListView(padding: const EdgeInsets.all(12), children: [
+          const ServiceBrandPoster(brand: 'food', compact: true),
+          section(serviceText(context, 'डिलीवरी की जानकारी'), Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(widget.customerName), Text(widget.customerPhone), Text(widget.address),
+          ])),
+          section(serviceText(context, 'भुगतान विवरण'), Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(widget.method),
+            if (widget.paymentScreenshotPath != null) ...[
+              const SizedBox(height: 8),
+              Text(serviceText(context, 'भुगतान स्क्रीनशॉट संलग्न है')),
+              Image.file(File(widget.paymentScreenshotPath!), height: 120,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => Text(serviceText(context, 'स्क्रीनशॉट नहीं खुला। कृपया भुगतान स्क्रीन पर वापस जाकर फिर चुनें।'))),
+            ],
+          ])),
+          section(serviceText(context, 'आपका ऑर्डर') + ' • $itemCount ' + serviceText(context, 'आइटम'), Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final line in items)
+                Padding(padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Text('${line.item.name} × ${line.quantity}  •  ₹${line.total.toStringAsFixed(2)}')),
+              const Divider(),
+              Text(serviceText(context, 'कुल राशि') + ' ₹${total.toStringAsFixed(2)}',
+                style: const TextStyle(fontWeight: FontWeight.bold)),
+            ],
+          )),
+          Text(serviceText(context, 'भुगतान की पुष्टि एडमिन द्वारा होगी।'), textAlign: TextAlign.center),
+        ])),
+        SafeArea(top: false, child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(children: [
+            Expanded(child: ElevatedButton.icon(
+              onPressed: _submitting ? null : () async {
+                if (_submitting) return;
+                setState(() => _submitting = true);
+                try {
+                  final orderId = await CustomerOrderSubmissionService.submit(
+                    customerName: widget.customerName,
+                    customerPhone: widget.customerPhone,
+                    deliveryAddress: widget.address,
+                    deliveryLatitude: widget.latitude,
+                    deliveryLongitude: widget.longitude,
+                    utr: widget.utr,
+                    items: items.map((line) => {
+                      'name': line.item.name,
+                      'price': line.item.salePrice,
+                      'quantity': line.quantity,
+                      'lineTotal': line.total,
+                    }).toList(),
+                    total: total,
+                    screenshotPath: widget.paymentScreenshotPath,
+                    orderId: _submissionOrderId,
+                    countryCode: AppSettings.instance.country.value,
+                    countryName: AppSettings.instance.countryName.value,
+                    city: AppSettings.instance.city.value,
+                    currencyCode: AppSettings.instance.currencyCode.value,
+                  );
+                  if (!context.mounted) return;
+                  PreviewCart.instance.clear();
+                  Navigator.pushAndRemoveUntil(context,
+                    MaterialPageRoute(builder: (_) => OrderSubmittedScreen(orderId: orderId)),
+                    (route) => route.isFirst);
+                } on FirebaseException catch (error) {
+                  debugPrint('Order submission Firebase failure: ${error.code}: ${error.message}');
+                  if (context.mounted) {
+                    final message = switch (error.code) {
+                      'permission-denied' => 'ऑर्डर सेव करने की Firebase अनुमति में समस्या है। कृपया एडमिन से सेटिंग जाँच करवाएँ।',
+                      'unavailable' || 'deadline-exceeded' => 'Firebase सर्वर से संपर्क नहीं हो पाया। आपका कार्ट सुरक्षित है; नेटवर्क ठीक होने पर फिर प्रयास करें।',
+                      'resource-exhausted' => 'भुगतान स्क्रीनशॉट या ऑर्डर डेटा सीमा से बड़ा है। छोटा स्क्रीनशॉट चुनकर फिर प्रयास करें।',
+                      'unauthenticated' => 'आपका लॉगिन सत्र समाप्त हो गया है। दोबारा लॉगिन करें।',
+                      _ => 'ऑर्डर सेव नहीं हुआ (Firebase: ${error.code})। आपका कार्ट सुरक्षित है; फिर प्रयास करें।',
+                    };
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+                  }
+                } catch (error) {
+                  debugPrint('Order submission failed: $error');
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(error is StateError ? error.message : serviceText(context, 'ऑर्डर जमा नहीं हुआ। आपका कार्ट सुरक्षित है; कृपया फिर प्रयास करें।'))),
+                    );
+                  }
+                } finally {
+                  if (mounted) setState(() => _submitting = false);
+                }
+              },
+              icon: const Icon(Icons.check_circle_outline_rounded),
+              label: Text(serviceText(context, _submitting ? 'ऑर्डर जमा हो रहा है…' : 'वास्तविक ऑर्डर जमा करें')),
+            )),
+          ]),
+        )),
+      ])),
+    );
+  }
+}
+
+class OrderSubmittedScreen extends StatelessWidget {
+  OrderSubmittedScreen({super.key, required this.orderId});
+  final String orderId;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(serviceText(context, 'ऑर्डर जमा हुआ')), actions: const [CustomerChatAction()]),
+    body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
+      Icon(Icons.check_circle, size: 78, color: AppTheme.emerald),
+      Text(serviceText(context, 'आपका ऑर्डर सफलतापूर्वक जमा हो गया है'), textAlign: TextAlign.center, style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
+      SizedBox(height: 10),
+      SelectableText(serviceText(context, 'ऑर्डर आईडी: ') + orderId),
+      SizedBox(height: 8),
+      Text(serviceText(context, 'आपका UTR और भुगतान स्क्रीनशॉट सुरक्षित रूप से जमा हुआ है। भुगतान की पुष्टि एडमिन द्वारा की जाएगी।'), textAlign: TextAlign.center),
+      SizedBox(height: 18),
+      ElevatedButton(onPressed: () => Navigator.popUntil(context, (route) => route.isFirst), child: Text(serviceText(context, 'मुख्य मेनू पर जाएँ'))),
+    ]))),
+  );
+}
+
+class PreviewFinishedScreen extends StatelessWidget {
+  PreviewFinishedScreen({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text(serviceText(context, 'प्रीव्यू पूरा')),
+      bottom: HaridwarWelcomePoster(title: serviceText(context, 'हरिद्वार में आपका स्वागत बना रहे'), subtitle: serviceText(context, 'स्वाद, सेवा और स्नेह के लिए धन्यवाद।'))),
+    body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
+      Icon(Icons.check_circle, size: 78, color: AppTheme.emerald),
+      Text(serviceText(context, 'स्क्रीन फ्लो पूरा हुआ!'), style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
+      Text(serviceText(context, 'यह टेस्ट था। कोई वास्तविक ऑर्डर या भुगतान नहीं हुआ।'), textAlign: TextAlign.center),
+      ElevatedButton(onPressed: () => Navigator.popUntil(context, (route) => route.isFirst), child: Text(serviceText(context, 'मुख्य मेनू पर जाएँ'))),
+    ]))),
+  );
+}).hasMatch(utr.text.trim())) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'कृपया सही UPI UTR / PayPal Transaction Reference दर्ज करें।'))));
       return;
     }
