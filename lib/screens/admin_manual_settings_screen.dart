@@ -27,12 +27,12 @@ class _AdminManualSettingsScreenState extends State<AdminManualSettingsScreen> {
   final _search = TextEditingController();
 
   late final List<_ManualBox> _boxes = [
-    _ManualBox('सेवा नियंत्रण', '7 सेवाएँ, 53 उप-सेवाएँ, शहर, चालू/बंद, नाम और आइकॉन', 'service module city subservice rename icon',
+    _ManualBox('सेवा नियंत्रण', 'मौजूदा 7 सेवा स्विच और Food city; 53 उप-सेवा, नाम और आइकॉन संपादन अभी बाकी', 'service module city subservice rename icon',
       _ManualGroupScreen(title: 'सेवा नियंत्रण', links: [
         _ManualLink('सभी सेवाएँ चालू / बंद', 'मौजूदा सेवा स्विच', const AdminServiceControlsScreen()),
         _ManualLink('खाना: शहर चालू / बंद', 'मौजूदा Food city सूची', const AdminFoodCityControlsScreen()),
       ])),
-    _ManualBox('खाना', '8 कैटेगरी, उत्पाद, कीमत, छूट और मंजूरी', 'food menu product price discount photo category',
+    _ManualBox('खाना', 'मौजूदा Products approval tab; पूरा कैटलॉग, कीमत, छूट और फोटो संपादन अभी बाकी', 'food menu product price discount photo category',
       const AdminProviderApprovalScreen(initialTabIndex: 2)),
     _ManualBox('Provider और मंजूरी', 'Worker, Restaurant, Vehicle, Room, Catering और Marriage आवेदन', 'provider worker restaurant approval partner vehicle room catering marriage',
       const AdminProviderApprovalScreen()),
@@ -41,7 +41,7 @@ class _AdminManualSettingsScreenState extends State<AdminManualSettingsScreen> {
         _ManualLink('ग्राहक जानकारी', 'मौजूदा ग्राहक रिकॉर्ड', AdminCustomerDirectoryScreen()),
         _ManualLink('सदस्यता कार्ड', 'मौजूदा कार्ड नियंत्रण', const AdminMembershipCardsScreen()),
       ])),
-    _ManualBox('सरकारी स्कीम, नौकरी और 500 विषय', 'स्कीम/नौकरी अनुरोध और विषय-स्रोत की जानकारी', 'government scheme job topic daily update 500',
+    _ManualBox('सरकारी स्कीम, नौकरी और 500 विषय', 'स्कीम/नौकरी अनुरोध और 500 विषय-स्रोत की जानकारी; विषय संपादन अभी बाकी', 'government scheme job topic daily update 500',
       _ManualGroupScreen(title: 'सरकारी स्कीम, नौकरी और 500 विषय', links: [
         _ManualLink('सरकारी स्कीम / नौकरी अपडेट', 'मौजूदा request queue और स्थिति', const AdminGovernmentSchemesScreen()),
         _ManualLink('500 विषय और स्रोत स्थिति', 'विषयों की उपलब्धता और API स्रोत विवरण', const DailyUpdateSourcesScreen()),
