@@ -25,25 +25,31 @@ class AdminWorkRegistryScreen extends StatelessWidget {
   ];
 
   String _category(Map<String, dynamic> d) {
+    final title = (d['title'] ?? '').toString().toLowerCase();
     final paths = (d['sourcePaths'] as List? ?? []).join(' ').toLowerCase();
-    final value = '${d['title'] ?? ''} $paths'.toLowerCase();
-    if (value.contains('navigation') || value.contains('routing') || value.contains('route') || value.contains('screen') || value.contains('widget')) return workCategories[0];
-    if (value.contains('seven service') || value.contains('service module') || value.contains('service coverage')) return workCategories[1];
-    if (value.contains('payment') || value.contains('upi') || value.contains('order') || value.contains('checkout') || value.contains('cart')) return workCategories[2];
-    if (value.contains('firestore') || value.contains('firebase') || value.contains('database') || value.contains('index') || value.contains('rules')) return workCategories[3];
-    if (value.contains('security') || value.contains('auth') || value.contains('owner') || value.contains('pin') || value.contains('biometric') || value.contains('permission')) return workCategories[4];
-    if (value.contains('gemini') || value.contains('ai ') || value.contains('governance') || value.contains('provider') || value.contains('handover') || value.contains('intelligence')) return workCategories[5];
-    if (value.contains('draft') || value.contains('admin workflow') || value.contains('admin panel') || value.contains('controller')) return workCategories[6];
-    if (value.contains('localization') || value.contains('language') || value.contains('country') || value.contains('city') || value.contains('currency') || value.contains('locale')) return workCategories[7];
-    if (value.contains('notification') || value.contains('push token') || value.contains('update system')) return workCategories[8];
-    if (value.contains('cloudflare') || value.contains('worker') || value.contains('migration') || value.contains('backend')) return workCategories[9];
-    if (value.contains('android') || value.contains('gradle') || value.contains('keystore') || value.contains('release') || value.contains('apk') || value.contains('aab')) return workCategories[10];
-    if (value.contains('test') || value.contains('coverage') || value.contains('quality') || value.contains('regression')) return workCategories[11];
-    if (value.contains('documentation') || value.contains('privacy policy') || value.contains('data safety') || value.contains('compliance') || value.contains('manual')) return workCategories[12];
-    if (value.contains('trash') || value.contains('restore') || value.contains('retention') || value.contains('purge') || value.contains('deletion') || value.contains('archive')) return workCategories[13];
+    if (title.contains('payment') || title.contains('upi') || title.contains('order') || title.contains('checkout') || title.contains('cart') || title.contains('billing') || title.contains('refund')) return workCategories[2];
+    if (title.contains('trash') || title.contains('restore') || title.contains('retention') || title.contains('purge') || title.contains('deletion') || title.contains('archive')) return workCategories[13];
+    if (title.contains('authentication') || title.contains('auth') || title.contains('owner') || title.contains('pin') || title.contains('biometric') || title.contains('security') || title.contains('permission') || title.contains('access gate')) return workCategories[4];
+    if (title.contains('firestore') || title.contains('firebase') || title.contains('database') || title.contains('index') || title.contains('rules') || title.contains('data isolation')) return workCategories[3];
+    if (title.contains('cloudflare') || title.contains('worker') || title.contains('migration') || title.contains('backend') || title.contains('api endpoint')) return workCategories[9];
+    if (title.contains('android') || title.contains('gradle') || title.contains('keystore') || title.contains('apk') || title.contains('aab') || title.contains('release') || title.contains('play store')) return workCategories[10];
+    if (title.contains('notification') || title.contains('push token') || title.contains('update system')) return workCategories[8];
+    if (title.contains('localization') || title.contains('language') || title.contains('country') || title.contains('city') || title.contains('currency') || title.contains('world directory') || title.contains('locale')) return workCategories[7];
+    if (title.contains('draft box') || title.contains('draft') || title.contains('admin workflow') || title.contains('admin panel') || title.contains('admin work registry') || title.contains('controller') || title.contains('diary')) return workCategories[6];
+    if (title.contains('gemini') || title.contains('ai') || title.contains('governance') || title.contains('model') || title.contains('provider') || title.contains('handover') || title.contains('intelligence')) return workCategories[5];
+    if (title.contains('test') || title.contains('coverage') || title.contains('quality') || title.contains('regression') || title.contains('github actions') || title.contains('workflow') || title.contains('ci/cd') || title.contains('pipeline')) return workCategories[11];
+    if (title.contains('documentation') || title.contains('privacy policy') || title.contains('data safety') || title.contains('compliance') || title.contains('manual') || title.contains('play listing')) return workCategories[12];
+    if (title.contains('seven service') || title.contains('service module') || title.contains('service coverage') || title.contains('service flow') || title.contains('service catalog') || title.contains('catalogue') || title.contains('food editor') || title.contains('dish') || title.contains('menu')) return workCategories[1];
+    if (title.contains('navigation') || title.contains('routing') || title.contains('route') || title.contains('screen') || title.contains('widget') || title.contains('button') || title.contains('entry point')) return workCategories[0];
+    if (paths.contains('/test/') || paths.contains('.github/workflows')) return workCategories[11];
+    if (paths.contains('firestore') || paths.contains('firebase')) return workCategories[3];
+    if (paths.contains('cloudflare') || paths.contains('worker')) return workCategories[9];
+    if (paths.contains('android') || paths.contains('gradle')) return workCategories[10];
+    if (paths.contains('/docs/') || paths.contains('privacy') || paths.contains('data_safety')) return workCategories[12];
+    if (paths.contains('/lib/services/') || paths.contains('/lib/models/')) return workCategories[1];
+    if (paths.contains('/lib/screens/') || paths.contains('/lib/widgets/')) return workCategories[0];
     return workCategories[14];
   }
-
   String _status(Map<String,dynamic> d) {
     final raw=(d['status']??'pending').toString();
     if(raw=='done' && (d['evidence'] is! String || (d['evidence'] as String).trim().isEmpty)) return 'pending';
