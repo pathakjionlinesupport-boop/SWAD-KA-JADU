@@ -21,7 +21,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('पोस्टर'),
       300,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first,
     );
     expect(find.text('पोस्टर'), findsOneWidget);
 
