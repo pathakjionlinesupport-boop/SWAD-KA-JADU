@@ -149,7 +149,6 @@ class PlatformCatalogueService {
     final service = await getService(serviceId);
     final matches = service.subservices.where((s) => s.id == subserviceId).toList();
     if (matches.length != 1) throw StateError('उप-सेवा ID इस सेवा में एक बार नहीं मिली।');
-    final target = matches.single;
     final next = service.subservices.map((s) => s.id == subserviceId
       ? PlatformSubservice(id: s.id, name: name ?? s.name, enabled: enabled ?? s.enabled)
       : s).toList();
