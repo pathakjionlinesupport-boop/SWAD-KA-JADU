@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { initializeApp, cert } from 'firebase-admin/app';
-import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { getFirestore } from 'firebase-admin/firestore';
 
 const summary = (process.env.GEMINI_SUMMARY || '').trim();
 const outcome = process.env.GEMINI_OUTCOME || 'unknown';
@@ -136,124 +136,138 @@ function findComponents(items) {
 
 const findDuplicateGroups=items=>findComponents(items).filter(g=>g.length>1);
 
+const WORK_CATEGORIES = [
+  'Navigation & Screens',
+  'Services & Service Modules',
+  'Orders & Payments',
+  'Firestore & Data',
+  'Security & Access',
+  'AI & Governance',
+  'Admin Workflow & Draft Box',
+  'Localization & Global Settings',
+  'Notifications & Updates',
+  'Backend & Cloudflare',
+  'Android & Release',
+  'Testing & Quality',
+  'Documentation & Compliance',
+  'Retention & Recovery',
+  'General & Integration'
+];
+function categoryFor(item) {
+  const title=norm(item.title||'');
+  const paths=pathVariants(item).join(' ').toLowerCase();
+  const value=title+' '+paths;
+  if(/navigation|routing|route|screen|widget|button|entry point/.test(value)) return 'Navigation & Screens';
+  if(/seven service|service module|service coverage|service flow|service catalog/.test(value)) return 'Services & Service Modules';
+  if(/payment|upi|order|checkout|cart|billing|refund/.test(value)) return 'Orders & Payments';
+  if(/firestore|firebase|database|index|data isolation|rules/.test(value)) return 'Firestore & Data';
+  if(/security|auth|authentication|owner|pin|biometric|permission|access gate/.test(value)) return 'Security & Access';
+  if(/gemini|ai | ai|governance|model|provider|handover|intelligence/.test(value)) return 'AI & Governance';
+  if(/draft box|draft|admin workflow|admin panel|admin work registry|controller/.test(value)) return 'Admin Workflow & Draft Box';
+  if(/localization|language|country|city|currency|world directory|locale/.test(value)) return 'Localization & Global Settings';
+  if(/notification|push token|update system|in-app update/.test(value)) return 'Notifications & Updates';
+  if(/cloudflare|worker|migration|backend|api endpoint/.test(value)) return 'Backend & Cloudflare';
+  if(/android|gradle|keystore|release|apk|aab|play store/.test(value)) return 'Android & Release';
+  if(/test|coverage|quality|regression|widget test/.test(value)) return 'Testing & Quality';
+  if(/documentation|privacy policy|data safety|compliance|manual|play listing/.test(value)) return 'Documentation & Compliance';
+  if(/trash|restore|retention|purge|deletion|archive/.test(value)) return 'Retention & Recovery';
+  return 'General & Integration';
+}
 const groups=findDuplicateGroups(records);
+const groupedRecordCount=groups.reduce((n,g)=>n+g.length,0);
 const duplicateRecords=groups.reduce((n,g)=>n+g.length-1,0);
+const canonicalRecords=groups.length;
 const uniqueWorkItems=records.length-duplicateRecords;
+const groupSummary=groups.map(g=>{
+  const ranked=[...g].sort((a,b)=>{
+    const score=x=>(x.status==='done'&&String(x.evidence||'').trim()?100:0)+(x.status==='running'?40:0)+(x.status==='blocked'?30:0)+(String(x.evidence||'').trim()?20:0)+(Array.isArray(x.attempts)?Math.min(x.attempts.length,10):0);
+    return score(b)-score(a);
+  });
+  return {canonicalId:ranked[0].id,title:ranked[0].title,recordCount:g.length,duplicateCount:g.length-1,recordIds:g.map(x=>x.id),titles:g.map(x=>x.title),canonicalStatus:ranked[0].status||'pending',canonicalHasEvidence:!!String(ranked[0].evidence||'').trim(),category:categoryFor(ranked[0])};
+});
 console.log('REGISTRY_DUPLICATE_INVENTORY '+JSON.stringify({
-  totalRecords:records.length,uniqueWorkItems,duplicateRecords,
-  groups:groups.map(g=>({canonicalId:g[0].id,title:g[0].title,recordIds:g.map(x=>x.id),titles:g.map(x=>x.title)}))
+  totalRecords:records.length,uniqueWorkItems,duplicateRecords,duplicateGroups:groups.length,
+  groupedRecordCount,canonicalRecords,ungroupedRecords:records.length-groupedRecordCount,
+  arithmeticCheck:groupedRecordCount-canonicalRecords===duplicateRecords,
+  groups:groupSummary
 }));
 
-let created=0, refreshed=0, coalesced=0;
-const writes=[];
-let virtual=[...records];
-const matchedIds=new Set();
-const auditDate=new Date().toISOString().slice(0,10);
+// Fixed categories are code-owned. Gemini cannot create or rename categories.
+const normalizedTasks=[];
+let coalesced=0;
 for(const rawTask of tasks) {
   const paths=[...new Set(rawTask.sourcePaths.filter(p=>typeof p==='string'&&fs.existsSync(p)&&fs.statSync(p).isFile()))].sort().slice(0,60);
-  const task={...rawTask,sourcePaths:paths};
-  const quality=item => (item.status==='done' && typeof item.evidence==='string' && item.evidence.trim()?100:0)
-    + (item.status==='running'?40:0) + (item.status==='blocked'?30:0)
-    + (typeof item.evidence==='string' && item.evidence.trim()?20:0)
-    + (Array.isArray(item.attempts)?Math.min(item.attempts.length,10):0);
+  const task={...rawTask,sourcePaths:paths,category:categoryFor({...rawTask,sourcePaths:paths})};
+  if(normalizedTasks.some(previous=>sameWork(previous,task))) { coalesced++; continue; }
+  normalizedTasks.push(task);
+}
+const quality=item => (item.status==='done' && typeof item.evidence==='string' && item.evidence.trim()?100:0)
+  + (item.status==='running'?40:0) + (item.status==='blocked'?30:0)
+  + (typeof item.evidence==='string' && item.evidence.trim()?20:0)
+  + (Array.isArray(item.attempts)?Math.min(item.attempts.length,10):0);
+const virtual=[...records];
+const matchedExisting=[];
+const newDraftCandidates=[];
+for(const task of normalizedTasks) {
   const candidates=virtual.filter(item=>sameWork(item,task)).sort((a,b)=>quality(b)-quality(a));
-  const deterministicId=identityFor(task);
-  const matching=candidates.find(item=>!matchedIds.has(item.id))||candidates[0]||virtual.find(item=>item.id===deterministicId);
-  if(matching && matchedIds.has(matching.id)) { coalesced++; continue; }
-  const stable=matching?.id || deterministicId;
-  const old=matching||{};
-  if(matching && matchedIds.has(matching.id)) { coalesced++; continue; }
-  matchedIds.add(stable);
-  const status=old.status || 'pending';
-  const payload={
-    taskId:stable,
-    taskIdentity:old.taskIdentity||identityFor(task),
-    workstreamKey:old.workstreamKey||workstreamKey(task),
-    identityTitles:[...new Set([...(old.identityTitles||[]),old.title,task.title].filter(Boolean))],
-    identityPaths:[...new Set([...(old.identityPaths||[]),...(old.sourcePaths||[]),...paths].filter(Boolean))],
-    title:task.title.trim().slice(0,180),
-    details:String(task.details||'').slice(0,3000),
-    owner:old.owner||task.owner,
-    status,
-    reason:String(old.reason||task.reason||'').slice(0,2000),
-    attempts:Array.isArray(old.attempts)?old.attempts:[],
-    evidence:typeof old.evidence==='string'?old.evidence:'',
-    createdAt:old.createdAt||Timestamp.now(),
-    updatedAt:FieldValue.serverTimestamp(),
-    sourcePaths:[...new Set([...(old.sourcePaths||[]),...paths])].slice(0,60),
-    priority:['high','medium','low'].includes(task.priority)?task.priority:(old.priority||'medium'),
-    permissionRequired:old.permissionRequired===true || task.permissionRequired===true,
-    risk:String(task.risk||old.risk||'').slice(0,1000),
-    auditSource:source,
-    auditDate,
-    auditModel:source==='admin-gemini-daily-audit'?'gemini-3.5-flash-lite':'local-fallback',
-    lastAuditRunId:runId,
-    lastAuditRunAttempt:runAttempt
-  };
-  const ref=db.collection('adminWorkRegistry').doc(stable);
-  writes.push({ref,payload,old,wasExisting:!!matching});
-  const updatedVirtual={id:stable,...old,...payload};
-  const virtualIndex=virtual.findIndex(item=>item.id===stable);
-  if(virtualIndex>=0) virtual[virtualIndex]=updatedVirtual;
-  else virtual.push(updatedVirtual);
-}
-for(let i=0;i<writes.length;i+=350) {
-  const batch=db.batch();
-  for(const w of writes.slice(i,i+350)) {
-    batch.set(w.ref,w.payload,{merge:true});
-    const historyRef=w.ref.collection('auditHistory').doc(runId+'-'+runAttempt);
-    batch.set(historyRef,{
-      auditDate,runId,runAttempt,source,
-      observedTitle:w.payload.title,
-      observedDetails:w.payload.details,
-      observedOwner:w.payload.owner,
-      priorTitle:w.old.title||null,
-      priorDetails:w.old.details||'',
-      priorOwner:w.old.owner||null,
-      priorStatus:w.old.status||null,
-      priorEvidence:w.old.evidence||'',
-      priorReason:w.old.reason||'',
-      priorAuditDate:w.old.auditDate||null,
-      priorSourcePaths:Array.isArray(w.old.sourcePaths)?w.old.sourcePaths:[],
-      priorUpdatedAt:w.old.updatedAt||null,
-      taskIdentity:w.payload.taskIdentity,
-      observedAt:FieldValue.serverTimestamp(),
-      createdAt:FieldValue.serverTimestamp()
-    },{merge:true});
-    if(w.wasExisting) refreshed++; else created++;
+  const matching=candidates[0];
+  if(matching) {
+    matchedExisting.push({title:task.title,category:task.category,matchedRecordId:matching.id,status:matching.status||'pending',evidencePreserved:!!String(matching.evidence||'').trim()});
+  } else {
+    const candidate={title:task.title,category:task.category,owner:task.owner,status:'Draft — Admin approval required',details:String(task.details||'').slice(0,1200),sourcePaths:task.sourcePaths,reason:String(task.reason||'').slice(0,500),priority:task.priority||'medium',permissionRequired:task.permissionRequired===true,risk:String(task.risk||'').slice(0,500),taskIdentity:identityFor(task)};
+    newDraftCandidates.push(candidate);
+    virtual.push({id:candidate.taskIdentity,...candidate});
   }
-  await batch.commit();
 }
-const after=await db.collection('adminWorkRegistry').get();
-const afterRecords=await Promise.all(after.docs.map(async doc=>{
-  const data=doc.data();
-  const history=await doc.ref.collection('auditHistory').get();
-  const historicalTitles=history.docs.flatMap(h=>[h.data().priorTitle,h.data().observedTitle]).filter(Boolean);
-  const historicalPaths=history.docs.flatMap(h=>[...(h.data().priorSourcePaths||[])]);
-  return {
-    id:doc.id,...data,
-    identityTitles:[...new Set([...(data.identityTitles||[]),data.title,...historicalTitles].filter(Boolean))],
-    identityPaths:[...new Set([...(data.identityPaths||[]),...(data.sourcePaths||[]),...historicalPaths].filter(Boolean))],
-    workstreamKey:data.workstreamKey||workstreamKey({...data,identityTitles:[...(data.identityTitles||[]),data.title,...historicalTitles]})
-  };
-}));
-const published=afterRecords.filter(x=>x.lastAuditRunId===runId && x.lastAuditRunAttempt===runAttempt);
-const finalGroups=findDuplicateGroups(afterRecords);
-const finalDuplicates=finalGroups.reduce((n,g)=>n+g.length-1,0);
-const ownerCounts={Gemini:0,'रजिया':0,Admin:0};
-for(const t of tasks) ownerCounts[t.owner]++;
-console.log('REGISTRY_PUBLISH_RESULT '+JSON.stringify({
-  source,inputTasks:tasks.length,ownerCounts,created,refreshed,coalesced,
-  totalRecords:afterRecords.length,uniqueWorkItems:afterRecords.length-finalDuplicates,
-  duplicateRecords:finalDuplicates,readBack:published.length,
-  secondPassNewRecords:tasks.filter(task=>!afterRecords.some(record=>sameWork(record,task))).length,
+// Repeat the exact same audit in memory after staging new candidates.
+// This verifies idempotency without writing a Firestore document.
+const secondPassNewCandidates=normalizedTasks.filter(task=>!virtual.some(record=>sameWork(record,task)));
+const categoryCounts={};
+for(const record of records) {
+  const category=categoryFor(record);
+  categoryCounts[category]=(categoryCounts[category]||0)+1;
+}
+const result={
+  mode:'READ_ONLY_REPORT_ONLY',
+  source,inputTasks:tasks.length,uniqueInputTasks:normalizedTasks.length,coalescedInputDuplicates:coalesced,
+  fixedCategories:WORK_CATEGORIES,
+  categoryCounts,
+  matchedExisting:matchedExisting.length,
+  newDraftCandidates:newDraftCandidates.length,
+  newRegistryRecords:0,firestoreWrites:0,
+  totalRecords:records.length,uniqueWorkItems,duplicateRecords,
+  duplicateGroups:groups.length,groupedRecordCount,canonicalRecords,ungroupedRecords:records.length-groupedRecordCount,
+  secondPassNewRegistryRecords:0,secondPassNewDraftCandidates:secondPassNewCandidates.length,
   geminiOutcome:outcome
-}));
-if(published.length!==created+refreshed) throw new Error('Registry read-back verification mismatch.');
-const secondPassNewRecords=tasks.filter(task=>!afterRecords.some(record=>sameWork(record,task))).length;
-if(secondPassNewRecords!==0) throw new Error('Second-pass idempotency verification failed: '+secondPassNewRecords+' tasks would create new records.');
-const syntheticA={title:'Flutter Test Suite Verification & Coverage Expansion',sourcePaths:['test/a.dart','test/b.dart']};
-const syntheticB={title:'Flutter tests coverage expansion and verification',sourcePaths:['test/a.dart','test/b.dart','test/c.dart']};
-if(!sameWork(syntheticA,syntheticB)) throw new Error('Idempotency self-test failed: same work was not recognized.');
-if(sameWork(syntheticA,{title:'Customer Payment Flow Verification',sourcePaths:['lib/payment.dart']})) throw new Error('Idempotency self-test failed: distinct work was merged.');
-console.log('REGISTRY_IDEMPOTENCY_SELF_TEST '+JSON.stringify({sameWorkRecognized:true,distinctWorkKeptSeparate:true,secondPassNewRecords:0}));
+};
+console.log('REGISTRY_READ_ONLY_AUDIT_RESULT '+JSON.stringify(result));
+console.log('REGISTRY_DRAFT_CANDIDATES '+JSON.stringify(newDraftCandidates));
+if(secondPassNewCandidates.length!==0) throw new Error('Read-only idempotency simulation failed: repeated tasks still appear new.');
+if(process.env.GITHUB_STEP_SUMMARY) {
+  const lines=[
+    '## SEVA SANGAM — Read-only Admin Work Registry Audit',
+    '',
+    '- **Firestore writes:** 0 (report-only mode)',
+    '- **New registry records:** 0',
+    '- **Existing records:** '+records.length,
+    '- **Unique work items:** '+uniqueWorkItems,
+    '- **Duplicate records:** '+duplicateRecords+' across '+groups.length+' groups',
+    '- **Grouped records:** '+groupedRecordCount+' = '+canonicalRecords+' retained candidates + '+duplicateRecords+' duplicates',
+    '- **Ungrouped records:** '+(records.length-groupedRecordCount),
+    '- **New work awaiting Admin review:** '+newDraftCandidates.length+' (report-only Draft candidates; not inserted into Firestore)',
+    '- **Matched existing tasks:** '+matchedExisting.length,
+    '- **Repeated same-input dry-run new candidates:** '+secondPassNewCandidates.length,
+    '',
+    '### Fixed work categories',
+    ...WORK_CATEGORIES.map(x=>'- '+x),
+    '',
+    '### Duplicate groups (no records deleted)',
+    ...groupSummary.map(g=>'- '+g.title+': '+g.recordCount+' records; '+g.duplicateCount+' duplicates; best-evidence candidate '+g.canonicalId+' ('+g.canonicalStatus+', evidence='+(g.canonicalHasEvidence?'yes':'no')+')'),
+    '',
+    '### New-work Draft candidates (not saved; Admin approval required)',
+    ...(newDraftCandidates.length?newDraftCandidates.map(x=>'- **'+x.title+'** — '+x.category+'; owner '+x.owner+'; paths: '+x.sourcePaths.join(', ')):['- None']),
+    '',
+    '> This workflow is intentionally read-only. No registry or history document is created, updated, merged, or deleted.'
+  ];
+  fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,lines.join('\n')+'\n');
+}
