@@ -11,7 +11,7 @@ dependencies:
     sdk: flutter
   flutter_secure_storage: ^9.2.2
   http: ^1.2.2
-  geoengine: ^1.1.1
+  moon_sighting: ^1.1.2
   open_filex: ^4.5.0
   path_provider: ^2.1.4
   package_info_plus: ^8.0.2

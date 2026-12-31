@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
-import 'package:geoengine/geoengine.dart' as astro;
+// ignore: implementation_imports
+import 'package:moon_sighting/src/bodies.dart' as moonBodies;
+// ignore: implementation_imports
+import 'package:moon_sighting/src/time.dart' as moonTime;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../services/intelligent_diary_service.dart';
@@ -529,25 +532,29 @@ class DailyUpdateEngine {
   Map<String,String> _daily(DateTime d)=>{'सुविचार':_thoughts[_idx(d,_thoughts.length)],'कहानी':_stories[_idx(d,_stories.length)],'पहेली':_riddles[_idx(d,_riddles.length)],'श्लोक':_shlokas[_idx(d,_shlokas.length)],'चौपाई':_chaupais[_idx(d,_chaupais.length)],'सरकारी कागज':_govDocs[_idx(d,_govDocs.length)],'घरेलू नुस्खा':_homeTips[_idx(d,_homeTips.length)],'त्यौहार जानकारी':_festival[_idx(d,_festival.length)]};
   double _normalizeDegrees(double value) => (value % 360 + 360) % 360;
 
-  double _sunLongitudeDegrees(DateTime date) {
-    final time = astro.AstroTime(date.toUtc());
-    final position = astro.Sun(time).sunPosition(astro.Observer(0, 0, 0));
-    final rightAscension = position.ra * 15.0 * math.pi / 180.0;
-    final declination = position.dec * math.pi / 180.0;
-    final obliquity = astro.eTilt(time).tobl * math.pi / 180.0;
-    final longitude = math.atan2(
-      math.sin(rightAscension) * math.cos(obliquity) +
-          math.tan(declination) * math.sin(obliquity),
-      math.cos(rightAscension),
+  ({double moon, double sun}) _eclipticLongitudes(DateTime date) {
+    final timeScales = moonTime.computeTimeScales(date.toUtc());
+    final vectors = moonBodies.getMoonSunApproximate(timeScales.jdTT);
+    final t = (timeScales.jdTT - 2451545.0) / 36525.0;
+    final obliquity = (23.439291111 -
+            0.013004167 * t -
+            0.0000001638 * t * t +
+            0.0000005036 * t * t * t) *
+        math.pi / 180.0;
+    double longitude((double, double, double) vector) {
+      final eclipticY = vector.$2 * math.cos(obliquity) +
+          vector.$3 * math.sin(obliquity);
+      return _normalizeDegrees(math.atan2(eclipticY, vector.$1) * 180.0 / math.pi);
+    }
+    return (
+      moon: longitude(vectors.moonGCRS),
+      sun: longitude(vectors.sunGCRS),
     );
-    return _normalizeDegrees(longitude * 180.0 / math.pi);
   }
 
   double _elongationDegrees(DateTime date) {
-    final time = astro.AstroTime(date.toUtc());
-    final moonLongitude = astro.Moon(time).geo_eclip_lon * 180.0 / math.pi;
-    final sunLongitude = _sunLongitudeDegrees(date);
-    return _normalizeDegrees(moonLongitude - sunLongitude);
+    final positions = _eclipticLongitudes(date);
+    return _normalizeDegrees(positions.moon - positions.sun);
   }
 
   DateTime _previousNewMoon(DateTime date) {
@@ -592,7 +599,7 @@ class DailyUpdateEngine {
     final paksha = tithiNumber <= 15 ? 'शुक्ल पक्ष' : 'कृष्ण पक्ष';
     final tithiName = tithis[(tithiNumber - 1) % 15];
     final newMoon = _previousNewMoon(now);
-    final newMoonSun = _sunLongitudeDegrees(newMoon);
+    final newMoonSun = _eclipticLongitudes(newMoon).sun;
     final yearDecimal = newMoon.year + (newMoon.month - 1) / 12.0;
     final lahiriAyanamsa = 23.853055 + (50.290966 / 3600.0) * (yearDecimal - 2000.0);
     final siderealSun = _normalizeDegrees(newMoonSun - lahiriAyanamsa);
