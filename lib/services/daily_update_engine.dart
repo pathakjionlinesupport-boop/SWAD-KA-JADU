@@ -1440,6 +1440,7 @@ class DailyUpdateEngine {
       DateTime(2027,12,16): 'धनु संक्रांति — 16 दिसंबर 2027। तिथि/पूजा समय हरिद्वार के स्थानीय पंचांग से अंतिम रूप में मिलाएँ।',
       DateTime(2027,12,23): 'सफला एकादशी — 23 दिसंबर 2027। तिथि/पूजा समय हरिद्वार के स्थानीय पंचांग से अंतिम रूप में मिलाएँ।',
       DateTime(2027,12,27): 'सोमवती अमावस्या — 27 दिसंबर 2027। तिथि/पूजा समय हरिद्वार के स्थानीय पंचांग से अंतिम रूप में मिलाएँ।',
+    };
 
     final today = DateTime(date.year,date.month,date.day);
     final upcoming = candidates.entries.where((e) => !e.key.isBefore(today)).toList()..sort((a,b)=>a.key.compareTo(b.key));
