@@ -26,7 +26,7 @@ class GeminiApiService {
     final combined = transcript.isEmpty ? prompt : (english
         ? 'Customer support conversation:\n$transcript\nNew question:\n$prompt'
         : 'ग्राहक सहायता बातचीत:\n$transcript\nनया सवाल:\n$prompt');
-    final result = await AdminWorkerClient.instance.postCustomer('/customer-chat', {'prompt': combined});
+    final result = await AdminWorkerClient.instance.postCustomer('/customer-chat', {'prompt': combined, 'language': english ? 'en' : 'hi'});
     final answer = result['answer'];
     if (answer is! String || answer.trim().isEmpty) {
       throw StateError(english ? 'The customer support server did not return a response.' : 'ग्राहक सहायता सर्वर से जवाब नहीं मिला।');
