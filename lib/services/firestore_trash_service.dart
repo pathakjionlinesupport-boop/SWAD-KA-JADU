@@ -60,11 +60,20 @@ class FirestoreTrashService {
       return (products.docs.length, true);
     }
     if (collection == 'products') {
+      final link = await _db.collection('productOrderLinks').doc(id).get();
+      if (link.exists && link.data()?['orderCount'] is int) {
+        return (link.data()!['orderCount'] as int, true);
+      }
+      // Legacy orders predate productOrderLinks; inspect them once before
+      // allowing deletion so no old order reference is silently ignored.
       final orders = await _db.collection('orders').get();
       var count = 0;
       for (final order in orders.docs) {
-        final items = order.data()['items'];
-        if (items is List && items.whereType<Map>().any((item) => item['productId'] == id || item['name'] == data['name'])) count++;
+        final orderData = order.data();
+        final ids = orderData['productIds'];
+        final items = orderData['items'];
+        if (ids is List && ids.contains(id)) { count++; continue; }
+        if (ids == null && items is List && items.whereType<Map>().any((item) => item['name'] == data['name'])) count++;
       }
       return (count, true);
     }
