@@ -15,6 +15,7 @@ import 'customer_flow.dart' show PreviewCart, CartScreen;
 import 'customer_extra_screens.dart';
 import 'customer_services_screen.dart';
 import '../services/daily_update_engine.dart';
+import '../services/product_category_catalog_service.dart';
 
 class HomeScreen extends StatefulWidget {
   HomeScreen({super.key});
@@ -24,6 +25,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   String _searchQuery = '';
+  String? _selectedCategoryId;
   final TextEditingController _searchController = TextEditingController();
 
   @override
@@ -109,6 +111,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final hi = Localizations.localeOf(context).languageCode != 'en';
       final query = _searchQuery.trim().toLowerCase();
       final dishes = allItems.where((item) => item.available &&
+        (_selectedCategoryId == null || item.categoryId == _selectedCategoryId) &&
         (query.isEmpty || '${item.name} ${item.description} ${item.categoryId}'.toLowerCase().contains(query))).toList()
         ..sort((a, b) {
           final ai = catalogueDefaults.indexWhere((dish) => dish.name == a.name);
@@ -141,6 +144,34 @@ class _HomeScreenState extends State<HomeScreen> {
     },
   );
 
+  Widget _categoryFilters() => StreamBuilder<List<ProductCategory>>(
+    stream: ProductCategoryCatalogService.instance.watchCategories(enabledOnly: true),
+    builder: (context, snapshot) {
+      final categories = snapshot.data ?? ProductCategoryCatalogService.defaults;
+      if (_selectedCategoryId != null && !categories.any((c) => c.id == _selectedCategoryId)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) setState(() => _selectedCategoryId = null); });
+      }
+      final hi = Localizations.localeOf(context).languageCode != 'en';
+      return Padding(
+        padding: const EdgeInsets.only(top: 12, bottom: 4),
+        child: Wrap(spacing: 8, runSpacing: 8, children: [
+          ChoiceChip(
+            label: Text(hi ? 'सभी' : 'All'),
+            selected: _selectedCategoryId == null,
+            onSelected: (_) => setState(() => _selectedCategoryId = null),
+          ),
+          for (final category in categories)
+            ChoiceChip(
+              avatar: Icon(IconData(category.iconCodePoint, fontFamily: 'MaterialIcons'), size: 16),
+              label: Text(category.name),
+              selected: _selectedCategoryId == category.id,
+              onSelected: (_) => setState(() => _selectedCategoryId = category.id),
+            ),
+        ]),
+      );
+    },
+  );
+
   Widget _categoryPage() {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     return Builder(builder: (pageContext) {
@@ -151,6 +182,7 @@ class _HomeScreenState extends State<HomeScreen> {
           if (!canOrder) const FoodServiceAvailabilityNotice(),
           const ServiceBrandPoster(brand: 'food'),
           const DailyUpdateHomePanel(),
+          _categoryFilters(),
           TextField(
             controller: _searchController,
             onChanged: (value) => setState(() => _searchQuery = value),
@@ -169,7 +201,7 @@ class _HomeScreenState extends State<HomeScreen> {
               enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: BorderSide(color: AppTheme.gold)),
             ),
           ),
-          if (_searchQuery.trim().isNotEmpty || !canOrder) _allDishesSection(),
+          _allDishesSection(),
         ],
       );
     });
