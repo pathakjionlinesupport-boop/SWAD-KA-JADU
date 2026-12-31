@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../widgets/brand_identity.dart';
 import '../services/gemini_matching_service.dart';
 import '../services/intelligent_diary_service.dart';
+import '../services/trash_action_coordinator.dart';
+import '../services/platform_record_metadata.dart';
 
 class AdminServiceMatchingScreen extends StatelessWidget {
   const AdminServiceMatchingScreen({super.key, this.embedded = false});
@@ -16,8 +18,13 @@ class AdminServiceMatchingScreen extends StatelessWidget {
     try {
       final data = proposal.data();
       if (decision == 'rejected') {
-        // Reject is a hard delete: no rejected status, note, or retained proposal record.
-        await proposal.reference.delete();
+        final moved = await TrashActionCoordinator.move(
+          context: context,
+          collection: 'serviceMatchProposals',
+          id: proposal.id,
+          displayName: 'Provider matching proposal ${proposal.id}',
+        );
+        if (!moved) return;
       } else {
         final db = FirebaseFirestore.instance;
         final providerRef = db.collection('serviceProviders').doc((data['providerId'] ?? '').toString());
@@ -35,8 +42,12 @@ class AdminServiceMatchingScreen extends StatelessWidget {
         if (booking['bookingStatus'] != 'pending') {
           throw Exception('बुकिंग अब लंबित नहीं है; पहले उसकी वर्तमान स्थिति जाँचें।');
         }
+        if ((provider['countryCode'] ?? '') != (booking['countryCode'] ?? '') ||
+            (provider['city'] ?? '').toString().toLowerCase() != (booking['city'] ?? '').toString().toLowerCase()) {
+          throw Exception('प्रदाता और ग्राहक की country/city समान नहीं है।');
+        }
         final phone = (provider['phone'] ?? '').toString();
-        if (!RegExp(r'^[6-9][0-9]{9}$').hasMatch(phone)) {
+        if (!PlatformRecordMetadata.isValidPhone(phone, (booking['countryCode'] ?? 'IN').toString())) {
           throw Exception('प्रदाता का मोबाइल नंबर सत्यापित नहीं है।');
         }
         final batch = db.batch();
