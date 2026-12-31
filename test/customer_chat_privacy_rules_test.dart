@@ -44,6 +44,6 @@ void main() {
     expect(rulesScreen, contains('आखिरी कस्टम नियम हटाएँ'));
     expect(rulesScreen, contains('_fixedRules'));
     final service = File('lib/services/gemini_api_service.dart').readAsStringSync();
-    expect(service, contains("return 'I am ready\\n\${answer.trim()}';"));
+    expect(service, contains('return answer.trim();'));\n    expect(service, isNot(contains("return 'I am ready")));
   });
 }
