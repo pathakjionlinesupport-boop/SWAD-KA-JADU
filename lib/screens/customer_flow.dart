@@ -500,7 +500,15 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
       _showMessage(error.message ?? 'Gmail सत्यापन पूरा नहीं हो सका।');
     } catch (error) {
       debugPrint('Email-link verification failed: $error');
-      if (_auth.currentUser != null && mounted) {
+      final isLoginAttempt = _loginMode ||
+          await _secureStorage.read(key: 'swad_customer_pending_name_v1') == null;
+      if (isLoginAttempt) {
+        if (_auth.currentUser != null) await _auth.signOut();
+        await _secureStorage.delete(key: _pendingEmailKey);
+        _showMessage(error is FirebaseException && error.code == 'permission-denied'
+            ? 'सत्यापित Gmail पुराने ग्राहक रिकॉर्ड से मेल नहीं खाता। सुरक्षा के लिए पहुँच रोक दी गई।'
+            : 'पुराने ग्राहक रिकॉर्ड की सुरक्षित जाँच पूरी नहीं हुई। लॉगिन रोक दिया गया; दोबारा प्रयास करें।');
+      } else if (_auth.currentUser != null && mounted) {
         setState(() => _profileSavePending = true);
         final message = error is FirebaseException
             ? switch (error.code) {
