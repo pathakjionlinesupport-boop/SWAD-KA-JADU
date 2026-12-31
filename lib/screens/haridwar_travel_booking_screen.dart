@@ -191,7 +191,7 @@ class _HaridwarTravelBookingScreenState extends State<HaridwarTravelBookingScree
         const SizedBox(height: 14),
         Form(key: _formKey, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _field('यात्री का नाम', _name, validator: (v) => v == null || v.trim().isEmpty ? 'नाम आवश्यक है' : null),
-          _field('मोबाइल नंबर', _phone, keyboard: TextInputType.phone, validator: (v) => v == null || !RegExp(r'^[6-9][0-9]{9}$').hasMatch(v.trim()) ? '10 अंकों का सही मोबाइल नंबर भरें' : null),
+          _field('मोबाइल नंबर', _phone, keyboard: TextInputType.phone, validator: (v) => v == null || !PlatformRecordMetadata.isValidPhone(v.trim(), AppSettings.instance.country.value) ? '10 अंकों का सही मोबाइल नंबर भरें' : null),
           if (_kind == 'vehicle') ...[
             const SizedBox(height: 3),
             Text(serviceText(context, 'अपनी यात्रा के स्थान चुनें'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppTheme.adaptiveTextColor(AppTheme.forest))),
