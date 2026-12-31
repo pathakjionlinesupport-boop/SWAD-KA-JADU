@@ -103,33 +103,37 @@ class _AdminManualSettingsScreenState extends State<AdminManualSettingsScreen> {
         BrandEmblem(size: 30), const SizedBox(width: 9),
         Expanded(child: Text(serviceText(context, 'MANUAL SETTING'), maxLines: 1, overflow: TextOverflow.ellipsis)),
       ])),
-      body: Column(children: [
-        Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 4), child: TextField(
-          controller: _search,
-          onChanged: (_) => setState(() {}),
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            hintText: serviceText(context, 'Manual में खोजें — सेवा, शहर, खाना, ग्राहक…'),
-            prefixIcon: const Icon(Icons.search_rounded),
-            suffixIcon: _search.text.isEmpty ? null : IconButton(
-              onPressed: () { _search.clear(); setState(() {}); },
-              icon: const Icon(Icons.close_rounded),
+      body: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 4), child: TextField(
+            controller: _search,
+            onChanged: (_) => setState(() {}),
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: serviceText(context, 'Manual में खोजें — सेवा, शहर, खाना, ग्राहक…'),
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: _search.text.isEmpty ? null : IconButton(
+                onPressed: () { _search.clear(); setState(() {}); },
+                icon: const Icon(Icons.close_rounded),
+              ),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
             ),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-          ),
-        )),
-        Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 8), child: Text(
-          serviceText(context, '10 मुख्य बॉक्स। पुराने screens और data को हटाने के बजाय जहाँ उपलब्ध हैं वहीं से जोड़ा गया है।'),
-          style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
-        )),
-        Expanded(child: visible.isEmpty
-          ? Center(child: Text(serviceText(context, 'इस नाम से कोई Manual विकल्प नहीं मिला।')))
-          : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-              itemCount: visible.length,
-              itemBuilder: (context, index) {
-                final box = visible[index];
-                return Card(
+          )),
+          Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 8), child: Text(
+            serviceText(context, '10 मुख्य बॉक्स। पुराने screens और data को हटाने के बजाय जहाँ उपलब्ध हैं वहीं से जोड़ा गया है।'),
+            style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          )),
+          if (visible.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Center(child: Text(serviceText(context, 'इस नाम से कोई Manual विकल्प नहीं मिला।'))),
+            )
+          else
+            for (final box in visible)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Card(
                   margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
                     leading: CircleAvatar(child: Text('${_boxes.indexOf(box) + 1}')),
@@ -138,10 +142,10 @@ class _AdminManualSettingsScreenState extends State<AdminManualSettingsScreen> {
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => _open(context, box.screen),
                   ),
-                );
-              },
-            )),
-      ]),
+                ),
+              ),
+        ],
+      ),
     );
   }
 }
