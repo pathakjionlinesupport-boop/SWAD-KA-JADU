@@ -62,10 +62,21 @@ SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
       final snap = await FirebaseFirestore.instance.collection('adminAiGovernance').doc('current').get();
       if (snap.exists) {
         final data = snap.data()!;
-        _adminController.text = (data['rulesText'] as String?) ?? _initialAdminRules;
-        _adminVersion = (data['version'] as num?)?.toInt() ?? 1;
+        final storedRules = data['rulesText'];
+        final storedVersion = (data['version'] as num?)?.toInt() ?? 0;
+        if (storedRules is String && storedRules.trim().length >= 100 && storedVersion >= 1) {
+          _adminController.text = storedRules;
+          _adminVersion = storedVersion;
+        } else {
+          // Legacy version-0 or incomplete records use the safe bundled
+          // baseline in the editor. Nothing is written until Admin presses Save.
+          _adminController.text = _initialAdminRules;
+          _adminVersion = 1;
+          _adminMessage = 'पुराना या अधूरा नियम संस्करण मिला। सुरक्षित प्रारंभिक नियम दिखाए जा रहे हैं; Firestore में बदलाव Admin के सेव करने पर ही होगा।';
+        }
       } else {
         _adminController.text = _initialAdminRules;
+        _adminVersion = 1;
       }
     } catch (e) {
       _adminMessage = 'Admin नियम किताब नहीं पढ़ी जा सकी: $e';
