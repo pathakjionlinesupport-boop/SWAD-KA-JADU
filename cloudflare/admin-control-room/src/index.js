@@ -227,8 +227,19 @@ async function ensureAiGovernanceTables(env) {
   await env.DB.prepare("INSERT OR IGNORE INTO ai_governance_rules (scope, rules_text, version, updated_at, updated_by) VALUES ('customer', ?, 1, ?, 'system-default')").bind(DEFAULT_CUSTOMER_CHAT_RULES, new Date().toISOString()).run();
 }
 async function recordAiReadiness(env, agent, rulesVersion, actorUid, readyMessage = "I am ready") {
-  await env.DB.prepare("INSERT INTO ai_governance_readiness (agent, rules_version, fixed_rules_version, ready_message, actor_uid, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+  const inserted = await env.DB.prepare("INSERT INTO ai_governance_readiness (agent, rules_version, fixed_rules_version, ready_message, actor_uid, created_at) VALUES (?, ?, ?, ?, ?, ?)")
     .bind(agent, rulesVersion, FIXED_AI_RULES_VERSION, readyMessage, actorUid || null, new Date().toISOString()).run();
+  const id = Number(inserted.meta?.last_row_id || 0);
+  if (!Number.isInteger(id) || id < 1) throw new Error("AI readiness record ID was not returned.");
+  const stored = await env.DB.prepare("SELECT id, agent, rules_version, fixed_rules_version, ready_message, actor_uid FROM ai_governance_readiness WHERE id = ?")
+    .bind(id).first();
+  if (!stored || Number(stored.rules_version) !== rulesVersion ||
+      Number(stored.fixed_rules_version) !== FIXED_AI_RULES_VERSION ||
+      stored.agent !== agent || stored.ready_message !== readyMessage ||
+      stored.actor_uid !== (actorUid || null)) {
+    throw new Error("AI readiness record read-back verification failed.");
+  }
+  return { id, rulesVersion: Number(stored.rules_version), fixedRulesVersion: Number(stored.fixed_rules_version), readyMessage: stored.ready_message };
 }
 async function adminCustomerChatRules(request, env, method) {
   const claims = await adminClaims(request, env);
@@ -299,8 +310,8 @@ async function geminiChat(request, env) {
   }
   const visibleAnswer = answer.slice(readinessEvidence.length).trim();
   if (!visibleAnswer) return json({ error: "Gemini ने नियम प्रमाण दिया, लेकिन कोई उत्तर नहीं दिया।" }, 502);
-  await recordAiReadiness(env, "admin", rulesVersion, admin.uid, readinessEvidence);
-  return json({ ok: true, answer: visibleAnswer, rulesVersionRead: rulesVersion, fixedRulesVersion: FIXED_AI_RULES_VERSION, readinessEvidence, readinessRecordCreated: true });
+  const readiness = await recordAiReadiness(env, "admin", rulesVersion, admin.uid, readinessEvidence);
+  return json({ ok: true, answer: visibleAnswer, rulesVersionRead: readiness.rulesVersion, fixedRulesVersion: readiness.fixedRulesVersion, readinessEvidence: readiness.readyMessage, readinessRecordId: readiness.id, readinessRecordCreated: true });
 }
 
 async function customerGeminiChat(request, env) {
