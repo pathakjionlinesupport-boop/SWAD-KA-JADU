@@ -15,7 +15,10 @@ void main() {
 
   test('customer chat and support tooltips use provider-neutral visible labels', () {
     expect(customerScreen, contains("title: Text(serviceText(context, 'सेवा संगम स्वाद का जादू कस्टमर चैट'))"));
-    expect(customerScreen, contains("isError ? 'सहायता संदेश' : 'कस्टमर चैट'"));
+    expect(customerScreen, contains("isError ? (hi ? 'सहायता संदेश' : 'Support message')"));
+    expect(customerScreen, contains("hi ? 'सेवा संगम स्वाद का जादू कस्टमर चैट' : 'Seva Sangam Swad Ka Jadu Customer Chat'"));
+    expect(customerScreen, isNot(contains('I am ready')));
+    expect(customerScreen, isNot(contains('मैं तैयार हूँ')));
     expect(customerScreen, isNot(contains("title: Text(hi ? 'ग्राहक सहायता' : 'Customer Support')")));
     expect(customerScreen, contains("tooltip: serviceText(context, 'सेवा संगम स्वाद का जादू कस्टमर चैट')"));
     expect(customerScreen, contains("tooltip: hi ? 'ग्राहक सहायता' : 'Customer support'"));
@@ -28,8 +31,12 @@ void main() {
     expect(end, greaterThan(start));
     final route = worker.substring(start, end);
     expect(route, contains("SELECT rules_text, version FROM ai_governance_rules WHERE scope = 'customer'"));
-    expect(route, contains('recordAiReadiness(env, "customer"'));
-    expect(route, contains('readyMessage: "I am ready"'));
+    expect(route, contains('recordAiReadiness(env, "customer", Number(rules.version), claims.uid, "CUSTOMER_RULES_READ")'));
+    expect(route, isNot(contains('readyMessage: "I am ready"')));
+    expect(route, contains('const english = body.language === "en"'));
+    expect(route, contains('Answer only these topics'));
+    expect(route, contains('आप केवल इन विषयों में उत्तर दें'));
+    expect(route, contains('answer = answer.replace(/\\*/g, "").trim()'));
     expect(route, contains('FIXED NON-EDITABLE RULES'));
     expect(route, contains('privateRequest'));
     expect(route, isNot(contains('body.rulesText')));
