@@ -19,7 +19,7 @@ class DailyServiceItem {
   const DailyServiceItem({required this.id,required this.category,required this.name});
   final String id,category,name;
   String get contentGroup => dailyContentGroupFor(this);
-  bool get hasDailyContent => hasExternalLiveData || dailyContentGroupNames.contains(contentGroup);
+  bool get hasDailyContent => hasExternalLiveData || DailyUpdateEngine.instance.dailyContentFor(this, DateTime.now()).isNotEmpty;
   // External-feed status is separate from the user's daily-content definition.
   bool get hasExternalLiveData => id.startsWith('मौसम-खेती-01') || id.startsWith('मौसम-खेती-03') || id.startsWith('मौसम-खेती-04') || id.startsWith('मौसम-खेती-05') || id == 'भाव-पैसा-06';
 }
@@ -556,10 +556,10 @@ String dailyContentGroupFor(DailyServiceItem item) {
     return 'महिला सुझाव';
   }
   if (c == 'बुजुर्ग-सेहत') {
-    if (n.contains('योजना') || n.contains('पेंशन')) return 'सरकारी योजना';
+    if (n.contains('वरिष्ठ नागरिक योजना') || n.contains('पेंशन जानकारी')) return 'सरकारी योजना';
     return 'बुजुर्ग सुझाव';
   }
-  if (c == 'दुकान-व्यापार' || c == 'काम-धंधा') return 'दुकान सुझाव';
+  if (c == 'दुकान-व्यापार') {\n    if (n.contains('लाइसेंस') || n.contains('GST')) return 'सरकारी कागज';\n    if (n.contains('डिजिटल भुगतान')) return '';\n    return 'दुकान सुझाव';\n  }\n  if (c == 'काम-धंधा') return '';
   if (c == 'गाँव-शहर') {
     if (n.contains('खेती') || n.contains('किसान') || n.contains('फसल') || n.contains('पशुपालन')) return 'खेती सुझाव';
     if (n.contains('पानी') || n.contains('सफाई') || n.contains('घर')) return 'घरेलू सुझाव';
@@ -580,8 +580,8 @@ String dailyContentGroupFor(DailyServiceItem item) {
   }
   if (c == 'मोबाइल-तकनीक' || c == 'सुरक्षा-आपातकाल' || c == 'सुरक्षा-पैसा-ऐप') return '';
   if (c == 'घर खर्च-बचत') return 'बचत सुझाव';
-  if (c == 'रोजमर्रा-घर') return 'घरेलू सुझाव';
-  if (c == 'सेहत') return 'स्वास्थ्य सुझाव';
+  if (c == 'रोजमर्रा-घर') { if (n.contains('घरेलू सेवा बुकिंग') || n.contains('घर खर्च सारांश')) return ''; return 'घरेलू सुझाव'; }
+  if (c == 'सेहत') { if (n.contains('शिविर') || n.contains('सेवा खोज') || n.contains('आपात स्वास्थ्य')) return ''; return 'स्वास्थ्य सुझाव'; }
   if (c == 'पढ़ाई-करियर') {
     if (n.contains('गणित')) return 'गणित पहेली';
     if (n.contains('अंग्रेजी') || n.contains('भाषा')) return 'अंग्रेजी शब्द';
@@ -1273,12 +1273,12 @@ class DailyUpdateEngine {
   bool _contentMatchesTopic(DailyServiceItem item, String entry) {
     final n = item.name;
     if (item.contentGroup == 'सरकारी कागज') {
-      final keys = <String>['आधार','PAN','पैन','मतदाता','राशन','आयुष्मान','ई-श्रम','श्रमिक','ड्राइविंग','वाहन','पासपोर्ट','बैंक','पेंशन','किसान','भूमि','बिजली','पानी','दुकान','GST','उद्यम','जन्म','मृत्यु','विवाह','जाति','निवास','आय प्रमाण','दिव्यांग','छात्र'];
+      final keys = <String>['आधार','PAN','पैन','मतदाता','वोटर','राशन','आयुष्मान','ई-श्रम','श्रमिक','ड्राइविंग','वाहन','RC','पासपोर्ट','बैंक','पेंशन','किसान','भूमि','बिजली','पानी','दुकान','GST','उद्यम','जन्म','मृत्यु','विवाह','जाति','निवास','आय प्रमाण','दिव्यांग','छात्र'];
       for (final key in keys) { if (n.contains(key) && entry.toLowerCase().contains(key.toLowerCase())) return true; }
     }
     if (item.contentGroup == 'सरकारी योजना') {
       final keys = <String>['ई-श्रम','PM-KISAN','आयुष्मान','उज्ज्वला','जन-धन','अटल पेंशन','PM-SYM','आवास','सुकन्या','मातृ वंदना','वृद्धावस्था','छात्रवृत्ति','Vishwakarma','किसान क्रेडिट','खाद्य सुरक्षा','स्वनिधि','मुद्रा','Stand-Up','PMEGP','ग्रामीण आजीविका','PM पोषण','वय वंदना'];
-      for (final key in keys) { if (n.toLowerCase().contains(key.toLowerCase()) && entry.toLowerCase().contains(key.toLowerCase())) return true;\n        if (n.contains('मातृत्व') && entry.contains('मातृ वंदना')) return true;\n        if (n.contains('बेटी शिक्षा') && entry.contains('सुकन्या')) return true;\n        if (n.contains('वरिष्ठ नागरिक') && (entry.contains('वय वंदना') || entry.contains('वृद्धावस्था'))) return true;\n        if (n.contains('पेंशन') && entry.contains('वृद्धावस्था')) return true; }
+      for (final key in keys) { if (n.toLowerCase().contains(key.toLowerCase()) && entry.toLowerCase().contains(key.toLowerCase())) return true;\n        if (n.contains('मातृत्व') && entry.contains('मातृ वंदना')) return true;\n        if (n.contains('वरिष्ठ नागरिक योजना') && entry.contains('वय वंदना')) return true;\n        if (n.contains('पेंशन जानकारी') && entry.contains('वृद्धावस्था पेंशन')) return true;\n        if (n.contains('बेटी शिक्षा') && entry.contains('सुकन्या')) return true;\n        if (n.contains('वरिष्ठ नागरिक') && entry.contains('वय वंदना')) return true;\n        if (n.contains('पेंशन') && entry.contains('वृद्धावस्था')) return true; }
     }
     if (item.contentGroup == 'बचत सुझाव') {
       if (n.contains('बिजली')) return entry.contains('बिजली');
@@ -1516,46 +1516,42 @@ class DailyServiceContentScreen extends StatefulWidget {
 }
 class _DailyServiceContentScreenState extends State<DailyServiceContentScreen> {
   late Future<Map<String,String>> _live;
-  late Future<Map<String,String>> _solar;
   @override void initState() {
     super.initState();
     _live = DailyUpdateEngine.instance.loadHomeCards();
-    _solar = DailyUpdateEngine.instance.loadSolarTimes();
   }
   @override Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     final now = DateTime.now();
     final engine = DailyUpdateEngine.instance;
-    final group = widget.item.contentGroup;
+    final group = widget.item.hasExternalLiveData ? (hi ? 'लाइव डेटा' : 'Live data') : widget.item.contentGroup;
     final content = engine.dailyContentFor(widget.item, now);
+    String liveKey() {
+      if (widget.item.id == 'भाव-पैसा-06') return 'डॉलर-रुपया';
+      if (widget.item.id == 'मौसम-खेती-03') return 'तापमान';
+      if (widget.item.id == 'मौसम-खेती-04') return 'हवा';
+      if (widget.item.id == 'मौसम-खेती-05') return 'आर्द्रता';
+      return 'मौसम';
+    }
     return Scaffold(
       appBar: AppBar(title: Text(widget.item.name)),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Text(widget.item.name, style: Theme.of(context).textTheme.titleLarge),\n        const SizedBox(height: 4),\n        Text(group, style: Theme.of(context).textTheme.labelLarge),
+        Text(widget.item.name, style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 4),
+        Text(group, style: Theme.of(context).textTheme.labelLarge),
         const SizedBox(height: 8),
-        Text('\${now.day.toString().padLeft(2,'0')}-\${now.month.toString().padLeft(2,'0')}-\${now.year}', style: Theme.of(context).textTheme.labelMedium),
+        Text('${now.day.toString().padLeft(2,'0')}-${now.month.toString().padLeft(2,'0')}-${now.year}', style: Theme.of(context).textTheme.labelMedium),
         const SizedBox(height: 12),
         if (content.isNotEmpty) Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(content, style: Theme.of(context).textTheme.bodyLarge))),
         if (widget.item.hasExternalLiveData)
           FutureBuilder<Map<String,String>>(
             future: _live,
             builder: (context, snapshot) {
-              final key = widget.item.id == 'भाव-पैसा-06' ? 'डॉलर-रुपया' : 'मौसम';
-              final value = snapshot.data?[key];
+              final value = snapshot.data?[liveKey()];
               if (value == null) return const SizedBox.shrink();
               return Card(child: ListTile(leading: const Icon(Icons.wifi), title: Text(hi ? 'सत्यापित लाइव डेटा' : 'Verified live data'), subtitle: Text(value)));
             },
           ),
-        const SizedBox(height: 12),
-        Text(hi ? 'आपके स्थान का सूर्योदय-सूर्यास्त' : 'Sunrise and sunset for your location', style: Theme.of(context).textTheme.titleMedium),
-        FutureBuilder<Map<String,String>>(
-          future: _solar,
-          builder: (context, snapshot) {
-            if (snapshot.hasError) return Text(hi ? 'स्थान अनुमति दें और GPS चालू करें; समय की गणना ऐप में होगी।' : 'Enable location permission and GPS; times are calculated on-device.');
-            if (!snapshot.hasData) return const Padding(padding: EdgeInsets.all(8), child: LinearProgressIndicator());
-            return Card(child: ListTile(leading: const Icon(Icons.wb_sunny_outlined), title: Text('\${hi ? 'सूर्योदय' : 'Sunrise'}: \${snapshot.data!['सूर्योदय']}'), subtitle: Text('\${hi ? 'सूर्यास्त' : 'Sunset'}: \${snapshot.data!['सूर्यास्त']}')));
-          },
-        ),
       ]),
     );
   }
