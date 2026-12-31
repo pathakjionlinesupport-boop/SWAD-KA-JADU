@@ -541,7 +541,7 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
       // Account-deletion interview answers are handled locally by the app.
       // Interview answers are never sent to an external intelligence service.
       final answer = wasInInterview
-          ? 'आपका जवाब दर्ज हो गया। अगला सवाल ऐप पूछेगा।'
+          ? (hi ? 'आपका जवाब दर्ज हो गया। अगला सवाल ऐप पूछेगा।' : 'Your answer has been recorded. The app will ask the next question.')
           : await GeminiApiService.instance.sendCustomerMessage(prompt, history: history);
       if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
     } catch (e) {
@@ -555,7 +555,7 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
             _deletionInterviewActive = false;
             if (confirmed) {
               _deletionInterviewComplete = true;
-              _messages.add({'role': 'model', 'text': 'आपके 10 जवाब पूरे हो गए हैं। अब नीचे अनुरोध फॉर्म खोल सकते हैं। इससे खाता अपने-आप डिलीट नहीं होगा।'});
+              _messages.add({'role': 'model', 'text': hi ? 'आपके 10 जवाब पूरे हो गए हैं। अब नीचे अनुरोध फॉर्म खोल सकते हैं। इससे खाता अपने-आप नहीं हटेगा।' : 'All 10 answers are complete. You can now open the request form below. This will not delete the account automatically.'});
             } else {
               _deletionInterviewComplete = false;
               _deletionAnswers.clear();
