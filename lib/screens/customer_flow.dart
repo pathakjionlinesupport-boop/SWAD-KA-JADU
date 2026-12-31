@@ -423,14 +423,55 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
       final credential = await _auth.signInWithEmailLink(email: customerEmail, emailLink: link);
       final user = credential.user!;
       if (_loginMode || await _secureStorage.read(key: 'swad_customer_pending_name_v1') == null) {
-        final profile = await FirebaseFirestore.instance.collection('customers').doc(user.uid).get();
-        if (!profile.exists) {
+        if (!user.emailVerified || EmailAddress.normalize(user.email ?? '') != customerEmail) {
           await _auth.signOut();
           await _secureStorage.delete(key: _pendingEmailKey);
-          _showMessage('इस Gmail से पुराना ग्राहक खाता नहीं मिला। नया खाता बनाने के लिए पंजीकरण चुनें।');
+          _showMessage('Gmail सत्यापन या ईमेल मिलान सही नहीं है।');
           return;
         }
-        final data = profile.data() ?? <String, dynamic>{};
+        final matches = await FirebaseFirestore.instance.collection('customers')
+            .where('email', isEqualTo: customerEmail).limit(2).get();
+        if (matches.docs.length != 1) {
+          await _auth.signOut();
+          await _secureStorage.delete(key: _pendingEmailKey);
+          _showMessage(matches.docs.isEmpty
+              ? 'इस सत्यापित Gmail से पुराना ग्राहक रिकॉर्ड नहीं मिला।'
+              : 'इस Gmail से एक से अधिक पुराने ग्राहक रिकॉर्ड मिले। सुरक्षा के लिए लॉगिन रोक दिया गया है; Admin से संपर्क करें।');
+          return;
+        }
+        final profile = matches.docs.single;
+        final data = profile.data();
+        final number = data['customerNumber'];
+        if (number is! int || number < 1 || data['email'] != customerEmail) {
+          await _auth.signOut();
+          _showMessage('पुराने ग्राहक रिकॉर्ड का Gmail या ग्राहक नंबर सही नहीं है।');
+          return;
+        }
+        if (profile.id != user.uid) {
+          final linkRef = FirebaseFirestore.instance.collection('customerIdentityLinks').doc(user.uid);
+          final existingLink = await linkRef.get();
+          if (existingLink.exists) {
+            final linkData = existingLink.data() ?? <String, dynamic>{};
+            if (linkData['legacyUid'] != profile.id ||
+                linkData['email'] != customerEmail ||
+                linkData['customerNumber'] != number) {
+              await _auth.signOut();
+              _showMessage('इस लॉगिन का पुराना ग्राहक संबंध अलग रिकॉर्ड से जुड़ा है। पहुँच रोक दी गई है।');
+              return;
+            }
+          } else {
+            await linkRef.set({
+              'legacyUid': profile.id,
+              'email': customerEmail,
+              'customerNumber': number,
+              'createdAt': FieldValue.serverTimestamp(),
+            });
+          }
+        } else if (data['email'] != customerEmail) {
+          await _auth.signOut();
+          _showMessage('सत्यापित Gmail पुराने रिकॉर्ड से मेल नहीं खाता।');
+          return;
+        }
         final existingName = (data['name'] ?? user.displayName ?? '').toString();
         final existingPhone = (data['phone'] ?? '').toString();
         if (existingName.isNotEmpty) {
@@ -440,7 +481,6 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
         if (existingPhone.isNotEmpty) {
           await _secureStorage.write(key: 'swad_customer_profile_phone_v1', value: existingPhone);
         }
-        final number = data['customerNumber'];
         if (number is int && number > 0) {
           await _secureStorage.write(key: 'swad_customer_profile_id_v1',
             value: 'SSG-CUS-${number.toString().padLeft(6, '0')}');
