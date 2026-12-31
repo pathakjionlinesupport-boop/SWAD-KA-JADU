@@ -71,7 +71,9 @@ class _AdminIntelligentDiaryScreenState extends State<AdminIntelligentDiaryScree
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final english = Localizations.localeOf(context).languageCode == 'en';
+    return Scaffold(
     appBar: AppBar(title: Row(children: [BrandEmblem(size: 30), const SizedBox(width: 9), Expanded(child: Text(Localizations.localeOf(context).languageCode == 'en' ? 'INTELLIGENT DIARY' : 'बुद्धिमान डायरी'))])),
     body: Column(children: [
       Padding(padding: const EdgeInsets.all(12), child: Card(child: Padding(
@@ -86,7 +88,7 @@ class _AdminIntelligentDiaryScreenState extends State<AdminIntelligentDiaryScree
           Text(english ? 'PINs, keys, tokens and passwords are never stored in this diary.' : 'गोपनीय संकेत, कुंजी, टोकन और पासवर्ड डायरी में दर्ज नहीं होते।', style: const TextStyle(fontSize: 12)),
         ]),
       ))),
-      Expanded(child: _entries.isEmpty ? const Center(child: Text('रिकॉर्ड देखने के लिए ऊपर डायरी पढ़ें।'))
+      Expanded(child: _entries.isEmpty ? Center(child: Text(english ? 'No diary records were found.' : 'डायरी में अभी कोई काम का रिकॉर्ड नहीं मिला।'))
         : ListView.separated(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), itemCount: _entries.length,
           separatorBuilder: (_, __) => const SizedBox(height: 6),
@@ -95,7 +97,7 @@ class _AdminIntelligentDiaryScreenState extends State<AdminIntelligentDiaryScree
             return Card(child: ListTile(
               leading: Icon(ok ? Icons.check_circle_rounded : Icons.error_outline_rounded, color: ok ? Colors.green : Colors.orange),
               title: Text((e['action'] ?? (english ? 'Work' : 'काम')).toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text('किसने: ${e['who'] ?? '—'}\nकैसे: ${e['how'] ?? '—'}\nक्यों: ${e['why'] ?? '—'}\nपरिणाम: ${e['result'] ?? '—'}\nपूरा: ${e['workDone'] ?? 0} · बाकी: ${e['workRemaining'] ?? 0}\n${_date(e['createdAt'])}'),
+              subtitle: Text(english ? 'Who: ${e['who'] ?? '—'}\nHow: ${e['how'] ?? '—'}\nWhy: ${e['why'] ?? '—'}\nResult: ${e['result'] ?? '—'}\nDone: ${e['workDone'] ?? 0} · Remaining: ${e['workRemaining'] ?? 0}\n${_date(e['createdAt'])}' : 'किसने: ${e['who'] ?? '—'}\nकैसे: ${e['how'] ?? '—'}\nक्यों: ${e['why'] ?? '—'}\nपरिणाम: ${e['result'] ?? '—'}\nपूरा: ${e['workDone'] ?? 0} · बाकी: ${e['workRemaining'] ?? 0}\n${_date(e['createdAt'])}'),
             ));
           },
         )),
