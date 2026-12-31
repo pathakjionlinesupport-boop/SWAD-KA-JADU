@@ -1,16 +1,15 @@
 import 'dart:convert';
 import 'dart:async';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../services/device_location_service.dart';
+import '../services/daily_update_engine.dart';
 import '../theme/app_theme.dart';
 import 'customer_settings_screen.dart';
 import '../widgets/customer_chat_action.dart';
 import '../widgets/brand_identity.dart';
-import '../widgets/service_brand_poster.dart';
 import '../widgets/customer_profile_avatar.dart';
 import '../widgets/food_city_access_gate.dart';
 import 'special_services_screen.dart';
@@ -339,7 +338,6 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                   borderRadius: BorderRadius.circular(20),
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CustomerGovernmentSchemesScreen())),
                   child: Padding(padding: const EdgeInsets.all(8), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    const ServiceBrandPoster(brand: 'government', compact: true, showBrandName: false),
                     Padding(padding: const EdgeInsets.fromLTRB(6, 0, 6, 3),
                       child: Row(children: [
                         Expanded(child: Text(hi ? 'सरकारी योजनाएँ' : 'Government Schemes', style: TextStyle(color: textColor, fontSize: 16, fontWeight: FontWeight.w900))),
@@ -355,7 +353,6 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
             sliver: SliverList(
               delegate: SliverChildBuilderDelegate((context, index) {
                 final service = _services[index];
-                const brandKeys = ['food', 'ghar', 'sanskar', 'vivah', 'daawat', 'yatra', 'rozgar'];
                 const namesHi = ['स्वाद का जादू', 'घर सेवा', 'संस्कार सेवा', 'विवाह संगम', 'दावत', 'हरिद्वार यात्रा', 'रोज़गार संगम'];
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -366,7 +363,6 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
                       borderRadius: BorderRadius.circular(20),
                       onTap: () => _open(context, index),
                       child: Padding(padding: const EdgeInsets.all(8), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        ServiceBrandPoster(brand: brandKeys[index], compact: true, showBrandName: false),
                         Padding(padding: const EdgeInsets.fromLTRB(6, 0, 6, 3),
                           child: Row(children: [
                             Expanded(child: Text(hi ? namesHi[index] : service.brand,
@@ -575,8 +571,11 @@ class _HomeUtilityStripState extends State<HomeUtilityStrip> {
   }
 
   Future<void> _weather() async {
-    final uri = Uri.parse('https://www.google.com/search?q=weather+Haridwar');
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    final item = dailyServiceCatalogue.firstWhere((entry) => entry.id == 'मौसम-खेती-01');
+    if (!mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => DailyServiceContentScreen(item: item),
+    ));
   }
 
   Future<void> _compass() async {
