@@ -1075,4 +1075,22 @@ const Map<String, String> _english = {
 
   'SEVA SANGAM का नया संस्करण उपलब्ध है。': 'A new SEVA SANGAM version is available.',
 
+
+  'SEVA SANGAM • सुरक्षित अनुरोध प्रक्रिया': 'SEVA SANGAM • Secure Request Process',
+  'SWAD KA JADU • सुरक्षित अनुरोध प्रक्रिया': 'SEVA SANGAM • Secure Request Process',
+  'Classic कार्ड': 'Classic Card',
+  'क्लासिक कार्ड': 'Classic Card',
+  'क्लासिक सदस्य': 'Classic Member',
+  'सक्रिय Classic कार्ड': 'Active Classic Card',
+  'बिना सक्रिय Classic कार्ड': 'Without an Active Classic Card',
+  'आपकी संपर्क जानकारी': 'Your Contact Information',
+  'काम का विवरण': 'Work Details',
+  'तारीख और सेवा स्थान': 'Date and Service Location',
+  'सेवा की शर्तें': 'Service Terms',
+  'शुल्क और सहमति': 'Fees and Consent',
+  'अपनी जरूरत दर्ज करें': 'Describe What You Need',
+  'जानकारी भरें, स्थान और तारीख चुनें। एडमिन अनुरोध की जाँच कर आगे संपर्क करेगा।': 'Enter the details, choose the location and date. The Admin will review your request and arrange follow-up.',
+  'काम पूरा होने पर सक्रिय Classic कार्ड वाले ग्राहक से 0% और बिना सक्रिय Classic कार्ड वाले ग्राहक से 20% प्लेटफॉर्म शुल्क लिया जाएगा।': 'Booking requests are free. After the work is completed, a 0% platform fee applies to customers with an active Classic Card and 20% to customers without one.',
+  'SWAD KA JADU केवल ग्राहक और स्वतंत्र सेवा प्रदाता के बीच संपर्क/बुकिंग का माध्यम है। सेवा प्रदाता हमारा कर्मचारी या एजेंट नहीं है। काम की गुणवत्ता, समय, मजदूरी, व्यवहार और सुरक्षा की शर्तें दोनों पक्ष आपस में तय करेंगे। हम काम या परिणाम की गारंटी नहीं देते। यह शर्त कानून के तहत लागू अनिवार्य अधिकारों/जिम्मेदारियों को समाप्त नहीं करती।': 'SEVA SANGAM only facilitates contact and booking between customers and independent service providers. Providers are not our employees or agents. Both parties agree on work quality, timing, wages, conduct and safety. We do not guarantee work or outcomes. These terms do not remove any rights or responsibilities required by law.',
+  'बुकिंग रिक्वेस्ट भेजना मुफ्त है। सक्रिय Classic कार्ड पर ग्राहक शुल्क 0% रहेगा; बिना सक्रिय Classic कार्ड के काम पूरा होने पर ग्राहक शुल्क 20% होगा। मजदूरी और काम की शर्तें ग्राहक व स्वतंत्र सेवा प्रदाता आपस में तय करेंगे।': 'Sending a booking request is free. Customers with an active Classic Card pay a 0% customer fee; without an active Classic Card, a 20% customer fee applies after the work is completed. Wages and work terms are agreed directly between the customer and independent provider.',
 };
