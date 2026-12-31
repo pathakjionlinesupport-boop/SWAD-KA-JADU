@@ -315,31 +315,46 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.auth.token.email_verified == true
         && request.resource.data.keys().hasOnly([
-          'uid', 'customerEmail', 'customerName', 'customerPhone',
+          'recordId', 'serviceKey', 'countryCode', 'countryName', 'city', 'currencyCode',
+          'availabilityStatus', 'paymentMethod', 'uid', 'customerEmail', 'customerName', 'customerPhone',
           'deliveryAddress', 'deliveryLatitude', 'deliveryLongitude', 'items', 'total', 'itemCount', 'utr',
           'orderStatus', 'paymentStatus', 'createdAt'
         ])
         && request.resource.data.keys().hasAll([
-          'uid', 'customerEmail', 'customerName', 'customerPhone',
+          'recordId', 'serviceKey', 'countryCode', 'countryName', 'city', 'currencyCode',
+          'availabilityStatus', 'paymentMethod', 'uid', 'customerEmail', 'customerName', 'customerPhone',
           'deliveryAddress', 'deliveryLatitude', 'deliveryLongitude', 'items', 'total', 'itemCount', 'utr',
           'orderStatus', 'paymentStatus', 'createdAt'
         ])
+        && request.resource.data.recordId == orderId
+        && request.resource.data.serviceKey == 'swad_ka_jadu'
+        && request.resource.data.countryCode is string
+        && request.resource.data.countryCode.matches('^[A-Z]{2}$')
+        && request.resource.data.countryName is string
+        && request.resource.data.countryName.size() > 0
+        && request.resource.data.countryName.size() <= 100
+        && request.resource.data.city is string
+        && request.resource.data.city.size() > 0
+        && request.resource.data.city.size() <= 100
+        && request.resource.data.currencyCode is string
+        && request.resource.data.currencyCode.matches('^[A-Z]{3}$')
+        && request.resource.data.availabilityStatus == 'pending_admin_availability_check'
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.customerEmail == request.auth.token.email
         && request.resource.data.customerName is string
         && request.resource.data.customerName.size() > 0
         && request.resource.data.customerName.size() <= 100
         && request.resource.data.customerPhone is string
-        && request.resource.data.customerPhone.matches('^[6-9][0-9]{9}$')
+        && request.resource.data.customerPhone.matches('^([6-9][0-9]{9}|\\+[1-9][0-9]{7,14})$')
         && request.resource.data.deliveryAddress is string
-        && request.resource.data.deliveryAddress.size() >= 8
+        && request.resource.data.deliveryAddress.size() >= 2
         && request.resource.data.deliveryAddress.size() <= 500
         && request.resource.data.deliveryLatitude is number
-        && request.resource.data.deliveryLatitude >= 29.82
-        && request.resource.data.deliveryLatitude <= 30.00
+        && request.resource.data.deliveryLatitude >= -90
+        && request.resource.data.deliveryLatitude <= 90
         && request.resource.data.deliveryLongitude is number
-        && request.resource.data.deliveryLongitude >= 77.95
-        && request.resource.data.deliveryLongitude <= 78.25
+        && request.resource.data.deliveryLongitude >= -180
+        && request.resource.data.deliveryLongitude <= 180
         && request.resource.data.items is list
         && request.resource.data.items.size() > 0
         && request.resource.data.items.size() <= 40
@@ -348,16 +363,26 @@ service cloud.firestore {
         && request.resource.data.itemCount is int
         && request.resource.data.itemCount > 0
         && request.resource.data.utr is string
-        && request.resource.data.utr.matches('^[0-9]{8,20}$')
         && request.resource.data.orderStatus == 'new'
-        && request.resource.data.paymentStatus == 'pending_verification'
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        && (
+          (request.resource.data.countryCode == 'IN'
+            && request.resource.data.paymentMethod == 'upi'
+            && request.resource.data.utr.matches('^[0-9]{8,20}$')
+            && request.resource.data.paymentStatus == 'pending_verification')
+          ||
+          (request.resource.data.countryCode != 'IN'
+            && request.resource.data.paymentMethod == 'quote_after_review'
+            && request.resource.data.utr == ''
+            && request.resource.data.paymentStatus == 'unpaid')
+        );
 
       allow update: if isApprovedAdmin()
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['orderStatus', 'paymentStatus', 'completedAt', 'updatedAt'])
+          .hasOnly(['orderStatus', 'paymentStatus', 'completedAt', 'updatedAt', 'availabilityStatus'])
         && request.resource.data.orderStatus in ['new', 'accepted', 'rejected', 'completed']
-        && request.resource.data.paymentStatus in ['pending_verification', 'verified', 'rejected']
+        && request.resource.data.paymentStatus in ['pending_verification', 'verified', 'rejected', 'unpaid']
+        && request.resource.data.availabilityStatus in ['pending_admin_availability_check', 'available', 'unavailable']
         && (!request.resource.data.keys().hasAny(['completedAt']) || request.resource.data.completedAt is timestamp)
         && (request.resource.data.orderStatus != 'completed'
           || (request.resource.data.paymentStatus == 'verified'
@@ -373,6 +398,8 @@ service cloud.firestore {
           && request.auth.token.email_verified == true
           && proofId == 'submission'
           && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.uid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.countryCode == 'IN'
+          && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.paymentMethod == 'upi'
           && request.resource.data.keys().hasOnly(['uid', 'imageBase64', 'contentType', 'createdAt'])
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.imageBase64 is string
