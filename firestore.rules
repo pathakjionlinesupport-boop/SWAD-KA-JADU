@@ -1934,7 +1934,7 @@ service cloud.firestore {
         ])
         && request.resource.data.trashId == trashId
         && request.resource.data.sourceCollection in [
-          'products','matchingDrafts','serviceMatchProposals','governmentSchemeDrafts','governmentSchemes'
+          'products','matchingDrafts','serviceMatchProposals','governmentSchemeDrafts','governmentSchemes','localAdminDrafts'
         ]
         && request.resource.data.sourceId is string
         && request.resource.data.snapshot is map
