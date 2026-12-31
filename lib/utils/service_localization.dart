@@ -1045,7 +1045,7 @@ const Map<String, String> _english = {
   'PIN देकर आगे बढ़ें': 'Continue with PIN',
   'जुड़े रिकॉर्ड की पूरी संख्या सत्यापित नहीं हो सकी; सुरक्षा के लिए Delete रोक दिया गया।': 'The complete linked-record count could not be verified; Delete was stopped for safety.',
   'कूड़ादान में भेजें?': 'Move to Trash?',
-  'आगे बढ़ें': 'Continue',
+
   'रिकॉर्ड 30 दिन के लिए कूड़ादान में सुरक्षित है।': 'The record is safely stored in Trash for 30 days.',
   'कूड़ादान में नहीं भेजा गया:': 'Could not move to Trash:',
   'कृपया सही UPI UTR दर्ज करें।': 'Please enter a valid UPI UTR.',
