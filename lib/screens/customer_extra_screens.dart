@@ -894,7 +894,7 @@ class HaridwarTravelGuideScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(hi ? 'हरिद्वार यात्रा साथी' : 'Haridwar Travel Companion'),
         actions: [IconButton(
-            tooltip: Localizations.localeOf(context).languageCode != 'en' ? 'ग्राहक सहायता' : 'Customer support',
+            tooltip: 'सेवा संगम स्वाद का जादू कस्टमर चैट',
             icon: const Icon(Icons.chat_bubble_rounded),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CustomerSupportScreen())),
           ),],
