@@ -295,7 +295,7 @@ class AdminDraftActionService {
         default:
           final max = field == 'description' ? 500 : 150;
           if (value is! String || value.trim().isEmpty || value.trim().length > max) throw ArgumentError(field + ' विवरण अमान्य है।');
-          if (field == 'categoryId' && !categoryIds.contains(value.trim())) throw ArgumentError('अज्ञात categoryId है।');
+          if (field == 'categoryId') await ProductCategoryCatalogService.instance.getCategory(value.trim());
           changes[field] = value.trim();
       }
     }
@@ -314,20 +314,11 @@ class AdminDraftActionService {
     if (payload.keys.any((k) => !{'type','categoryId','visible'}.contains(k))) throw ArgumentError('अज्ञात category setting field।');
     final id = payload['categoryId'];
     final visible = payload['visible'];
-    if (id is! String || !categoryIds.contains(id) || visible is! bool) throw ArgumentError('Category या visibility मान अमान्य है।');
-    final ref = _db.doc('categorySettings/current');
-    final snap = await ref.get();
-    final raw = snap.data()?['visibleCategoryIds'];
-    final ids = raw is List ? raw.whereType<String>().toSet().intersection(categoryIds) : {...categoryIds};
-    if (visible) { ids.add(id); } else {
-      if (ids.length <= 1) throw StateError('कम-से-कम एक Category ग्राहक को दिखनी चाहिए।');
-      ids.remove(id);
-    }
-    final sorted = ids.toList()..sort();
-    await ref.set({'visibleCategoryIds': sorted, 'updatedAt': FieldValue.serverTimestamp()});
-    final check = await ref.get();
-    final saved = (check.data()?['visibleCategoryIds'] as List? ?? []).whereType<String>().toSet();
-    if (saved.length != ids.length || !saved.containsAll(ids)) throw StateError('Category visibility दोबारा पढ़कर सत्यापित नहीं हुई।');
+    if (id is! String || visible is! bool) throw ArgumentError('Category या visibility मान अमान्य है।');
+    final category = await ProductCategoryCatalogService.instance.getCategory(id);
+    await ProductCategoryCatalogService.instance.setEnabled(category, visible);
+    final check = await ProductCategoryCatalogService.instance.getCategory(id);
+    if (check.enabled != visible) throw StateError('Category visibility दोबारा पढ़कर सत्यापित नहीं हुई।');
     return ['Category ' + id + (visible ? ' ग्राहक स्क्रीन पर दिखेगी' : ' ग्राहक स्क्रीन पर छिपेगी') + '; सर्वर सेटिंग सत्यापित'];
   }
 
