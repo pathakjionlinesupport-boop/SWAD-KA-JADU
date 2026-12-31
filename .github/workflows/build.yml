@@ -167,6 +167,21 @@ jobs:
           activity.write_text(activity_source, encoding="utf-8")
           PY
 
+      - name: Verify existing Android application identity
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          gradle = Path("android/app/build.gradle").read_text(encoding="utf-8")
+          expected = "com.swadkajadu.swad_ka_jadu"
+          for field in ("namespace", "applicationId"):
+              match = re.search(r"(?m)^\\s*" + field + r"\\s+['\\\"]([^'\\\"]+)['\\\"]", gradle)
+              if not match or match.group(1) != expected:
+                  raise SystemExit(f"Android {field} must remain {expected}; refusing to build a different app identity")
+          print(f"Verified stable Android package identity: {expected}")
+          PY
+
       - name: Configure Android Build Toolchain for Firebase
         run: |
           set -euo pipefail
