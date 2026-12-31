@@ -27,6 +27,13 @@ service cloud.firestore {
       );
     }
 
+    function hasTrashRecord(collectionName, recordId) {
+      let trashPath = /databases/$(database)/documents/adminTrash/$(collectionName + '__' + recordId);
+      return existsAfter(trashPath)
+        && getAfter(trashPath).data.sourceCollection == collectionName
+        && getAfter(trashPath).data.sourceId == recordId;
+    }
+
     match /system/customerCounter {
       allow read: if signedIn();
 
@@ -264,7 +271,7 @@ service cloud.firestore {
         && request.resource.data.visibleCategoryIds.size() >= 1
         && request.resource.data.visibleCategoryIds.size() <= 8
         && request.resource.data.updatedAt == request.time;
-      allow delete: if false;
+      allow delete: if isApprovedAdmin() && hasTrashRecord('products', productId);
     }
 
     // Current published campaign poster. The app stores a size-limited image.
@@ -1007,7 +1014,7 @@ service cloud.firestore {
           'status','confirmedMatchId','updatedAt'
         ])
         && request.resource.data.status in ['pending','accepted','rejected'];
-      allow delete: if isApprovedAdmin();
+      allow delete: if isApprovedAdmin() && hasTrashRecord('matchingDrafts', draftId);
     }
 
     // Contact details are shared only after admin records both parties' consent
@@ -1098,7 +1105,7 @@ service cloud.firestore {
         && request.resource.data.proposalStatus in ['approved','rejected','pending_admin_review']
         && request.resource.data.updatedAt == request.time;
       // Reject removes the proposal permanently; only verified owner Admins may delete.
-      allow delete: if isApprovedAdmin();
+      allow delete: if isApprovedAdmin() && hasTrashRecord('serviceMatchProposals', proposalId);
     }
 
     // Private registration for pandits, masons, labourers and other skilled workers.
@@ -1228,7 +1235,8 @@ service cloud.firestore {
     }
     // Unpublished scheme/job drafts are Admin-only. Customers cannot query this collection.
     match /governmentSchemeDrafts/{draftId} {
-      allow read, create, update, delete: if isApprovedAdmin();
+      allow read, create, update: if isApprovedAdmin();
+      allow delete: if isApprovedAdmin() && hasTrashRecord('governmentSchemeDrafts', draftId);
     }
     // Customers can read only approved, unexpired records. Admin manages publication.
     match /governmentSchemes/{schemeId} {
@@ -23837,5 +23845,31 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }
+
+    // Admin-only reversible archive. TTL is enabled on expiresAt in Firestore indexes.
+    match /adminTrash/{trashId} {
+      allow get, list: if isApprovedAdmin();
+      allow create: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly([
+          'trashId','sourceCollection','sourceId','snapshot','deletedBy',
+          'deletedAt','expiresAt','linkedRecordCount','linkedCountComplete'
+        ])
+        && request.resource.data.trashId == trashId
+        && request.resource.data.sourceCollection in [
+          'products','matchingDrafts','serviceMatchProposals','governmentSchemeDrafts','governmentSchemes'
+        ]
+        && request.resource.data.sourceId is string
+        && request.resource.data.snapshot is map
+        && request.resource.data.deletedBy == request.auth.uid
+        && request.resource.data.deletedAt == request.time
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.linkedRecordCount is int
+        && request.resource.data.linkedRecordCount >= 0
+        && request.resource.data.linkedCountComplete is bool;
+      allow update: if false;
+      allow delete: if isApprovedAdmin();
+    }
+
 
 }
