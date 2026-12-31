@@ -22,7 +22,7 @@ class GeminiApiService {
     final result = await AdminWorkerClient.instance.postCustomer('/customer-chat', {'prompt': combined});
     final answer = result['answer'];
     if (answer is! String || answer.trim().isEmpty) throw StateError('ग्राहक सहायता सर्वर से जवाब नहीं मिला।');
-    return answer.trim();
+    return 'I am ready\\n${answer.trim()}';
   }
 
   Future<String> sendTextOnlyMessage(String prompt, {List<Map<String, String>> history = const [], int maxOutputTokens = 2400}) async {
@@ -45,7 +45,7 @@ class GeminiApiService {
     if (answer is! String || answer.trim().isEmpty) {
       throw StateError('Cloudflare Worker से Gemini का जवाब नहीं मिला।');
     }
-    return answer.trim();
+    return 'I am ready\\n${answer.trim()}';
   }
 
   Future<String> sendMessage(String prompt, {List<Map<String, String>> history = const [], Set<String>? allowedActionNames}) async {
