@@ -166,7 +166,7 @@ class AdminDraftStore {
     }
     if (_canUseCloud) {
       final ref = _db.collection('localAdminDrafts').doc(updated.id);
-      if ((await ref.get()).exists) await ref.set(updated.toJson(), SetOptions(merge: true));
+      if ((await ref.get()).exists) await ref.update({'status': updated.status});
     }
   }
 
