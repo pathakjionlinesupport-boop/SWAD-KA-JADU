@@ -110,6 +110,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
     return Card(child:Padding(padding:const EdgeInsets.all(10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text((d['title']??doc.id).toString(),style:const TextStyle(fontWeight:FontWeight.w900)),
       const SizedBox(height:4),Text('जिम्मेदार: $owner • ${_label(status)} • प्राथमिकता: ${d['priority']??'medium'}'),
+      Text('Task ID: ${doc.id}',style:const TextStyle(fontSize:10)),
       if((d['details']??'').toString().isNotEmpty)Text((d['details']??'').toString()),
       if(paths.isNotEmpty)Text('स्रोत: $paths',style:const TextStyle(fontSize:11)),
       if(reason.isNotEmpty)Text('कारण: $reason'),
