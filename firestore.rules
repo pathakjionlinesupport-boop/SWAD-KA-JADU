@@ -1222,7 +1222,7 @@ service cloud.firestore {
     match /adminWorkRegistry/{taskId} {
       allow get, list: if isApprovedAdmin();
       allow create, update: if isApprovedAdmin()
-        && request.resource.data.keys().hasOnly(['taskId','title','details','owner','status','reason','attempts','evidence','createdAt','updatedAt','firstBlockedAt','lastTriedAt','repeatReasonCount','sourcePaths'])
+        && request.resource.data.keys().hasOnly(['taskId','title','details','owner','status','reason','attempts','evidence','createdAt','updatedAt','firstBlockedAt','lastTriedAt','repeatReasonCount','sourcePaths','priority','permissionRequired','risk','auditSource','auditDate','auditModel','startedAt','completedAt'])
         && request.resource.data.taskId == taskId
         && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 180
         && request.resource.data.details is string && request.resource.data.details.size() <= 3000
@@ -1232,7 +1232,15 @@ service cloud.firestore {
         && request.resource.data.attempts is list && request.resource.data.attempts.size() <= 30
         && request.resource.data.evidence is string && request.resource.data.evidence.size() <= 3000
         && request.resource.data.createdAt is timestamp
-        && request.resource.data.updatedAt == request.time;
+        && request.resource.data.updatedAt == request.time
+        && (!request.resource.data.keys().hasAny(['priority']) || request.resource.data.priority in ['high','medium','low'])
+        && (!request.resource.data.keys().hasAny(['permissionRequired']) || request.resource.data.permissionRequired is bool)
+        && (!request.resource.data.keys().hasAny(['risk']) || (request.resource.data.risk is string && request.resource.data.risk.size() <= 1000))
+        && (!request.resource.data.keys().hasAny(['auditSource']) || request.resource.data.auditSource is string)
+        && (!request.resource.data.keys().hasAny(['auditDate']) || request.resource.data.auditDate is string)
+        && (!request.resource.data.keys().hasAny(['auditModel']) || request.resource.data.auditModel is string)
+        && (!request.resource.data.keys().hasAny(['startedAt']) || request.resource.data.startedAt is timestamp)
+        && (!request.resource.data.keys().hasAny(['completedAt']) || request.resource.data.completedAt is timestamp);
       allow delete: if false;
     }
     match /adminAiPermissions/{permissionId} {
