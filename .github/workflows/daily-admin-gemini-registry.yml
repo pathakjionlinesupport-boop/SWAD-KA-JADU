@@ -1,0 +1,67 @@
+name: Daily Admin Gemini Work Registry Audit
+
+on:
+  push:
+    branches:
+      - feature/ai-governance-registry-customer-isolation
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seva-admin-registry-audit
+  cancel-in-progress: false
+
+jobs:
+  audit-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+
+      - name: Read-only full repository audit with Admin Gemini
+        id: gemini
+        continue-on-error: true
+        uses: google-github-actions/run-gemini-cli@v0
+        env:
+          GEMINI_CLI_TRUST_WORKSPACE: 'true'
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          gemini_cli_version: latest
+          workflow_name: seva-sangam-daily-work-registry
+          settings: |-
+            {
+              "model": {"name": "gemini-3.5-flash-lite", "maxSessionTurns": 40},
+              "telemetry": {"enabled": false},
+              "tools": {"core": ["list_directory", "read_file", "glob", "grep_search"]}
+            }
+          prompt: |-
+            यह Admin-only, READ-ONLY repository audit है। कोई file edit, commit, deploy या action न करें।
+            GEMINI.md और assets/knowledge/SEVA_SANGAM_INTELLIGENT_MANUAL.md पढ़ें। Repository की पूरी file tree देखें।
+            सभी Flutter screens/routes/navigation/buttons, services, models, Firebase Auth/Firestore rules/indexes, Cloudflare Worker, Android config, GitHub workflows/tests/docs और सातों services की coverage audit करें।
+            वास्तविक actionable tasks ही बनाएं; duplicate tasks न बनाएं। Existing functioning features को हटाने/replace करने का सुझाव न दें।
+            हर task में title, details, owner (केवल Gemini/रजिया/Admin), status=pending, reason (यदि blocked नहीं तो खाली), sourcePaths (वास्तविक repository paths), evidence (नई जाँच के लिए खाली), priority (high/medium/low), permissionRequired (true/false) और risk शामिल करें।
+            Owner policy: read-only analysis, test writing and safe non-destructive code changes = Gemini; integration requiring judgement/coordination = रजिया; phone UI testing, owner decision, secrets, destructive/payment/security/access changes = Admin.
+            केवल valid JSON लौटाएं: {"tasks":[...]}। अधिकतम 80 tasks। कोई defect न मिले तो invent न करें; वास्तविक coverage/verification tasks बनाएं।
+            Repository path अस्तित्व में होना चाहिए। No code changes.
+      - name: Publish tasks to Firestore (preserve existing work and evidence)
+        env:
+          GEMINI_SUMMARY: ${{ steps.gemini.outputs.summary }}
+          GEMINI_OUTCOME: ${{ steps.gemini.outcome }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+          FIREBASE_PROJECT_ID: swad-ka-jadu
+        run: |
+          npm install --no-save firebase-admin
+          node scripts/publish_admin_work_registry.mjs
+
+      - name: Record fallback outcome
+        if: always()
+        run: |
+          echo "Gemini step outcome: ${{ steps.gemini.outcome }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Registry publishing is verified by the publisher's Firestore read-back." >> "$GITHUB_STEP_SUMMARY"
