@@ -4,7 +4,7 @@ import 'package:swad_ka_jadu/screens/admin_manual_settings_screen.dart';
 
 void main() {
   testWidgets('Manual Setting shows ten searchable control boxes', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: AdminManualSettingsScreen()));
+    await tester.pumpWidget(const MaterialApp(locale: Locale('hi'), supportedLocales: [Locale('hi'), Locale('en')], home: AdminManualSettingsScreen()));
 
     expect(find.text('सेवा नियंत्रण'), findsOneWidget);
     expect(find.text('खाना'), findsOneWidget);
