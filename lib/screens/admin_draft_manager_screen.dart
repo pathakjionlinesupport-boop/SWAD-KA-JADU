@@ -11,6 +11,7 @@ import '../services/ai_command_orchestrator.dart' show AiCommandOrchestrator;
 import '../services/owner_security_service.dart';
 import '../theme/app_theme.dart';
 import 'admin_gemini_matching_screen.dart';
+import 'admin_government_schemes_screen.dart';
 
 class AdminDraftManagerScreen extends StatefulWidget {
   AdminDraftManagerScreen({super.key, this.embedded = false});
@@ -371,6 +372,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
           body: _loading ? const Center(child: CircularProgressIndicator()) : RefreshIndicator(
             onRefresh: _load,
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 190), children: [
+              const AdminGovernmentSchemesScreen(embedded: true),
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
