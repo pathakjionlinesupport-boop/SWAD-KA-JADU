@@ -338,7 +338,7 @@ service cloud.firestore {
         && request.resource.data.city.size() <= 100
         && request.resource.data.currencyCode is string
         && request.resource.data.currencyCode.matches('^[A-Z]{3}$')
-        && request.resource.data.availabilityStatus == 'pending_admin_availability_check'
+        && request.resource.data.availabilityStatus in ['available', 'unavailable']
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.customerEmail == request.auth.token.email
         && request.resource.data.customerName is string
@@ -382,7 +382,7 @@ service cloud.firestore {
           .hasOnly(['orderStatus', 'paymentStatus', 'completedAt', 'updatedAt', 'availabilityStatus'])
         && request.resource.data.orderStatus in ['new', 'accepted', 'rejected', 'completed']
         && request.resource.data.paymentStatus in ['pending_verification', 'verified', 'rejected', 'unpaid']
-        && request.resource.data.availabilityStatus in ['pending_admin_availability_check', 'available', 'unavailable']
+        && request.resource.data.availabilityStatus in ['available', 'unavailable']
         && (!request.resource.data.keys().hasAny(['completedAt']) || request.resource.data.completedAt is timestamp)
         && (request.resource.data.orderStatus != 'completed'
           || (request.resource.data.paymentStatus == 'verified'
