@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'app_settings.dart';
 import 'platform_catalogue_service.dart';
+import 'platform_record_metadata.dart';
 
 class CustomerOrderSubmissionService {
   static Future<String> submit({
@@ -40,7 +41,7 @@ class CustomerOrderSubmissionService {
     if (cleanName.isEmpty || cleanName.length > 100) {
       throw StateError('कृपया सही ग्राहक नाम दर्ज करें।');
     }
-    if (!RegExp(r'^[6-9][0-9]{9}$').hasMatch(cleanPhone)) {
+    if (!PlatformRecordMetadata.isValidPhone(cleanPhone, selectedCountry)) {
       throw StateError('कृपया 10 अंकों का सही मोबाइल नंबर दर्ज करें।');
     }
     if (cleanAddress.isEmpty || cleanAddress.length > 500 ||
