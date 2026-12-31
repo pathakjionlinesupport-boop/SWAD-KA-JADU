@@ -112,7 +112,7 @@ class _AdminSmartManualGuideScreenState extends State<AdminSmartManualGuideScree
                   key: PageStorageKey(section.title),
                   title: Text(_titleFor(section.title, english), style: TextStyle(fontWeight: FontWeight.w800, color: foreground)),
                   childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  children: [Padding(padding: const EdgeInsets.only(top: 8), child: SelectableText(section.body, style: TextStyle(height: 1.45, color: foreground)))],
+                  children: [Padding(padding: const EdgeInsets.only(top: 8), child: Text(section.body, softWrap: true, style: TextStyle(height: 1.45, color: foreground)))],
                 ),
               );
             },
