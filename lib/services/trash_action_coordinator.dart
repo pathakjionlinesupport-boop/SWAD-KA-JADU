@@ -28,12 +28,12 @@ class TrashActionCoordinator {
         ),
       );
       if (accepted != true || !context.mounted) return false;
-      final secured = await SensitiveActionConfirmation.request(
+      final pin = await SensitiveActionConfirmation.request(
         context,
         reason: 'महत्वपूर्ण रिकॉर्ड "$displayName" को Trash में भेजने की अनुमति दें।',
       );
-      if (!secured || !context.mounted) return false;
-      await FirestoreTrashService.instance.moveToTrash(preview);
+      if (pin == null || !context.mounted) return false;
+      await FirestoreTrashService.instance.moveToTrash(preview, pin: pin);
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('रिकॉर्ड 30 दिन के लिए कूड़ादान में सुरक्षित है।')));
       return true;
     } catch (error) {
