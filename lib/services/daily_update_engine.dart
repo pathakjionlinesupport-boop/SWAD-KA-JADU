@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math' as math;
 import 'package:astronomia/astronomia.dart' as astro;
 import 'package:astronomia/solar.dart' as solar;
 import 'package:astronomia/moonposition.dart' as moon;
@@ -572,7 +571,7 @@ class DailyUpdateEngine {
     final decimalDay = utc.day + (utc.hour + utc.minute / 60.0 + utc.second / 3600.0) / 24.0;
     final jd = astro.calendarGregorianToJD(utc.year, utc.month, decimalDay);
     final elongation = _elongationDegrees(jd);
-    final tithiNumber = (elongation / 12.0).floor().clamp(0, 29) + 1;
+    final tithiNumber = ((elongation / 12.0).floor().clamp(0, 29) + 1).toInt();
     const tithis = ['प्रतिपदा','द्वितीया','तृतीया','चतुर्थी','पंचमी','षष्ठी','सप्तमी','अष्टमी','नवमी','दशमी','एकादशी','द्वादशी','त्रयोदशी','चतुर्दशी','पूर्णिमा'];
     final paksha = tithiNumber <= 15 ? 'शुक्ल पक्ष' : 'कृष्ण पक्ष';
     final tithiName = tithis[(tithiNumber - 1) % 15];
