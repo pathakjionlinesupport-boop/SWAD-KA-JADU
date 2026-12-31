@@ -13,6 +13,7 @@ import 'admin_operations_hub_screen.dart';
 import 'admin_government_schemes_screen.dart';
 import 'daily_update_sources_screen.dart';
 import 'admin_poster_visibility_screen.dart';
+import 'admin_trash_screen.dart';
 import 'admin_gemini_chat_screen.dart';
 import 'admin_smart_manual_guide_screen.dart';
 import 'admin_platform_catalogue_screen.dart';
@@ -57,7 +58,7 @@ class _AdminManualSettingsScreenState extends State<AdminManualSettingsScreen> {
         _ManualLink('पेमेंट और QR सेटिंग', 'मौजूदा UPI, QR और बैंक विवरण', const AdminPaymentSettingsScreen()),
       ])),
     _ManualBox('कूड़ादान', 'मौजूदा स्रोत में साझा Restore / Undo कूड़ादान नहीं मिला', 'trash recycle restore undo deleted bin',
-      const AdminTrashReadinessScreen()),
+      const AdminTrashScreen()),
     _ManualBox('सुरक्षा', 'मौजूदा PIN और fingerprint / biometric सुरक्षा', 'security pin fingerprint biometric authenticator',
       AdminLocalSecurityScreen()),
     _ManualBox('डायरी, मैन्युअल, AI, Update / Rollback', 'Intelligent Diary, मैन्युअल, AI Provider, Update और Rollback प्रवेश', 'diary manual ai provider update rollback build',
@@ -163,29 +164,6 @@ class _ManualGroupScreen extends StatelessWidget {
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => link.screen)),
         )),
-    ]),
-  );
-}
-
-class AdminTrashReadinessScreen extends StatelessWidget {
-  const AdminTrashReadinessScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('कूड़ादान और Restore')),
-    body: ListView(padding: const EdgeInsets.all(16), children: const [
-      Card(child: Padding(padding: EdgeInsets.all(16), child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('जाँच का परिणाम', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
-          SizedBox(height: 8),
-          Text('जाँचे गए मौजूदा Manual, Draft Store, Provider approval, Diary और Firestore rules में सभी रिकॉर्ड के लिए साझा 30-दिन वाला Trash / Restore / Undo सिस्टम नहीं मिला।'),
-          SizedBox(height: 10),
-          Text('इसलिए इस स्क्रीन से कोई Delete नहीं किया जाता। पहले सुरक्षित Trash collection, 30-दिन की server-side expiry, जुड़े रिकॉर्ड की गिनती, PIN + fingerprint re-authentication और स्थायी रूप से सुरक्षित रिकॉर्ड की रोक तैयार करनी होगी।'),
-          SizedBox(height: 10),
-          Text('ऑर्डर, भुगतान-सबूत, ग्राहक रिकॉर्ड और Intelligent Diary को स्थायी रूप से मिटाने का विकल्प नहीं बनाया जाएगा।'),
-        ],
-      ))),
     ]),
   );
 }
