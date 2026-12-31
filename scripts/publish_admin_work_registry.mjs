@@ -99,9 +99,10 @@ const sameWork = (a,b) => {
   const pathsA=pathVariants(a), pathsB=pathVariants(b);
   const scopeOverlap=pathOverlap(pathsA,pathsB);
   const wa=classifyTitleWorkstream(a.title), wb=classifyTitleWorkstream(b.title);
-  if(wa && wb && wa===wb && scopeOverlap>=0.35) return true;
+  if(wa && wb) return wa===wb && scopeOverlap>=0.35;
   if(norm(a.title)===norm(b.title)) return true;
   const ts=titleSimilarity(a.title,b.title);
+  if(wa || wb) return ts>=0.80 && scopeOverlap>=0.85;
   return (ts>=0.55 && scopeOverlap>=0.35) || (ts>=0.40 && scopeOverlap>=0.65) || (ts>=0.28 && scopeOverlap>=0.90);
 };
 const identityFor = task => crypto.createHash('sha256')
