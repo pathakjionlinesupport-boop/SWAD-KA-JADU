@@ -1,4 +1,5 @@
 import '../widgets/product_image.dart';
+import '../widgets/global_money_text.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -1034,18 +1035,24 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
                   if (line.item.discountPercent > 0)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Text('${line.item.name} × ${line.quantity}: '
-                        '₹${(line.item.price * line.quantity).toStringAsFixed(2)} → '
-                        '₹${line.total.toStringAsFixed(2)} '
-                        '(${line.item.discountPercent}% off)'),
+                      child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 4, children: [
+                        Text('${line.item.name} × ${line.quantity}:'),
+                        GlobalMoneyText(amountInr: line.item.price * line.quantity),
+                        const Text('→'),
+                        GlobalMoneyText(amountInr: line.total),
+                        Text('(${line.item.discountPercent}% off)'),
+                      ]),
                     ),
-                Text(Localizations.localeOf(context).languageCode == 'en'
-                    ? 'Total saved: ₹${PreviewCart.instance.items.value.values.fold<double>(0, (sum, line) => sum + (line.item.price * line.quantity - line.total)).toStringAsFixed(2)}'
-                    : 'कुल बचत: ₹${PreviewCart.instance.items.value.values.fold<double>(0, (sum, line) => sum + (line.item.price * line.quantity - line.total)).toStringAsFixed(2)}',
+                Row(children: [
+                  Text(Localizations.localeOf(context).languageCode == 'en' ? 'Total saved: ' : 'कुल बचत: ',
                     style: const TextStyle(fontWeight: FontWeight.bold)),
-                Text(Localizations.localeOf(context).languageCode == 'en'
-                    ? 'Total payable: ₹${amount.toStringAsFixed(2)}'
-                    : 'कुल भुगतान: ₹${amount.toStringAsFixed(2)}'),
+                  GlobalMoneyText(amountInr: PreviewCart.instance.items.value.values.fold<double>(0, (sum, line) => sum + (line.item.price * line.quantity - line.total)),
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                ]),
+                Row(children: [
+                  Text(Localizations.localeOf(context).languageCode == 'en' ? 'Total: ' : 'कुल राशि: '),
+                  GlobalMoneyText(amountInr: amount),
+                ]),
               ]),
             )),
             const SizedBox(height: 8),
@@ -1142,10 +1149,13 @@ class _OrderReviewScreenState extends State<OrderReviewScreen> {
             children: [
               for (final line in items)
                 Padding(padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Text('${line.item.name} × ${line.quantity}  •  ₹${line.total.toStringAsFixed(2)}')),
+                  child: Row(children: [Expanded(child: Text('${line.item.name} × ${line.quantity}')), GlobalMoneyText(amountInr: line.total)])),
               const Divider(),
-              Text(serviceText(context, 'कुल राशि') + ' ₹${total.toStringAsFixed(2)}',
-                style: const TextStyle(fontWeight: FontWeight.bold)),
+              Row(children: [
+                Text(serviceText(context, 'कुल राशि'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(width: 6),
+                GlobalMoneyText(amountInr: total, style: const TextStyle(fontWeight: FontWeight.bold)),
+              ]),
             ],
           )),
           Text(domestic ? serviceText(context, 'भुगतान की पुष्टि एडमिन द्वारा होगी।') : serviceText(context, 'विदेशी अनुरोध Order Box में जाएगा; भुगतान Admin के कोटेशन और अलग पुष्टि के बाद होगा।'), textAlign: TextAlign.center),
