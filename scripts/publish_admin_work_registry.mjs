@@ -68,7 +68,7 @@ const db=getFirestore();
 const now=FieldValue.serverTimestamp();
 const batchLimit=400;
 const existingRegistry=await db.collection('adminWorkRegistry').get();
-const normalizeTitle=value=>String(value||'').toLowerCase().replace(/[|,:;()\\-–—]+/g,' ').trim().replace(/\s+/g,' ');
+const normalizeTitle=value=>String(value||'').toLowerCase().replace(/[|,:;()–—-]+/g,' ').trim().replace(/\s+/g,' ');
 let created=0, refreshed=0;
 for(let offset=0;offset<tasks.length;offset+=batchLimit) {
   const batch=db.batch();
