@@ -144,7 +144,10 @@ class AdminDraftStore {
   }
 
   Future<void> save(List<AdminDraft> drafts) async {
-    await _storage.write(key: _key, value: jsonEncode(drafts.map((draft) => draft.toJson()).toList()));
+    // Cloud-backed Audit Drafts stay in localAdminDrafts; do not duplicate
+    // them into device-local storage when a manual Draft is saved.
+    final localOnly = drafts.where((draft) => !draft.id.startsWith('audit_')).toList();
+    await _storage.write(key: _key, value: jsonEncode(localOnly.map((draft) => draft.toJson()).toList()));
   }
 
   Future<void> add(AdminDraft draft) async {
