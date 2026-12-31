@@ -397,7 +397,7 @@ class _WorkBookingFormState extends State<_WorkBookingForm> {
   Future<void> _submit() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || user.emailVerified != true) { _message('सत्यापित ग्राहक लॉगिन जरूरी है।'); return; }
-    if (_name.text.trim().isEmpty || !RegExp(r'^[6-9][0-9]{9}$').hasMatch(_phone.text.trim()) ||
+    if (_name.text.trim().isEmpty || !PlatformRecordMetadata.isValidPhone(_phone.text.trim(), AppSettings.instance.country.value) ||
         _location == null || _date == null || _details.text.trim().length < 5 || !_termsAccepted) {
       _message('नाम, सही मोबाइल, तारीख, काम का स्थान और काम का विवरण भरें।'); return;
     }
