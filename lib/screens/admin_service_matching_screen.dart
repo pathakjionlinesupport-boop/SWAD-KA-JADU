@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../widgets/brand_identity.dart';
 import '../services/gemini_matching_service.dart';
 import '../services/intelligent_diary_service.dart';
-import '../services/trash_action_coordinator.dart';
 import '../services/platform_record_metadata.dart';
 
 class AdminServiceMatchingScreen extends StatelessWidget {
