@@ -1,0 +1,107 @@
+name: Deploy SEVA SANGAM Admin Worker (Cloudflare Free)
+
+on:
+  push:
+    branches: ["main", "secure/cloudflare-admin-control-room"]
+    paths:
+      - "cloudflare/admin-control-room/**"
+      - ".github/workflows/deploy-admin-worker.yml"
+  workflow_dispatch:
+    inputs:
+      confirm_free_only:
+        description: Confirm Cloudflare Free plan only; no billing
+        required: true
+        type: choice
+        options:
+          - "I confirm Free only"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seva-sangam-admin-worker-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ github.event_name == 'push' || inputs.confirm_free_only == 'I confirm Free only' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Wrangler
+        run: npm install --global wrangler
+
+      - name: Normalize Cloudflare API token whitespace
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          import re
+
+          raw_token = os.environ.get("CLOUDFLARE_API_TOKEN", "")
+          token = re.sub(r"\s+", "", raw_token)
+          if not token:
+              print("::error::CLOUDFLARE_API_TOKEN is missing or empty after whitespace cleanup.")
+              raise SystemExit(1)
+          print(f"::add-mask::{token}")
+          print(f"Normalized CLOUDFLARE_API_TOKEN length: {len(token)} characters")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
+              env_file.write(f"CLOUDFLARE_API_TOKEN={token}\n")
+          PY
+
+      - name: Validate Cloudflare setup without enabling billing
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID D1_DATABASE_ID; do
+            if [[ -z "${!name:-}" ]]; then echo "::error::$name secret is missing."; exit 1; fi
+          done
+          sed -i "s/CREATE_D1_DATABASE_BEFORE_DEPLOY/$D1_DATABASE_ID/" cloudflare/admin-control-room/wrangler.toml
+          if grep -q "CREATE_D1_DATABASE_BEFORE_DEPLOY" cloudflare/admin-control-room/wrangler.toml; then
+            echo "::error::D1 database ID placeholder was not replaced."
+            exit 1
+          fi
+          wrangler whoami
+
+      - name: Apply D1 migrations on Free database
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: wrangler d1 migrations apply seva-sangam-admin-control --remote --config cloudflare/admin-control-room/wrangler.toml
+
+      - name: Set Worker secrets
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          PIN_PEPPER: ${{ secrets.PIN_PEPPER }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ADMIN_GITHUB_TOKEN: ${{ secrets.ADMIN_GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in ADMIN_EMAIL PIN_PEPPER GEMINI_API_KEY ADMIN_GITHUB_TOKEN; do
+            if [[ -z "${!name:-}" ]]; then echo "::error::$name secret is missing."; exit 1; fi
+          done
+          printf '%s' "$ADMIN_EMAIL" | wrangler secret put ADMIN_EMAIL --config cloudflare/admin-control-room/wrangler.toml
+          printf '%s' "$PIN_PEPPER" | wrangler secret put PIN_PEPPER --config cloudflare/admin-control-room/wrangler.toml
+          printf '%s' "$GEMINI_API_KEY" | wrangler secret put GEMINI_API_KEY --config cloudflare/admin-control-room/wrangler.toml
+          printf '%s' "$ADMIN_GITHUB_TOKEN" | wrangler secret put GITHUB_TOKEN --config cloudflare/admin-control-room/wrangler.toml
+
+      - name: Deploy Worker to workers.dev (no custom domain)
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: wrangler deploy --config cloudflare/admin-control-room/wrangler.toml
+
+      - name: Print app connection instructions
+        run: |
+          echo "Worker deployed to the account's workers.dev subdomain."
+          echo "Set GitHub Actions repository Variable SEVA_ADMIN_WORKER_URL to the workers.dev URL."
+          echo "Then run a new APK Build. No billing or custom domain is required."

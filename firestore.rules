@@ -1,0 +1,1191 @@
+// Rules cleanup: identical duplicate match blocks removed; Admin matching-draft deletion and the Intelligent flag are explicitly Admin-controlled.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Admin access requires a verified Google identity and one of the two owner Gmail accounts.
+    function isApprovedAdmin() {
+      // Firestore authorizes only the two owner Gmail identities after
+      // Firebase has verified ownership of the email address. The app's
+      // AdminGateScreen separately enforces Google provider sign-in.
+      // Avoid relying on firebase.sign_in_provider here: that claim describes
+      // the most recent sign-in method and can differ after session refresh.
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'swadkajaaduindia@gmail.com',
+          'pathakjionlinesupport@gmail.com'
+        ];
+    }
+
+    function ownCustomerAfterWrite() {
+      return getAfter(
+        /databases/$(database)/documents/customers/$(request.auth.uid)
+      );
+    }
+
+    match /system/customerCounter {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['value'])
+        && request.resource.data.value is int
+        && request.resource.data.value == 1
+        && ownCustomerAfterWrite().data.customerNumber == 1;
+
+      allow update: if signedIn()
+        && request.resource.data.keys().hasOnly(['value'])
+        && request.resource.data.value is int
+        && resource.data.value is int
+        && request.resource.data.value == resource.data.value + 1
+        && ownCustomerAfterWrite().data.customerNumber == request.resource.data.value;
+
+      allow delete: if false;
+    }
+
+    // Separate, atomic counters for each non-customer record type.
+    // Deployment is triggered automatically when this rules file changes.
+    // Only verified, approved admins can allocate these IDs.
+    match /system/idCounters/sequences/{recordType} {
+      function validRecordType() {
+        return recordType in [
+          'product', 'bill', 'payment', 'complaint',
+          'refund', 'supplier', 'stock', 'expense'
+        ];
+      }
+
+      allow read: if isApprovedAdmin() && validRecordType();
+      allow create: if isApprovedAdmin()
+        && validRecordType()
+        && request.resource.data.keys().hasOnly(['value'])
+        && request.resource.data.value is int
+        && request.resource.data.value == 1;
+      allow update: if isApprovedAdmin()
+        && validRecordType()
+        && request.resource.data.keys().hasOnly(['value'])
+        && request.resource.data.value is int
+        && resource.data.value is int
+        && request.resource.data.value == resource.data.value + 1;
+      allow delete: if false;
+    }
+
+
+
+    // Global service switches are owned by Admin and work independently of AI automation.
+    match /serviceControls/current {
+      allow read: if true;
+      allow create, update: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly([
+          'food','work','pandit','marriage','catering','vehicle','room',
+          'workerRegistration','restaurantMarketplace','shop','intelligentEnabled','updatedAt'
+        ])
+        && request.resource.data.updatedAt == request.time
+        && (!request.resource.data.keys().hasAny(['food']) || request.resource.data.food is bool)
+        && (!request.resource.data.keys().hasAny(['work']) || request.resource.data.work is bool)
+        && (!request.resource.data.keys().hasAny(['pandit']) || request.resource.data.pandit is bool)
+        && (!request.resource.data.keys().hasAny(['marriage']) || request.resource.data.marriage is bool)
+        && (!request.resource.data.keys().hasAny(['catering']) || request.resource.data.catering is bool)
+        && (!request.resource.data.keys().hasAny(['vehicle']) || request.resource.data.vehicle is bool)
+        && (!request.resource.data.keys().hasAny(['room']) || request.resource.data.room is bool)
+        && (!request.resource.data.keys().hasAny(['workerRegistration']) || request.resource.data.workerRegistration is bool)
+        && (!request.resource.data.keys().hasAny(['restaurantMarketplace']) || request.resource.data.restaurantMarketplace is bool)
+        && (!request.resource.data.keys().hasAny(['shop']) || request.resource.data.shop is bool)
+        && (!request.resource.data.keys().hasAny(['intelligentEnabled']) || request.resource.data.intelligentEnabled is bool);
+      allow delete: if false;
+    }
+
+    // Food delivery city availability is controlled by Admin, independently of AI services.
+    match /foodCityControls/{cityId} {
+      allow read: if true;
+      allow create, update: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['city', 'enabled', 'updatedAt'])
+        && request.resource.data.city is string
+        && request.resource.data.city.size() > 0
+        && request.resource.data.city.size() <= 100
+        && request.resource.data.enabled is bool
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Restaurant partners: each Indian food business owns its application.
+    match /restaurantPartners/{ownerUid} {
+      allow get: if isApprovedAdmin() || (signedIn() && request.auth.uid == ownerUid);
+      allow list: if isApprovedAdmin();
+      allow create: if signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.uid == ownerUid
+        && request.resource.data.keys().hasOnly(['ownerUid', 'businessName', 'ownerName', 'phone', 'state', 'city', 'address', 'fssaiNumber', 'businessType', 'status', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['ownerUid', 'businessName', 'ownerName', 'phone', 'state', 'city', 'address', 'fssaiNumber', 'businessType', 'status', 'createdAt', 'updatedAt'])
+        && request.resource.data.ownerUid == ownerUid
+        && request.resource.data.businessName is string
+        && request.resource.data.businessName.size() >= 2
+        && request.resource.data.businessName.size() <= 100
+        && request.resource.data.ownerName is string
+        && request.resource.data.ownerName.size() >= 2
+        && request.resource.data.ownerName.size() <= 100
+        && request.resource.data.phone.matches('^[6-9][0-9]{9}$')
+        && request.resource.data.state is string
+        && request.resource.data.state.size() > 0
+        && request.resource.data.city is string
+        && request.resource.data.city.size() > 0
+        && request.resource.data.address is string
+        && request.resource.data.address.size() >= 8
+        && request.resource.data.address.size() <= 500
+        && request.resource.data.fssaiNumber.matches('^[0-9]{14}$')
+        && request.resource.data.businessType in ['restaurant', 'hotel', 'cloud_kitchen', 'food_shop']
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewNote', 'updatedAt'])
+        && request.resource.data.status in ['pending', 'approved', 'rejected', 'paused']
+        && (!request.resource.data.keys().hasAny(['reviewNote']) || request.resource.data.reviewNote is string)
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Seller listings stay hidden until approved by an administrator.
+    match /restaurantProducts/{productId} {
+      allow get, list: if isApprovedAdmin()
+        || (signedIn() && resource.data.ownerUid == request.auth.uid)
+        || resource.data.status == 'approved';
+      allow create: if signedIn()
+        && request.auth.token.email_verified == true
+        && request.resource.data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/restaurantPartners/$(request.auth.uid)).data.status == 'approved'
+        && request.resource.data.keys().hasOnly(['id', 'ownerUid', 'businessName', 'city', 'state', 'name', 'description', 'categoryId', 'price', 'imageUrl', 'vegetarian', 'status', 'available', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['id', 'ownerUid', 'businessName', 'name', 'description', 'categoryId', 'price', 'imageUrl', 'vegetarian', 'status', 'available', 'createdAt', 'updatedAt'])
+        && request.resource.data.id == productId
+        && request.resource.data.businessName == get(/databases/$(database)/documents/restaurantPartners/$(request.auth.uid)).data.businessName
+        && request.resource.data.city is string
+        && request.resource.data.city.size() > 0
+        && request.resource.data.city.size() <= 100
+        && request.resource.data.state is string
+        && request.resource.data.state.size() > 0
+        && request.resource.data.state.size() <= 100
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 500
+        && request.resource.data.categoryId is string
+        && request.resource.data.categoryId.size() > 0
+        && request.resource.data.price is number
+        && request.resource.data.price > 0
+        && request.resource.data.price <= 1000000
+        && request.resource.data.imageUrl is string
+        && request.resource.data.imageUrl.size() <= 2000
+        && request.resource.data.vegetarian == true
+        && request.resource.data.status == 'pending'
+        && request.resource.data.available == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'available', 'reviewNote', 'updatedAt'])
+        && request.resource.data.status in ['pending', 'approved', 'rejected', 'paused']
+        && request.resource.data.available is bool
+        && (request.resource.data.status != 'approved' || request.resource.data.available == true)
+        && (!request.resource.data.keys().hasAny(['reviewNote']) || request.resource.data.reviewNote is string)
+        && request.resource.data.updatedAt == request.time;
+      allow update: if signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'categoryId', 'price', 'imageUrl', 'updatedAt'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.available == false
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 500
+        && request.resource.data.categoryId is string
+        && request.resource.data.price is number
+        && request.resource.data.price > 0
+        && request.resource.data.price <= 1000000
+        && request.resource.data.imageUrl is string
+        && request.resource.data.imageUrl.size() <= 2000
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Cloud product catalogue. Only approved admins may create or modify
+    // products; signed-in customers may read products marked available.
+    match /products/{productId} {
+      allow read: if isApprovedAdmin() || resource.data.available == true;
+      allow create: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly([
+          'id', 'name', 'description', 'categoryId', 'price',
+          'available', 'imageUrl', 'discountPercent', 'createdAt', 'updatedAt', 'createdBy', 'legacyId'
+        ])
+        && request.resource.data.keys().hasAll([
+          'id', 'name', 'description', 'categoryId', 'price',
+          'available', 'createdAt', 'updatedAt', 'createdBy'
+        ])
+        && (!request.resource.data.keys().hasAny(['legacyId']) || request.resource.data.legacyId is string)
+        && (!request.resource.data.keys().hasAny(['imageUrl']) || request.resource.data.imageUrl is string)
+        && (!request.resource.data.keys().hasAny(['discountPercent']) || (request.resource.data.discountPercent is int && request.resource.data.discountPercent >= 0 && request.resource.data.discountPercent <= 100))
+        && request.resource.data.id == productId
+        && request.resource.data.name is string
+        && request.resource.data.description is string
+        && request.resource.data.categoryId is string
+        && request.resource.data.price is number
+        && request.resource.data.price > 0
+        && request.resource.data.available is bool
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'description', 'categoryId', 'price', 'available', 'imageUrl', 'discountPercent', 'updatedAt'])
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.name is string
+        && request.resource.data.description is string
+        && request.resource.data.categoryId is string
+        && request.resource.data.price is number
+        && request.resource.data.price > 0
+        && request.resource.data.available is bool
+        && (!request.resource.data.keys().hasAny(['imageUrl']) || request.resource.data.imageUrl is string)
+        && (!request.resource.data.keys().hasAny(['discountPercent']) || (request.resource.data.discountPercent is int && request.resource.data.discountPercent >= 0 && request.resource.data.discountPercent <= 100))
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Public category visibility; only approved Admins can change it.
+    match /categorySettings/current {
+      allow read: if true;
+      allow create, update: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['visibleCategoryIds', 'updatedAt'])
+        && request.resource.data.visibleCategoryIds is list
+        && request.resource.data.visibleCategoryIds.size() >= 1
+        && request.resource.data.visibleCategoryIds.size() <= 8
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Current published campaign poster. The app stores a size-limited image.
+    match /publishedPosters/current {
+      allow read: if true;
+      allow create, update: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['title', 'imageBase64', 'active', 'updatedAt'])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 100
+        && request.resource.data.imageBase64 is string
+        && request.resource.data.imageBase64.size() <= 700000
+        && request.resource.data.active is bool
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Public payment instructions; only approved admins may change them.
+    match /paymentSettings/current {
+      allow read: if true;
+      allow create, update: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['upiId', 'qrBase64', 'payeeName', 'bankName', 'accountName', 'accountNumber', 'ifsc', 'paypalAccountEmail', 'paypalPaymentLink'])
+        && request.resource.data.upiId is string
+        && request.resource.data.upiId.size() <= 150
+        && request.resource.data.qrBase64 is string
+        && request.resource.data.qrBase64.size() <= 800000
+        && request.resource.data.payeeName is string
+        && request.resource.data.payeeName.size() > 0
+        && request.resource.data.payeeName.size() <= 100
+        && request.resource.data.bankName is string
+        && request.resource.data.bankName.size() <= 100
+        && request.resource.data.accountName is string
+        && request.resource.data.accountName.size() <= 100
+        && request.resource.data.accountNumber is string
+        && request.resource.data.accountNumber.size() <= 40
+        && request.resource.data.ifsc is string
+        && request.resource.data.ifsc.size() <= 20
+        && (!request.resource.data.keys().hasAny(['paypalAccountEmail']) || (request.resource.data.paypalAccountEmail is string && request.resource.data.paypalAccountEmail.size() <= 200))
+        && (!request.resource.data.keys().hasAny(['paypalPaymentLink']) || (request.resource.data.paypalPaymentLink is string && request.resource.data.paypalPaymentLink.size() <= 2000));
+      allow delete: if false;
+    }
+
+    // Customer orders are submitted by the authenticated customer and are visible
+    // only to that customer and the two approved owner accounts.
+    match /orders/{orderId} {
+      allow get, list: if isApprovedAdmin()
+        || (signedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if signedIn()
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly([
+          'uid', 'customerEmail', 'customerName', 'customerPhone',
+          'deliveryAddress', 'deliveryLatitude', 'deliveryLongitude', 'items', 'total', 'itemCount', 'utr',
+          'orderStatus', 'paymentStatus', 'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'uid', 'customerEmail', 'customerName', 'customerPhone',
+          'deliveryAddress', 'deliveryLatitude', 'deliveryLongitude', 'items', 'total', 'itemCount', 'utr',
+          'orderStatus', 'paymentStatus', 'createdAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.customerEmail == request.auth.token.email
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() > 0
+        && request.resource.data.customerName.size() <= 100
+        && request.resource.data.customerPhone is string
+        && request.resource.data.customerPhone.matches('^[6-9][0-9]{9}$')
+        && request.resource.data.deliveryAddress is string
+        && request.resource.data.deliveryAddress.size() >= 8
+        && request.resource.data.deliveryAddress.size() <= 500
+        && request.resource.data.deliveryLatitude is number
+        && request.resource.data.deliveryLatitude >= 29.82
+        && request.resource.data.deliveryLatitude <= 30.00
+        && request.resource.data.deliveryLongitude is number
+        && request.resource.data.deliveryLongitude >= 77.95
+        && request.resource.data.deliveryLongitude <= 78.25
+        && request.resource.data.items is list
+        && request.resource.data.items.size() > 0
+        && request.resource.data.items.size() <= 40
+        && request.resource.data.total is number
+        && request.resource.data.total > 0
+        && request.resource.data.itemCount is int
+        && request.resource.data.itemCount > 0
+        && request.resource.data.utr is string
+        && request.resource.data.utr.matches('^[0-9]{8,20}$')
+        && request.resource.data.orderStatus == 'new'
+        && request.resource.data.paymentStatus == 'pending_verification'
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['orderStatus', 'paymentStatus', 'completedAt', 'updatedAt'])
+        && request.resource.data.orderStatus in ['new', 'accepted', 'rejected', 'completed']
+        && request.resource.data.paymentStatus in ['pending_verification', 'verified', 'rejected']
+        && (!request.resource.data.keys().hasAny(['completedAt']) || request.resource.data.completedAt is timestamp)
+        && (request.resource.data.orderStatus != 'completed'
+          || (request.resource.data.paymentStatus == 'verified'
+            && request.resource.data.completedAt == request.time))
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+
+      match /paymentProof/{proofId} {
+        allow get, list: if isApprovedAdmin()
+          || (signedIn()
+            && get(/databases/$(database)/documents/orders/$(orderId)).data.uid == request.auth.uid);
+        allow create: if signedIn()
+          && request.auth.token.email_verified == true
+          && proofId == 'submission'
+          && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid', 'imageBase64', 'contentType', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.imageBase64 is string
+          && request.resource.data.imageBase64.size() <= 900000
+          && request.resource.data.contentType in ['image/jpeg', 'image/png', 'image/webp']
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    match /customers/{uid} {
+      // Customers can read only their own profile. Verified approved admins
+      // may read customer profiles for owner-side administration.
+      allow get: if (signedIn() && request.auth.uid == uid) || isApprovedAdmin();
+      allow list: if isApprovedAdmin();
+
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+          'uid', 'email', 'name', 'phone', 'dateOfBirth',
+          'gender', 'customerNumber', 'createdAt',
+          'homeAddress', 'homeLatitude', 'homeLongitude'
+        ])
+        && request.resource.data.keys().hasAll([
+          'uid', 'email', 'name', 'phone', 'dateOfBirth',
+          'gender', 'customerNumber', 'createdAt'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name is string
+        && request.resource.data.phone is string
+        && request.resource.data.dateOfBirth is string
+        && request.resource.data.gender in ['महिला', 'पुरुष', 'अन्य', 'बताना नहीं चाहते']
+        && request.resource.data.customerNumber is int
+        && request.resource.data.customerNumber > 0
+        && (!request.resource.data.keys().hasAny(['homeAddress']) || request.resource.data.homeAddress is string)
+        && (!request.resource.data.keys().hasAny(['homeLatitude']) || (request.resource.data.homeLatitude is number && request.resource.data.homeLatitude >= 6 && request.resource.data.homeLatitude <= 38))
+        && (!request.resource.data.keys().hasAny(['homeLongitude']) || (request.resource.data.homeLongitude is number && request.resource.data.homeLongitude >= 68 && request.resource.data.homeLongitude <= 98))
+        && getAfter(
+          /databases/$(database)/documents/system/customerCounter
+        ).data.value == request.resource.data.customerNumber
+        && request.resource.data.createdAt == request.time;
+
+      // Both the owner and an approved admin may correct profile fields only.
+      // UID, email, sequential customer number and creation timestamp stay immutable.
+      allow update: if (
+          signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly([
+              'name', 'phone', 'dateOfBirth', 'gender',
+              'homeAddress', 'homeLatitude', 'homeLongitude',
+              'cashbackUpiId', 'cashbackQrBase64', 'cashbackDetailsUpdatedAt'
+            ])
+          && request.resource.data.name is string
+          && request.resource.data.phone is string
+          && request.resource.data.dateOfBirth is string
+          && request.resource.data.gender in ['महिला', 'पुरुष', 'अन्य', 'बताना नहीं चाहते']
+          && (!request.resource.data.keys().hasAny(['homeAddress']) || request.resource.data.homeAddress is string)
+          && (!request.resource.data.keys().hasAny(['homeLatitude']) || (request.resource.data.homeLatitude is number && request.resource.data.homeLatitude >= 6 && request.resource.data.homeLatitude <= 38))
+          && (!request.resource.data.keys().hasAny(['homeLongitude']) || (request.resource.data.homeLongitude is number && request.resource.data.homeLongitude >= 68 && request.resource.data.homeLongitude <= 98))
+          && (!request.resource.data.keys().hasAny(['cashbackUpiId']) || (request.resource.data.cashbackUpiId is string && request.resource.data.cashbackUpiId.size() <= 150))
+          && (!request.resource.data.keys().hasAny(['cashbackQrBase64']) || (request.resource.data.cashbackQrBase64 is string && request.resource.data.cashbackQrBase64.size() <= 400000))
+          && (!request.resource.data.keys().hasAny(['cashbackDetailsUpdatedAt']) || request.resource.data.cashbackDetailsUpdatedAt == request.time)
+        ) || (
+          isApprovedAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'phone', 'dateOfBirth', 'gender'])
+          && request.resource.data.name is string
+          && request.resource.data.phone is string
+          && request.resource.data.dateOfBirth is string
+          && request.resource.data.gender in ['महिला', 'पुरुष', 'अन्य', 'बताना नहीं चाहते']
+        );
+
+      allow delete: if false;
+    }
+    // Customer catering requests are saved for owner-side review.
+    match /cateringBookings/{bookingId} {
+      allow get, list: if isApprovedAdmin()
+        || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly([
+          'uid', 'customerEmail', 'customerName', 'customerPhone',
+          'serviceType', 'eventType', 'eventDate', 'guestCount',
+          'needHalwai', 'menu', 'eventAddress', 'eventLatitude',
+          'eventLongitude', 'notes', 'paymentUtr', 'paymentProofAttached',
+          'bookingStatus', 'paymentStatus', 'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'uid', 'customerEmail', 'customerName', 'customerPhone',
+          'serviceType', 'eventType', 'eventDate', 'guestCount',
+          'needHalwai', 'menu', 'eventAddress', 'eventLatitude',
+          'eventLongitude', 'notes', 'paymentUtr', 'paymentProofAttached',
+          'bookingStatus', 'paymentStatus', 'createdAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.customerEmail == request.auth.token.email
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() > 0
+        && request.resource.data.customerName.size() <= 100
+        && request.resource.data.customerPhone is string
+        && request.resource.data.customerPhone.matches('^[6-9][0-9]{9}$')
+        && request.resource.data.serviceType is string
+        && request.resource.data.eventType is string
+        && request.resource.data.eventDate is timestamp
+        && request.resource.data.guestCount is int
+        && request.resource.data.guestCount > 0
+        && request.resource.data.needHalwai is bool
+        && request.resource.data.menu is map
+        && request.resource.data.menu.size() <= 40
+        && request.resource.data.eventAddress is string
+        && request.resource.data.eventAddress.size() > 0
+        && request.resource.data.eventLatitude is number
+        && request.resource.data.eventLatitude >= 6
+        && request.resource.data.eventLatitude <= 38
+        && request.resource.data.eventLongitude is number
+        && request.resource.data.eventLongitude >= 68
+        && request.resource.data.eventLongitude <= 98
+        && request.resource.data.notes is string
+        && request.resource.data.notes.size() <= 1000
+        && request.resource.data.paymentUtr is string
+        && request.resource.data.paymentUtr.size() <= 30
+        && request.resource.data.paymentProofAttached == false
+        && request.resource.data.bookingStatus == 'pending'
+        && request.resource.data.paymentStatus == 'unpaid'
+        && request.resource.data.createdAt == request.time;
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['bookingStatus', 'paymentStatus', 'paymentAmount', 'adminNotes', 'updatedAt', 'assignedProviderId', 'assignedProviderName', 'assignedProviderPhone', 'assignedProviderRate'])
+        && request.resource.data.bookingStatus in ['pending', 'contacted', 'confirmed', 'rejected', 'completed']
+        && request.resource.data.paymentStatus in ['unpaid', 'pending_verification', 'verified', 'rejected']
+        && (!request.resource.data.keys().hasAny(['paymentAmount']) ||
+          (request.resource.data.paymentAmount is number
+            && request.resource.data.paymentAmount > 0
+            && request.resource.data.paymentAmount <= 1000000))
+        && (!request.resource.data.keys().hasAny(['adminNotes']) || request.resource.data.adminNotes is string)
+        && (!request.resource.data.keys().hasAny(['assignedProviderId']) || (request.resource.data.assignedProviderId is string && request.resource.data.assignedProviderId.size() <= 128))
+        && (!request.resource.data.keys().hasAny(['assignedProviderName']) || (request.resource.data.assignedProviderName is string && request.resource.data.assignedProviderName.size() <= 120))
+        && (!request.resource.data.keys().hasAny(['assignedProviderPhone']) || (request.resource.data.assignedProviderPhone is string && request.resource.data.assignedProviderPhone.matches('^[6-9][0-9]{9}$')))
+        && (!request.resource.data.keys().hasAny(['assignedProviderRate']) || (request.resource.data.assignedProviderRate is string && request.resource.data.assignedProviderRate.size() <= 100))
+        && request.resource.data.updatedAt == request.time;
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && resource.data.bookingStatus == 'confirmed'
+        && resource.data.paymentAmount is number
+        && resource.data.paymentAmount > 0
+        && resource.data.paymentStatus in ['unpaid', 'rejected']
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['paymentUtr', 'paymentStatus', 'updatedAt'])
+        && request.resource.data.paymentUtr is string
+        && request.resource.data.paymentUtr.matches('^[0-9]{8,20}$')
+        && request.resource.data.paymentStatus == 'pending_verification'
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Haridwar vehicle and room booking requests. Customers may create and
+    // read only their own requests; approved admins review and update status.
+    match /haridwarTravelBookings/{bookingId} {
+      allow get, list: if isApprovedAdmin()
+        || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly([
+          'uid', 'customerEmail', 'customerName', 'customerPhone', 'city',
+          'bookingType', 'vehicleType', 'pickupLocation', 'pickupLatitude', 'pickupLongitude',
+          'dropLocation', 'dropLatitude', 'dropLongitude', 'locationSource',
+          'roomType', 'startDate', 'endDate', 'travelTime', 'peopleCount',
+          'roomCount', 'notes', 'bookingStatus', 'adminNote', 'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'uid', 'customerEmail', 'customerName', 'customerPhone', 'city',
+          'bookingType', 'vehicleType', 'pickupLocation', 'dropLocation',
+          'roomType', 'startDate', 'endDate', 'travelTime', 'peopleCount',
+          'roomCount', 'notes', 'bookingStatus', 'adminNote', 'createdAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.customerEmail == request.auth.token.email
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() > 0
+        && request.resource.data.customerName.size() <= 100
+        && request.resource.data.customerPhone is string
+        && request.resource.data.customerPhone.matches('^[6-9][0-9]{9}$')
+        && request.resource.data.city == 'Haridwar'
+        && request.resource.data.bookingType in ['vehicle', 'room']
+        && request.resource.data.vehicleType is string
+        && request.resource.data.pickupLocation is string
+        && request.resource.data.dropLocation is string
+        && request.resource.data.locationSource is string
+        && request.resource.data.roomType is string
+        && request.resource.data.startDate is timestamp
+        && request.resource.data.endDate is timestamp
+        && request.resource.data.travelTime is string
+        && request.resource.data.peopleCount is int
+        && request.resource.data.peopleCount >= 0
+        && request.resource.data.roomCount is int
+        && request.resource.data.roomCount >= 0
+        && request.resource.data.notes is string
+        && request.resource.data.notes.size() <= 1000
+        && request.resource.data.bookingStatus == 'pending'
+        && request.resource.data.adminNote == ''
+        && request.resource.data.createdAt == request.time
+        && (request.resource.data.bookingType != 'vehicle'
+          || (request.resource.data.vehicleType.size() > 0
+            && request.resource.data.pickupLocation.size() > 0
+            && request.resource.data.dropLocation.size() > 0
+            && request.resource.data.locationSource == 'gps_map_pin'
+            && request.resource.data.pickupLatitude is number
+            && request.resource.data.pickupLatitude >= 6
+            && request.resource.data.pickupLatitude <= 38
+            && request.resource.data.pickupLongitude is number
+            && request.resource.data.pickupLongitude >= 68
+            && request.resource.data.pickupLongitude <= 98
+            && request.resource.data.dropLatitude is number
+            && request.resource.data.dropLatitude >= 6
+            && request.resource.data.dropLatitude <= 38
+            && request.resource.data.dropLongitude is number
+            && request.resource.data.dropLongitude >= 68
+            && request.resource.data.dropLongitude <= 98
+            && request.resource.data.peopleCount > 0))
+        && (request.resource.data.bookingType != 'room'
+          || (request.resource.data.roomType.size() > 0
+            && request.resource.data.roomCount > 0
+            && request.resource.data.endDate > request.resource.data.startDate));
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['bookingStatus', 'adminNote', 'updatedAt', 'paymentAmount', 'paymentStatus', 'assignedProviderId', 'assignedProviderName', 'assignedProviderPhone', 'assignedProviderRate'])
+        && request.resource.data.bookingStatus in ['pending', 'contacted', 'confirmed', 'rejected', 'completed']
+        && request.resource.data.adminNote is string
+        && request.resource.data.adminNote.size() <= 1000
+        && (!request.resource.data.keys().hasAny(['paymentAmount']) ||
+          (request.resource.data.paymentAmount is number && request.resource.data.paymentAmount > 0 && request.resource.data.paymentAmount <= 1000000))
+        && (!request.resource.data.keys().hasAny(['paymentStatus']) ||
+          request.resource.data.paymentStatus in ['unpaid', 'pending_verification', 'verified', 'rejected'])
+        && (!request.resource.data.keys().hasAny(['assignedProviderId']) || (request.resource.data.assignedProviderId is string && request.resource.data.assignedProviderId.size() <= 128))
+        && (!request.resource.data.keys().hasAny(['assignedProviderName']) || (request.resource.data.assignedProviderName is string && request.resource.data.assignedProviderName.size() <= 120))
+        && (!request.resource.data.keys().hasAny(['assignedProviderPhone']) || (request.resource.data.assignedProviderPhone is string && request.resource.data.assignedProviderPhone.matches('^[6-9][0-9]{9}$')))
+        && (!request.resource.data.keys().hasAny(['assignedProviderRate']) || (request.resource.data.assignedProviderRate is string && request.resource.data.assignedProviderRate.size() <= 100))
+        && request.resource.data.updatedAt == request.time;
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && resource.data.bookingStatus == 'confirmed'
+        && resource.data.paymentAmount is number
+        && resource.data.paymentAmount > 0
+        && (!resource.data.keys().hasAny(['paymentStatus']) || resource.data.paymentStatus == 'rejected')
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['paymentUtr', 'paymentStatus', 'updatedAt'])
+        && request.resource.data.paymentUtr is string
+        && request.resource.data.paymentUtr.matches('^[0-9]{8,20}$')
+        && request.resource.data.paymentStatus == 'pending_verification'
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Special service work requests: customers can submit and read only their own requests.
+    match /specialServiceBookings/{bookingId} {
+      allow get, list: if isApprovedAdmin() || (signedIn() && (resource.data.uid == request.auth.uid || resource.data.workerUid == request.auth.uid));
+      allow create: if signedIn()
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly([
+          'uid', 'customerEmail', 'customerName', 'customerPhone', 'serviceCategory',
+          'workType', 'description', 'serviceAddress', 'serviceLatitude',
+          'serviceLongitude', 'preferredDate', 'bookingStatus', 'adminNotes',
+          'platformRole', 'membershipCardId', 'customerFeePercent', 'workerFeePercent', 'jobAmount',
+          'customerConfirmed', 'workerConfirmed', 'feeStatus', 'paymentAmount', 'paymentStatus', 'paymentUtr', 'termsAccepted',
+          'termsVersion', 'termsAcceptedAt', 'createdAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.customerEmail == request.auth.token.email
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() > 0
+        && request.resource.data.customerName.size() <= 100
+        && request.resource.data.customerPhone is string
+        && request.resource.data.customerPhone.matches('^[6-9][0-9]{9}$')
+        && request.resource.data.serviceCategory is string
+        && request.resource.data.workType is string
+        && request.resource.data.description is string
+        && request.resource.data.description.size() >= 5
+        && request.resource.data.description.size() <= 1500
+        && request.resource.data.serviceAddress is string
+        && request.resource.data.serviceAddress.size() > 0
+        && request.resource.data.serviceAddress.size() <= 500
+        && request.resource.data.serviceLatitude is number
+        && request.resource.data.serviceLatitude >= 6
+        && request.resource.data.serviceLatitude <= 38
+        && request.resource.data.serviceLongitude is number
+        && request.resource.data.serviceLongitude >= 68
+        && request.resource.data.serviceLongitude <= 98
+        && request.resource.data.preferredDate is timestamp
+        && request.resource.data.bookingStatus == 'pending'
+        && request.resource.data.adminNotes == ''
+        && request.resource.data.platformRole == 'facilitator_only'
+        && request.resource.data.membershipCardId is string
+        && request.resource.data.customerFeePercent is number
+        && request.resource.data.workerFeePercent == 0
+        && (
+          (exists(/databases/$(database)/documents/membershipCards/$(request.auth.uid))
+            && get(/databases/$(database)/documents/membershipCards/$(request.auth.uid)).data.tier == 'classic'
+            && get(/databases/$(database)/documents/membershipCards/$(request.auth.uid)).data.status == 'active'
+            && request.resource.data.customerFeePercent == 0
+            && request.resource.data.membershipCardId == get(/databases/$(database)/documents/membershipCards/$(request.auth.uid)).data.cardId)
+          ||
+          ((!exists(/databases/$(database)/documents/membershipCards/$(request.auth.uid))
+            || get(/databases/$(database)/documents/membershipCards/$(request.auth.uid)).data.tier != 'classic'
+            || get(/databases/$(database)/documents/membershipCards/$(request.auth.uid)).data.status != 'active')
+            && request.resource.data.customerFeePercent == 20
+            && request.resource.data.membershipCardId == '')
+        )
+        && request.resource.data.jobAmount == 0
+        && request.resource.data.customerConfirmed == false
+        && request.resource.data.workerConfirmed == false
+        && request.resource.data.feeStatus == 'not_due'
+        && request.resource.data.termsAccepted == true
+        && request.resource.data.termsVersion == 'service-facilitation-v1'
+        && request.resource.data.termsAcceptedAt == request.time
+        && request.resource.data.createdAt == request.time;
+      allow update: if (isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bookingStatus', 'adminNotes', 'updatedAt', 'jobAmount', 'customerConfirmed', 'workerConfirmed', 'feeStatus', 'paymentAmount', 'paymentStatus', 'paymentUtr', 'customerFeePercent', 'workerFeePercent', 'customerFeeAmount', 'workerFeeAmount', 'assignedWorkerId', 'assignedWorkerName', 'assignedWorkerPhone', 'workerUid'])
+        && request.resource.data.bookingStatus in ['pending', 'contacted', 'confirmed', 'rejected', 'completed']
+        && request.resource.data.adminNotes is string
+        && request.resource.data.adminNotes.size() <= 1000
+        && request.resource.data.jobAmount is number && request.resource.data.jobAmount >= 0 && request.resource.data.jobAmount <= 10000000
+        && request.resource.data.customerConfirmed is bool
+        && request.resource.data.workerConfirmed is bool
+        && request.resource.data.customerFeePercent == resource.data.customerFeePercent
+        && request.resource.data.workerFeePercent == resource.data.workerFeePercent
+        && request.resource.data.feeStatus in ['not_due', 'due', 'paid', 'waived']
+        && (!request.resource.data.keys().hasAny(['paymentAmount']) || (request.resource.data.paymentAmount is number && request.resource.data.paymentAmount > 0 && request.resource.data.paymentAmount <= 1000000))
+        && (!request.resource.data.keys().hasAny(['paymentStatus']) || request.resource.data.paymentStatus in ['unpaid', 'pending_verification', 'verified', 'rejected'])
+        && (!request.resource.data.keys().hasAny(['paymentUtr']) || (request.resource.data.paymentUtr is string && request.resource.data.paymentUtr.size() <= 40))
+        && (!request.resource.data.keys().hasAny(['customerFeeAmount']) || (request.resource.data.customerFeeAmount is number && request.resource.data.customerFeeAmount >= 0))
+        && (!request.resource.data.keys().hasAny(['workerFeeAmount']) || (request.resource.data.workerFeeAmount is number && request.resource.data.workerFeeAmount >= 0))
+        && (!request.resource.data.keys().hasAny(['assignedWorkerId']) || request.resource.data.assignedWorkerId is string)
+        && (!request.resource.data.keys().hasAny(['assignedWorkerName']) || request.resource.data.assignedWorkerName is string)
+        && (!request.resource.data.keys().hasAny(['assignedWorkerPhone']) || request.resource.data.assignedWorkerPhone is string)
+        && (!request.resource.data.keys().hasAny(['workerUid']) || request.resource.data.workerUid is string)
+        && (request.resource.data.feeStatus != 'due' || (request.resource.data.bookingStatus == 'completed' && request.resource.data.jobAmount > 0 && request.resource.data.customerConfirmed && request.resource.data.workerConfirmed))
+        && request.resource.data.updatedAt == request.time)
+        || (signedIn()
+          && resource.data.uid == request.auth.uid
+          && resource.data.bookingStatus == 'confirmed'
+          && resource.data.customerConfirmed == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['customerConfirmed', 'updatedAt'])
+          && request.resource.data.customerConfirmed == true
+          && request.resource.data.updatedAt == request.time)
+        || (signedIn()
+          && resource.data.uid == request.auth.uid
+          && resource.data.bookingStatus == 'confirmed'
+          && resource.data.paymentAmount is number
+          && resource.data.paymentAmount > 0
+          && (!resource.data.keys().hasAny(['paymentStatus']) || resource.data.paymentStatus in ['unpaid', 'rejected'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paymentUtr', 'paymentStatus', 'updatedAt'])
+          && request.resource.data.paymentUtr is string
+          && request.resource.data.paymentUtr.matches('^[A-Za-z0-9-]{8,40}$')
+          && request.resource.data.paymentStatus == 'pending_verification'
+          && request.resource.data.updatedAt == request.time)
+        || (signedIn()
+          && resource.data.workerUid == request.auth.uid
+          && resource.data.bookingStatus == 'confirmed'
+          && resource.data.workerConfirmed == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['workerConfirmed', 'updatedAt'])
+          && request.resource.data.workerConfirmed == true
+          && request.resource.data.updatedAt == request.time);
+      allow delete: if false;
+    }
+
+    // Vehicle, room and catering providers: only Admin-approved providers are eligible for proposals.
+    match /serviceProviders/{providerId} {
+      allow get: if isApprovedAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow list: if isApprovedAdmin();
+      allow create: if signedIn()
+        && request.auth.token.email_verified == true
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid','providerType','name','phone','city','serviceArea','serviceDetails','expectedRate','status','adminNotes','createdAt'])
+        && request.resource.data.providerType in ['vehicle','room','catering']
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 120
+        && request.resource.data.phone is string
+        && request.resource.data.phone.matches('^[6-9][0-9]{9}$')
+        && request.resource.data.city is string
+        && request.resource.data.city.size() >= 2
+        && request.resource.data.city.size() <= 100
+        && request.resource.data.serviceArea is string
+        && request.resource.data.serviceArea.size() >= 2
+        && request.resource.data.serviceArea.size() <= 300
+        && request.resource.data.serviceDetails is string
+        && request.resource.data.serviceDetails.size() >= 5
+        && request.resource.data.serviceDetails.size() <= 2000
+        && request.resource.data.expectedRate is string
+        && request.resource.data.expectedRate.size() <= 100
+        && request.resource.data.status == 'pending'
+        && request.resource.data.adminNotes == ''
+        && request.resource.data.createdAt == request.time;
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','adminNotes','updatedAt'])
+        && request.resource.data.status in ['pending','approved','rejected','paused']
+        && request.resource.data.adminNotes is string
+        && request.resource.data.adminNotes.size() <= 500
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /serviceWorkers/{workerId} {
+      allow get, list: if isApprovedAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly([
+          'uid', 'customerName', 'phone', 'email', 'category', 'skills',
+          'experienceYears', 'serviceArea', 'expectedRate', 'status', 'adminNotes',
+          'termsAccepted', 'termsVersion', 'termsAcceptedAt', 'platformRole', 'performanceRecord', 'createdAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() > 0
+        && request.resource.data.customerName.size() <= 100
+        && request.resource.data.phone is string
+        && request.resource.data.phone.matches('^[6-9][0-9]{9}$')
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.category is string
+        && request.resource.data.skills is string
+        && request.resource.data.skills.size() >= 3
+        && request.resource.data.skills.size() <= 1000
+        && request.resource.data.experienceYears is int
+        && request.resource.data.experienceYears >= 0
+        && request.resource.data.experienceYears <= 60
+        && request.resource.data.serviceArea is string
+        && request.resource.data.serviceArea.size() >= 2
+        && request.resource.data.serviceArea.size() <= 300
+        && request.resource.data.expectedRate is string
+        && request.resource.data.expectedRate.size() <= 100
+        && request.resource.data.status == 'pending'
+        && request.resource.data.adminNotes == ''
+        && request.resource.data.termsAccepted == true
+        && request.resource.data.termsVersion == 'service-facilitation-v1'
+        && request.resource.data.termsAcceptedAt == request.time
+        && request.resource.data.platformRole == 'independent_provider'
+        && request.resource.data.performanceRecord == 'new'
+        && request.resource.data.createdAt == request.time;
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt', 'performanceRecord'])
+        && request.resource.data.status in ['pending', 'approved', 'rejected', 'paused']
+        && request.resource.data.performanceRecord in ['new', 'reliable', 'top_rated', 'warning', 'suspended']
+        && request.resource.data.adminNotes is string
+        && request.resource.data.adminNotes.size() <= 1000
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Marriage introduction profiles are private; only the owner and admins can read them.
+    match /marriageProfiles/{profileId} {
+      allow get, list: if isApprovedAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly([
+          'uid', 'name', 'phone', 'email', 'profileType', 'age',
+          'education', 'profession', 'city', 'about', 'status', 'adminNotes', 'createdAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.phone is string
+        && request.resource.data.phone.matches('^[6-9][0-9]{9}$')
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.profileType in ['वर', 'वधू']
+        && request.resource.data.age is int
+        && request.resource.data.age >= 18
+        && request.resource.data.age <= 90
+        && request.resource.data.education is string
+        && request.resource.data.education.size() > 0
+        && request.resource.data.education.size() <= 200
+        && request.resource.data.profession is string
+        && request.resource.data.profession.size() > 0
+        && request.resource.data.profession.size() <= 200
+        && request.resource.data.city is string
+        && request.resource.data.city.size() > 0
+        && request.resource.data.city.size() <= 200
+        && request.resource.data.about is string
+        && request.resource.data.about.size() <= 1500
+        && request.resource.data.status == 'pending'
+        && request.resource.data.adminNotes == ''
+        && request.resource.data.createdAt == request.time;
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt'])
+        && request.resource.data.status in ['pending', 'approved', 'rejected', 'contacted']
+        && request.resource.data.adminNotes is string
+        && request.resource.data.adminNotes.size() <= 1000
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Admin-controlled marketplace commission percentages. Customers and providers
+    // see the published rates before confirming a successful booking.
+    match /specialServiceSettings/current {
+      allow read: if signedIn();
+      allow create, update: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['customerFeePercent', 'workerFeePercent', 'updatedAt'])
+        && request.resource.data.customerFeePercent is number
+        && request.resource.data.customerFeePercent >= 0
+        && request.resource.data.customerFeePercent <= 5
+        && request.resource.data.workerFeePercent is number
+        && request.resource.data.workerFeePercent >= 0
+        && request.resource.data.workerFeePercent <= 35
+        && request.resource.data.customerFeePercent + request.resource.data.workerFeePercent >= 20
+        && request.resource.data.customerFeePercent + request.resource.data.workerFeePercent <= 35
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Public read lets every customer device apply the owner's screen visibility choices.
+    // Only the two approved owner accounts can change these settings.
+    match /systemSettings/customerScreenVisibility {
+      allow read: if true;
+      allow create, update: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['hiddenScreenIds', 'updatedAt'])
+        && request.resource.data.hiddenScreenIds is list
+        && request.resource.data.hiddenScreenIds.size() <= 3
+        && request.resource.data.hiddenScreenIds.hasOnly(['menu', 'cart', 'my_shop'])
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+
+    // One permanent Classic membership card per customer account.
+    // Only approved admins can issue or suspend cards; customers can read only their own.
+    match /membershipCards/{uid} {
+      allow get: if isApprovedAdmin() || (signedIn() && request.auth.uid == uid);
+      allow list: if isApprovedAdmin();
+      allow create: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['uid', 'customerNumber', 'cardId', 'tier', 'status', 'issuedBy', 'issuedAt', 'createdAt', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.customerNumber is int
+        && request.resource.data.customerNumber > 0
+        && request.resource.data.cardId.matches('^SKJ-CL-[0-9]{6}$')
+        && request.resource.data.tier == 'classic'
+        && request.resource.data.status == 'active'
+        && request.resource.data.issuedBy == request.auth.uid
+        && request.resource.data.issuedAt == request.time
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['active', 'suspended']
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+// Membership card design is public for customer display; only approved admins can edit it.
+    match /membershipCardSettings/{settingId} {
+      allow get: if settingId == 'current';
+      allow list: if false;
+      allow create, update: if isApprovedAdmin()
+        && settingId == 'current'
+        && request.resource.data.keys().hasOnly(['classic', 'gold', 'premium', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['classic', 'gold', 'premium', 'updatedAt'])
+        && request.resource.data.classic is map
+        && request.resource.data.gold is map
+        && request.resource.data.premium is map
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+
+    // Gemini matching proposals are visible and mutable only by the two verified admins.
+    // Gemini writes through the authenticated admin app; participants never see drafts.
+    match /matchingDrafts/{draftId} {
+      allow get, list: if isApprovedAdmin();
+      allow create: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly([
+          'serviceType','sourceAId','sourceBId','candidateId','reason',
+          'matchedCriteria','gaps','confidence','status','createdAt','updatedAt'
+        ])
+        && request.resource.data.serviceType in ['service','marriage']
+        && request.resource.data.sourceAId is string
+        && request.resource.data.sourceBId is string
+        && request.resource.data.reason is string
+        && request.resource.data.status == 'pending';
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status','confirmedMatchId','updatedAt'
+        ])
+        && request.resource.data.status in ['pending','accepted','rejected'];
+      allow delete: if isApprovedAdmin();
+    }
+
+    // Contact details are shared only after admin records both parties' consent
+    // and accepts the match. Each participant can read only their own confirmed pair.
+    match /confirmedMatches/{matchId} {
+      allow get, list: if isApprovedAdmin()
+        || (signedIn() && resource.data.partyUids is list
+          && resource.data.partyUids.hasAny([request.auth.uid]));
+      allow create: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly([
+          'serviceType','partyUids','partyA','partyB',
+          'consentRecordedByAdmin','consentRecordedByAdminUid',
+          'consentedPartyUids','consentMethod','consentRecordedAt',
+          'acceptedByAdminUid','acceptedAt','status','createdAt'
+        ])
+        && request.resource.data.serviceType in ['service','marriage']
+        && request.resource.data.partyUids is list
+        && request.resource.data.partyUids.size() == 2
+        && request.resource.data.partyUids[0] != request.resource.data.partyUids[1]
+        && request.resource.data.consentRecordedByAdmin == true
+        && request.resource.data.consentRecordedByAdminUid == request.auth.uid
+        && request.resource.data.consentedPartyUids is list
+        && request.resource.data.consentedPartyUids.size() == 2
+        && request.resource.data.consentedPartyUids.hasAll(request.resource.data.partyUids)
+        && request.resource.data.partyUids.hasAll(request.resource.data.consentedPartyUids)
+        && request.resource.data.consentMethod == 'admin_verified_separate_calls'
+        && request.resource.data.consentRecordedAt == request.time
+        && request.resource.data.acceptedByAdminUid == request.auth.uid
+        && request.resource.data.acceptedAt == request.time
+        && request.resource.data.status == 'confirmed';
+      allow update, delete: if false;
+    }
+
+
+
+    // Public contact and social links are editable only by the two verified owner admins.
+    match /contactSettings/current {
+      allow read: if true;
+      allow create, update: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly([
+          'title','message','phone','whatsapp','email','website','facebook','instagram','youtube','telegram','other',
+          'showPhone','showWhatsapp','showEmail','showWebsite','showFacebook','showInstagram','showYoutube','showTelegram','showOther','updatedAt'
+        ])
+        && request.resource.data.title is string && request.resource.data.title.size() <= 100
+        && request.resource.data.message is string && request.resource.data.message.size() <= 500
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 30
+        && request.resource.data.whatsapp is string && request.resource.data.whatsapp.size() <= 30
+        && request.resource.data.email is string && request.resource.data.email.size() <= 150
+        && request.resource.data.website is string && request.resource.data.website.size() <= 500
+        && request.resource.data.facebook is string && request.resource.data.facebook.size() <= 500
+        && request.resource.data.instagram is string && request.resource.data.instagram.size() <= 500
+        && request.resource.data.youtube is string && request.resource.data.youtube.size() <= 500
+        && request.resource.data.telegram is string && request.resource.data.telegram.size() <= 500
+        && request.resource.data.other is string && request.resource.data.other.size() <= 500
+        && request.resource.data.showPhone is bool && request.resource.data.showWhatsapp is bool
+        && request.resource.data.showEmail is bool && request.resource.data.showWebsite is bool
+        && request.resource.data.showFacebook is bool && request.resource.data.showInstagram is bool
+        && request.resource.data.showYoutube is bool && request.resource.data.showTelegram is bool
+        && request.resource.data.showOther is bool;
+      allow delete: if false;
+    }
+
+
+    // Match proposals are created by Admin only and never auto-confirm bookings.
+    match /serviceMatchProposals/{proposalId} {
+      allow get, list: if isApprovedAdmin()
+        || (signedIn() && resource.data.customerUid == request.auth.uid);
+      allow create: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['bookingCollection','bookingId','providerId','providerType','customerUid','proposalStatus','aiReason','matchedCriteria','gaps','confidence','createdAt'])
+        && request.resource.data.bookingCollection in ['haridwarTravelBookings','cateringBookings']
+        && request.resource.data.bookingId is string
+        && request.resource.data.providerId is string
+        && request.resource.data.providerType in ['vehicle','room','catering']
+        && request.resource.data.customerUid is string
+        && request.resource.data.aiReason is string
+        && request.resource.data.aiReason.size() <= 1000
+        && request.resource.data.matchedCriteria is list
+        && request.resource.data.matchedCriteria.size() <= 8
+        && request.resource.data.gaps is list
+        && request.resource.data.gaps.size() <= 8
+        && request.resource.data.confidence in ['high', 'medium', 'low']
+        && request.resource.data.proposalStatus == 'pending_admin_review'
+        && request.resource.data.createdAt == request.time
+        && get(/databases/$(database)/documents/serviceProviders/$(request.resource.data.providerId)).data.status == 'approved'
+        && get(/databases/$(database)/documents/serviceProviders/$(request.resource.data.providerId)).data.providerType == request.resource.data.providerType;
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['proposalStatus','adminDecisionNote','updatedAt'])
+        && request.resource.data.proposalStatus in ['approved','rejected','pending_admin_review']
+        && request.resource.data.updatedAt == request.time;
+      // Reject removes the proposal permanently; only verified owner Admins may delete.
+      allow delete: if isApprovedAdmin();
+    }
+
+    // Private registration for pandits, masons, labourers and other skilled workers.
+
+    // Marriage introduction profiles are private; only the owner and admins can read them.
+
+    // Admin-controlled marketplace commission percentages. Customers and providers
+    // see the published rates before confirming a successful booking.
+
+    // Public read lets every customer device apply the owner's screen visibility choices.
+    // Only the two approved owner accounts can change these settings.
+
+
+    // One permanent Classic membership card per customer account.
+    // Only approved admins can issue or suspend cards; customers can read only their own.
+
+// Membership card design is public for customer display; only approved admins can edit it.
+
+
+    // Gemini matching proposals are visible and mutable only by the two verified admins.
+    // Gemini writes through the authenticated admin app; participants never see drafts.
+
+    // Contact details are shared only after admin records both parties' consent
+    // and accepts the match. Each participant can read only their own confirmed pair.
+
+
+
+    // Public contact and social links are editable only by the two verified owner admins.
+
+
+    // Vehicle, room and catering providers: only Admin-approved providers are eligible for proposals.
+
+
+    // Marriage introduction profiles are private; only the owner and admins can read them.
+
+    // Admin-controlled marketplace commission percentages. Customers and providers
+    // see the published rates before confirming a successful booking.
+
+    // Public read lets every customer device apply the owner's screen visibility choices.
+    // Only the two approved owner accounts can change these settings.
+
+
+    // One permanent Classic membership card per customer account.
+    // Only approved admins can issue or suspend cards; customers can read only their own.
+
+// Membership card design is public for customer display; only approved admins can edit it.
+
+
+    // Gemini matching proposals are visible and mutable only by the two verified admins.
+    // Gemini writes through the authenticated admin app; participants never see drafts.
+
+    // Contact details are shared only after admin records both parties' consent
+    // and accepts the match. Each participant can read only their own confirmed pair.
+
+
+
+    // Public contact and social links are editable only by the two verified owner admins.
+
+
+    // Match proposals are created by Admin only and never auto-confirm bookings.
+
+    // Private registration for pandits, masons, labourers and other skilled workers.
+
+    // Marriage introduction profiles are private; only the owner and admins can read them.
+
+    // Admin-controlled marketplace commission percentages. Customers and providers
+    // see the published rates before confirming a successful booking.
+
+    // Public read lets every customer device apply the owner's screen visibility choices.
+    // Only the two approved owner accounts can change these settings.
+
+
+    // One permanent Classic membership card per customer account.
+    // Only approved admins can issue or suspend cards; customers can read only their own.
+
+// Membership card design is public for customer display; only approved admins can edit it.
+
+
+    // Gemini matching proposals are visible and mutable only by the two verified admins.
+    // Gemini writes through the authenticated admin app; participants never see drafts.
+
+    // Contact details are shared only after admin records both parties' consent
+    // and accepts the match. Each participant can read only their own confirmed pair.
+
+
+
+    // Public contact and social links are editable only by the two verified owner admins.
+
+    // Append-only private operational diary. Only the two verified owner Admins can read/create.
+    // The app deliberately excludes PINs, keys, tokens, passwords and authorization headers.
+    match /adminIntelligentDiary/{entryId} {
+      allow read: if isApprovedAdmin();
+      allow create: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly([
+          'action','how','who','why','result','status','workDone','workRemaining',
+          'details','createdAt','schemaVersion'
+        ])
+        && request.resource.data.action is string
+        && request.resource.data.action.size() <= 180
+        && request.resource.data.how is string
+        && request.resource.data.how.size() <= 300
+        && request.resource.data.who is string
+        && request.resource.data.who.size() <= 160
+        && request.resource.data.why is string
+        && request.resource.data.why.size() <= 500
+        && request.resource.data.result is string
+        && request.resource.data.result.size() <= 800
+        && request.resource.data.status in ['success','failed','pending']
+        && request.resource.data.workDone is int
+        && request.resource.data.workDone >= 0
+        && request.resource.data.workRemaining is int
+        && request.resource.data.workRemaining >= 0
+        && request.resource.data.details is map
+        && request.resource.data.details.keys().hasOnly([
+          'actionType','draftId','category','serviceType','collection','recordId','amount','fields',
+          'providerType','decision','enabled','service','city','customerUid','proposalId',
+          'status'
+        ])
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.schemaVersion == 1;
+      allow update, delete: if false;
+    }
+
+    // Government scheme requests are created only by verified Admins; worker uses Admin SDK.
+    match /governmentSchemeRequests/{requestId} {
+      allow read, create, update, delete: if isApprovedAdmin();
+    }
+    // Unpublished scheme/job drafts are Admin-only. Customers cannot query this collection.
+    match /governmentSchemeDrafts/{draftId} {
+      allow read, create, update, delete: if isApprovedAdmin();
+    }
+    // Customers can read only approved, unexpired records. Admin manages publication.
+    match /governmentSchemes/{schemeId} {
+      allow read: if isApprovedAdmin() || (signedIn() && resource.data.status == 'approved'
+        && (!('deadline' in resource.data) || resource.data.deadline == null || resource.data.deadline > request.time));
+      allow create, update, delete: if isApprovedAdmin();
+    }
+
+  }
+}

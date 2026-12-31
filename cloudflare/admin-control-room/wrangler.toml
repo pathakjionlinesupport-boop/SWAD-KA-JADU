@@ -1,0 +1,19 @@
+name = "seva-sangam-admin-control"
+main = "src/index.js"
+compatibility_date = "2026-12-30"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "seva-sangam-admin-control"
+database_id = "CREATE_D1_DATABASE_BEFORE_DEPLOY"
+
+[vars]
+APP_NAME = "SEVA SANGAM"
+FIREBASE_PROJECT_ID = "swad-ka-jadu"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+
+# Set these with: npx wrangler secret put ADMIN_EMAIL
+# npx wrangler secret put PIN_PEPPER
+# npx wrangler secret put GEMINI_API_KEY
+# GitHub token is only needed when the PR/Build dispatch endpoints are deployed.

@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.swadkajadu.swad_ka_jadu",
+      "sha256_cert_fingerprints": [
+        "18:C0:9C:B9:A7:7A:9C:A8:27:0D:E8:CC:D3:19:16:9B:1A:9D:7A:22:93:7E:59:E4:E3:0D:62:7A:67:21:12:C4"
+      ]
+    }
+  }
+]
