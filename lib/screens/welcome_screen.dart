@@ -60,12 +60,12 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             Padding(padding: const EdgeInsets.all(12), child: TextField(
               controller: _countrySearch,
               onChanged: (_) => setSheetState(() {}),
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search country / देश खोजें'),
+              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: _language == 'hi' ? 'देश खोजें' : 'Search country'),
             )),
             Expanded(child: FutureBuilder<List<WorldCountry>>(
               future: countries,
               builder: (context, snapshot) {
-                if (snapshot.hasError) return Center(child: Text('देशों की सूची नहीं मिली: ${snapshot.error}'));
+                if (snapshot.hasError) return Center(child: Text(_language == 'hi' ? 'देशों की सूची नहीं मिली: ${snapshot.error}' : 'Country list unavailable: ${snapshot.error}'));
                 if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
                 final q = _countrySearch.text.trim().toLowerCase();
                 final list = snapshot.data!.where((item) => q.isEmpty || item.name.toLowerCase().contains(q) || item.code.toLowerCase() == q).toList();
