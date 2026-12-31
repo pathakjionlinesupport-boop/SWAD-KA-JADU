@@ -90,6 +90,15 @@ class ProductCategoryCatalogService {
     });
   }
 
+  Future<ProductCategory> getCategory(String id) async {
+    final fallback = defaults.where((c) => c.id == id).toList();
+    final doc = await _db.collection('productCategories').doc(id).get();
+    if (!doc.exists && fallback.isEmpty) throw StateError('Category ID नहीं मिली।');
+    final data = doc.data();
+    if (data == null) return fallback.single;
+    return ProductCategory.fromMap(data);
+  }
+
   Future<void> save(ProductCategory category) async {
     await _requireAdmin();
     if (category.id.trim().isEmpty || category.name.trim().isEmpty || category.name.length > 80) throw ArgumentError('Category का ID या नाम गलत है।');
