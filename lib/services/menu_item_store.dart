@@ -286,8 +286,8 @@ class MenuItemStore {
     await ProductCloudStore.instance.setAvailability(id, available);
   }
 
-  Future<void> deletePermanently(String id) async {
-    await ProductCloudStore.instance.deleteProduct(id);
+  Future<void> deletePermanently(String id, {required String pin}) async {
+    await ProductCloudStore.instance.deleteProduct(id, pin: pin);
   }
 
   /// Products are archived by making them unavailable; records are never deleted.
