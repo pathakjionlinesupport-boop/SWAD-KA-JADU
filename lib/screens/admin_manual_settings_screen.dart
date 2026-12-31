@@ -17,6 +17,7 @@ import 'admin_trash_screen.dart';
 import 'admin_gemini_chat_screen.dart';
 import 'admin_smart_manual_guide_screen.dart';
 import 'admin_platform_catalogue_screen.dart';
+import 'admin_food_editor_screen.dart';
 import '../services/app_update_service.dart';
 
 class AdminManualSettingsScreen extends StatefulWidget {
@@ -37,7 +38,7 @@ class _AdminManualSettingsScreenState extends State<AdminManualSettingsScreen> {
         _ManualLink('खाना: शहर चालू / बंद', 'मौजूदा Food city सूची', const AdminFoodCityControlsScreen()),
       ])),
     _ManualBox('खाना', 'मौजूदा Products approval tab; पूरा कैटलॉग, कीमत, छूट और फोटो संपादन अभी बाकी', 'food menu product price discount photo category',
-      const AdminProviderApprovalScreen(initialTabIndex: 2)),
+      const AdminFoodEditorScreen()),
     _ManualBox('Provider और मंजूरी', 'Worker, Restaurant, Vehicle, Room, Catering और Marriage आवेदन', 'provider worker restaurant approval partner vehicle room catering marriage',
       const AdminProviderApprovalScreen()),
     _ManualBox('ग्राहक और सदस्यता', 'ग्राहक रिकॉर्ड और Membership card सेटिंग', 'customer directory member membership card',
