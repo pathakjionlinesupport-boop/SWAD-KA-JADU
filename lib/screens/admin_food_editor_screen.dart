@@ -25,15 +25,6 @@ IconData _categoryIconData(int codePoint) {
     orElse: () => Icons.fastfood_rounded,
   );
 }
-import 'dart:convert';
-import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
-import '../services/menu_item_store.dart';
-import '../services/product_cloud_store.dart';
-import '../services/product_category_catalog_service.dart';
-import '../services/firestore_trash_service.dart';
-import '../services/trash_action_coordinator.dart';
-import '../widgets/product_image.dart';
 
 class AdminFoodEditorScreen extends StatefulWidget {
   const AdminFoodEditorScreen({super.key});
