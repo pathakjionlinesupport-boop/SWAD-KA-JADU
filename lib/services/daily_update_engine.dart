@@ -5,6 +5,7 @@ import 'package:geolocator/geolocator.dart';
 import 'meeus_ephemeris.dart';
 import '../screens/daily_update_sources_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:http/http.dart' as http;
 import '../services/intelligent_diary_service.dart';
 
@@ -1654,76 +1655,133 @@ class DailyServiceContentScreen extends StatefulWidget {
   final DailyServiceItem item;
   @override State<DailyServiceContentScreen> createState() => _DailyServiceContentScreenState();
 }
+
 class _DailyServiceContentScreenState extends State<DailyServiceContentScreen> {
   late Future<Map<String,String>> _live;
-  @override void initState() {
-    super.initState();
-    _live = DailyUpdateEngine.instance.loadHomeCards();
+  @override void initState() { super.initState(); _live = DailyUpdateEngine.instance.loadHomeCards(); }
+
+  String _liveKey() {
+    if (widget.item.id == 'भाव-पैसा-06') return 'डॉलर-रुपया';
+    if (widget.item.id == 'मौसम-खेती-03') return 'तापमान';
+    if (widget.item.id == 'मौसम-खेती-04') return 'हवा';
+    if (widget.item.id == 'मौसम-खेती-05') return 'आर्द्रता';
+    return 'मौसम';
   }
+
   @override Widget build(BuildContext context) {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     final now = DateTime.now();
     final engine = DailyUpdateEngine.instance;
     final group = widget.item.hasExternalLiveData ? (hi ? 'लाइव डेटा' : 'Live data') : widget.item.contentGroup;
-    final content = engine.dailyContentFor(widget.item, now);
-    String liveKey() {
-      if (widget.item.id == 'भाव-पैसा-06') return 'डॉलर-रुपया';
-      if (widget.item.id == 'मौसम-खेती-03') return 'तापमान';
-      if (widget.item.id == 'मौसम-खेती-04') return 'हवा';
-      if (widget.item.id == 'मौसम-खेती-05') return 'आर्द्रता';
-      return 'मौसम';
-    }
     return Scaffold(
       appBar: AppBar(title: Text(widget.item.name)),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        Text(widget.item.name, style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 4),
-        Text(group, style: Theme.of(context).textTheme.labelLarge),
-        const SizedBox(height: 8),
-        Text('${now.day.toString().padLeft(2,'0')}-${now.month.toString().padLeft(2,'0')}-${now.year}', style: Theme.of(context).textTheme.labelMedium),
-        const SizedBox(height: 12),
-        if (content.isNotEmpty) Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(content, style: Theme.of(context).textTheme.bodyLarge))),
-        if (widget.item.hasExternalLiveData)
-          FutureBuilder<Map<String,String>>(
-            future: _live,
-            builder: (context, snapshot) {
-              final value = snapshot.data?[liveKey()];
-              if (value == null) return const SizedBox.shrink();
-              return Card(child: ListTile(leading: const Icon(Icons.wifi), title: Text(hi ? 'सत्यापित लाइव डेटा' : 'Verified live data'), subtitle: Text(value)));
-            },
-          ),
-      ]),
+      body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance.doc('dailyTopicSettings/${widget.item.id}').snapshots(),
+        builder: (context, topicSnapshot) {
+          final custom = (topicSnapshot.data?.data()?['content'] ?? '').toString().trim();
+          final content = custom.isNotEmpty ? custom : engine.dailyContentFor(widget.item, now);
+          return ListView(padding: const EdgeInsets.all(16), children: [
+            Text(widget.item.name, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 4),
+            Text(group, style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 8),
+            Text('${now.day.toString().padLeft(2,'0')}-${now.month.toString().padLeft(2,'0')}-${now.year}', style: Theme.of(context).textTheme.labelMedium),
+            const SizedBox(height: 12),
+            if (content.isNotEmpty) Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(content, style: Theme.of(context).textTheme.bodyLarge))),
+            if (widget.item.hasExternalLiveData)
+              FutureBuilder<Map<String,String>>(
+                future: _live,
+                builder: (context, snapshot) {
+                  final value = snapshot.data?[_liveKey()];
+                  if (value == null) return const SizedBox.shrink();
+                  return Card(child: ListTile(leading: const Icon(Icons.wifi), title: Text(hi ? 'सत्यापित लाइव डेटा' : 'Verified live data'), subtitle: Text(value)));
+                },
+              ),
+          ]);
+        },
+      ),
     );
   }
 }
 
 class DailyCategoriesScreen extends StatefulWidget {
- const DailyCategoriesScreen({super.key});
- @override State<DailyCategoriesScreen> createState()=>_DailyCategoriesScreenState();
+  const DailyCategoriesScreen({super.key});
+  @override State<DailyCategoriesScreen> createState() => _DailyCategoriesScreenState();
 }
-class _DailyCategoriesScreenState extends State<DailyCategoriesScreen>{
- final controller=TextEditingController(); String query='';
- late Future<Map<String,String>> _availability;
- @override void initState(){super.initState();_availability=DailyUpdateEngine.instance.loadHomeCards();}
- @override void dispose(){controller.dispose();super.dispose();}
- bool _liveAvailable(DailyServiceItem item, Map<String,String> data) {
-   if (!item.hasExternalLiveData) return true;
-   final key = item.id == 'भाव-पैसा-06' ? 'डॉलर-रुपया' : item.id == 'मौसम-खेती-03' ? 'तापमान' : item.id == 'मौसम-खेती-04' ? 'हवा' : item.id == 'मौसम-खेती-05' ? 'आर्द्रता' : 'मौसम';
-   return data.containsKey(key);
- }
- @override Widget build(BuildContext context){
-  final hi=Localizations.localeOf(context).languageCode!='en';
-  return Scaffold(appBar:AppBar(title:Text(hi?'उपलब्ध दैनिक सेवाएँ':'Available daily topics'),actions:[IconButton(tooltip:hi?'स्रोत और लाइसेंस':'Sources & licences',icon:const Icon(Icons.info_outline),onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const DailyUpdateSourcesScreen()))) ]),body:Column(children:[
-   Padding(padding:const EdgeInsets.all(12),child:TextField(controller:controller,onChanged:(v)=>setState(()=>query=v),decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:hi?'सेवा या कैटेगरी खोजें':'Search service or category',border:const OutlineInputBorder()))),
-   Expanded(child:FutureBuilder<Map<String,String>>(future:_availability,builder:(context,snapshot){
-     if (!snapshot.hasData && snapshot.connectionState==ConnectionState.waiting) return const Center(child:CircularProgressIndicator());
-     final data=snapshot.data ?? const <String,String>{};
-     final filtered=dailyServiceCatalogue.where((e)=>e.hasDailyContent && _liveAvailable(e,data) && ('${e.category} ${e.name}').toLowerCase().contains(query.toLowerCase())).toList();
-     return Column(children:[
-       Padding(padding:const EdgeInsets.symmetric(horizontal:12,vertical:4),child:Align(alignment:Alignment.centerLeft,child:Text(hi?'${filtered.length} विषय उपलब्ध':'${filtered.length} topics available'))),
-       Expanded(child:filtered.isEmpty?Center(child:Text(hi?'अभी कोई सत्यापित सामग्री उपलब्ध नहीं है।':'No verified content is available right now.')):ListView.builder(itemCount:filtered.length,itemBuilder:(context,index){final item=filtered[index];return ListTile(title:Text(item.name),subtitle:Text(item.category),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DailyServiceContentScreen(item:item))));}))
-     ]);
-   }))
-  ]));
- }
+
+class _DailyCategoriesScreenState extends State<DailyCategoriesScreen> {
+  final controller = TextEditingController();
+  String query = '';
+  late Future<Map<String,String>> _availability;
+  @override void initState() { super.initState(); _availability = DailyUpdateEngine.instance.loadHomeCards(); }
+  @override void dispose() { controller.dispose(); super.dispose(); }
+
+  bool _liveAvailable(DailyServiceItem item, Map<String,String> data) {
+    if (!item.hasExternalLiveData) return true;
+    final key = item.id == 'भाव-पैसा-06' ? 'डॉलर-रुपया' : item.id == 'मौसम-खेती-03' ? 'तापमान' : item.id == 'मौसम-खेती-04' ? 'हवा' : item.id == 'मौसम-खेती-05' ? 'आर्द्रता' : 'मौसम';
+    return data.containsKey(key);
+  }
+
+  @override Widget build(BuildContext context) {
+    final hi = Localizations.localeOf(context).languageCode != 'en';
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(hi ? 'उपलब्ध दैनिक सेवाएँ' : 'Available daily topics'),
+        actions: [IconButton(
+          tooltip: hi ? 'स्रोत और लाइसेंस' : 'Sources & licences',
+          icon: const Icon(Icons.info_outline),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DailyUpdateSourcesScreen())),
+        )],
+      ),
+      body: Column(children: [
+        Padding(padding: const EdgeInsets.all(12), child: TextField(
+          controller: controller, onChanged: (v) => setState(() => query = v),
+          decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: hi ? 'सेवा या कैटेगरी खोजें' : 'Search service or category', border: const OutlineInputBorder()),
+        )),
+        Expanded(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance.collection('dailyTopicSettings').snapshots(),
+          builder: (context, settingsSnapshot) {
+            final overrides = {
+              for (final doc in settingsSnapshot.data?.docs ?? const <QueryDocumentSnapshot<Map<String, dynamic>>>[])
+                doc.id: doc.data(),
+            };
+            return FutureBuilder<Map<String,String>>(
+              future: _availability,
+              builder: (context, snapshot) {
+                if (!snapshot.hasData && snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+                final data = snapshot.data ?? const <String,String>{};
+                final filtered = dailyServiceCatalogue.where((item) {
+                  final override = overrides[item.id] ?? const <String, dynamic>{};
+                  final custom = (override['content'] ?? '').toString().trim();
+                  return override['enabled'] != false
+                    && (custom.isNotEmpty || item.hasDailyContent)
+                    && _liveAvailable(item, data)
+                    && ('${item.category} ${item.name} ${item.id}').toLowerCase().contains(query.toLowerCase());
+                }).toList();
+                return Column(children: [
+                  Padding(padding: const EdgeInsets.symmetric(horizontal:12,vertical:4), child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(hi ? '${filtered.length} विषय उपलब्ध' : '${filtered.length} topics available'),
+                  )),
+                  Expanded(child: filtered.isEmpty
+                    ? Center(child: Text(hi ? 'अभी कोई सत्यापित सामग्री उपलब्ध नहीं है।' : 'No verified content is available right now.'))
+                    : ListView.builder(
+                        itemCount: filtered.length,
+                        itemBuilder: (context,index) {
+                          final item = filtered[index];
+                          return ListTile(
+                            title: Text(item.name), subtitle: Text(item.category),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DailyServiceContentScreen(item:item))),
+                          );
+                        },
+                      )),
+                ]);
+              },
+            );
+          },
+        )),
+      ]),
+    );
+  }
 }
