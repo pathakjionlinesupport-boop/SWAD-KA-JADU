@@ -1,0 +1,758 @@
+name: Build APK
+
+on:
+  push:
+    branches: ["main", "prepare/google-play-release", "secure/cloudflare-admin-control-room", "feature/daily-update-engine-500"]
+  pull_request:
+    branches: ["main"]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Prevent overlapping builds from publishing releases out of order.
+concurrency:
+  # A branch has exactly one active build across PR and push events.
+  # New commits replace the older queued/running build for that same branch.
+  group: seva-sangam-build-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Validate Cloudflare Worker JavaScript syntax
+        run: node --check cloudflare/admin-control-room/src/index.js
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.22.3'
+          channel: stable
+
+      - name: Generate Flutter Project
+        run: |
+          cp lib/main.dart /tmp/main.dart
+          flutter create --platforms=android --project-name swad_ka_jadu --org com.swadkajadu .
+          cp /tmp/main.dart lib/main.dart
+          # Recreate the branded Android launcher icon and native launch screen
+          # after flutter create, which regenerates the Android project resources.
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("android/app/src/main/res")
+          def write(path, content):
+              target = root / path
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_text(content.strip() + "\n", encoding="utf-8")
+
+          write("drawable/ic_launcher_foreground.xml", """
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#FFFDF8" android:pathData="M54,7 A47,47 0,1 0,54 101 A47,47 0,1 0,54 7"/>
+              <path android:strokeColor="#FFC69A55" android:strokeWidth="3" android:fillColor="#00000000"
+                  android:pathData="M54,13 A41,41 0,1 0,54 95 A41,41 0,1 0,54 13"/>
+              <path android:fillColor="#FF24172D"
+                  android:pathData="M72,31 C66,24 42,22 35,36 C27,53 47,57 59,62 C71,67 67,81 53,82 C44,83 37,78 33,73 L27,79 C34,90 51,94 64,87 C82,77 76,58 61,52 C49,47 37,45 42,36 C46,28 60,31 67,37 Z"/>
+              <path android:fillColor="#FF65465F" android:pathData="M73,18 C82,18 88,24 89,33 C80,34 73,30 70,23 Z"/>
+          </vector>
+          """)
+          write("mipmap-anydpi-v26/ic_launcher.xml", """
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/brand_icon_background"/>
+              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          """)
+          write("mipmap/ic_launcher.xml", """
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="48dp" android:height="48dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#FF24172D" android:pathData="M0,0h108v108h-108z"/>
+              <path android:fillColor="#FFC69A55" android:pathData="M54,8 A46,46 0,1 0,54 100 A46,46 0,1 0,54 8"/>
+              <path android:fillColor="#FF24172D" android:pathData="M72,31 C66,24 42,22 35,36 C27,53 47,57 59,62 C71,67 67,81 53,82 C44,83 37,78 33,73 L27,79 C34,90 51,94 64,87 C82,77 76,58 61,52 C49,47 37,45 42,36 C46,28 60,31 67,37 Z"/>
+          </vector>
+          """)
+          write("values/brand_colors.xml", """
+          <resources><color name="brand_icon_background">#24172D</color>
+          <color name="brand_launch_background">#24172D</color></resources>
+          """)
+          write("drawable/brand_launch_background.xml", """
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item android:drawable="@color/brand_icon_background"/>
+              <item android:gravity="center" android:drawable="@drawable/swad_brand_icon"/>
+          </layer-list>
+          """)
+          write("values/styles.xml", """
+          <resources>
+              <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+                  <item name="android:windowBackground">@drawable/brand_launch_background</item>
+                  <item name="android:windowLightStatusBar">false</item>
+                  <item name="android:statusBarColor">#24172D</item>
+                  <item name="android:navigationBarColor">#24172D</item>
+              </style>
+              <style name="NormalTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+                  <item name="android:windowBackground">?android:colorBackground</item>
+                  <item name="android:statusBarColor">#24172D</item>
+                  <item name="android:navigationBarColor">#24172D</item>
+              </style>
+          </resources>
+          """)
+          # The workflow regenerates Android resources on every build, so keep
+          # the Seva Sangam app label and launcher artwork in this source of truth.
+          write("drawable/swad_brand_icon.xml", """
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#0B4935" android:pathData="M0,0 L108,0 L108,108 L0,108 Z"/>
+              <path android:fillColor="#DDBB63" android:pathData="M54,7 A47,47 0,1 0,54 101 A47,47 0,1 0,54 7 Z"/>
+              <path android:fillColor="#FFF8E8" android:pathData="M54,13 A41,41 0,1 0,54 95 A41,41 0,1 0,54 13 Z"/>
+              <path android:fillColor="#0B4935" android:pathData="M54,22 A32,32 0,1 0,54 86 A32,32 0,1 0,54 22 Z"/>
+              <path android:fillColor="#DDBB63" android:pathData="M28,53 L43,39 L54,46 L65,39 L80,53 L69,66 L59,59 L54,66 L48,60 L39,67 Z"/>
+              <path android:fillColor="#FFF8E8" android:pathData="M38,31 A7,7 0,1 0,38 45 A7,7 0,1 0,38 31 Z M70,31 A7,7 0,1 0,70 45 A7,7 0,1 0,70 31 Z"/>
+              <path android:fillColor="#DDBB63" android:pathData="M28,73 Q39,61 49,70 L54,76 L59,70 Q69,61 80,73 L80,81 L28,81 Z"/>
+          </vector>
+          """)
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text(encoding="utf-8")
+          source = source.replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@drawable/swad_brand_icon"')
+          source = source.replace('android:label="swad_ka_jadu"', 'android:label="SEVA SANGAM"')
+          source = source.replace('android:label="SWAD KA JADU"', 'android:label="SEVA SANGAM"')
+          manifest.write_text(source, encoding="utf-8")
+          print("Seva Sangam launcher icon, app label and native launch screen generated.")
+          PY
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text(encoding="utf-8")
+          biometric_permission = '    <uses-permission android:name="android.permission.USE_BIOMETRIC" />'
+          if biometric_permission not in source:
+              source = source.replace(
+                  '    <uses-permission android:name="android.permission.INTERNET" />',
+                  '    <uses-permission android:name="android.permission.INTERNET" />\n' + biometric_permission,
+                  1,
+              )
+          permission = '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />'
+          if permission not in source:
+              source = source.replace(
+                  '    <uses-permission android:name="android.permission.INTERNET" />',
+                  '    <uses-permission android:name="android.permission.INTERNET" />\n' + permission,
+                  1,
+              )
+          manifest.write_text(source, encoding="utf-8")
+          # local_auth Android implementation requires FragmentActivity.
+          kotlin_files = list(Path("android/app/src/main/kotlin").rglob("MainActivity.kt"))
+          if len(kotlin_files) != 1:
+              raise SystemExit("Could not uniquely locate generated MainActivity.kt")
+          activity = kotlin_files[0]
+          activity_source = Path("tool/android/MainActivity.kt").read_text(encoding="utf-8")
+          activity.write_text(activity_source, encoding="utf-8")
+          PY
+
+      - name: Configure Android Build Toolchain for Firebase
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          settings = Path("android/settings.gradle")
+          lines = settings.read_text(encoding="utf-8").splitlines()
+          found_agp = found_kotlin = False
+          for index, line in enumerate(lines):
+              if 'id "com.android.application"' in line:
+                  lines[index] = re.sub(r'version "[^"]+"', 'version "8.9.1"', line, count=1)
+                  found_agp = True
+              if 'id "org.jetbrains.kotlin.android"' in line:
+                  lines[index] = re.sub(r'version "[^"]+"', 'version "1.9.24"', line, count=1)
+                  found_kotlin = True
+          if not found_agp or not found_kotlin:
+              raise SystemExit("Generated Android/Kotlin plugin declarations were not found")
+          settings.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+          app = Path("android/app/build.gradle")
+          lines = app.read_text(encoding="utf-8").splitlines()
+          sdk_lines = [i for i, line in enumerate(lines) if re.match(r'^\s*compileSdk(?:Version)?\s*(?:=)?\s*', line)]
+          if len(sdk_lines) != 1:
+              raise SystemExit("Could not uniquely locate Android compileSdk declaration")
+          i = sdk_lines[0]
+          indent = re.match(r'^\s*', lines[i]).group(0)
+          lines[i] = indent + "compileSdk 36"
+          source = "\n".join(lines) + "\n"
+          default_config = re.search(r"(?ms)(defaultConfig\s*\{)(.*?)(^\s*\})", source)
+          if not default_config:
+              raise SystemExit("Could not locate Android defaultConfig for targetSdk configuration")
+          config_body = default_config.group(2)
+          config_body, target_count = re.subn(
+              r"(?m)^([ \t]*)(?:targetSdkVersion|targetSdk)\s*(?:=)?\s*[^\n]+",
+              r"\g<1>targetSdk 36",
+              config_body,
+              count=1,
+          )
+          if target_count == 0:
+              config_body = "\n        targetSdk 36\n" + config_body
+          source = source[:default_config.start(2)] + config_body + source[default_config.end(2):]
+
+          source, java_count = re.subn(
+              r'(?ms)(^\s*compileOptions\s*\{).*?^\s*\}',
+              r'\g<1>\n        sourceCompatibility JavaVersion.VERSION_17\n        targetCompatibility JavaVersion.VERSION_17\n    }',
+              source,
+              count=1,
+          )
+          # Flutter 3.22 templates may omit kotlinOptions entirely.
+          # Remove any generated block, then insert one explicitly inside android {}.
+          source = re.sub(
+              r'(?ms)^\s*kotlinOptions\s*\{.*?^\s*\}\s*',
+              '',
+              source,
+              count=1,
+          )
+          android_match = re.search(r'(?m)^\s*android\s*\{', source)
+          if not android_match:
+              raise SystemExit("Could not locate Android configuration block")
+          depth = 0
+          android_end = None
+          for pos in range(android_match.end() - 1, len(source)):
+              if source[pos] == "{":
+                  depth += 1
+              elif source[pos] == "}":
+                  depth -= 1
+                  if depth == 0:
+                      android_end = pos
+                      break
+          if android_end is None:
+              raise SystemExit("Could not safely locate end of Android configuration block")
+          source = source[:android_end] + '    kotlinOptions {\n        jvmTarget = "17"\n    }\n' + source[android_end:]
+          kotlin_count = 1
+          source, ndk_count = re.subn(
+              r'(?m)^\s*ndkVersion\s*(?:=)?\s*[^\n]+$',
+              '    ndkVersion "28.2.13676358"',
+              source,
+              count=1,
+          )
+          if java_count != 1 or kotlin_count != 1 or ndk_count != 1:
+              raise SystemExit(
+                  f"Could not safely configure Java/Kotlin 17 and NDK 26.1.10909125 "
+                  f"(java={java_count}, kotlin={kotlin_count}, ndk={ndk_count})"
+              )
+          app.write_text(source, encoding="utf-8")
+
+          wrapper = Path("android/gradle/wrapper/gradle-wrapper.properties")
+          lines = wrapper.read_text(encoding="utf-8").splitlines()
+          urls = [i for i, line in enumerate(lines) if line.startswith("distributionUrl=")]
+          if len(urls) != 1:
+              raise SystemExit("Could not uniquely locate Gradle wrapper distribution URL")
+          lines[urls[0]] = "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.11.1-all.zip"
+          wrapper.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          print("Configured AGP 8.9.1, Kotlin 1.9.24, compileSdk/targetSdk 36, and Gradle 8.11.1.")
+          PY
+
+      - name: Configure Maven Central mirror fallback
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          for name in ("android/settings.gradle", "android/build.gradle"):
+              path = Path(name)
+              if not path.is_file():
+                  raise SystemExit(f"Expected generated Gradle file is missing: {name}")
+              source = path.read_text(encoding="utf-8")
+              mirror = 'maven { url "https://maven-central.storage-download.googleapis.com/maven2" }'
+              if mirror not in source:
+                  if "mavenCentral()" not in source:
+                      raise SystemExit(f"Could not find mavenCentral() in {name}; refusing an unsafe repository edit")
+                  source = source.replace("mavenCentral()", mirror + "\n        mavenCentral()")
+                  path.write_text(source, encoding="utf-8")
+              print(f"Maven Central mirror fallback configured in {name}.")
+          PY
+
+      - name: Cache Gradle dependencies
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Configure Firebase Android Plugin
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+
+          config = Path("android/app/google-services.json")
+          if not config.is_file():
+              raise SystemExit("Missing android/app/google-services.json")
+          data = json.loads(config.read_text(encoding="utf-8"))
+          packages = {
+              client.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              for client in data.get("client", [])
+          }
+          if "com.swadkajadu.swad_ka_jadu" not in packages:
+              raise SystemExit("Firebase Android package name does not match the Flutter application")
+
+          settings = Path("android/settings.gradle")
+          source = settings.read_text(encoding="utf-8")
+          plugin_line = '    id "com.google.gms.google-services" version "4.4.2" apply false'
+          if "com.google.gms.google-services" not in source:
+              match = re.search(r"(?m)^plugins\s*\{", source)
+              if not match:
+                  raise SystemExit("Could not locate settings.gradle plugins block")
+              close = source.find("}", match.end())
+              if close < 0:
+                  raise SystemExit("Could not close settings.gradle plugins block")
+              source = source[:close] + plugin_line + "\n" + source[close:]
+              settings.write_text(source, encoding="utf-8")
+
+          app_gradle = Path("android/app/build.gradle")
+          source = app_gradle.read_text(encoding="utf-8")
+          default_config = re.search(r"(?ms)(defaultConfig\s*\{)(.*?)(^\s*\})", source)
+          if not default_config:
+              raise SystemExit("Could not locate Android defaultConfig block")
+          config_body = default_config.group(2)
+          min_sdk, count = re.subn(
+              r"(?m)^([ \t]*)(?:minSdkVersion|minSdk)\s*(?:=)?\s*[^\n]+",
+              r"\g<1>minSdk = 23",
+              config_body,
+              count=1,
+          )
+          if count != 1:
+              raise SystemExit("Could not locate minSdkVersion in Android defaultConfig")
+          source = source[:default_config.start(2)] + min_sdk + source[default_config.end(2):]
+          app_plugin = '    id "com.google.gms.google-services"'
+          if "com.google.gms.google-services" not in source:
+              match = re.search(r"(?m)^plugins\s*\{", source)
+              if not match:
+                  raise SystemExit("Could not locate app build.gradle plugins block")
+              close = source.find("}", match.end())
+              if close < 0:
+                  raise SystemExit("Could not close app build.gradle plugins block")
+              source = source[:close] + app_plugin + "\n" + source[close:]
+              app_gradle.write_text(source, encoding="utf-8")
+
+          print("Firebase Android configuration and package name validated.")
+          PY
+
+      - name: Decode and Validate Release Keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "Missing ANDROID_KEYSTORE_PASSWORD"; exit 1; }
+          test -n "$ANDROID_KEY_ALIAS" || { echo "Missing ANDROID_KEY_ALIAS"; exit 1; }
+          test -n "$ANDROID_KEY_PASSWORD" || { echo "Missing ANDROID_KEY_PASSWORD"; exit 1; }
+          echo "All four GitHub Secrets are present."
+
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+          test -s android/app/upload-keystore.jks
+          echo "Keystore file decoded."
+
+          if ! keytool -list -keystore android/app/upload-keystore.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" > /tmp/keystore-list.txt; then
+            echo "::error::The Store Password in ANDROID_KEYSTORE_PASSWORD does not unlock this keystore. Recheck the Store Password from credentials.txt."
+            exit 1
+          fi
+          echo "Store Password accepted. Available key aliases:"
+          grep -E '^[[:space:]]*[A-Za-z0-9_.-]+, ' /tmp/keystore-list.txt || cat /tmp/keystore-list.txt
+
+          if ! keytool -list -keystore android/app/upload-keystore.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null; then
+            echo "::error::Store Password is correct, but ANDROID_KEY_ALIAS does not match the alias shown above. Update only that Secret to the exact alias."
+            exit 1
+          fi
+          echo "Keystore password and alias verified."
+
+      - name: Configure Android Release Signing
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          props = (
+              "storePassword=" + os.environ["ANDROID_KEYSTORE_PASSWORD"] + "\n"
+              "keyPassword=" + os.environ["ANDROID_KEY_PASSWORD"] + "\n"
+              "keyAlias=" + os.environ["ANDROID_KEY_ALIAS"] + "\n"
+              "storeFile=upload-keystore.jks\n"
+          )
+          Path("android/key.properties").write_text(props, encoding="utf-8")
+          print("Temporary signing properties created.")
+
+          gradle = Path("android/app/build.gradle")
+          source = gradle.read_text(encoding="utf-8")
+
+          start = source.find("plugins {")
+          plugins_end = source.find("\n}", start)
+          if start < 0 or plugins_end < 0:
+              raise SystemExit("Could not locate Gradle plugins block")
+          plugins_end += 2
+          signing_properties = """
+          def keystoreProperties = new Properties()
+          def keystorePropertiesFile = rootProject.file('key.properties')
+          keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+          """
+          source = source[:plugins_end] + "\n" + signing_properties + source[plugins_end:]
+
+          signing_block = """    signingConfigs {
+                  release {
+                      keyAlias keystoreProperties['keyAlias']
+                      keyPassword keystoreProperties['keyPassword']
+                      storeFile file(keystoreProperties['storeFile'])
+                      storePassword keystoreProperties['storePassword']
+                  }
+              }
+
+          """
+          if "    buildTypes {" not in source:
+              raise SystemExit("Could not locate Android buildTypes block")
+          source = source.replace("    buildTypes {", signing_block + "    buildTypes {", 1)
+          import re
+          source, replacements = re.subn(
+              r"signingConfig\s*=?\s*signingConfigs\.debug",
+              "signingConfig signingConfigs.release",
+              source,
+              count=1,
+          )
+          if replacements != 1:
+              raise SystemExit("Could not locate the generated release signingConfig line; refusing to guess or modify another build type")
+          gradle.write_text(source, encoding="utf-8")
+          print("Android release signing configured.")
+          PY
+
+      - name: Install Dependencies
+        run: flutter pub get
+
+      - name: Analyze Dart Code
+        run: flutter analyze --no-fatal-infos
+
+      - name: Audit customer UI localization
+        run: python3 scripts/audit_customer_localization.py
+
+      - name: Validate Firebase Auth email automation
+        run: python3 -m py_compile scripts/configure_firebase_auth_email.py
+
+      - name: Audit Firestore match paths
+        run: python3 scripts/audit_firestore_rule_paths.py
+
+      - name: Run Widget Tests
+        run: flutter test
+
+      - name: Build Signed Release APK
+        run: flutter build apk --release --build-number "${{ github.run_number }}" --dart-define=SEVA_ADMIN_WORKER_URL="${{ vars.SEVA_ADMIN_WORKER_URL }}"
+
+      # Keep the universal app-release.apk as the existing in-app updater target.
+      # Also create per-architecture APKs so users can install a much smaller
+      # package matching their phone's CPU architecture.
+      - name: Build smaller ABI-specific APKs (preserve universal updater APK)
+        run: |
+          set -euo pipefail
+          UNIVERSAL="/tmp/swad-ka-jadu-universal.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$UNIVERSAL"
+          flutter build apk --release --split-per-abi --build-number "${{ github.run_number }}" --dart-define=SEVA_ADMIN_WORKER_URL="${{ vars.SEVA_ADMIN_WORKER_URL }}"
+          mkdir -p build/app/outputs/abi-apks
+          cp build/app/outputs/flutter-apk/app-*-release.apk build/app/outputs/abi-apks/
+          cp "$UNIVERSAL" build/app/outputs/flutter-apk/app-release.apk
+          test -s build/app/outputs/flutter-apk/app-release.apk
+          test -s build/app/outputs/abi-apks/app-arm64-v8a-release.apk
+
+      - name: Verify ABI-specific APK signatures
+        run: |
+          set -euo pipefail
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          for APK in build/app/outputs/abi-apks/*.apk; do
+            "$APKSIGNER" verify --verbose "$APK"
+          done
+
+      - name: Verify APK Signature
+        run: |
+          set -euo pipefail
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK"
+          "$APKSIGNER" verify --print-certs "$APK"
+
+      - name: Verify 16 KB native-library compatibility
+        run: |
+          set -euo pipefail
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          ZIPALIGN="$(find "$ANDROID_HOME/build-tools" -type f -name zipalign | sort -V | tail -n 1)"
+          test -n "$ZIPALIGN"
+          "$ZIPALIGN" -c -P 16 -v 4 "$APK"
+          mkdir -p /tmp/swad-native-libs
+          unzip -q "$APK" 'lib/*/*.so' -d /tmp/swad-native-libs
+          python3 - <<'PY'
+          import re
+          import subprocess
+          from pathlib import Path
+
+          libraries = list(Path("/tmp/swad-native-libs").rglob("*.so"))
+          if not libraries:
+              raise SystemExit("No native libraries were found; inspect the bundle contents before publishing.")
+          failures = []
+          for library in libraries:
+              output = subprocess.check_output(["readelf", "-lW", str(library)], text=True)
+              loads = [line.split() for line in output.splitlines()
+                       if line.split() and line.split()[0] == "LOAD"]
+              if not loads:
+                  failures.append(f"{library.name}: no ELF LOAD segments found")
+                  continue
+              for segment in loads:
+                  alignment = int(segment[-1], 0)
+                  if alignment < 0x4000:
+                      failures.append(f"{library.name}: LOAD alignment {alignment:#x} is below 0x4000")
+          if failures:
+              raise SystemExit("16 KB page-size compatibility check failed:\n" + "\n".join(failures))
+          print(f"Verified 16 KB ELF LOAD alignment for {len(libraries)} native libraries.")
+          PY
+
+      - name: Build Google Play Signed AAB (keep APK updater build intact)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text(encoding="utf-8")
+          permission = '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />'
+          if permission not in source:
+              raise SystemExit("Expected APK-only installer permission was not found; refusing an unverified Play build")
+          source = source.replace(permission, "", 1)
+          if "REQUEST_INSTALL_PACKAGES" in source:
+              raise SystemExit("Installer permission remains in the Play manifest")
+          manifest.write_text(source, encoding="utf-8")
+          print("Play Store variant excludes sideload installer permission; APK build above remains unchanged.")
+          PY
+          flutter build appbundle --release --build-number "${{ github.run_number }}" --dart-define=APP_DISTRIBUTION=play --dart-define=SEVA_ADMIN_WORKER_URL="${{ vars.SEVA_ADMIN_WORKER_URL }}"
+
+      - name: Verify Play AAB Signature and Output
+        run: |
+          set -euo pipefail
+          AAB="build/app/outputs/bundle/release/app-release.aab"
+          test -s "$AAB"
+          jarsigner -verify "$AAB"
+          ls -lh "$AAB"
+
+      - name: Upload Play AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: SWAD-KA-JADU-GOOGLE-PLAY-AAB
+          path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
+      - name: Report release package sizes
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          packages = [
+              Path("build/app/outputs/flutter-apk/app-release.apk"),
+              Path("build/app/outputs/abi-apks/app-arm64-v8a-release.apk"),
+              Path("build/app/outputs/abi-apks/app-armeabi-v7a-release.apk"),
+              Path("build/app/outputs/abi-apks/app-x86_64-release.apk"),
+              Path("build/app/outputs/bundle/release/app-release.aab"),
+          ]
+          for path in packages:
+              if not path.is_file():
+                  raise SystemExit(f"Missing release package: {path}")
+              print(f"{path.name}: {path.stat().st_size / 1048576:.2f} MiB")
+              with ZipFile(path) as archive:
+                  entries = sorted(archive.infolist(), key=lambda item: item.compress_size, reverse=True)
+                  for item in entries[:12]:
+                      print(f"  {item.compress_size / 1024:.1f} KiB {item.filename}")
+          PY
+      - name: Read-only duplicate asset audit
+        run: python3 scripts/release_audit.py
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SWAD-KA-JADU-SIGNED-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+      - name: Upload smaller ABI-specific APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: SWAD-KA-JADU-ABI-SPLIT-APKS
+          path: build/app/outputs/abi-apks/*.apk
+          if-no-files-found: error
+
+  deploy-firestore-rules:
+    name: Deploy Firestore Rules
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Configure Firebase service account
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64
+          import json
+          import os
+          from pathlib import Path
+
+          raw = os.environ.get("FIREBASE_SERVICE_ACCOUNT", "").strip()
+          if not raw:
+              raise SystemExit("Missing GitHub secret FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU")
+          try:
+              account = json.loads(raw)
+          except json.JSONDecodeError:
+              account = json.loads(base64.b64decode(raw).decode("utf-8"))
+          if account.get("project_id") != "swad-ka-jadu":
+              raise SystemExit("Firebase service account project_id does not match swad-ka-jadu")
+          path = Path(os.environ["RUNNER_TEMP"]) / "firebase-service-account.json"
+          path.write_text(json.dumps(account), encoding="utf-8")
+          os.chmod(path, 0o600)
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              env.write(f"GOOGLE_APPLICATION_CREDENTIALS={path}\n")
+          print("Firebase service account validated for swad-ka-jadu.")
+          PY
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+
+      - name: Deploy Firestore Rules
+        run: firebase deploy --only firestore:rules --project swad-ka-jadu --non-interactive
+
+  verify-firebase-auth-email-sender:
+    name: Verify Firebase Auth email sender configuration (read-only)
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Google authentication client
+        run: python -m pip install --disable-pip-version-check google-auth requests
+
+      - name: Verify current Firebase Auth email sender (no unsupported update)
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+        run: python scripts/configure_firebase_auth_email.py
+
+  deploy-firebase-hosting:
+    name: Deploy public Privacy Policy and account deletion pages
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Configure Firebase service account
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64
+          import json
+          import os
+          from pathlib import Path
+
+          raw = os.environ.get("FIREBASE_SERVICE_ACCOUNT", "").strip()
+          if not raw:
+              raise SystemExit("Missing GitHub secret FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU")
+          try:
+              account = json.loads(raw)
+          except json.JSONDecodeError:
+              account = json.loads(base64.b64decode(raw).decode("utf-8"))
+          if account.get("project_id") != "swad-ka-jadu":
+              raise SystemExit("Firebase service account project_id does not match swad-ka-jadu")
+          path = Path(os.environ["RUNNER_TEMP"]) / "firebase-service-account.json"
+          path.write_text(json.dumps(account), encoding="utf-8")
+          os.chmod(path, 0o600)
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              env.write(f"GOOGLE_APPLICATION_CREDENTIALS={path}\n")
+          print("Firebase service account validated for swad-ka-jadu.")
+          PY
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+
+      - name: Deploy Firebase Hosting
+        run: firebase deploy --only hosting --project swad-ka-jadu --non-interactive
+
+  publish-release:
+    name: Publish customer update only after every required job passes
+    needs: [build, deploy-firestore-rules, verify-firebase-auth-email-sender, deploy-firebase-hosting]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Download signed universal APK
+        uses: actions/download-artifact@v4
+        with:
+          name: SWAD-KA-JADU-SIGNED-APK
+          path: release/apk
+
+      - name: Download ABI-specific APKs
+        uses: actions/download-artifact@v4
+        with:
+          name: SWAD-KA-JADU-ABI-SPLIT-APKS
+          path: release/abi
+
+      - name: Download Google Play AAB
+        uses: actions/download-artifact@v4
+        with:
+          name: SWAD-KA-JADU-GOOGLE-PLAY-AAB
+          path: release/aab
+
+      - name: Verify all release packages exist
+        run: |
+          set -euo pipefail
+          test -s release/apk/app-release.apk
+          test -s release/abi/app-arm64-v8a-release.apk
+          test -s release/aab/app-release.aab
+          ls -lh release/apk/app-release.apk release/abi/app-arm64-v8a-release.apk release/aab/app-release.aab
+
+      - name: Publish Latest Signed APK Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-build-${{ github.run_number }}
+          name: SEVA SANGAM build ${{ github.run_number }}
+          make_latest: true
+          generate_release_notes: true
+          files: |
+            release/apk/app-release.apk
+            release/abi/app-arm64-v8a-release.apk
+            release/aab/app-release.aab
