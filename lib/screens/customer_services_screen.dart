@@ -428,8 +428,21 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return _classicCardContent(hi, null);
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance.collection('membershipCards').doc(uid).snapshots(),
-      builder: (context, snapshot) => _classicCardContent(hi, snapshot.data?.data()),
+      stream: FirebaseFirestore.instance.collection('customerIdentityLinks').doc(uid).snapshots(),
+      builder: (context, linkSnapshot) {
+        final legacyUid = linkSnapshot.data?.data()?['legacyUid'] as String? ?? uid;
+        final expectedNumber = linkSnapshot.data?.data()?['customerNumber'];
+        return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance.collection('membershipCards').doc(legacyUid).snapshots(),
+          builder: (context, cardSnapshot) {
+            final card = cardSnapshot.data?.data();
+            if (expectedNumber is int && card != null && card['customerNumber'] != expectedNumber) {
+              return _classicCardContent(hi, null);
+            }
+            return _classicCardContent(hi, card);
+          },
+        );
+      },
     );
   }
 
