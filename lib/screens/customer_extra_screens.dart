@@ -33,7 +33,7 @@ class CustomerOrdersScreen extends StatelessWidget {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     return Scaffold(
       appBar: AppBar(actions: [IconButton(
-            tooltip: 'सेवा संगम स्वाद का जादू कस्टमर चैट',
+            tooltip: 'serviceText(context, 'सेवा संगम स्वाद का जादू कस्टमर चैट')',
             icon: const Icon(Icons.chat_bubble_rounded),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CustomerSupportScreen())),
           ), IconButton(tooltip: serviceText(context, 'ऑर्डर की स्थिति'), icon: const Icon(Icons.track_changes), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CustomerBookingStatusScreen())))], title: Text(hi ? 'मेरे ऑर्डर' : 'My Orders'),
@@ -669,7 +669,7 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
     final hi = Localizations.localeOf(context).languageCode != 'en';
     return Scaffold(
       appBar: AppBar(
-        title: const Text('सेवा संगम स्वाद का जादू कस्टमर चैट'),
+        title: const Text('serviceText(context, 'सेवा संगम स्वाद का जादू कस्टमर चैट')'),
         actions: [
           IconButton(
             tooltip: hi ? 'शिकायत दर्ज करें' : 'Submit complaint',
@@ -894,7 +894,7 @@ class HaridwarTravelGuideScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(hi ? 'हरिद्वार यात्रा साथी' : 'Haridwar Travel Companion'),
         actions: [IconButton(
-            tooltip: 'सेवा संगम स्वाद का जादू कस्टमर चैट',
+            tooltip: 'serviceText(context, 'सेवा संगम स्वाद का जादू कस्टमर चैट')',
             icon: const Icon(Icons.chat_bubble_rounded),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CustomerSupportScreen())),
           ),],
