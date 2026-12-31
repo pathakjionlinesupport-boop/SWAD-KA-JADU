@@ -56,7 +56,7 @@ class GeminiApiService {
       'prompt': fullPrompt,
       'rulesText': rules,
       'rulesVersion': version,
-      'readyMessage': english ? 'I am ready' : 'मैं तैयार हूँ',
+      'readyMessage': 'RULEBOOK_VERSION_READ',
     });
     final answer = result['answer'];
     final readVersion = (result['rulesVersionRead'] as num?)?.toInt() ?? 0;
