@@ -43,6 +43,12 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Compile Firestore Security Rules in local emulator (no production deployment)
+        run: |
+          set -euo pipefail
+          npm install --global firebase-tools
+          firebase emulators:exec --only firestore --project demo-seva-sangam "echo Firestore rules compiled successfully in the local emulator."
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
