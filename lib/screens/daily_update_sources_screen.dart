@@ -11,8 +11,8 @@ class DailyUpdateSourcesScreen extends StatelessWidget {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Text(hi ? 'ऑफलाइन दैनिक सामग्री' : 'Offline daily content', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         Text(hi
-          ? 'सुविचार, कहानी, पहेली, श्लोक, चौपाई, सरकारी दस्तावेज़ मार्गदर्शन, घरेलू सुरक्षा सुझाव और पर्व-स्मरण ऐप के साथ बंडल हैं। ये इंटरनेट के बिना चलते हैं और डिवाइस की स्थानीय तारीख के अनुसार सामग्री बदलते हैं। सरकारी जानकारी सामान्य मार्गदर्शन है; आवेदन से पहले संबंधित सरकारी पोर्टल पर मौजूदा नियम जाँचें।'
-          : 'Thoughts, stories, riddles, shlokas, chaupais, government-document guidance, home-safety tips and festival reminders are bundled with the app. They work offline and rotate using the device date. Government guidance is general information; check the relevant official portal for current rules before applying.'),
+          ? 'सुविचार, कहानी, पहेली, श्लोक, चौपाई, व्रत-त्योहार स्मरण, सरकारी योजना मार्गदर्शन, नौकरी तैयारी सवाल, अंग्रेजी शब्द, गणित पहेली, स्वास्थ्य सुझाव, सरकारी दस्तावेज़ मार्गदर्शन और घरेलू सुरक्षा सुझाव ऐप के साथ बंडल हैं। ये इंटरनेट के बिना चलते हैं और डिवाइस की स्थानीय तारीख के अनुसार सूची से दैनिक सामग्री बदलते हैं; ये बाहरी लाइव समाचार/सरकारी अपडेट नहीं हैं। व्रत की वास्तविक तिथि स्थानीय सूर्योदय पंचांग से और योजना की पात्रता/अंतिम तिथि संबंधित आधिकारिक सरकारी पोर्टल से जाँचें। स्वास्थ्य सुझाव सामान्य जानकारी हैं, चिकित्सा सलाह नहीं।'
+          : 'Thoughts, stories, riddles, shlokas, chaupais, vrat/festival reminders, government-scheme guidance, job-practice questions, English words, math puzzles, general health tips, government-document guidance and home-safety tips are bundled with the app. They work offline and rotate daily from the local catalogue using the device date; they are not external live news or official government updates. Verify actual vrat dates with a local sunrise-based Panchang and scheme eligibility/deadlines on the relevant official portal. Health tips are general information, not medical advice.'),
         const SizedBox(height: 16),
         Text(hi ? 'हिंदू पंचांग गणना' : 'Hindu calendar calculation', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         Text(hi
@@ -24,6 +24,11 @@ class DailyUpdateSourcesScreen extends StatelessWidget {
           ? 'Meeus सूर्य-चंद्र स्थिति श्रृंखला MIT लाइसेंस वाले moon_sighting प्रोजेक्ट से अनुकूलित है। पूरा लाइसेंस नोटिस ऐप रिपॉजिटरी में third_party/licenses/moon_sighting_LICENSE.txt में है।'
           : 'The Meeus Sun/Moon position series is adapted from the MIT-licensed moon_sighting project by Aric Camarata. The full licence notice is in third_party/licenses/moon_sighting_LICENSE.txt in the app repository.'),
         const SizedBox(height: 16),
+        Text(hi ? 'मुद्रा दर स्रोत' : 'Exchange-rate source', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        Text(hi
+          ? 'Frankfurter API • https://frankfurter.dev/ • मुफ्त सार्वजनिक reference-rate API, API key की जरूरत नहीं। ऐप USD/INR की नवीनतम उपलब्ध संदर्भ दर और उसकी प्रकाशन तारीख दिखाता है; यह बैंक/मनी-चेंजर का वास्तविक खरीद-बिक्री भाव या ट्रेडिंग रेट नहीं है। सफल उत्तर न मिलने पर कार्ड छिपा रहता है।'
+          : 'Frankfurter API • https://frankfurter.dev/ • Free public reference-rate API; no API key required. The app shows the latest available USD/INR reference rate and its publication date; it is not a bank/money-changer cash buy/sell quote or a trading rate. The card stays hidden when no valid response is available.'),
+        const SizedBox(height: 16),
         Text(hi ? 'मौसम स्रोत' : 'Weather source', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         Text(hi
           ? 'Open-Meteo Forecast API • https://open-meteo.com/ • मौसम डेटा लाइसेंस CC BY 4.0। श्रेय: Weather data by Open-Meteo (open-meteo.com)। मौसम कार्ड केवल सफल API उत्तर पर दिखता है; इंटरनेट न होने पर छिपा रहता है।'
@@ -31,8 +36,8 @@ class DailyUpdateSourcesScreen extends StatelessWidget {
         const SizedBox(height: 16),
         Text(hi ? 'डेटा ईमानदारी' : 'Data transparency', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         Text(hi
-          ? 'ऑफलाइन बंडल सामग्री और ऑनलाइन मौसम feed अलग हैं। मंडी भाव, सोना-चाँदी, ईंधन, नौकरी और नई सरकारी योजना के लाइव स्रोत इस बदलाव में कनेक्ट नहीं किए गए हैं; डेटा उपलब्ध न होने पर कार्ड नहीं दिखाया जाता। सरकारी आवेदन की वास्तविक in-app WebView सुविधा अभी लागू नहीं है।'
-          : 'Bundled offline content is separate from the online weather feed. Live sources for mandi prices, gold/silver, fuel, jobs and new government schemes are not connected in this release; cards stay hidden when data is unavailable. The in-app WebView flow for government applications is not implemented yet.'),
+          ? 'इस संस्करण में 2 बाहरी ऑनलाइन स्रोत हैं: Open-Meteo मौसम और Frankfurter USD/INR reference rate। व्रत-त्योहार स्मरण, सरकारी योजना मार्गदर्शन, नौकरी तैयारी सवाल, अंग्रेजी शब्द, गणित पहेली और सामान्य स्वास्थ्य सुझाव डिवाइस की तारीख से बदलने वाली bundled offline सामग्री हैं—इन्हें सरकारी/समाचार/रोजगार के बाहरी live feeds न समझें। मंडी भाव, सोना-चाँदी, ईंधन और वास्तविक नई नौकरी/योजना सूचनाओं के live feeds अभी जुड़े नहीं हैं। डेटा उपलब्ध न होने पर ऑनलाइन कार्ड छिपता है। सरकारी आवेदन की वास्तविक in-app WebView सुविधा अभी लागू नहीं है।'
+          : 'This release has 2 external online sources: Open-Meteo weather and Frankfurter USD/INR reference rates. Vrat/festival reminders, government-scheme guidance, job-practice questions, English words, math puzzles and general health tips are bundled offline content that rotates by device date; they are not external live government/news/job feeds. Live feeds for mandi prices, gold/silver, fuel, actual new job vacancies and newly announced schemes are not connected yet. Online cards are hidden when data is unavailable. The in-app WebView flow for government applications is not implemented.'),
       ]),
     );
   }

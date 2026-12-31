@@ -524,8 +524,81 @@ class DailyUpdateEngine {
   static const _govDocs=['आधार अपडेट से पहले UIDAI की आधिकारिक वेबसाइट पर दस्तावेज़ और शुल्क जाँचें। OTP किसी को न दें।','राशन कार्ड के दस्तावेज़ राज्य के खाद्य विभाग की आधिकारिक सूची से जाँचें।','आयुष्मान पात्रता PM-JAY के आधिकारिक पोर्टल से सत्यापित करें।','PAN सुधार के लिए Protean या UTIITSL के अधिकृत पोर्टल का उपयोग करें।','मतदाता पंजीकरण/सुधार की प्रक्रिया ECI पोर्टल पर देखें।'];
   static const _homeTips=['कच्चे और पके भोजन के बर्तन अलग रखें; हाथ साबुन से धोएँ।','पीने का पानी ढके बर्तन में रखें और टंकी नियमित साफ करें।','गीले फर्श पर सावधानी रखें ताकि फिसलने का खतरा कम हो।','खराब गंध वाला या खराब भोजन उपयोग न करें।','गीले हाथों से बिजली के उपकरण न छुएँ; खराब तार के लिए इलेक्ट्रीशियन बुलाएँ।'];
   static const _festival=['व्रत/पर्व की स्थानीय तिथि सूर्योदय पंचांग से मिलाएँ।','चंद्र तिथि क्षेत्र के अनुसार बदल सकती है; स्थानीय पंचांग की पुष्टि करें।','आज के लिए कोई सत्यापित विशेष पर्व प्रविष्टि उपलब्ध नहीं है।'];
+  static const _dailyFestivalInfo=[
+    'व्रत-त्योहार: व्रत का निर्णय स्थानीय सूर्योदय पंचांग से करें; यह सामान्य स्मरण है, आज के व्रत की पुष्टि नहीं।',
+    'एकादशी व्रत: तिथि और पारण समय अपने शहर के प्रमाणित पंचांग से जाँचें।',
+    'पूर्णिमा व्रत: स्थानीय सूर्योदय और चंद्रोदय के अनुसार नियम बदल सकते हैं।',
+    'अमावस्या: तर्पण/अनुष्ठान की परंपरा परिवार और क्षेत्र के अनुसार जाँचें।',
+    'प्रदोष व्रत: प्रदोष काल स्थानीय सूर्यास्त से तय होता है; समय सत्यापित करें।',
+    'संकष्टी चतुर्थी: चंद्रोदय और चतुर्थी तिथि स्थानीय पंचांग से मिलाएँ।',
+    'नवरात्रि: घटस्थापना मुहूर्त और तिथि स्थानीय पंचांग से सत्यापित करें।',
+    'शिवरात्रि: निशीथ काल और चतुर्दशी तिथि का समय शहर के अनुसार देखें।',
+    'करवा चौथ: चंद्रोदय और व्रत-समापन का स्थानीय समय जाँचें।',
+    'त्योहार की तारीखें परंपरा और स्थान से बदल सकती हैं; स्थानीय पंचांग की पुष्टि करें।'
+  ];
+  static const _dailySchemes=[
+    'योजना जानकारी: PM-KISAN की पात्रता और किस्त स्थिति केवल आधिकारिक पोर्टल पर जाँचें।',
+    'योजना जानकारी: आयुष्मान भारत की पात्रता आधिकारिक beneficiary पोर्टल से सत्यापित करें।',
+    'योजना जानकारी: PMAY की शहरी/ग्रामीण पात्रता अलग है; संबंधित सरकारी पोर्टल देखें।',
+    'योजना जानकारी: उज्ज्वला योजना के नए आवेदन नियम आधिकारिक पोर्टल से जाँचें।',
+    'योजना जानकारी: जनधन खाते की सुविधाएँ बैंक/सरकारी आधिकारिक स्रोत से सत्यापित करें।',
+    'योजना जानकारी: अटल पेंशन योजना की आयु और योगदान शर्तें आधिकारिक NPS पोर्टल पर देखें।',
+    'योजना जानकारी: ई-श्रम पंजीकरण और लाभ की वर्तमान शर्तें सरकारी पोर्टल पर जाँचें।',
+    'योजना जानकारी: छात्रवृत्ति की अंतिम तिथि राज्य और पाठ्यक्रम के अनुसार अलग हो सकती है।',
+    'योजना जानकारी: राशन/खाद्य सुरक्षा लाभ के लिए राज्य खाद्य विभाग की सूची देखें।',
+    'योजना जानकारी: आवेदन से पहले पात्रता, दस्तावेज़ और अंतिम तिथि आधिकारिक पोर्टल पर जाँचें।'
+  ];
+  static const _jobQuestions=[
+    'प्रश्न: भारत का संविधान कब लागू हुआ? उत्तर: 26 जनवरी 1950।',
+    'प्रश्न: 15 का 20% कितना है? उत्तर: 3।',
+    'प्रश्न: CPU का पूरा नाम क्या है? उत्तर: Central Processing Unit।',
+    'प्रश्न: भारत की राजधानी क्या है? उत्तर: नई दिल्ली।',
+    'प्रश्न: 12 × 8 कितना है? उत्तर: 96।',
+    'प्रश्न: जल का रासायनिक सूत्र क्या है? उत्तर: H₂O।',
+    'प्रश्न: 1 किलोमीटर में कितने मीटर? उत्तर: 1000।',
+    'प्रश्न: लोकसभा का सामान्य कार्यकाल कितने वर्ष? उत्तर: 5 वर्ष।',
+    'प्रश्न: 3/4 को प्रतिशत में लिखें। उत्तर: 75%।',
+    'प्रश्न: RAM किस प्रकार की मेमोरी है? उत्तर: अस्थायी (volatile) मेमोरी।'
+  ];
+  static const _englishWords=[
+    'English word: Reliable — भरोसेमंद। Example: She is reliable.',
+    'English word: Improve — सुधारना। Example: Practice can improve your skills.',
+    'English word: Opportunity — अवसर। Example: This is a good opportunity.',
+    'English word: Honest — ईमानदार। Example: Be honest in your work.',
+    'English word: Journey — यात्रा। Example: The journey was pleasant.',
+    'English word: Protect — रक्षा करना। Example: Protect your personal data.',
+    'English word: Useful — उपयोगी। Example: This book is useful.',
+    'English word: Patient — धैर्यवान। Example: Be patient while learning.',
+    'English word: Achieve — प्राप्त करना। Example: You can achieve your goal.',
+    'English word: Careful — सावधान। Example: Be careful on the road.'
+  ];
+  static const _mathPuzzles=[
+    'गणित पहेली: 7 + 5 × 2 = ? उत्तर: 17 (पहले गुणा)।',
+    'गणित पहेली: 100 का 25% कितना? उत्तर: 25।',
+    'गणित पहेली: 9² कितना? उत्तर: 81।',
+    'गणित पहेली: 48 ÷ 6 + 3 = ? उत्तर: 11।',
+    'गणित पहेली: अगली संख्या 2, 4, 8, 16, ? उत्तर: 32।',
+    'गणित पहेली: 3 पेन ₹30 के हैं; 1 पेन? उत्तर: ₹10।',
+    'गणित पहेली: 1/2 + 1/4 = ? उत्तर: 3/4।',
+    'गणित पहेली: 15 का 40% कितना? उत्तर: 6।',
+    'गणित पहेली: आयत 5 × 4 का क्षेत्रफल? उत्तर: 20 वर्ग इकाई।',
+    'गणित पहेली: 81 का वर्गमूल? उत्तर: 9।'
+  ];
+  static const _healthDailyTips=[
+    'स्वास्थ्य सुझाव: प्यास और मौसम के अनुसार पर्याप्त सुरक्षित पानी पिएँ।',
+    'स्वास्थ्य सुझाव: भोजन से पहले और शौचालय के बाद साबुन से हाथ धोएँ।',
+    'स्वास्थ्य सुझाव: रोज अपनी क्षमता के अनुसार कुछ समय चलें-फिरें।',
+    'स्वास्थ्य सुझाव: नियमित सोने-जागने का समय बनाए रखने की कोशिश करें।',
+    'स्वास्थ्य सुझाव: भोजन में विविध फल, सब्जियाँ और दालें शामिल करें।',
+    'स्वास्थ्य सुझाव: दवा केवल निर्धारित निर्देश के अनुसार लें; स्वयं बदलाव न करें।',
+    'स्वास्थ्य सुझाव: लंबे समय तक बैठने पर बीच-बीच में उठकर चलें।',
+    'स्वास्थ्य सुझाव: तेज धूप में छाया लें और मौसम के अनुसार सावधानी रखें।',
+    'स्वास्थ्य सुझाव: तनाव हो तो विराम लें और भरोसेमंद व्यक्ति से बात करें।',
+    'स्वास्थ्य सुझाव: लगातार या गंभीर लक्षण हों तो योग्य स्वास्थ्यकर्मी से सलाह लें।'
+  ];
+
   int _idx(DateTime d,int n)=>DateTime(d.year,d.month,d.day).difference(DateTime(2020,1,1)).inDays % n;
-  Map<String,String> _daily(DateTime d)=>{'सुविचार':_thoughts[_idx(d,_thoughts.length)],'कहानी':_stories[_idx(d,_stories.length)],'पहेली':_riddles[_idx(d,_riddles.length)],'श्लोक':_shlokas[_idx(d,_shlokas.length)],'चौपाई':_chaupais[_idx(d,_chaupais.length)],'सरकारी कागज':_govDocs[_idx(d,_govDocs.length)],'घरेलू नुस्खा':_homeTips[_idx(d,_homeTips.length)],'त्यौहार जानकारी':_festival[_idx(d,_festival.length)]};
+  Map<String,String> _daily(DateTime d)=>{'सुविचार':_thoughts[_idx(d,_thoughts.length)],'कहानी':_stories[_idx(d,_stories.length)],'पहेली':_riddles[_idx(d,_riddles.length)],'श्लोक':_shlokas[_idx(d,_shlokas.length)],'चौपाई':_chaupais[_idx(d,_chaupais.length)],'सरकारी कागज':_govDocs[_idx(d,_govDocs.length)],'घरेलू नुस्खा':_homeTips[_idx(d,_homeTips.length)],'त्यौहार जानकारी':_dailyFestivalInfo[_idx(d,_dailyFestivalInfo.length)],'सरकारी योजना जानकारी':_dailySchemes[_idx(d,_dailySchemes.length)],'नौकरी तैयारी सवाल':_jobQuestions[_idx(d,_jobQuestions.length)],'अंग्रेजी शब्द':_englishWords[_idx(d,_englishWords.length)],'गणित पहेली':_mathPuzzles[_idx(d,_mathPuzzles.length)],'स्वास्थ्य सुझाव':_healthDailyTips[_idx(d,_healthDailyTips.length)]};
   double _normalizeDegrees(double value) => (value % 360 + 360) % 360;
 
   ({double moon, double sun}) _eclipticLongitudes(DateTime date) =>
@@ -603,6 +676,17 @@ class DailyUpdateEngine {
         await IntelligentDiaryService.instance.record(action:'Daily Update weather refresh',how:'Open-Meteo free forecast API over HTTPS; Haridwar coordinates',why:'मौसम कार्ड अपडेट',result:result['मौसम']??'मौसम डेटा अधूरा',status:result.containsKey('मौसम')?'success':'partial',workDone:result.containsKey('मौसम')?1:0,workRemaining:result.containsKey('मौसम')?0:1,actor:'Daily Update Engine',safeDetails:{'source':'Open-Meteo','license':'CC BY 4.0; attribution in Settings'});
       }
     } catch (_) { /* Hide unavailable weather; never invent data. */ }
+    try {
+      final response=await http.get(Uri.parse('https://api.frankfurter.dev/v2/rate/USD/INR')).timeout(const Duration(seconds:8));
+      if(response.statusCode==200){
+        final json=jsonDecode(response.body) as Map<String,dynamic>;
+        final rate=json['rate'], rateDate=json['date'];
+        if(rate is num && rateDate is String && rate > 0){
+          result['डॉलर-रुपया']='1 USD = ₹'+rate.toStringAsFixed(2)+' • '+rateDate+' • संदर्भ दर';
+          await IntelligentDiaryService.instance.record(action:'Daily Update USD INR refresh',how:'Frankfurter free public reference-rate API over HTTPS; no API key',why:'डॉलर-रुपया कार्ड अपडेट',result:result['डॉलर-रुपया']!,status:'success',workDone:1,workRemaining:0,actor:'Daily Update Engine',safeDetails:{'source':'Frankfurter','base':'USD','quote':'INR','date':rateDate});
+        }
+      }
+    } catch (_) { /* Hide unavailable exchange rate; never invent a rate. */ }
     return result;
   }
   String _hindiMonth(int month)=>const ['','पौष / माघ','माघ / फाल्गुन','फाल्गुन / चैत्र','चैत्र / वैशाख','वैशाख / ज्येष्ठ','ज्येष्ठ / आषाढ़','आषाढ़ / सावन','सावन / भादों','भादों / क्वार','क्वार / कार्तिक','कार्तिक / अगहन','अगहन / पौष'][month];
@@ -617,10 +701,10 @@ class _DailyUpdateHomePanelState extends State<DailyUpdateHomePanel>{
   @override Widget build(BuildContext context)=>FutureBuilder<Map<String,String>>(future:_future,builder:(context,snapshot){
     final hi = Localizations.localeOf(context).languageCode != 'en';
     final data=snapshot.data??const <String,String>{};
-    const keys=<String>['तिथि','हिंदी महीना','त्यौहार जानकारी','सुविचार','कहानी','पहेली','श्लोक','चौपाई','सरकारी कागज','घरेलू नुस्खा'];
+    const keys=<String>['तिथि','हिंदी महीना','मौसम','डॉलर-रुपया','त्यौहार जानकारी','सरकारी योजना जानकारी','नौकरी तैयारी सवाल','अंग्रेजी शब्द','गणित पहेली','स्वास्थ्य सुझाव','सुविचार','कहानी','पहेली','श्लोक','चौपाई','सरकारी कागज','घरेलू नुस्खा'];
     final labels=hi
-      ? const <String,String>{'तिथि':'तिथि','हिंदी महीना':'हिंदी महीना','त्यौहार जानकारी':'पर्व जानकारी','सुविचार':'सुविचार','कहानी':'कहानी','पहेली':'पहेली','श्लोक':'श्लोक','चौपाई':'चौपाई','सरकारी कागज':'सरकारी दस्तावेज़','घरेलू नुस्खा':'घर की सुरक्षा'}
-      : const <String,String>{'तिथि':'Tithi','हिंदी महीना':'Hindu month','त्यौहार जानकारी':'Festival notes','सुविचार':'Thought','कहानी':'Story','पहेली':'Riddle','श्लोक':'Shloka','चौपाई':'Chaupai','सरकारी कागज':'Government documents','घरेलू नुस्खा':'Home safety'};
+      ? const <String,String>{'तिथि':'तिथि','हिंदी महीना':'हिंदी महीना','मौसम':'हरिद्वार मौसम','डॉलर-रुपया':'डॉलर-रुपया भाव','त्यौहार जानकारी':'व्रत-त्यौहार जानकारी','सरकारी योजना जानकारी':'सरकारी योजना','नौकरी तैयारी सवाल':'नौकरी तैयारी सवाल','अंग्रेजी शब्द':'आज का अंग्रेजी शब्द','गणित पहेली':'गणित पहेली','स्वास्थ्य सुझाव':'स्वास्थ्य सुझाव','सुविचार':'सुविचार','कहानी':'कहानी','पहेली':'पहेली','श्लोक':'श्लोक','चौपाई':'चौपाई','सरकारी कागज':'सरकारी दस्तावेज़','घरेलू नुस्खा':'घर की सुरक्षा'}
+      : const <String,String>{'तिथि':'Tithi','हिंदी महीना':'Hindu month','मौसम':'Haridwar weather','डॉलर-रुपया':'USD-INR reference rate','त्यौहार जानकारी':'Vrat & festival guide','सरकारी योजना जानकारी':'Government schemes','नौकरी तैयारी सवाल':'Job practice question','अंग्रेजी शब्द':'English word of the day','गणित पहेली':'Math puzzle','स्वास्थ्य सुझाव':'Health tip','सुविचार':'Thought','कहानी':'Story','पहेली':'Riddle','श्लोक':'Shloka','चौपाई':'Chaupai','सरकारी कागज':'Government documents','घरेलू नुस्खा':'Home safety'};
     final visible=keys.where(data.containsKey).toList();
     if(visible.isEmpty)return const SizedBox.shrink();
     return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
