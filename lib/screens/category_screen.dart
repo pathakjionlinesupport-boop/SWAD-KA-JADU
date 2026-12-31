@@ -5,6 +5,8 @@ import '../theme/app_theme.dart';
 import 'customer_flow.dart';
 import 'customer_dish_detail_screen.dart';
 import '../widgets/restaurant_product_feed.dart';
+import '../widgets/product_image.dart';
+import '../widgets/global_money_text.dart';
 import '../widgets/customer_chat_action.dart';
 import '../widgets/service_brand_poster.dart';
 import '../widgets/food_city_access_gate.dart';
@@ -47,8 +49,8 @@ class _CategoryScreenState extends State<CategoryScreen> {
                 ? Image.asset(catalogueDishAsset(item.name)!, fit: BoxFit.contain,
                     errorBuilder: (_, __, ___) => Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34))
                 : item.imageUrl.trim().isNotEmpty
-                    ? Image.network(item.imageUrl, fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34))
+                    ? productImage(item.imageUrl, fit: BoxFit.contain,
+                        fallback: Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34))
                     : Icon(Icons.restaurant_rounded, color: AppTheme.forest, size: 34),
           ),
         ),
@@ -63,7 +65,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
           ],
           SizedBox(height: 7),
           Row(children: [
-            Text('₹${item.price.toStringAsFixed(2)}',
+            GlobalMoneyText(amountInr: item.price,
               style: TextStyle(color: AppTheme.adaptiveTextColor(AppTheme.forest), fontWeight: FontWeight.w900, fontSize: 15)),
             Spacer(),
             FilledButton.tonalIcon(
