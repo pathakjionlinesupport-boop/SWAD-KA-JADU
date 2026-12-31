@@ -67,21 +67,24 @@ initializeApp({credential:cert(serviceAccount),projectId});
 const db=getFirestore();
 const now=FieldValue.serverTimestamp();
 const batchLimit=400;
+const existingRegistry=await db.collection('adminWorkRegistry').get();
+const normalizeTitle=value=>String(value||'').toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu,' ').trim().replace(/\\s+/g,' ');
 let created=0, refreshed=0;
 for(let offset=0;offset<tasks.length;offset+=batchLimit) {
   const batch=db.batch();
   for(const task of tasks.slice(offset,offset+batchLimit)) {
     const paths=[...new Set(task.sourcePaths.filter(p=>typeof p==='string'&&fs.existsSync(p)&&fs.statSync(p).isFile()))].slice(0,60);
-    const stable=crypto.createHash('sha256').update(task.owner+'|'+task.title+'|'+paths.join('|')).digest('hex').slice(0,32);
+    const matching=existingRegistry.docs.find(item=>normalizeTitle(item.data().title)===normalizeTitle(task.title));
+    const stable=matching?.id || crypto.createHash('sha256').update(task.owner+'|'+normalizeTitle(task.title)+'|'+paths.join('|')).digest('hex').slice(0,32);
     const ref=db.collection('adminWorkRegistry').doc(stable);
-    const snap=await ref.get();
+    const snap=matching || await ref.get();
     const old=snap.exists?snap.data():{};
     const preserveStatus=['running','blocked'].includes(old.status) || (old.status==='done' && typeof old.evidence==='string' && old.evidence.trim().length>0);
     const status=preserveStatus?old.status:'pending';
     const payload={
       taskId:stable,title:task.title.trim().slice(0,180),
       details:String(task.details||'').slice(0,3000),
-      owner:task.owner,status,
+      owner:preserveStatus?(old.owner||task.owner):task.owner,status,
       reason:preserveStatus?String(old.reason||'').slice(0,2000):String(task.reason||'').slice(0,2000),
       attempts:Array.isArray(old.attempts)?old.attempts.slice(-30):[],
       evidence:typeof old.evidence==='string'?old.evidence.slice(0,3000):'',
