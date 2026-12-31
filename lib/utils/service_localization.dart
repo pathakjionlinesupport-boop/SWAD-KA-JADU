@@ -8,6 +8,7 @@ String serviceText(BuildContext context, String hindi) {
 }
 
 const Map<String, String> _english = {
+  'सेवा संगम स्वाद का जादू कस्टमर चैट': 'Seva Sangam Swad Ka Jadu Customer Chat',
   'नया ग्राहक खाता बनाएँ': 'Create a new customer account',
   'पहले से खाता है? लॉगिन करें': 'Already have an account? Log in',
   'अपने पुराने खाते में सुरक्षित रूप से प्रवेश करें': 'Securely access your existing account',
