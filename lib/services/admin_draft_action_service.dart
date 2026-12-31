@@ -61,10 +61,75 @@ class AdminDraftActionService {
   }
 
   Future<List<String>> _addWorkRegistryTask(Map<String, dynamic> payload) async {
-    const allowed = {'type','taskId','title','details','owner','reason','sourcePaths','priority','permissionRequired','risk','auditSource','auditDate','auditModel','auditIdentity'};
+    const allowed = {
+      'type', 'taskId', 'title', 'details', 'owner', 'reason', 'sourcePaths',
+      'priority', 'permissionRequired', 'risk', 'auditSource', 'auditDate',
+      'auditModel', 'auditIdentity',
+    };
+    final taskIdValue = payload['taskId'];
+    final titleValue = payload['title'];
+    final ownerValue = payload['owner'];
+    final sourcePathsValue = payload['sourcePaths'];
     if (payload.keys.any((key) => !allowed.contains(key)) ||
-        payload['taskId'] is! String || !RegExp(r'^[a-f0-9]{32}
-    'swad_ka_jadu','ghar_seva','sanskar_seva','vivah_sangam','daawat','haridwar_yatra','rozgar_sangam',
+        taskIdValue is! String ||
+        !RegExp(r'^[a-f0-9]{32}$').hasMatch(taskIdValue) ||
+        titleValue is! String ||
+        titleValue.trim().isEmpty ||
+        titleValue.length > 200 ||
+        !{'Gemini', 'रजिया', 'Admin'}.contains(ownerValue) ||
+        sourcePathsValue is! List ||
+        sourcePathsValue.isEmpty ||
+        sourcePathsValue.length > 60 ||
+        sourcePathsValue.any((path) => path is! String || path.trim().isEmpty)) {
+      throw ArgumentError('Work Registry Draft task अमान्य है।');
+    }
+    for (final key in ['details', 'reason', 'risk', 'auditSource', 'auditDate', 'auditModel', 'auditIdentity']) {
+      final value = payload[key];
+      if (value != null && (value is! String || value.length > 4000)) {
+        throw ArgumentError('Work Registry field $key अमान्य है।');
+      }
+    }
+    if (payload['priority'] != null && payload['priority'] is! String) {
+      throw ArgumentError('Work Registry priority अमान्य है।');
+    }
+    if (payload['permissionRequired'] != null && payload['permissionRequired'] is! bool) {
+      throw ArgumentError('Work Registry permissionRequired अमान्य है।');
+    }
+    final taskId = taskIdValue;
+    final ref = _db.collection('adminWorkRegistry').doc(taskId);
+    await _db.runTransaction((transaction) async {
+      final current = await transaction.get(ref);
+      if (current.exists) return;
+      transaction.set(ref, {
+        'taskId': taskId,
+        'title': titleValue.trim(),
+        'details': (payload['details'] as String?) ?? '',
+        'owner': ownerValue,
+        'reason': (payload['reason'] as String?) ?? '',
+        'sourcePaths': List<String>.from(sourcePathsValue),
+        'priority': (payload['priority'] as String?) ?? 'normal',
+        'permissionRequired': (payload['permissionRequired'] as bool?) ?? false,
+        'risk': (payload['risk'] as String?) ?? '',
+        'auditSource': (payload['auditSource'] as String?) ?? '',
+        'auditDate': (payload['auditDate'] as String?) ?? '',
+        'auditModel': (payload['auditModel'] as String?) ?? '',
+        'auditIdentity': (payload['auditIdentity'] as String?) ?? '',
+        'status': 'pending',
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    });
+    return ['Work Registry कार्य $taskId Draft Accept से सेव/पहले से मौजूद और सत्यापित'];
+  }
+
+  static const _serviceIds = <String>{
+    'swad_ka_jadu',
+    'ghar_seva',
+    'sanskar_seva',
+    'vivah_sangam',
+    'daawat',
+    'haridwar_yatra',
+    'rozgar_sangam',
   };
 
   Future<List<String>> _setServiceEnabled(Map<String, dynamic> payload) async {

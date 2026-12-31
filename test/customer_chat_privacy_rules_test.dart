@@ -14,7 +14,7 @@ void main() {
   });
 
   test('customer chat has the requested name and no provider brand in visible UI labels', () {
-    expect(customerScreen, contains("title: const Text('सेवा संगम स्वाद का जादू कस्टमर चैट')"));
+    expect(customerScreen, contains("title: Text(serviceText(context, 'सेवा संगम स्वाद का जादू कस्टमर चैट'))"));
     expect(customerScreen, contains("isError ? 'सहायता संदेश' : 'कस्टमर चैट'"));
     expect(customerScreen, isNot(contains("title: Text(hi ? 'ग्राहक सहायता' : 'Customer Support')")));
     expect(customerScreen, isNot(contains("tooltip: hi ? 'ग्राहक सहायता' : 'Customer support'")));
