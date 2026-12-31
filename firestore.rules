@@ -994,7 +994,7 @@ service cloud.firestore {
         && request.resource.data.proposalStatus in ['approved','rejected','pending_admin_review']
         && request.resource.data.updatedAt == request.time;
       // Reject removes the proposal permanently; only verified owner Admins may delete.
-      allow delete: if isApprovedAdmin() && hasTrashRecord('serviceMatchProposals', proposalId);
+      allow delete: if isApprovedAdmin();
     }
 
     // Private registration for pandits, masons, labourers and other skilled workers.
