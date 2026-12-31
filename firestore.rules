@@ -1205,6 +1205,52 @@ service cloud.firestore {
       allow delete: if isApprovedAdmin();
     }
 
+    // Admin-only AI governance: customer clients cannot read rules, registry or approvals.
+    match /adminAiGovernance/{documentId} {
+      allow get, list: if isApprovedAdmin();
+      allow create, update: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['rulesText','version','updatedAt','updatedBy'])
+        && request.resource.data.rulesText is string
+        && request.resource.data.rulesText.size() >= 100
+        && request.resource.data.rulesText.size() <= 12000
+        && request.resource.data.version is int
+        && request.resource.data.version >= 1
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if false;
+    }
+    match /adminWorkRegistry/{taskId} {
+      allow get, list: if isApprovedAdmin();
+      allow create, update: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['taskId','title','details','owner','status','reason','attempts','evidence','createdAt','updatedAt','firstBlockedAt','lastTriedAt','repeatReasonCount','sourcePaths'])
+        && request.resource.data.taskId == taskId
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 180
+        && request.resource.data.details is string && request.resource.data.details.size() <= 3000
+        && request.resource.data.owner in ['Gemini','रजिया','Admin']
+        && request.resource.data.status in ['pending','running','done','blocked']
+        && request.resource.data.reason is string && request.resource.data.reason.size() <= 2000
+        && request.resource.data.attempts is list && request.resource.data.attempts.size() <= 30
+        && request.resource.data.evidence is string && request.resource.data.evidence.size() <= 3000
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+    match /adminAiPermissions/{permissionId} {
+      allow get, list: if isApprovedAdmin();
+      allow create: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['permissionId','permission','purpose','risk','alternative','approved','approvedAt','approvedBy','createdAt'])
+        && request.resource.data.permissionId == permissionId
+        && request.resource.data.permission is string && request.resource.data.permission.size() <= 300
+        && request.resource.data.purpose is string && request.resource.data.purpose.size() <= 1000
+        && request.resource.data.risk is string && request.resource.data.risk.size() <= 1000
+        && request.resource.data.alternative is string && request.resource.data.alternative.size() <= 1000
+        && request.resource.data.approved is bool
+        && request.resource.data.createdAt == request.time;
+      allow update: if isApprovedAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approved','approvedAt','approvedBy'])
+        && request.resource.data.approved is bool;
+      allow delete: if false;
+    }
 
   }
 }

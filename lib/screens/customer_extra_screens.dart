@@ -539,7 +539,11 @@ class _CustomerSupportScreenState extends State<CustomerSupportScreen> {
       final geminiPrompt = wasInInterview
           ? 'ग्राहक ने खाता हटाने की पूर्व-जाँच के सवाल ${_deletionAnswers.length}/10 का उत्तर दिया है। उत्तर को संक्षेप में स्वीकार करें। कोई पासवर्ड, OTP, भुगतान या अतिरिक्त निजी जानकारी न माँगें। अगला सवाल ऐप स्वयं पूछेगा। उत्तर: $prompt'
           : prompt;
-      final answer = await GeminiApiService.instance.sendCustomerMessage(geminiPrompt, history: history);
+      // Account-deletion interview answers are handled locally by the app.
+      // They are not sent to Gemini or any external AI provider.
+      final answer = wasInInterview
+          ? 'आपका जवाब दर्ज हो गया। अगला सवाल ऐप पूछेगा।'
+          : await GeminiApiService.instance.sendCustomerMessage(geminiPrompt, history: history);
       if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
     } catch (e) {
       if (mounted) setState(() => _messages.add({'role': 'error', 'text': e.toString().replaceFirst('Exception: ', '')}));

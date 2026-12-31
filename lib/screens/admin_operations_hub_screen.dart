@@ -38,8 +38,8 @@ class AdminOperationsHubScreen extends StatelessWidget {
       _section(context, Icons.help_outline_rounded, 'मेरे लिए मैन्युअल',
         'आसान हिंदी में Chat, Draft, Order, Manual और सुरक्षा की गाइड',
         const AdminOwnerManualScreen()),
-      _section(context, Icons.list_alt_rounded, 'पुरानी Work Registry · कार्य सूची',
-        'पहले से मौजूद workflow सूची और roadmap; वास्तविक diary अलग है',
+      _section(context, Icons.list_alt_rounded, 'कार्य सूची',
+        'Repository Audit से बनी वास्तविक कार्य सूची; प्रमाण और स्थिति',
         const AdminWorkRegistryScreen()),
     ]),
   );

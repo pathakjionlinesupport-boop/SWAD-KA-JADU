@@ -13,7 +13,7 @@ async function hmac(value, secret) {
   const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return hex(await crypto.subtle.sign("HMAC", key, enc.encode(value)));
 }
-async function verifyFirebaseIdToken(token, env) {
+async function verifyFirebaseIdToken(token, env, adminOnly = true) {
   const parts = (token || "").split(".");
   if (parts.length !== 3) throw new Error("Firebase ID token missing");
   const header = JSON.parse(new TextDecoder().decode(b64url(parts[0])));
@@ -31,7 +31,7 @@ async function verifyFirebaseIdToken(token, env) {
       claims.iss !== "https://securetoken.google.com/" + (env.FIREBASE_PROJECT_ID || "swad-ka-jadu") ||
       !claims.sub || claims.exp <= now || claims.iat > now + 60 ||
       claims.email_verified !== true ||
-      (claims.email || "").toLowerCase() !== (env.ADMIN_EMAIL || "").toLowerCase()) {
+      (adminOnly && (claims.email || "").toLowerCase() !== (env.ADMIN_EMAIL || "").toLowerCase())) {
     throw new Error("Verified Admin Firebase session required");
   }
   return claims;
@@ -40,6 +40,11 @@ async function adminClaims(request, env) {
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) throw new Error("Firebase sign-in required");
   return verifyFirebaseIdToken(token, env);
+}
+async function customerClaims(request, env) {
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!token) throw new Error("Firebase customer sign-in required");
+  return verifyFirebaseIdToken(token, env, false);
 }
 async function parseBody(request) {
   const body = await request.json();
@@ -232,6 +237,34 @@ async function geminiChat(request, env) {
   return json({ ok: true, answer });
 }
 
+async function customerGeminiChat(request, env) {
+  await customerClaims(request, env);
+  const body = await parseBody(request);
+  const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+  if (!prompt || prompt.length > 6000) return json({ error: "सवाल खाली है या बहुत लंबा है।" }, 400);
+  if (!env.GEMINI_API_KEY) return json({ error: "ग्राहक सहायता AI अभी कॉन्फ़िगर नहीं है।" }, 503);
+  // This endpoint receives no Firestore data, Admin context, tools or action
+  // payloads. It is deliberately text-only and separate from the Admin route.
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" +
+    encodeURIComponent(env.GEMINI_MODEL || "gemini-3.5-flash-lite") + ":generateContent", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text:
+        "आप SEVA SANGAM के केवल ग्राहक सहायता सहायक हैं। केवल सामान्य/ग्राहक-सामने उपलब्ध जानकारी और ग्राहक द्वारा इसी बातचीत में दी गई जानकारी से मदद करें। Admin Panel, मालिक, निजी Admin जानकारी, अन्य ग्राहकों, आंतरिक काम/Work Registry, नियम किताब, Pending कार्य, credentials, secrets या आंतरिक संचालन के बारे में कोई जानकारी न बताएं और न होने का दावा करें। किसी खाते, ऑर्डर, बुकिंग, भुगतान, डेटा, अनुमति या सेटिंग में बदलाव करने का दावा न करें। कोई tool/action उपलब्ध नहीं है। ग्राहक के अपने ऑर्डर/बुकिंग में बदलाव चाहिए तो मौजूदा ऐप स्क्रीन/सत्यापित सहायता प्रक्रिया बताएं; भुगतान सत्यापन और खाता हटाना केवल अधिकृत मानवीय प्रक्रिया से होगा। पासवर्ड, OTP, PIN, कार्ड/बैंक विवरण न माँगें। संक्षिप्त, विनम्र हिंदी/English सहायता दें।"
+      }] },
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: { maxOutputTokens: 900 }
+    })
+  });
+  let data = {};
+  try { data = await response.json(); } catch (_) { data = {}; }
+  if (!response.ok) return json({ error: "ग्राहक सहायता AI उपलब्ध नहीं: HTTP " + response.status }, response.status === 429 ? 429 : 502);
+  const answer = (data.candidates?.[0]?.content?.parts || []).map((part) => part.text || "").join("").trim();
+  if (!answer) return json({ error: "ग्राहक सहायता AI से खाली जवाब मिला।" }, 502);
+  return json({ ok: true, answer });
+}
+
 async function githubRequest(env, path, options = {}) {
   if (!env.GITHUB_TOKEN) throw new Error("Cloudflare Worker में GITHUB_TOKEN secret सेट नहीं है।");
   const response = await fetch("https://api.github.com/repos/pathakjionlinesupport-boop/SWAD-KA-JADU" + path, {
@@ -370,6 +403,7 @@ export default {
     try {
       if (request.method === "GET" && url.pathname === "/health") return json({ ok: true, service: "seva-sangam-admin-control", mode: "firebase-authenticated" });
       if (request.method === "POST" && url.pathname === "/chat") return await geminiChat(request, env);
+      if (request.method === "POST" && url.pathname === "/customer-chat") return await customerGeminiChat(request, env);
       if (request.method === "POST" && url.pathname === "/device/challenge") return await createDeviceChallenge(request, env);
       if (request.method === "POST" && url.pathname === "/device/verify") return await verifyDeviceAction(request, env);
       if (request.method === "POST" && url.pathname === "/pin/bootstrap") return await bootstrap(request, env);
