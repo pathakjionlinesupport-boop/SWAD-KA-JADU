@@ -19,15 +19,18 @@ class AdminWorkRegistryScreen extends StatelessWidget {
   Future<void> _start(BuildContext context, QueryDocumentSnapshot<Map<String,dynamic>> doc) async {
     final db=FirebaseFirestore.instance, task=doc.reference, control=db.collection('adminWorkRegistryControl').doc('current');
     try {
+      final alreadyRunning=await db.collection('adminWorkRegistry').where('status',isEqualTo:'running').limit(1).get();
+      if(alreadyRunning.docs.any((item)=>item.id!=doc.id)) throw StateError('पहले चल रहा कार्य पूरा/अटका दर्ज करें: ${alreadyRunning.docs.first.data()['title']??alreadyRunning.docs.first.id}');
       await db.runTransaction((tx) async {
         final lock=await tx.get(control), current=await tx.get(task);
         if(!current.exists) throw StateError('कार्य सूची से हट गया।');
         final active=(lock.data()?['activeTaskId']??'').toString();
         if(active.isNotEmpty && active!=doc.id) throw StateError('पहले चल रहा कार्य पूरा/रोकें: $active');
         final d=current.data()!;
+        if((d['status']??'pending')=='running' && active!=doc.id) throw StateError('दूसरा कार्य पहले से running है।');
         if(d['permissionRequired']==true) {
-          final approvals=await db.collection('adminAiPermissions').where('taskId',isEqualTo:doc.id).where('approved',isEqualTo:true).limit(1).get();
-          if(approvals.docs.isEmpty) throw StateError('इस काम की अनुमति अभी मंजूर नहीं है। पहले अनुमति स्क्रीन से मंजूरी लें।');
+          final approvals=await db.collection('adminAiPermissions').where('taskId',isEqualTo:doc.id).limit(20).get();
+          if(!approvals.docs.any((item)=>item.data()['approved']==true)) throw StateError('इस काम की अनुमति अभी मंजूर नहीं है। पहले अनुमति स्क्रीन से मंजूरी लें।');
         }
         final attempts=List<Map<String,dynamic>>.from((d['attempts'] as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
         attempts.add({'action':'start','at':Timestamp.now(),'by':FirebaseAuth.instance.currentUser?.uid??'admin'});
