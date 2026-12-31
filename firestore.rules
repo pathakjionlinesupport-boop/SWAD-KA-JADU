@@ -1215,4 +1215,44 @@ service cloud.firestore {
     }
 
   }
+    // Modular service catalogue. The service document is the authoritative
+    // definition; availability for a country/city is stored separately.
+    match /platformServices/{serviceId} {
+      allow read: if true;
+      allow create, update: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['serviceId','name','iconCodePoint','sortOrder','enabled','subservices','updatedAt'])
+        && request.resource.data.serviceId == serviceId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.iconCodePoint is int
+        && request.resource.data.sortOrder is int
+        && request.resource.data.enabled is bool
+        && request.resource.data.subservices is list
+        && request.resource.data.subservices.size() <= 200
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /platformServiceAvailability/{locationId} {
+      allow read: if true;
+      allow create, update: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['countryCode','countryName','city','serviceAvailability','updatedAt'])
+        && request.resource.data.countryCode is string
+        && request.resource.data.countryCode.matches('^[A-Z]{2}$')
+        && request.resource.data.countryName is string
+        && request.resource.data.countryName.size() > 0
+        && request.resource.data.countryName.size() <= 100
+        && request.resource.data.city is string
+        && request.resource.data.city.size() > 0
+        && request.resource.data.city.size() <= 100
+        && request.resource.data.serviceAvailability is map
+        && request.resource.data.serviceAvailability.size() <= 7
+        && request.resource.data.serviceAvailability.keys().hasOnly([
+          'swad_ka_jadu','ghar_seva','sanskar_seva','vivah_sangam','daawat','haridwar_yatra','rozgar_sangam'
+        ])
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
 }
