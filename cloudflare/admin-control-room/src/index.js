@@ -258,7 +258,7 @@ async function geminiChat(request, env) {
   const rulesText = typeof body.rulesText === "string" ? body.rulesText.trim() : "";
   const rulesVersion = Number(body.rulesVersion || 0);
   if (!prompt || prompt.length > 12000) return json({ error: "सवाल खाली है या बहुत लंबा है।" }, 400);
-  if (rulesText.length < 100 || rulesText.length > 12000 || !Number.isInteger(rulesVersion) || rulesVersion < 1 || body.readyMessage !== "I am ready") {
+  if (rulesText.length < 100 || rulesText.length > 12000 || !Number.isInteger(rulesVersion) || rulesVersion < 1 || body.readyMessage !== "RULEBOOK_VERSION_READ") {
     return json({ error: "नियम किताब पढ़े और सत्यापित किए बिना Admin AI कार्य रोक दिया गया।" }, 409);
   }
   if (!env.GEMINI_API_KEY) return json({ error: "Admin AI सेवा अभी कॉन्फ़िगर नहीं है।" }, 503);
