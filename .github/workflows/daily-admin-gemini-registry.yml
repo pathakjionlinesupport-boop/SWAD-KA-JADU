@@ -1,9 +1,6 @@
 name: Daily Admin Gemini Work Registry Audit
 
 on:
-  push:
-    branches:
-      - feature/ai-governance-registry-customer-isolation
   pull_request:
     types: [opened, synchronize, reopened]
   schedule:
@@ -18,7 +15,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  audit-and-publish:
+  audit-report-only:
     if: github.actor == 'pathakjionlinesupport-boop'
     runs-on: ubuntu-latest
     timeout-minutes: 20
