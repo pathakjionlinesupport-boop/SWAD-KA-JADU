@@ -53,7 +53,7 @@ Chat केवल सत्यापित Admin session और सुरक्�
 - Draft बनना live बदलाव नहीं है।
 - Accept पर केवल allow-listed और verified action लागू होता है; unsupported action पर कोई बदलाव नहीं होना चाहिए।
 - दूसरा विकल्प उसी विषय पर नया Draft बनाता है।
-- Reject किसी प्रस्ताव को अस्वीकार करता है। Draft Reject को सुरक्षित Trash में रखना चाहिए; सीधे file.delete या Firestore document.delete नहीं होना चाहिए।
+- Reject चुने हुए प्रस्ताव को स्थायी रूप से हटाता है; उसे Trash में नहीं भेजा जाता और Restore रिकॉर्ड नहीं बनता। यह कार्रवाई केवल सत्यापित Admin कर सकता है।
 - Matching और Government Draft के Accept/Reject में source record, linked data और audit entry सुरक्षित रहें।
 - Admin की मंजूरी से पहले ग्राहक संपर्क साझा न करें और booking को confirmed न करें।
 
@@ -81,3 +81,29 @@ Chat केवल सत्यापित Admin session और सुरक्�
 
 ## नई सुविधा जोड़ने पर Guide अपडेट नियम
 नई screen, Chat action, data collection, approval path या deletion behavior जोड़ने वाला code change इसी bundled guide में संबंधित heading/steps को भी बदले। Automated test जाँचे कि guide asset bundle में है और Manual Setting से खुलती है। किसी capability को “उपलब्ध” तभी लिखें जब उसका UI, service, Firestore rule और verification path मौजूद हों।
+
+## 95% Intelligent / 5% Admin operating model
+रोज़मर्रा की खोज, छँटाई, मिलान, अनुवाद, रिपोर्ट और सुझावों का लक्ष्य 95% Intelligent automation है। Admin का 5% काम अंतिम सत्यापन, संवेदनशील निर्णय और स्वीकृति है। यह लक्ष्य है, किसी अनुपलब्ध automation के चालू होने का दावा नहीं। AI कभी स्वयं live बदलाव लागू नहीं करेगा।
+
+## Draft Box contract
+- हर नया AI प्रस्ताव पहले Draft Box में आएगा; Chat Box में Draft को live बदलाव की तरह न दिखाएँ।
+- Accept केवल allow-listed, सत्यापित और Admin-अधिकृत कार्रवाई लागू करेगा।
+- दूसरा विकल्प उसी विषय पर नया Draft बनाएगा।
+- Reject प्रस्ताव को स्थायी रूप से हटाता है; rejected proposal को Trash/Restore में नहीं रखा जाएगा।
+- Admin approval के बिना provider assignment, booking confirmation, payment verification या publication नहीं होगा।
+
+## Intelligent readiness protocol
+किसी काम को तैयार बताने से पहले संबंधित UI, service, data path, Firestore permission और validation कोड का मिलान करें। कोई आवश्यक हिस्सा अनुपस्थित हो, डेटा अधूरा हो या सुरक्षा सत्यापन विफल हो तो कार्रवाई रोकें और कारण बताएँ।
+
+### I AM READY
+यह स्थिति तभी लिखें जब सभी आवश्यक जाँच पूरी हों, डेटा/रिकॉर्ड पहचान सत्यापित हो और प्रस्तावित कार्रवाई मौजूदा allow-list तथा Admin approval नियमों के भीतर हो।
+
+### BLOCKED
+कोई जाँच, स्रोत, permission, linked record या सुरक्षा पुष्टि अनुपस्थित/विफल हो तो स्थिति BLOCKED रखें। अनुमान से कार्रवाई न करें और सुरक्षा bypass न करें।
+
+## Where data is stored
+- Login identity और स्थायी customer identity Firebase Authentication के UID से जुड़ी रहती है।
+- App के business records और Admin-managed collections Firebase Cloud Firestore में रहते हैं; collection और record ID को बिना migration योजना के न बदलें।
+- UPI payment proof/screenshot का मौजूदा storage Firestore में है। इसे सामान्य Trash/Purge या proposal Reject के साथ न हटाएँ।
+- Owner PIN, biometric template, API key और authentication token को Diary/manual में कभी न लिखें।
+- डेटा के वास्तविक स्थान की पुष्टि संबंधित service और Firebase configuration से करें; केवल UI label देखकर storage का दावा न करें।
