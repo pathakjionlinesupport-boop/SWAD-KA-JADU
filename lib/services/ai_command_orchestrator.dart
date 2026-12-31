@@ -242,7 +242,7 @@ class AiCommandOrchestrator {
   }
 
   Future<AiAgentRunResult> _createOnlineDraft({required String commandId, required String command}) async {
-    const agentName = 'Gemini';
+    const agentName = 'Intelligent';
     try {
       List<Map<String, dynamic>> catalogue = [];
       try {
@@ -314,7 +314,7 @@ Payment/UTR verification, booking accept/reject, provider assignment, matching a
       final id = '${commandId}_online';
       await AdminDraftStore.instance.add(AdminDraft(
         id: id,
-        title: 'Gemini — ${_titleFrom(command)}',
+        title: 'Intelligent — ${_titleFrom(command)}',
         details: details,
         category: 'AI प्रस्ताव',
         cost: '0',
