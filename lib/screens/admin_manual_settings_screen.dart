@@ -18,6 +18,7 @@ import 'admin_gemini_chat_screen.dart';
 import 'admin_smart_manual_guide_screen.dart';
 import 'admin_platform_catalogue_screen.dart';
 import 'admin_food_editor_screen.dart';
+import 'admin_topic_editor_screen.dart';
 import '../services/app_update_service.dart';
 
 class AdminManualSettingsScreen extends StatefulWidget {
@@ -49,7 +50,8 @@ class _AdminManualSettingsScreenState extends State<AdminManualSettingsScreen> {
     _ManualBox('सरकारी स्कीम, नौकरी और 500 विषय', 'स्कीम/नौकरी अनुरोध और 500 विषय-स्रोत की जानकारी; विषय संपादन अभी बाकी', 'government scheme job topic daily update 500',
       _ManualGroupScreen(title: 'सरकारी स्कीम, नौकरी और 500 विषय', links: [
         _ManualLink('सरकारी स्कीम / नौकरी अपडेट', 'मौजूदा request queue और स्थिति', const AdminGovernmentSchemesScreen()),
-        _ManualLink('500 विषय और स्रोत स्थिति', 'विषयों की उपलब्धता और API स्रोत विवरण', const DailyUpdateSourcesScreen()),
+        _ManualLink('500 विषय चालू/बंद और सामग्री', 'हर विषय खोजें, ON/OFF करें और सामग्री बदलें', const AdminTopicEditorScreen()),
+        _ManualLink('विषय स्रोत और API स्थिति', 'विषयों की उपलब्धता और API स्रोत विवरण', const DailyUpdateSourcesScreen()),
       ])),
     _ManualBox('पोस्टर', 'केवल मौजूदा प्रकाशित Poster दिखाएँ या छिपाएँ', 'poster banner show hide published',
       const AdminPosterVisibilityScreen()),
