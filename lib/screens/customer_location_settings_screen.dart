@@ -27,7 +27,7 @@ class _CustomerLocationSettingsScreenState extends State<CustomerLocationSetting
         child: SizedBox(height: MediaQuery.of(ctx).size.height * .78, child: Column(children: [
           Padding(padding: const EdgeInsets.all(12), child: TextField(
             controller: _search, onChanged: (_) => setSheetState(() {}),
-            decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: serviceText(ctx, 'देश खोजें / Search country')),
+            decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: serviceText(ctx, 'देश खोजें / Search country')), 
           )),
           Expanded(child: FutureBuilder<List<WorldCountry>>(
             future: WorldDirectoryService.instance.countries(),
@@ -57,7 +57,7 @@ class _CustomerLocationSettingsScreenState extends State<CustomerLocationSetting
 
   Future<void> _save() async {
     if (_city.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(serviceText(context, 'शहर का नाम भरें।'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'शहर का नाम भरें।'))));
       return;
     }
     setState(() => _saving = true);
@@ -68,7 +68,7 @@ class _CustomerLocationSettingsScreenState extends State<CustomerLocationSetting
         currency: _currency, cityName: _city.text.trim(),
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(serviceText(context, 'देश और शहर अपडेट हुए।'))));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(serviceText(context, 'देश और शहर अपडेट हुए।'))));
         Navigator.pop(context);
       }
     } catch (e) {
@@ -84,7 +84,7 @@ class _CustomerLocationSettingsScreenState extends State<CustomerLocationSetting
       const SizedBox(height: 14),
       OutlinedButton.icon(onPressed: _selectCountry, icon: const Icon(Icons.public), label: Text('$_name ($_code)')),
       const SizedBox(height: 10),
-      TextField(controller: _city, decoration: const InputDecoration(labelText: serviceText(context, 'शहर / City'), border: OutlineInputBorder())),
+      TextField(controller: _city, decoration: InputDecoration(labelText: serviceText(context, 'शहर / City'), border: const OutlineInputBorder())),
       const SizedBox(height: 10),
       ListTile(leading: const Icon(Icons.currency_exchange), title: Text(serviceText(context, 'मुद्रा कोड')), subtitle: Text(_currency.isEmpty ? serviceText(context, 'इस देश के लिए मुद्रा सूची में नहीं मिली') : _currency)),
       const SizedBox(height: 20),
