@@ -568,7 +568,7 @@ String dailyContentGroupFor(DailyServiceItem item) {
   }
   if (c == 'काम-धंधा' || c == 'गाँव-शहर' || c == 'शादी-परिवार') return '';
   if (c == 'खेती-बाड़ी') {
-    if (n.contains('ट्रैक्टर सेवा') || n.contains('कृषि बिजली') || n.contains('किसान हेल्पलाइन') || n.contains('किसान योजना') || n.contains('फसल बीमा') || n.contains('डेयरी जानकारी')) return '';
+    if (n.contains('ट्रैक्टर सेवा') || n.contains('कृषि बिजली') || n.contains('किसान हेल्पलाइन') || n.contains('किसान योजना') || n.contains('फसल बीमा') || n.contains('डेयरी जानकारी') || n.contains('मधुमक्खी') || n.contains('मशरूम') || n.contains('पशुपालन') || n.contains('कृषि प्रशिक्षण') || n.contains('कृषि यंत्र') || n.contains('फसल मौसम')) return '';
     return 'खेती सुझाव';
   }
   if (c == 'धर्म-संस्कृति' || c == 'मनोरंजन-समाज') {
@@ -1273,9 +1273,9 @@ class DailyUpdateEngine {
     final group = item.contentGroup;
     if (group.isEmpty) return '';
     if (group == 'व्रत-त्यौहार') {
-      if (item.id == 'कैलेंडर-त्यौहार-01') return '${item.name}\\n${_panchang(date)['तिथि']}';
-      if (item.id == 'कैलेंडर-त्यौहार-02') { final p = _panchang(date); return '${item.name}\\n${p['तिथि']}\\n${p['हिंदी महीना']}'; }
-      if (item.id == 'कैलेंडर-त्यौहार-03') return '${item.name}\\n${_panchang(date)['हिंदी महीना']}';
+      if (item.id == 'कैलेंडर-त्यौहार-01') return '${item.name}\n${_panchang(date)['तिथि']}';
+      if (item.id == 'कैलेंडर-त्यौहार-02') { final p = _panchang(date); return '${item.name}\n${p['तिथि']}\n${p['हिंदी महीना']}'; }
+      if (item.id == 'कैलेंडर-त्यौहार-03') return '${item.name}\n${_panchang(date)['हिंदी महीना']}';
       return _festivalFor(date, item.name);
     }
     final content = _dailyContentGroups()[group];
@@ -1468,7 +1468,7 @@ class DailyUpdateEngine {
       if(response.statusCode==200){
         final json=jsonDecode(response.body) as Map<String,dynamic>, current=json['current'] as Map<String,dynamic>;
         final temp=current['temperature_2m'], humidity=current['relative_humidity_2m'], rain=current['precipitation'];
-        if(temp is num && humidity is num) { final wind=current['wind_speed_10m']; result['मौसम']='हरिद्वार: '+temp.round().toString()+'°C • नमी '+humidity.round().toString()+'% • हवा '+(wind is num ? wind.round().toString() : '—')+' km/h • वर्षा '+(rain is num?rain:0).toString()+' mm'; }
+        if(temp is num && humidity is num) { final wind=current['wind_speed_10m']; result['मौसम']='हरिद्वार: '+temp.round().toString()+'°C • नमी '+humidity.round().toString()+'% • हवा '+(wind is num ? wind.round().toString() : '—')+' km/h • वर्षा '+(rain is num?rain:0).toString()+' mm'; result['तापमान']='हरिद्वार तापमान: '+temp.round().toString()+'°C'; result['आर्द्रता']='हरिद्वार आर्द्रता: '+humidity.round().toString()+'%'; if(wind is num) result['हवा']='हरिद्वार हवा: '+wind.round().toString()+' km/h'; }
         await IntelligentDiaryService.instance.record(action:'Daily Update weather refresh',how:'Open-Meteo free forecast API over HTTPS; Haridwar coordinates',why:'मौसम कार्ड अपडेट',result:result['मौसम']??'मौसम डेटा अधूरा',status:result.containsKey('मौसम')?'success':'partial',workDone:result.containsKey('मौसम')?1:0,workRemaining:result.containsKey('मौसम')?0:1,actor:'Daily Update Engine',safeDetails:{'source':'Open-Meteo','license':'CC BY 4.0; attribution in Settings'});
       }
     } catch (_) { /* Hide unavailable weather; never invent data. */ }
