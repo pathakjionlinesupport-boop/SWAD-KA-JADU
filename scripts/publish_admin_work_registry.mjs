@@ -73,11 +73,32 @@ const pathOverlap = (a,b) => {
   let n=0; for(const x of A) if(B.has(x)) n++;
   return n/Math.min(A.size,B.size);
 };
+const workstreamKey=item=>{
+  const text=norm([item.title,...(item.identityTitles||[]),...(item.titleAliases||[]),item.details].filter(Boolean).join(' '));
+  if(/flutter|navigation|routing|route|admin screen|access gate/.test(text)) return 'flutter-navigation';
+  if(/test suite|unit test|widget test|test coverage|regression test/.test(text)) return 'test-coverage';
+  if(/seven service|service modules|data isolation/.test(text)) return 'service-modules';
+  if(/firestore|firebase security rules|collection indexes/.test(text)) return 'firestore-security';
+  if(/cloudflare|worker|control room|sqlite migration/.test(text)) return 'cloudflare-worker';
+  if(/android|google services/.test(text)) return 'android-config';
+  if(/owner pin|biometric|owner security/.test(text)) return 'owner-security';
+  if(/github actions|ci cd|pipeline workflow/.test(text)) return 'github-ci';
+  if(/draft box|accept reject|proposal lifecycle/.test(text)) return 'draft-box';
+  if(/intelligent diary|audit trail|action audit store/.test(text)) return 'intelligent-diary';
+  if(/ai provider|handover|gemini matching/.test(text)) return 'ai-provider';
+  if(/order box|upi payment|currency payment|payment flow/.test(text)) return 'orders-payments';
+  if(/trash restore|protected records/.test(text)) return 'trash-restore';
+  if(/customer location|country city|language settings|localization/.test(text)) return 'customer-localization';
+  if(/play store|release checklist|release documentation/.test(text)) return 'release-docs';
+  return '';
+};
 const titleVariants=item=>[...new Set([item.title,...(item.identityTitles||[]),...(item.titleAliases||[])].filter(Boolean))];
 const pathVariants=item=>[...new Set([...(item.sourcePaths||[]),...(item.identityPaths||[]),...(item.sourcePathAliases||[])].filter(Boolean))];
 const sameWork = (a,b) => {
   const titlesA=titleVariants(a), titlesB=titleVariants(b);
   const pathsA=pathVariants(a), pathsB=pathVariants(b);
+  const wa=workstreamKey(a), wb=workstreamKey(b), scopeOverlap=pathOverlap(pathsA,pathsB);
+  if(wa && wa===wb && scopeOverlap>=0.25) return true;
   for(const ta of titlesA) for(const tb of titlesB) {
     if(norm(ta)===norm(tb)) return true;
     const ts=titleSimilarity(ta,tb), ps=pathOverlap(pathsA,pathsB);
@@ -151,6 +172,7 @@ for(const rawTask of tasks) {
   const payload={
     taskId:stable,
     taskIdentity:old.taskIdentity||identityFor(task),
+    workstreamKey:old.workstreamKey||workstreamKey(task),
     identityTitles:[...new Set([...(old.identityTitles||[]),old.title,task.title].filter(Boolean))],
     identityPaths:[...new Set([...(old.identityPaths||[]),...(old.sourcePaths||[]),...paths].filter(Boolean))],
     title:task.title.trim().slice(0,180),
