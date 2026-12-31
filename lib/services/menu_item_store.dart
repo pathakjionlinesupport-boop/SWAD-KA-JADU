@@ -185,9 +185,7 @@ class MenuItemStore {
         final raw = snapshot.data()?['visibleCategoryIds'];
         if (raw is List) {
           final parsed = raw.whereType<String>().toSet();
-          if (parsed.isNotEmpty) _visibleCategoryIds = parsed.intersection({
-            'breakfast','indian','fast_food','chinese','south_indian','snacks','chaat_street_food','paratha_kulcha',
-          });
+          if (parsed.isNotEmpty) _visibleCategoryIds = parsed;
         }
         _publishCustomerItems();
       },
