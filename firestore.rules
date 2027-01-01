@@ -1298,6 +1298,7 @@ service cloud.firestore {
         && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 180
         && request.resource.data.details is string && request.resource.data.details.size() <= 3000
         && (!request.resource.data.keys().hasAny(['agentSafeInstruction']) || (request.resource.data.agentSafeInstruction is string && request.resource.data.agentSafeInstruction.size() <= 2000))
+        && (!request.resource.data.keys().hasAny(['branch']) || (request.resource.data.branch is string && request.resource.data.branch.size() <= 120 && request.resource.data.branch != 'main'))
         && request.resource.data.category is string && request.resource.data.category.size() <= 80
         && request.resource.data.createdAt is string
         && request.resource.data.status == 'pending'
@@ -1310,7 +1311,7 @@ service cloud.firestore {
     match /adminWorkRegistry/{taskId} {
       allow get, list: if isApprovedAdmin();
       allow create, update: if isApprovedAdmin()
-        && request.resource.data.keys().hasOnly(['taskId','title','titleHi','titleEn','simpleTitle','details','detailsHi','detailsEn','howTo','method','steps','appPath','navigationPath','screenPath','ownerReason','assignmentReason','sequence','order','sortOrder','owner','status','reason','attempts','evidence','createdAt','updatedAt','firstBlockedAt','lastTriedAt','repeatReasonCount','sourcePaths','priority','permissionRequired','risk','auditSource','auditDate','auditModel','agentSafeInstruction','startedAt','completedAt','fileOpen','progressPercent','progressNote','fileHistory'])
+        && request.resource.data.keys().hasOnly(['taskId','title','titleHi','titleEn','simpleTitle','details','detailsHi','detailsEn','howTo','method','steps','appPath','navigationPath','screenPath','ownerReason','assignmentReason','sequence','order','sortOrder','owner','status','reason','attempts','evidence','createdAt','updatedAt','firstBlockedAt','lastTriedAt','repeatReasonCount','sourcePaths','priority','permissionRequired','risk','auditSource','auditDate','auditModel','agentSafeInstruction','branch','startedAt','completedAt','fileOpen','progressPercent','progressNote','fileHistory'])
         && request.resource.data.taskId == taskId
         && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 180
         && request.resource.data.details is string && request.resource.data.details.size() <= 3000
