@@ -137,6 +137,9 @@ class AdminDraftActionService {
       if (active.isNotEmpty && !active.values.any((value) => value == taskId)) {
         throw StateError('दूसरा Task सक्रिय है; इस Task को शुरू नहीं किया गया।');
       }
+      final needsSandboxScope = task['owner'] == 'Gemini' &&
+          ((task['branch'] ?? '').toString().isEmpty ||
+           (task['agentSafeInstruction'] ?? '').toString().isEmpty);
       active
         ..clear()
         ..[(task['owner'] ?? 'Gemini').toString()] = taskId;
@@ -146,9 +149,9 @@ class AdminDraftActionService {
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       tx.update(taskRef, {
-        'status': 'running',
+        'status': needsSandboxScope ? 'blocked' : 'running',
         'permissionRequired': false,
-        'reason': '',
+        'reason': needsSandboxScope ? 'नियम अनुमति मिल गई। वही Task सुरक्षित Sandbox Branch और गैर-निजी निर्देश दर्ज होने तक रुका है; Open file से यह सीमा सेव करें।' : '',
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });
@@ -180,6 +183,9 @@ class AdminDraftActionService {
       if (active.isNotEmpty && !active.values.any((value) => value == taskId)) {
         throw StateError('दूसरा Task सक्रिय है; वैकल्पिक Task शुरू नहीं किया गया।');
       }
+      final needsSandboxScope = task['owner'] == 'Gemini' &&
+          ((task['branch'] ?? '').toString().isEmpty ||
+           (task['agentSafeInstruction'] ?? '').toString().isEmpty);
       active
         ..clear()
         ..[(task['owner'] ?? 'Gemini').toString()] = taskId;
@@ -189,9 +195,9 @@ class AdminDraftActionService {
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       tx.update(taskRef, {
-        'status': 'running',
+        'status': needsSandboxScope ? 'blocked' : 'running',
         'permissionRequired': false,
-        'reason': '',
+        'reason': needsSandboxScope ? 'बिना अनुमति वाला विकल्प स्वीकार हुआ। वही Task सुरक्षित Sandbox Branch और गैर-निजी निर्देश दर्ज होने तक रुका है; Open file से यह सीमा सेव करें।' : '',
         'progressNote': payload['alternative'],
         'updatedAt': FieldValue.serverTimestamp(),
       });
