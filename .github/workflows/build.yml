@@ -837,7 +837,7 @@ jobs:
         with:
           node-version: '22'
       - name: Install Firebase Admin for Task-scoped sandbox preparation
-        run: npm install --no-save firebase-admin
+        run: npm install --no-save --package-lock=false firebase-admin
       - name: Run Gemini CLI only in the isolated approved-file Sandbox
         id: gemini
         env:
