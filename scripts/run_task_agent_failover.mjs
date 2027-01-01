@@ -180,7 +180,7 @@ const saveCheckpoint = async (state) => {
 
 await taskRef.update({
   status: 'running',
-  agentWaitReason: FieldValue.delete(),
+  ...(task.agentWaitReason === 'build-failure' ? {} : { agentWaitReason: FieldValue.delete() }),
   updatedAt: FieldValue.serverTimestamp(),
 });
 const result = await runAgentFailover({
