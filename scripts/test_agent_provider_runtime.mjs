@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { PROVIDER_ORDER, providerRequest, runAgentFailover } from './agent_provider_runtime.mjs';
 
 assert.deepEqual(PROVIDER_ORDER.map((p) => p.id), ['google-gemini', 'groq', 'openrouter', 'cloudflare-workers-ai']);
-assert.equal(providerRequest(PROVIDER_ORDER[0], 'hello', {}).url, undefined);
 assert.equal(providerRequest(PROVIDER_ORDER[0], 'hello', {}), null);
 
 const env = {
