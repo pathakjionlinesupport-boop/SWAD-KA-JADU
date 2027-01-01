@@ -88,7 +88,6 @@ class AdminWorkRegistryScreen extends StatelessWidget {
   static final Set<String> _ruleCardTasksQueued = <String>{};
 
   Future<void> _ensureRuleBlockedDraftCard(
-    BuildContext context,
     QueryDocumentSnapshot<Map<String, dynamic>> doc,
   ) async {
     final task = doc.data();
@@ -127,11 +126,10 @@ class AdminWorkRegistryScreen extends StatelessWidget {
   }
 
   void _queueRuleBlockedDraftCard(
-    BuildContext context,
     QueryDocumentSnapshot<Map<String, dynamic>> doc,
   ) {
     if (!_ruleCardTasksQueued.add(doc.id)) return;
-    _ensureRuleBlockedDraftCard(context, doc).catchError((Object error) {
+    _ensureRuleBlockedDraftCard(doc).catchError((Object error) {
       _ruleCardTasksQueued.remove(doc.id);
     });
   }
@@ -143,7 +141,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
       final initial = doc.data();
       final owner = (initial['owner'] ?? 'Admin').toString();
       if (initial['permissionRequired'] == true) {
-        await _ensureRuleBlockedDraftCard(context, doc);
+        await _ensureRuleBlockedDraftCard(doc);
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(english ? 'Rule-blocked Task card is in Draft Box.' : 'नियम रुकावट का कार्ड Draft Box में है।')),
@@ -362,7 +360,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
         final uniqueByKey=<String,QueryDocumentSnapshot<Map<String,dynamic>>>{};
         for(final doc in docs){uniqueByKey.putIfAbsent(_workKey(doc.data(),doc.id),()=>doc);}
         final actual=uniqueByKey.values.toList();
-        for (final blockedDoc in actual.where((item) => item.data()['permissionRequired'] == true)) { _queueRuleBlockedDraftCard(context, blockedDoc); }
+        for (final blockedDoc in actual.where((item) => item.data()['permissionRequired'] == true)) { _queueRuleBlockedDraftCard(blockedDoc); }
         int rank(Map<String,dynamic> d) => switch((d['priority']??'medium').toString()){'high'=>0,'medium'=>1,'low'=>2,_=>1};
         int sequence(Map<String,dynamic> d) => (d['sequence'] as num?)?.toInt() ?? (d['order'] as num?)?.toInt() ?? (d['sortOrder'] as num?)?.toInt() ?? 0;
         int created(Map<String,dynamic> d) {
