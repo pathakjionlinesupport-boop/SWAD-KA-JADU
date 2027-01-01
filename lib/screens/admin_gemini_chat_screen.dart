@@ -126,28 +126,23 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
       if (manual.trim().length < 3000) {
         throw StateError('स्थायी Intelligent जानकारी अधूरी या पढ़ने योग्य नहीं है।');
       }
-      final diaryEntries = await IntelligentDiaryService.instance.readRecent(limit: 80);
-      final diarySummary = diaryEntries.map((entry) => {
-        'action': entry['action'], 'how': entry['how'], 'who': entry['who'],
-        'why': entry['why'], 'result': entry['result'], 'status': entry['status'],
-        'workDone': entry['workDone'], 'workRemaining': entry['workRemaining'],
-        'createdAt': entry['createdAt']?.toString(),
-      }).toList();
+      // A short provider-health probe keeps readiness independent from the
+      // user's question and from any old/long saved chat transcript.
       final answer = await GeminiApiService.instance.sendTextOnlyMessage(
-        'आपका नया Intelligent onboarding है। पहले नीचे दी गई सुरक्षित Admin नियम किताब का पूरा पाठ पढ़ें और उसके सभी नियम मानें। नियम किताब का संस्करण $rulebookVersion है। इसके बाद पूरा SEVA SANGAM operating manual शुरू से अंत तक पढ़ें। ऐप के उद्देश्य, सभी मॉड्यूल, वास्तविक सीमाएँ, Draft नियम और Admin के सुरक्षित काम समझें। फिर वास्तविक operational diary के records भी पढ़ें: क्या हुआ, कैसे हुआ, किसने किया, क्यों किया, सफल/फेल और कितना काम बाकी है। पुराने असफल कामों को सफलता न मानें। PIN, API Key, Token या Password कभी न माँगें और न दोहराएँ। अभी कोई आदेश न चलाएँ और कोई कार्रवाई न करें। नियम किताब और manual तथा उपलब्ध diary पढ़ने के बाद केवल ठीक यही उत्तर दें: I AM READY · RULEBOOK_VERSION_READ:$rulebookVersion\n\nसुरक्षित Admin नियम किताब:\n$rulebookText\n\nपूरा स्थायी मैन्युअल:\n$manual\n\nवास्तविक काम की डायरी:\n$diarySummary',
-        maxOutputTokens: 100,
+        'तैयारी जाँच: केवल ठीक यही उत्तर दें: I AM READY',
+        maxOutputTokens: 20,
       );
-      if (answer.trim() != 'I AM READY · RULEBOOK_VERSION_READ:$rulebookVersion') {
-        throw StateError('Intelligent ने readiness की पुष्टि ठीक निर्धारित रूप में नहीं की। मिला जवाब: $answer');
+      if (answer.trim() != 'I AM READY') {
+        throw StateError('Intelligent की छोटी तैयारी जाँच पूरी नहीं हुई। मिला जवाब: $answer');
       }
       await _storage.write(key: _readyKey, value: readinessProof);
       try {
         await IntelligentDiaryService.instance.record(
-          action: 'New Intelligent read manual and operational diary',
-          how: 'App startup onboarding → read operating manual + latest Firestore diary records',
-          why: 'नई Intelligent session को पिछला काम और सुरक्षित सीमाएँ समझाना',
+          action: 'Admin chat readiness probe',
+          how: 'App startup → fixed short provider-health question; saved chat history excluded',
+          why: 'सवाल लिखने की सुविधा को readiness से अलग रखना',
           result: 'Intelligent ने I AM READY की पुष्टि की।',
-          status: 'success', workDone: diaryEntries.length + 1, workRemaining: 0, actor: 'Intelligent');
+          status: 'success', workDone: 1, workRemaining: 0, actor: 'Intelligent');
       } catch (_) {}
       if (!mounted) return;
       setState(() { _intelligentReady = true; _readinessError = null; });
@@ -181,7 +176,9 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
 
   Future<void> _send() async {
     final prompt = _input.text.trim();
-    if (prompt.isEmpty || _sending || !_loaded || !_intelligentReady || _checkingReadiness) return;
+    if (prompt.isEmpty || _sending || !_loaded) return;
+    // PIN-protected changes wait for readiness; informational questions do not.
+    if (_pinMode && (!_intelligentReady || _checkingReadiness)) return;
     final pin = _pinInput.text.trim();
     if (_pinMode && !RegExp(r'^\d{6,12}$').hasMatch(pin)) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कमांड के लिए 6 से 12 अंकों का PIN भरें।')));
@@ -508,13 +505,13 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
               icon: Icon(_pinMode ? Icons.lock_open_rounded : Icons.lock_rounded)),
             IconButton(onPressed: _showPinSetupDialog, tooltip: 'PIN सेट / बदलें',
               icon: const Icon(Icons.password_rounded)),
-            Expanded(child: TextField(controller: _input, enabled: _intelligentReady && !_checkingReadiness,
+            Expanded(child: TextField(controller: _input,
               minLines: 3, maxLines: 7, textInputAction: TextInputAction.newline,
               decoration: InputDecoration(hintText: _pinMode ? 'PIN के साथ कमांड लिखें…' : 'अपना सवाल लिखें…',
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), filled: true))),
             const SizedBox(width: 8),
-            IconButton.filled(onPressed: _sending || !_loaded || !_intelligentReady || _checkingReadiness ? null : _send,
+            IconButton.filled(onPressed: _sending || !_loaded || (_pinMode && (!_intelligentReady || _checkingReadiness)) ? null : _send,
               icon: const Icon(Icons.send_rounded),
               style: IconButton.styleFrom(backgroundColor: AppTheme.forest, foregroundColor: Colors.white)),
           ]),
