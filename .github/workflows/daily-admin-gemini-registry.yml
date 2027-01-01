@@ -171,6 +171,7 @@ jobs:
       - name: Install Firebase Admin for Task-scoped sandbox preparation
         run: npm install --no-save firebase-admin
       - name: Run Gemini CLI only in the isolated approved-file Sandbox
+        id: gemini
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
           FIREBASE_PROJECT_ID: swad-ka-jadu
