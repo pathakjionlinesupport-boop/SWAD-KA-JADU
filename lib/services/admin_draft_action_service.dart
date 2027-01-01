@@ -78,37 +78,55 @@ class AdminDraftActionService {
     }
     final taskId = payload['taskId'] as String;
     final taskRef = _db.collection('adminWorkRegistry').doc(taskId);
-    final controlRef = _db.collection('adminWorkRegistryControl').doc('current');
     final permissionId = 'rule_$taskId';
     final permissionRef = _db.collection('adminAiPermissions').doc(permissionId);
+    final existingPermission = await permissionRef.get();
+    if (!existingPermission.exists) {
+      await permissionRef.set({
+        'permissionId': permissionId,
+        'permission': payload['ruleText'],
+        'purpose': payload['purpose'],
+        'risk': payload['risk'],
+        'alternative': payload['alternative'],
+        'approved': false,
+        'decision': 'pending',
+        'createdAt': FieldValue.serverTimestamp(),
+        'taskId': taskId,
+        'requestedBy': user.uid,
+      });
+    }
+    await permissionRef.update({
+      'approved': true,
+      'decision': 'approved',
+      'approvedAt': FieldValue.serverTimestamp(),
+      'approvedBy': user.uid,
+    });
+    final permissionCheck = await permissionRef.get();
+    if (permissionCheck.data()?['approved'] != true ||
+        permissionCheck.data()?['decision'] != 'approved' ||
+        permissionCheck.data()?['taskId'] != taskId) {
+      throw StateError('उसी Task की अनुमति Firestore से सत्यापित नहीं हुई; Task आगे नहीं बढ़ाया गया।');
+    }
+    final controlRef = _db.collection('adminWorkRegistryControl').doc('current');
     await _db.runTransaction((tx) async {
       final taskSnap = await tx.get(taskRef);
       final controlSnap = await tx.get(controlRef);
       final permissionSnap = await tx.get(permissionRef);
       if (!taskSnap.exists) throw StateError('वही Task अब Registry में नहीं है।');
+      if (permissionSnap.data()?['approved'] != true ||
+          permissionSnap.data()?['taskId'] != taskId) {
+        throw StateError('Task की अनुमति स्वीकृत नहीं है; काम शुरू नहीं किया गया।');
+      }
       final task = taskSnap.data()!;
       if (task['permissionRequired'] != true ||
           !{'pending','blocked'}.contains(task['status'])) {
         throw StateError('Task अब नियम-अनुमति की प्रतीक्षा में नहीं है।');
       }
-      final lockData = controlSnap.data() ?? <String, dynamic>{};
-      final active = Map<String, dynamic>.from(lockData['activeTaskIds'] as Map? ?? {});
+      final active = Map<String, dynamic>.from(
+        controlSnap.data()?['activeTaskIds'] as Map? ?? {},
+      );
       if (active.isNotEmpty && !active.values.any((value) => value == taskId)) {
         throw StateError('दूसरा Task सक्रिय है; इस Task को शुरू नहीं किया गया।');
-      }
-      if (!permissionSnap.exists) {
-        tx.set(permissionRef, {
-          'permissionId': permissionId,
-          'permission': payload['ruleText'],
-          'purpose': payload['purpose'],
-          'risk': payload['risk'],
-          'alternative': payload['alternative'],
-          'approved': false,
-          'decision': 'pending',
-          'createdAt': FieldValue.serverTimestamp(),
-          'taskId': taskId,
-          'requestedBy': user!.uid,
-        });
       }
       active
         ..clear()
@@ -125,16 +143,6 @@ class AdminDraftActionService {
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });
-    await permissionRef.update({
-      'approved': true,
-      'decision': 'approved',
-      'approvedAt': FieldValue.serverTimestamp(),
-      'approvedBy': user!.uid,
-    });
-    final verify = await permissionRef.get();
-    if (verify.data()?['approved'] != true || verify.data()?['taskId'] != taskId) {
-      throw StateError('उसी Task की अनुमति Firestore से सत्यापित नहीं हुई।');
-    }
     return ['नियम अनुमति उसी Task $taskId के लिए दर्ज और सत्यापित; वही Task running हुआ।'];
   }
 
