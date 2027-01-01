@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { createTaskSandbox } from './prepare_gemini_task_sandbox.mjs';
+
+const root = await mkdtemp(path.join(os.tmpdir(), 'task-source-'));
+const target = await mkdtemp(path.join(os.tmpdir(), 'task-sandbox-'));
+try {
+  await mkdir(path.join(root, 'lib/services'), { recursive: true });
+  await mkdir(path.join(root, 'lib/screens'), { recursive: true });
+  await writeFile(path.join(root, 'lib/services/safe_service.dart'), 'class SafeService {}');
+  await writeFile(path.join(root, 'lib/screens/admin_manual_setting_screen.dart'), 'PRIVATE ADMIN SETTINGS');
+  const result = await createTaskSandbox({
+    approvedPaths: ['lib/services/safe_service.dart'],
+    sourceRoot: root, target: path.join(target, 'isolated'),
+  });
+  assert.equal(result.manifest.length, 1);
+  assert.equal(await readFile(path.join(result.sandbox, 'lib/services/safe_service.dart'), 'utf8'), 'class SafeService {}');
+  await assert.rejects(readFile(path.join(result.sandbox, 'lib/screens/admin_manual_setting_screen.dart')));
+  const settings = JSON.parse(await readFile(path.join(result.sandbox, 'gemini-settings.json'), 'utf8'));
+  assert.equal(settings.tools.sandbox, true);
+  assert(settings.tools.core.includes('replace'));
+  assert(settings.tools.core.includes('write_file'));
+  assert(settings.tools.core.includes('run_shell_command(node --check)'));
+  assert(!settings.tools.core.includes('run_shell_command'));
+  assert(!settings.tools.core.some((tool) => tool.includes('git')));
+  for (const bad of [
+    '../secrets.json', '.env', 'lib/screens/admin_manual_setting_screen.dart',
+    'lib/services/admin_work_registry_service.dart', 'lib/services/customer_service.dart',
+    'lib/services/safe_service.dart',
+  ]) {
+    await assert.rejects(createTaskSandbox({ approvedPaths: [bad], sourceRoot: root, target: path.join(target, 'reject-' + Math.random().toString(16).slice(2)) }));
+  }
+  await assert.rejects(createTaskSandbox({ approvedPaths: ['lib/services/safe_service.dart'], sourceRoot: root, target: path.join(root, 'inside') }));
+  console.log('Task sandbox isolation contract tests passed (path allowlist, private path denial, no Git, command allowlist).');
+} finally {
+  await rm(root, { recursive: true, force: true });
+  await rm(target, { recursive: true, force: true });
+}
