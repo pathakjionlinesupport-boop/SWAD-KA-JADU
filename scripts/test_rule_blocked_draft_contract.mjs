@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [registry, manager, actions, orchestrator, rules] = await Promise.all([
+const [registry, manager, actions, orchestrator, rules, ruleEditor] = await Promise.all([
   readFile('lib/screens/admin_work_registry_screen.dart', 'utf8'),
   readFile('lib/screens/admin_draft_manager_screen.dart', 'utf8'),
   readFile('lib/services/admin_draft_action_service.dart', 'utf8'),
   readFile('lib/services/ai_command_orchestrator.dart', 'utf8'),
   readFile('firestore.rules', 'utf8'),
+  readFile('lib/screens/admin_ai_rules_screen.dart', 'utf8'),
 ]);
 
 assert.match(registry, /नियम रुकावट — \$ruleId/);
@@ -42,4 +43,8 @@ assert.match(orchestrator, /id: original\.id/);
 assert.match(orchestrator, /'type': 'apply_rule_block_alternative'/);
 assert.match(rules, /match \/adminAiPermissions\/\{permissionId\}/);
 assert.match(rules, /request\.resource\.data\.decision in \['approved','rejected'\]/);
+assert.match(ruleEditor, /Future<void> _saveAdmin\(\)/);
+assert.match(ruleEditor, /Future<void> _saveCustomer\(\)/);
+assert.match(ruleEditor, /onSave: _saveAdmin/);
+assert.match(ruleEditor, /onSave: _saveCustomer/);
 console.log('PASS: rule-block card contract, existing three Draft Box buttons, same-Task approval, terminal Reject, and no-permission alternative.');
