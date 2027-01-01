@@ -10,6 +10,8 @@ const [registry, manager, actions, orchestrator, rules] = await Promise.all([
 ]);
 
 assert.match(registry, /नियम रुकावट — \$ruleId/);
+assert.match(registry, /requiredRuleId/);
+assert.match(registry, /requiredRuleText/);
 assert.match(registry, /काम क्यों रुका/);
 assert.match(registry, /परमिशन देने से क्या होगा/);
 assert.match(registry, /'taskId': taskId/);
@@ -17,10 +19,13 @@ assert.match(manager, /label: Text\('Accept'\)/);
 assert.match(manager, /label: Text\('Reject'\)/);
 assert.match(manager, /label: Text\('दूसरा विकल्प'\)/);
 assert.match(manager, /reject_rule_blocked_task/);
+assert.match(manager, /final confirmed = isRuleBlocked \? true/);
 assert.match(actions, /case 'approve_rule_block_permission'/);
 assert.match(actions, /case 'reject_rule_blocked_task'/);
 assert.match(actions, /case 'apply_rule_block_alternative'/);
 assert.match(actions, /'status': 'cancelled'/);
+assert.match(actions, /RULE_DETAILS_MISSING/);
+assert.match(actions, /task\['requiredRuleId'\] != payload\['ruleId'\]/);
 assert.match(actions, /'permissionRequired': true/);
 assert.match(actions, /'permissionRequired': false/);
 assert.match(actions, /permissionRef\.update\([\s\S]*?'decision': 'approved'/);
