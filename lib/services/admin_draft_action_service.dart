@@ -267,7 +267,7 @@ class AdminDraftActionService {
       'permissionRisk','permissionAlternative',
     ]) {
       final value = payload[key];
-      final max = key == 'requiredRuleId' ? 80 : (key == 'requiredRuleText' ? 300 : 1000);
+      final max = key == 'requiredRuleId' ? 80 : (key == 'requiredRuleText' ? 300 : (key == 'details' ? 3000 : (key == 'reason' ? 2000 : 1000)));
       if (value != null && (value is! String || value.length > max)) {
         throw ArgumentError('Work Registry field $key अमान्य है।');
       }
