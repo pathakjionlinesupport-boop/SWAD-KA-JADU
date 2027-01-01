@@ -43,12 +43,12 @@ try {
   assert.equal(await readFile(path.join(result.sandbox, 'lib/widgets/safe_widget.dart'), 'utf8'), 'class SafeWidget {}');
   await assert.rejects(readFile(path.join(result.sandbox, 'lib/screens/admin_manual_setting_screen.dart')));
   const settings = JSON.parse(await readFile(path.join(result.sandbox, '.gemini/settings.json'), 'utf8'));
-  assert.equal(settings.tools.sandbox, 'docker');
+  assert.equal(settings.tools.sandbox.command, 'docker');
   assert(settings.tools.core.includes('replace'));
   assert(settings.tools.core.includes('write_file'));
   assert(!settings.tools.core.some((tool) => tool.startsWith('run_shell_command')));
   assert.equal(settings.general.defaultApprovalMode, 'auto_edit');
-  assert.equal(settings.tools.sandboxNetworkAccess, false);
+  assert.equal(settings.tools.sandbox.networkAccess, false);
   assert(!settings.tools.core.some((tool) => tool.includes('git')));
   for (const bad of [
     '../secrets.json', '.env', 'lib/screens/admin_manual_setting_screen.dart',
