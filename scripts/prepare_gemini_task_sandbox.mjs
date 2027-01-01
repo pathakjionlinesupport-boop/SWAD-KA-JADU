@@ -19,7 +19,8 @@ const allow = [
 ];
 function safePath(value) {
   if (typeof value !== 'string' || value.includes('\\') || value.startsWith('/') || value.split('/').includes('..')) return false;
-  if (deny.some((pattern) => pattern.test(value))) return false;
+  const approvedRegistryUi = value === 'lib/screens/admin_work_registry_screen.dart';
+  if (!approvedRegistryUi && deny.some((pattern) => pattern.test(value))) return false;
   return allow.some((pattern) => pattern.test(value));
 }
 export async function createTaskSandbox({ approvedPaths, sourceRoot = root, target = sandbox }) {
