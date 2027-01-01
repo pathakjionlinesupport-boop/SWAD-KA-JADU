@@ -442,7 +442,7 @@ class AdminDraftActionService {
       );
       transaction.update(taskRef, {
         'status': 'running',
-        'agentWaitReason': FieldValue.delete(),
+        'agentWaitReason': 'build-failure',
         'agentManagerReviewPending': false,
         'sandboxPendingBuild': false,
         'agentSafeError': safeError,
