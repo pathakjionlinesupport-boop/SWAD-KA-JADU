@@ -208,6 +208,26 @@ class OwnerSecurityService {
     }
   }
 
+  Future<Map<String, dynamic>> mergeGithubDraftPr({
+    required String pin,
+    required int prNumber,
+    required String headSha,
+  }) async {
+    _validatePin(pin);
+    if (prNumber < 1 || !RegExp(r'^[0-9a-f]{40}$').hasMatch(headSha)) {
+      throw ArgumentError('PR या Build commit की जानकारी सही नहीं है।');
+    }
+    final proof = await _deviceProof();
+    try {
+      return await AdminWorkerClient.instance.post('/github/pr/merge', {
+        'pin': pin, 'prNumber': prNumber, 'headSha': headSha, ...proof,
+      });
+    } on AdminWorkerException catch (error) {
+      await _handleLockedResponse(error);
+      rethrow;
+    }
+  }
+
   Future<Map<String, dynamic>> fetchBuilds() =>
       AdminWorkerClient.instance.get('/github/builds');
 
