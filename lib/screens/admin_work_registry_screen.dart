@@ -170,7 +170,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
       await db.runTransaction((tx)async{
         final lock=await tx.get(control), current=await tx.get(doc.reference);
         if(!current.exists)throw StateError('काम उपलब्ध नहीं है।');
-        final d=current.data()!, owner=(d['owner']??'Admin').toString();
+        final d=current.data()!;
         final active=Map<String,dynamic>.from(lock.data()?['activeTaskIds'] as Map? ?? {});
         if(!active.values.any((value)=>value==doc.id) || d['fileOpen']!=true) throw StateError(english?'This task file is not open.':'यह काम की फाइल खुली नहीं है।');
         final history=List<Map<String,dynamic>>.from((d['fileHistory'] as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
@@ -198,7 +198,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
       await db.runTransaction((tx)async{
         final lock=await tx.get(control), current=await tx.get(doc.reference);
         if(!current.exists)throw StateError('काम उपलब्ध नहीं है।');
-        final d=current.data()!, owner=(d['owner']??'Admin').toString();
+        final d=current.data()!;
         final active=Map<String,dynamic>.from(lock.data()?['activeTaskIds'] as Map? ?? {});
         final history=List<Map<String,dynamic>>.from((d['fileHistory'] as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
         history.add({'action':'काम अटका दर्ज किया','at':Timestamp.now(),'by':FirebaseAuth.instance.currentUser?.uid??'Admin','reason':reason.text.trim(),'जुड़ी जानकारी':tried.text.trim()});
