@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { collection, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
 
 const projectId = 'demo-seva-sangam';
 const env = await initializeTestEnvironment({
@@ -77,9 +77,55 @@ try {
     limit(2),
   )));
 
+  // 4. The Admin-only global task lease accepts one Map entry and rejects concurrent tasks.
+  const admin = env.authenticatedContext('approved-admin', {
+    email: 'swadkajaaduindia@gmail.com',
+    email_verified: true,
+  }).firestore();
+  const leaseRef = doc(admin, 'adminWorkRegistryControl/current');
+  await assertSucceeds(setDoc(leaseRef, {
+    activeTaskIds: { Gemini: 'task-1' },
+    updatedAt: serverTimestamp(),
+  }));
+  await assertFails(setDoc(leaseRef, {
+    activeTaskIds: { Gemini: 'task-1', Admin: 'task-2' },
+    updatedAt: serverTimestamp(),
+  }));
+  await assertFails(setDoc(leaseRef, {
+    activeTaskId: 'legacy-task',
+    updatedAt: serverTimestamp(),
+  }));
+
+  // 5. Checkpoints are Admin-only and immutable after creation.
+  const checkpointRef = doc(admin, 'adminWorkRegistry/task-1/checkpoints/cp-000001');
+  await assertSucceeds(setDoc(checkpointRef, {
+    taskId: 'task-1',
+    sequence: 1,
+    summary: 'Saved progress',
+    nextStep: 'Resume from this step',
+    filesChanged: ['lib/screens/admin_work_registry_screen.dart'],
+    testsPassed: [],
+    testsFailed: [],
+    buildNumber: 'unknown',
+    buildStatus: 'not-run',
+    lastError: '',
+    currentAgent: 'Gemini',
+    nextAgent: 'pending-availability',
+    createdAt: serverTimestamp(),
+  }));
+  await assertFails(updateDoc(checkpointRef, { summary: 'overwrite' }));
+  await assertFails(deleteDoc(checkpointRef));
+  const nonAdmin = env.authenticatedContext('ordinary-user', {
+    email: 'ordinary@example.com',
+    email_verified: true,
+  }).firestore();
+  await assertFails(getDoc(doc(nonAdmin, 'adminWorkRegistry/task-1/checkpoints/cp-000001')));
+
   console.log('PASS 1: verified matching Gmail can read the legacy customer and matching membership card.');
   console.log('PASS 2: unverified Gmail is denied.');
   console.log('PASS 3: another verified Gmail is denied.');
+  console.log('PASS 4: one global task lease accepted; concurrent and legacy string locks denied.');
+  console.log('PASS 5: Admin checkpoint creation accepted; update, delete and non-Admin read denied.');
 } finally {
   await env.cleanup();
 }
