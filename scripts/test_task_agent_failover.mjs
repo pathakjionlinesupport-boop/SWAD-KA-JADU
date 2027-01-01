@@ -11,6 +11,8 @@ assert.match(source, /taskCreated: false/);
 assert.match(source, /task\.agentSafeInstruction/);
 assert.match(source, /task\.agentSafePatch/);
 assert.match(source, /task\.agentSafeError/);
+assert.match(source, /agentWorkerProposal/);
+assert.match(source, /agentManagerReviewPending: true/);
 assert.match(source, /packetizeSafeParts/);
 assert.match(source, /packetIndex=/);
 assert.match(source, /agentWaitReason/);
