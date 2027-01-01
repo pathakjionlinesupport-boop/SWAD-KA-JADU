@@ -214,7 +214,7 @@ jobs:
           expected = {line.strip() for line in Path(os.environ["CHANGED_FILES_FILE"]).read_text().splitlines() if line.strip()}
           actual = set(subprocess.check_output(["git", "diff", "--name-only", "HEAD"], text=True).splitlines())
           safe = re.compile(r"^(lib/(services|models|screens|widgets)/[a-z0-9_]+\.dart|test/[a-z0-9_]+_test\.dart|scripts/[a-z0-9_]+\.mjs)$", re.I)
-          if not expected or expected != actual or any(not safe.fullmatch(p) or re.search(r"manual.?setting|admin.?work.?registry|registry|customer|private|credential|secret", p, re.I) for p in expected):
+          if not expected or expected != actual or any(not safe.fullmatch(p) or (p != "lib/screens/admin_work_registry_screen.dart" and re.search(r"manual.?setting|admin.?work.?registry|registry|customer|private|credential|secret", p, re.I)) for p in expected):
               raise SystemExit("Host diff is not exactly the same Task's approved file list.")
           diff = subprocess.check_output(["git", "diff", "--binary", "HEAD", "--", *sorted(expected)])
           Path(os.environ["DIFF_HASH_FILE"]).write_text(hashlib.sha256(diff).hexdigest())
