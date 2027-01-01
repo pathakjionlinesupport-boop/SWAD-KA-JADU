@@ -118,7 +118,8 @@ jobs:
         run: node scripts/run_task_agent_failover.mjs
 
   sandbox-gemini-task:
-    if: (github.event_name == 'workflow_dispatch' && github.ref_name == 'fix/rule27-work-registry-recovery') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'fix/rule27-work-registry-recovery' && github.event.workflow_run.head_repository.full_name == github.repository)
+    needs: registry-monitor
+    if: always() && ((github.event_name == 'schedule' && needs.registry-monitor.result == 'success') || (github.event_name == 'workflow_dispatch' && github.ref_name == 'fix/rule27-work-registry-recovery') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'fix/rule27-work-registry-recovery' && github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 50
     permissions:
@@ -133,16 +134,32 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install isolated Sandbox host dependency
+      - name: Install Registry scope lookup dependency
         run: npm install --no-save --package-lock=false firebase-admin
-      - name: Run Gemini CLI inside the approved Task Sandbox
+      - name: Resolve the single Task with a completed worker proposal
+        id: scope
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+          FIREBASE_PROJECT_ID: swad-ka-jadu
+        run: node scripts/get_active_task_branch.mjs
+      - uses: actions/checkout@v4
+        if: steps.scope.outputs.task_branch != ''
+        with:
+          ref: ${{ steps.scope.outputs.task_branch }}
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Install isolated Sandbox host dependency
+        if: steps.scope.outputs.task_branch != ''
+        run: npm install --no-save --package-lock=false firebase-admin
+      - name: Run Gemini Manager inside the approved Task Sandbox
         id: sandbox
+        if: steps.scope.outputs.task_branch != ''
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
           FIREBASE_PROJECT_ID: swad-ka-jadu
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          TASK_BRANCH: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name }}
-          EVENT_HEAD_BRANCH: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name }}
+          TASK_BRANCH: ${{ steps.scope.outputs.task_branch }}
+          EVENT_HEAD_BRANCH: ${{ steps.scope.outputs.task_branch }}
           BUILD_RUN_NUMBER: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.run_number || 'not-run' }}
           GITHUB_WORKSPACE: ${{ github.workspace }}
           RUNNER_TEMP: ${{ runner.temp }}
@@ -156,8 +173,8 @@ jobs:
       - name: Verify Task branch, head SHA and approved changed paths
         if: steps.sandbox.outputs.changed == 'true'
         env:
-          TASK_BRANCH: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name }}
-          EVENT_HEAD_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          TASK_BRANCH: ${{ steps.scope.outputs.task_branch }}
+          EVENT_HEAD_SHA: ${{ steps.scope.outputs.task_head_sha }}
           CHANGED_FILES_FILE: ${{ runner.temp }}/gemini-approved-changes.txt
         run: |
           set -euo pipefail
@@ -188,16 +205,16 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
           FIREBASE_PROJECT_ID: swad-ka-jadu
           TASK_ID: ${{ steps.sandbox.outputs.task_id }}
-          TASK_BRANCH: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name }}
-          EVENT_HEAD_BRANCH: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name }}
+          TASK_BRANCH: ${{ steps.scope.outputs.task_branch }}
+          EVENT_HEAD_BRANCH: ${{ steps.scope.outputs.task_branch }}
           CHANGED_FILES_FILE: ${{ runner.temp }}/gemini-approved-changes.txt
           BUILD_RUN_NUMBER: not-run
         run: node scripts/record_gemini_sandbox_host_validation.mjs
       - name: Commit only approved files and push only the same Task Branch
         if: steps.sandbox.outputs.changed == 'true'
         env:
-          TASK_BRANCH: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name }}
-          EVENT_HEAD_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          TASK_BRANCH: ${{ steps.scope.outputs.task_branch }}
+          EVENT_HEAD_SHA: ${{ steps.scope.outputs.task_head_sha }}
         run: |
           set -euo pipefail
           [[ "$TASK_BRANCH" != "main" && "$TASK_BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]]
@@ -216,13 +233,13 @@ jobs:
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Apply isolated Gemini Task changes after Host tests"
+          git commit -m "Apply isolated Gemini Manager review after Host tests"
           git push origin "HEAD:refs/heads/$TASK_BRANCH"
       - name: Dispatch exactly one full APK Build after Task completion
         if: steps.sandbox.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          TASK_BRANCH: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name }}
+          TASK_BRANCH: ${{ steps.scope.outputs.task_branch }}
         run: gh workflow run build.yml --ref "$TASK_BRANCH" --repo "$GITHUB_REPOSITORY"
 
   build-failure-evidence:
