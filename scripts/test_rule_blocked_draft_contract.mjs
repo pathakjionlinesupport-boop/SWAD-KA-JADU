@@ -36,6 +36,8 @@ assert.match(actions, /RULE_DETAILS_MISSING/);
 assert.match(actions, /task\['requiredRuleId'\] != payload\['ruleId'\]/);
 assert.match(actions, /'permissionRequired': true/);
 assert.match(actions, /'permissionRequired': false/);
+assert.match(actions, /'agentSafeInstruction': alternativeInstruction/);
+assert.match(registry, /permissionAlternative': alternative/);
 const failureStart = actions.indexOf('Future<List<String>> _recordBuildFailure');
 const failureEnd = actions.indexOf('static const _serviceIds', failureStart);
 assert.ok(failureStart >= 0 && failureEnd > failureStart);
