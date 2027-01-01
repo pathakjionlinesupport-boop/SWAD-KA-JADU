@@ -114,6 +114,9 @@ try {
     if (!before.equals(after)) changed.push(relative);
   }
   if (!changed.includes(firstPath)) throw new Error('No approved file change was detected by the Host Workflow.');
+  if (process.env.RUNNER_TEMP) {
+    await writeFile(path.join(process.env.RUNNER_TEMP, 'gemini-approved-changes.txt'), changed.join('\\n') + '\\n');
+  }
   for (const relative of changed) {
     const destination = path.resolve(workspace, relative);
     if (!destination.startsWith(workspace + path.sep)) throw new Error('Host apply path escaped repository.');
