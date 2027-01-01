@@ -119,6 +119,11 @@ class AdminDraftActionService {
         throw StateError('Task की अनुमति स्वीकृत नहीं है; काम शुरू नहीं किया गया।');
       }
       final task = taskSnap.data()!;
+      if (task['requiredRuleId'] == 'RULE_DETAILS_MISSING' ||
+          task['requiredRuleId'] != payload['ruleId'] ||
+          task['requiredRuleText'] != payload['ruleText']) {
+        throw StateError('इस Task में वास्तविक नियम ID/Text उपलब्ध नहीं है या कार्ड का नियम Task से मेल नहीं खाता। अनुमति नहीं दी गई।');
+      }
       if (task['permissionRequired'] != true ||
           !{'pending','blocked'}.contains(task['status'])) {
         throw StateError('Task अब नियम-अनुमति की प्रतीक्षा में नहीं है।');
