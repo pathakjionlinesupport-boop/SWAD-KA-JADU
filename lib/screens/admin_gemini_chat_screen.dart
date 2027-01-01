@@ -334,7 +334,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
           why: 'Admin ने जानकारी / मार्गदर्शन माँगा',
           result: 'जवाब तैयार करके चैट में दिखाया गया।',
           status: 'success', workDone: 1, workRemaining: 0, actor: 'Intelligent');
-        if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer + (cardCreated ? '\\n\\nआज की तारीख का असली कार्ड Smart Draft Box में जोड़ दिया गया है।' : '')}));
+        if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer + (cardCreated ? '\n\nआज की तारीख का असली कार्ड Smart Draft Box में जोड़ दिया गया है।' : '')}));
       }
     } catch (error) {
       try {
