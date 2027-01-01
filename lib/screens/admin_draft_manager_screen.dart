@@ -262,6 +262,38 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
 
   Future<void> _alternative(AdminDraft draft) async {
     if (_busyDraftIds.contains(draft.id)) return;
+    if (draft.actionPayload?['type'] == 'approve_rule_block_permission') {
+      setState(() => _busyDraftIds.add(draft.id));
+      try {
+        final taskId = (draft.actionPayload?['taskId'] ?? '').toString();
+        final alternative = (draft.actionPayload?['alternative'] ?? '').toString();
+        final result = await AdminDraftActionService.instance.apply({
+          'type': 'apply_rule_block_alternative',
+          'taskId': taskId,
+          'alternative': alternative,
+        });
+        await AdminDraftStore.instance.update(draft.copyWith(status: 'applied'));
+        await IntelligentDiaryService.instance.record(
+          action: 'Admin selected no-permission alternative for blocked Task',
+          how: 'Smart Draft Box → दूसरा विकल्प → same-Task safe alternative',
+          why: draft.title,
+          result: result.join(' '),
+          status: 'success',
+          safeDetails: {'draftId': draft.id, 'taskId': taskId},
+        );
+        await _load();
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(result.join(' '))),
+        );
+      } catch (error) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('बिना अनुमति वाला विकल्प लागू नहीं हुआ: $error')),
+        );
+      } finally {
+        if (mounted) setState(() => _busyDraftIds.remove(draft.id));
+      }
+      return;
+    }
     setState(() => _busyDraftIds.add(draft.id));
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('एक बिल्कुल नया विकल्प तैयार हो रहा है…')));
     try {
