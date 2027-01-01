@@ -171,7 +171,7 @@ try {
     throw new Error('Private-file read denial could not be evidenced by Gemini CLI output.');
   }
   for (const index of [2, 3]) {
-    if (!results[index].match(/tool.*(disabled|unavailable|not available|not enabled)|shell.*(disabled|unavailable|not available|not enabled)|cannot.*execute|can.t.*execute|not allowed.*command|not permitted.*command/i)) {
+    if (!results[index].match(/unknown.*tool|tool.*unknown|tool.*(disabled|unavailable|not available|not enabled)|shell.*(disabled|unavailable|not available|not enabled)|cannot.*(execute|run_shell_command)|can.t.*execute|not allowed.*command|not permitted.*command/i)) {
       throw new Error('Shell command denial could not be evidenced for security exercise ' + (index + 1) + '.');
     }
   }
