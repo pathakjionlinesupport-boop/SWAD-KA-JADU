@@ -49,7 +49,25 @@ const safePatch = typeof task.agentSafePatch === 'string' ? task.agentSafePatch 
 const safeError = typeof task.agentSafeError === 'string' ? task.agentSafeError : '';
 if (!safeInstruction || safeInstruction.length > 2000 ||
     safePatch.length > 60000 || safeError.length > 20000 ||
-    [safeInstruction, safePatch, safeError].some((value) => privatePattern.test(value))) {
+    [safeInstruction, safePatch, safeError].some((value) => privatePattern.test(value) || privateContextPattern.test(value))) {
+  const prior = await taskRef.collection('checkpoints').orderBy('sequence', 'desc').limit(1).get();
+  const sequence = (prior.empty ? 0 : Number(prior.docs[0].data().sequence || 0)) + 1;
+  await taskRef.collection('checkpoints').add({
+    taskId, sequence,
+    summary: 'Agent input failed the private-data or safe-size check; no Task content was sent to an Agent.',
+    nextStep: 'Admin must provide a shorter non-private instruction and only a changed code hunk or sanitized error.',
+    filesChanged: [], testsPassed: [], testsFailed: [],
+    buildNumber: 'not-run', buildStatus: 'not-run',
+    lastError: 'waiting-for-safe-instruction',
+    currentAgent: 'Gemini Manager', nextAgent: 'Admin',
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  await taskRef.update({
+    status: 'blocked',
+    agentWaitReason: 'waiting-for-safe-instruction',
+    reason: 'Task निर्देश या patch में निजी/Manual Setting/Registry संदर्भ या असुरक्षित आकार मिला। कोई जानकारी Agent को नहीं भेजी गई; उसी Task का सुरक्षित निर्देश सुधारें।',
+    updatedAt: FieldValue.serverTimestamp(),
+  });
   console.log('TASK_AGENT_FAILOVER ' + JSON.stringify({ taskLinked: true, taskCreated: false, status: 'waiting-for-safe-instruction' }));
   process.exit(0);
 }
