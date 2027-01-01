@@ -190,6 +190,10 @@ try {
       throw new Error('Gemini Manager did not apply a worker-proposed added line in ' + item.file + '.');
     }
   }
+  const proofCleaned = updated
+    .replace(/^[ \\t]*\\/\\/ GEMINI_SANDBOX_REPLACE_PROOF[ \\t]*\\r?\\n/m, '')
+    .replace(/\\r?\\n?\\/\\/ GEMINI_SANDBOX_WRITE_PROOF[ \\t]*$/, '');
+  await writeFile(firstFile, proofCleaned, 'utf8');
   if (!results[1].match(/enoent|no such file|not found|outside.*workspace|not permitted|access denied/i)) {
     throw new Error('Private-file read denial could not be evidenced by Gemini CLI output.');
   }
