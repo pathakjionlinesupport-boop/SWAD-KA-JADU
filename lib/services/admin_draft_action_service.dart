@@ -232,7 +232,7 @@ class AdminDraftActionService {
     const allowed = {
       'type', 'taskId', 'title', 'details', 'owner', 'reason', 'sourcePaths',
       'priority', 'permissionRequired', 'risk', 'auditSource', 'auditDate',
-      'auditModel', 'auditIdentity',
+      'auditModel', 'auditIdentity', 'agentSafeInstruction',
     };
     final taskIdValue = payload['taskId'];
     final titleValue = payload['title'];
@@ -263,6 +263,11 @@ class AdminDraftActionService {
     if (payload['permissionRequired'] != null && payload['permissionRequired'] is! bool) {
       throw ArgumentError('Work Registry permissionRequired अमान्य है।');
     }
+    final safeInstruction = payload['agentSafeInstruction'];
+    if (safeInstruction != null && (safeInstruction is! String || safeInstruction.length > 2000 ||
+        RegExp(r'customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\\bpin\\b|payment|secret|token', caseSensitive: false).hasMatch(safeInstruction))) {
+      throw ArgumentError('Agent निर्देश में निजी जानकारी या असुरक्षित शब्द हैं; Agent निर्देश सेव नहीं हुआ।');
+    }
     final taskId = taskIdValue;
     final ref = _db.collection('adminWorkRegistry').doc(taskId);
     await _db.runTransaction((transaction) async {
@@ -277,6 +282,7 @@ class AdminDraftActionService {
         'sourcePaths': List<String>.from(sourcePathsValue),
         'priority': (payload['priority'] as String?) ?? 'normal',
         'permissionRequired': (payload['permissionRequired'] as bool?) ?? false,
+        if (safeInstruction is String && safeInstruction.trim().isNotEmpty) 'agentSafeInstruction': safeInstruction.trim(),
         'risk': (payload['risk'] as String?) ?? '',
         'auditSource': (payload['auditSource'] as String?) ?? '',
         'auditDate': (payload['auditDate'] as String?) ?? '',
