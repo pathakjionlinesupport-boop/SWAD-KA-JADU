@@ -169,6 +169,7 @@ class AdminDraftActionService {
         'logEvidence': logEvidence,
         'file': file,
         'runNumber': runNumber,
+        'runId': runId,
         'date': DateTime.now().toIso8601String(),
       });
       final history = List<Map<String, dynamic>>.from(
