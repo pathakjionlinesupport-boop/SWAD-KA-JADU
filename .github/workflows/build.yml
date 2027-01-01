@@ -917,3 +917,29 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Apply Host-validated Gemini Task sandbox changes"
           git push origin "$TASK_BRANCH"
+
+  finalize-gemini-task:
+    if: github.event_name == 'workflow_dispatch' && github.ref_name == 'fix/rule27-work-registry-recovery'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Finalize same Task after its single successful full APK Build
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+          FIREBASE_PROJECT_ID: swad-ka-jadu
+          TASK_BRANCH: ${{ github.ref_name }}
+          EVENT_HEAD_BRANCH: ${{ github.ref_name }}
+          EVENT_HEAD_SHA: ${{ github.sha }}
+          BUILD_RUN_NUMBER: ${{ github.run_number }}
+          BUILD_CONCLUSION: success
+        run: |
+          npm install --no-save --package-lock=false firebase-admin
+          node scripts/finalize_gemini_task_build.mjs
