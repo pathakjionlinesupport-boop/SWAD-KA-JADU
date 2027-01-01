@@ -27,7 +27,7 @@ const task = snap.data();
 const taskBranch = typeof task.branch === 'string' ? task.branch : '';
 const proposal = typeof task.agentWorkerProposal === 'string' ? task.agentWorkerProposal.trim() : '';
 const approvedPaths = Array.isArray(task.sourcePaths) ? task.sourcePaths : [];
-const proposalPaths = [...proposal.matchAll(/^\\+\\+\\+ b\\/(.+)$/gm)].map((match) => match[1].trim());
+const proposalPaths = [...proposal.matchAll(/^\+{3} b(.+)$/gm)].map((match) => match[1].trim()).filter((file) => file.startsWith('/')).map((file) => file.slice(1));
 if (task.status !== 'blocked' || task.agentWaitReason !== 'waiting-for-admin' ||
     task.agentManagerReviewPending !== true || task.owner !== 'Gemini' ||
     task.permissionRequired === true || task.sandboxPendingBuild === true ||
