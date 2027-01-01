@@ -14,9 +14,12 @@ assert.ok(source.includes("const placeholderMarkers = [['TODO', 'IMPLEMENT'].joi
 assert.ok(source.includes('String.fromCharCode(92)'), 'Placeholder detector must build whitespace and parenthesis matchers without double escaping.');
 const slash = String.fromCharCode(92);
 const placeholderPattern = new RegExp(['TODO_IMPLEMENT', 'UnimplementedError'].join('|') + slash + 's*' + slash + '(');
-assert.match('TODO_IMPLEMENT', placeholderPattern);
-assert.match('UnimplementedError   (', placeholderPattern);
-assert.doesNotMatch('UnimplementedErrorish', placeholderPattern);
+const todoFixture = ['TODO', 'IMPLEMENT'].join('_');
+const unimplementedFixture = ['Unimplemented', 'Error'].join('') + '   ' + '(';
+const similarFixture = ['Unimplemented', 'Error'].join('') + 'ish';
+assert.match(todoFixture, placeholderPattern);
+assert.match(unimplementedFixture, placeholderPattern);
+assert.doesNotMatch(similarFixture, placeholderPattern);
 const root = await mkdtemp(path.join(os.tmpdir(), 'duplicate-ui-audit-'));
 try {
   await mkdir(path.join(root, 'lib/screens'), { recursive: true });
