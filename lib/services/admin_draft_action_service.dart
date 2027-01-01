@@ -380,13 +380,18 @@ class AdminDraftActionService {
       return value.trim();
     }
     String clipped(String value, int max) => value.length > max ? value.substring(0, max) : value;
+    String sanitize(String value) => value
+        .replaceAll(RegExp(r'[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}', caseSensitive: false), '[redacted-email]')
+        .replaceAll(RegExp(r'\+?\d[\d\s().-]{8,}\d'), '[redacted-number]')
+        .replaceAll(RegExp(r'\b(?:sk-[A-Za-z0-9]{16,}|AIza[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,})\b'), '[redacted-secret]')
+        .replaceAll(RegExp(r'\b(?:api key|token|secret|password|otp|pin)\s*[:=]\s*\S+', caseSensitive: false), '[redacted-secret]');
     final taskId = payload['taskId'] as String;
     final file = requiredText('file', 300);
-    final error = requiredText('error', 1000);
-    final logEvidence = requiredText('logEvidence', 1000);
-    final tried = requiredText('attempts', 800);
-    final blocker = requiredText('blocker', 800);
-    final solution = requiredText('solution', 1000);
+    final error = sanitize(requiredText('error', 1000));
+    final logEvidence = sanitize(requiredText('logEvidence', 1000));
+    final tried = sanitize(requiredText('attempts', 800));
+    final blocker = sanitize(requiredText('blocker', 800));
+    final solution = sanitize(requiredText('solution', 1000));
     final runNumber = requiredText('runNumber', 30);
     final runId = requiredText('runId', 40);
     final controlRef = _db.collection('adminWorkRegistryControl').doc('current');
@@ -396,16 +401,19 @@ class AdminDraftActionService {
       final task = await transaction.get(taskRef);
       if (!task.exists) throw StateError('उसी Master Work List Task की फाइल नहीं मिली।');
       final active = Map<String, dynamic>.from(control.data()?['activeTaskIds'] as Map? ?? {});
-      if (!active.values.any((value) => value == taskId)) {
-        throw StateError('यह Task अब वैश्विक Lock में सक्रिय नहीं है; किसी दूसरे Task पर failure लागू नहीं किया गया।');
+      if (!active.values.any((value) => value == taskId) || active.length != 1) {
+        throw StateError('यह Task अब अकेला वैश्विक Lock नहीं है; किसी दूसरे Task पर failure लागू नहीं किया गया।');
       }
       final d = task.data()!;
+      if (d['permissionRequired'] == true || d['status'] == 'cancelled') {
+        throw StateError('नियम-अनुमति या रद्द Task को Build failure से स्वतः आगे नहीं बढ़ाया जाएगा।');
+      }
       final attempts = List<Map<String, dynamic>>.from(
         (d['attempts'] as List? ?? []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)),
       );
       if (attempts.length >= 30) throw StateError('Task attempt सीमा पूरी है; इतिहास overwrite नहीं किया गया।');
       attempts.add({
-        'action': 'Build failure — Draft Box evidence accepted',
+        'action': 'Build failure — same Task repair queued',
         'reason': error,
         'tried': tried,
         'logEvidence': logEvidence,
@@ -418,31 +426,39 @@ class AdminDraftActionService {
         (d['fileHistory'] as List? ?? []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)),
       );
       history.add({
-        'action': 'Build failure evidence recorded',
+        'action': 'Build failure evidence recorded for same Task',
         'at': Timestamp.now(),
         'by': FirebaseAuth.instance.currentUser?.uid ?? 'Admin',
         'reason': error,
         'जुड़ी जानकारी': 'Run #$runNumber • $file • $solution',
       });
-      active.removeWhere((key, value) => value == taskId);
+      final approvedPaths = List<String>.from((d['sourcePaths'] as List? ?? []).whereType<String>());
+      final safeFile = approvedPaths.contains(file) ? file : 'केवल उसी Task के स्वीकृत sourcePaths देखें।';
+      final safeError = clipped(
+        'Build #' + runNumber + '\nFile: ' + safeFile + '\nError: ' + error +
+        '\nLog evidence: ' + logEvidence + '\nPrevious attempts: ' + tried +
+        '\nBlocker: ' + blocker + '\nCorrection target: ' + solution,
+        20000,
+      );
       transaction.update(taskRef, {
-        'status': 'blocked',
+        'status': 'running',
+        'agentWaitReason': FieldValue.delete(),
+        'agentManagerReviewPending': false,
+        'sandboxPendingBuild': false,
+        'agentSafeError': safeError,
         'fileOpen': false,
-        'reason': clipped('Build #$runNumber: $error • रुकावट: $blocker • समाधान: $solution', 2000),
-        'evidence': clipped('Run #$runNumber • $logEvidence', 3000),
+        'reason': clipped('Build #' + runNumber + ': ' + error + ' • रुकावट: ' + blocker + ' • समाधान: ' + solution, 2000),
+        'evidence': clipped('Run #' + runNumber + ' • ' + logEvidence, 3000),
         'attempts': attempts,
         'fileHistory': history,
         'firstBlockedAt': d['firstBlockedAt'] ?? FieldValue.serverTimestamp(),
         'lastTriedAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
-      transaction.set(controlRef, {
-        'activeTaskIds': active,
-        'activeTaskId': FieldValue.delete(),
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      // Keep the same activeTaskIds lock. The next Registry Monitor pass sends
+      // only this sanitized error to the next worker; it never creates a Task.
     });
-    return ['Build #$runNumber का असली Log प्रमाण उसी Task में दर्ज; Task सुरक्षित रूप से blocked और global lock release हुआ।'];
+    return ['Build #' + runNumber + ' का प्रमाण उसी Task में दर्ज; वही Task running और repair के लिए सक्रिय रहा।'];
   }
 
   static const _serviceIds = <String>{
