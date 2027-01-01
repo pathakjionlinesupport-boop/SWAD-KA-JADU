@@ -75,5 +75,5 @@ if (process.env.GITHUB_STEP_SUMMARY) {
     '',
     '> Only aggregate counts and checkpoint metadata are emitted. Task IDs, titles, owners, file history, customer/Admin profile data and Manual Setting are not sent to Gemini.'
   ];
-  require('node:fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
 }
