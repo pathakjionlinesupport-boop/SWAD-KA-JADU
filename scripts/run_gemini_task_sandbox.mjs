@@ -46,7 +46,7 @@ const safeInstruction = typeof task.agentSafeInstruction === 'string' ? task.age
 const workerProposal = typeof task.agentWorkerProposal === 'string' ? task.agentWorkerProposal.trim() : '';
 const approvedPaths = Array.isArray(task.sourcePaths) ? task.sourcePaths : [];
 const proposalPaths = [...workerProposal.matchAll(/^\+{3} b(.+)$/gm)].map((match) => match[1].trim()).filter((file) => file.startsWith('/')).map((file) => file.slice(1));
-const privatePattern = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\+?\d[\d\s().-]{8,}\d|\b\d{12}\b|\b(?:otp|pin|password|api key|secret|token|upi|payment|bank account)\s*[:=]?\s*\S+|\b(?:sk-[A-Za-z0-9]{16,}|AIza[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,})\b/i;
+const privatePattern = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\+?\d[\d\s().-]{8,}\d|\b\d{12}\b|\b(?:otp|pin|password|api key|secret|token|service account json|service[_-]?account[_-]?json|private[_-]?key|upi|payment|bank account)\s*[:=]?\s*\S+|\b(?:sk-[A-Za-z0-9]{16,}|AIza[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,})\b/i;
 const privateContextPattern = /manual.?setting|registry private record|customer (?:private|personal|email|phone|address|account|record|data)|admin (?:private|personal|email|phone|address|account|record|data)/i;
 if (!safeInstruction || safeInstruction.length > 2000 || !workerProposal || workerProposal.length > 20000 || !proposalPaths.length || proposalPaths.some((file) => !approvedPaths.includes(file)) || !/(^diff --git|^--- a.|^@@ )/m.test(workerProposal) || privatePattern.test(safeInstruction) || privatePattern.test(workerProposal) || privateContextPattern.test(safeInstruction) || privateContextPattern.test(workerProposal)) {
   await wait('No explicit non-private agentSafeInstruction; no private Task details were sent to Gemini');
