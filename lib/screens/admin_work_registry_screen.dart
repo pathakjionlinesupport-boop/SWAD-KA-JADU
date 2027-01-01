@@ -96,17 +96,27 @@ class AdminWorkRegistryScreen extends StatelessWidget {
         if(!current.exists) throw StateError(english?'This task is no longer available.':'यह काम अब उपलब्ध नहीं है।');
         final d=current.data()!, assigned=(d['owner']??'Admin').toString();
         final active=Map<String,dynamic>.from(lock.data()?['activeTaskIds'] as Map? ?? {});
-        final activeId=(active[assigned]??'').toString();
-        if(activeId.isNotEmpty && activeId!=doc.id) throw StateError(english?'This employee already has an open task.':'इस कर्मचारी का एक काम पहले से खुला है।');
+        if(active.isNotEmpty && !active.values.any((value)=>value==doc.id)) {
+          throw StateError(english?'Another task is already active. Finish or checkpoint it before starting this task.':'दूसरा काम पहले से सक्रिय है। नया काम शुरू करने से पहले उसे पूरा या Checkpoint करके रोकें।');
+        }
+        final latestCheckpoint=await tx.get(task.collection('checkpoints').orderBy('sequence',descending:true).limit(1));
         if(d['permissionRequired']==true) {
           final approvals=await db.collection('adminAiPermissions').where('taskId',isEqualTo:doc.id).limit(20).get();
           if(!approvals.docs.any((item)=>item.data()['approved']==true)) throw StateError(english?'Approval is required before this task can start.':'यह काम शुरू करने से पहले अनुमति मंजूर होना जरूरी है।');
         }
         final history=List<Map<String,dynamic>>.from((d['fileHistory'] as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
         history.add({'action':'फाइल खोली','at':Timestamp.now(),'by':FirebaseAuth.instance.currentUser?.uid??'Admin','reason':'काम शुरू या दोबारा शुरू किया'});
-        active[assigned]=doc.id;
+        active
+          ..clear()
+          ..[assigned]=doc.id;
+        final resumed=latestCheckpoint.docs.isNotEmpty;
+        if(resumed) {
+          final checkpoint=latestCheckpoint.docs.first.data();
+          history.add({'action':'Checkpoint से दोबारा शुरू','at':Timestamp.now(),'by':FirebaseAuth.instance.currentUser?.uid??'Admin','reason':'पिछला सुरक्षित Checkpoint पढ़ा गया','checkpointId':latestCheckpoint.docs.first.id,'nextStep':checkpoint['nextStep']??''});
+        }
         tx.set(control,{'activeTaskIds':active,'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
-        tx.update(task,{'status':'running','fileOpen':true,'evidence':FieldValue.delete(),'completedAt':FieldValue.delete(),'startedAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp(),'fileHistory':history});
+        tx.update(task,{'status':'running','fileOpen':true,'evidence':FieldValue.delete(),'completedAt':FieldValue.delete(),'startedAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp(),'fileHistory':history,
+          if(resumed) 'progressNote':latestCheckpoint.docs.first.data()['nextStep']??d['progressNote']??''});
       });
       if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'The same task file has been opened.':'काम की वही फाइल खोल दी गई है।')));
     } catch(e) { if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Could not open the task file: $e':'काम की फाइल नहीं खुली: $e'))); }
@@ -130,6 +140,12 @@ class AdminWorkRegistryScreen extends StatelessWidget {
         final history=List<Map<String,dynamic>>.from((d['fileHistory'] as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
         history.add({'action':'फाइल बंद की','at':Timestamp.now(),'by':FirebaseAuth.instance.currentUser?.uid??'Admin','reason':'अभी के लिए काम रोका','जुड़ी जानकारी':note.text.trim()});
         active.remove(owner);
+        final sequence=history.length;
+        final checkpointRef=doc.reference.collection('checkpoints').doc('cp-${sequence.toString().padLeft(6,'0')}');
+        tx.set(checkpointRef,{'taskId':doc.id,'sequence':sequence,'summary':note.text.trim(),'nextStep':note.text.trim(),
+          'filesChanged':List<String>.from(d['sourcePaths'] as List? ?? []),'testsPassed':<String>[],'testsFailed':<String>[],
+          'buildNumber':'unknown','buildStatus':'not-run','lastError':'','currentAgent':owner,'nextAgent':'pending-availability',
+          'createdAt':FieldValue.serverTimestamp()});
         tx.set(control,{'activeTaskIds':active,'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
         final progress=(d['progressPercent'] as num?)?.toInt()??0;
         tx.update(doc.reference,{'fileOpen':false,'status':progress>0?'partial':'pending','progressNote':note.text.trim(),'updatedAt':FieldValue.serverTimestamp(),'fileHistory':history});
