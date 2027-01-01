@@ -55,7 +55,7 @@ class AdminDraftActionService {
       case 'update_government_scheme': return _updateGovernmentScheme(payload);
       case 'queue_government_research': return _queueGovernmentResearch(payload);
       case 'run_matching': return _runMatching(payload);
-      case 'add_work_registry_task': return _addWorkRegistryTask(payload);
+      case 'add_work_registry_task': return _addWorkRegistryTask(payload);\n      case 'record_build_failure': return _recordBuildFailure(payload);
       default: throw StateError('यह Action सुरक्षित सूची में उपलब्ध नहीं है। कोई बदलाव लागू नहीं हुआ।');
     }
   }
@@ -120,6 +120,88 @@ class AdminDraftActionService {
       });
     });
     return ['Work Registry कार्य $taskId Draft Accept से सेव/पहले से मौजूद और सत्यापित'];
+  }
+
+
+  Future<List<String>> _recordBuildFailure(Map<String, dynamic> payload) async {
+    const allowed = {'type','taskId','runId','runNumber','file','error','logEvidence','attempts','blocker','solution'};
+    if (payload.keys.any((key) => !allowed.contains(key)) ||
+        payload['taskId'] is! String || payload['taskId'].toString().isEmpty) {
+      throw ArgumentError('Build failure evidence Draft अमान्य है।');
+    }
+    String requiredText(String key, int max) {
+      final value = payload[key];
+      if (value is! String || value.trim().isEmpty || value.length > max) {
+        throw ArgumentError('Build failure field $key अमान्य है।');
+      }
+      return value.trim();
+    }
+    final taskId = payload['taskId'] as String;
+    final file = requiredText('file', 300);
+    final error = requiredText('error', 1000);
+    final logEvidence = requiredText('logEvidence', 1000);
+    final tried = requiredText('attempts', 800);
+    final blocker = requiredText('blocker', 800);
+    final solution = requiredText('solution', 1000);
+    final runNumber = requiredText('runNumber', 30);
+    final runId = requiredText('runId', 40);
+    final controlRef = _db.collection('adminWorkRegistryControl').doc('current');
+    final taskRef = _db.collection('adminWorkRegistry').doc(taskId);
+    await _db.runTransaction((transaction) async {
+      final control = await transaction.get(controlRef);
+      final task = await transaction.get(taskRef);
+      if (!task.exists) throw StateError('उसी Master Work List Task की फाइल नहीं मिली।');
+      final active = Map<String, dynamic>.from(control.data()?['activeTaskIds'] as Map? ?? {});
+      if (!active.values.any((value) => value == taskId)) {
+        throw StateError('यह Task अब वैश्विक Lock में सक्रिय नहीं है; किसी दूसरे Task पर failure लागू नहीं किया गया।');
+      }
+      final d = task.data()!;
+      final attempts = List<Map<String, dynamic>>.from(
+        (d['attempts'] as List? ?? []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)),
+      );
+      if (attempts.length >= 30) throw StateError('Task attempt सीमा पूरी है; इतिहास overwrite नहीं किया गया।');
+      attempts.add({
+        'action': 'Build failure — Draft Box evidence accepted',
+        'reason': error,
+        'tried': tried,
+        'logEvidence': logEvidence,
+        'file': file,
+        'runNumber': runNumber,
+        'date': DateTime.now().toIso8601String(),
+      });
+      final history = List<Map<String, dynamic>>.from(
+        (d['fileHistory'] as List? ?? []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)),
+      );
+      history.add({
+        'action': 'Build failure evidence recorded',
+        'at': Timestamp.now(),
+        'by': FirebaseAuth.instance.currentUser?.uid ?? 'Admin',
+        'reason': error,
+        'जुड़ी जानकारी': 'Run #$runNumber • $file • $solution',
+      });
+      active.removeWhere((key, value) => value == taskId);
+      transaction.update(taskRef, {
+        'status': 'blocked',
+        'fileOpen': false,
+        'reason': ('Build #$runNumber: $error • रुकावट: $blocker • समाधान: $solution').substring(
+          0, ('Build #$runNumber: $error • रुकावट: $blocker • समाधान: $solution').length.clamp(0, 2000),
+        ),
+        'evidence': ('Run #$runNumber • $logEvidence').substring(
+          0, ('Run #$runNumber • $logEvidence').length.clamp(0, 3000),
+        ),
+        'attempts': attempts,
+        'fileHistory': history,
+        'firstBlockedAt': d['firstBlockedAt'] ?? FieldValue.serverTimestamp(),
+        'lastTriedAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      transaction.set(controlRef, {
+        'activeTaskIds': active,
+        'activeTaskId': FieldValue.delete(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    });
+    return ['Build #$runNumber का असली Log प्रमाण उसी Task में दर्ज; Task सुरक्षित रूप से blocked और global lock release हुआ।'];
   }
 
   static const _serviceIds = <String>{
