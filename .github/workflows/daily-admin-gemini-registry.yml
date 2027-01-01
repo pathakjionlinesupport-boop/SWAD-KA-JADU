@@ -94,7 +94,7 @@ jobs:
   registry-monitor:
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref_name != 'fix/rule27-work-registry-recovery')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -107,6 +107,11 @@ jobs:
         run: |
           npm install --no-save firebase-admin
           node scripts/report_admin_work_registry_status.mjs
+      - uses: actions/cache@v4
+        with:
+          path: ~/.ollama/models
+          key: runner-ollama-qwen2.5-0.5b-v1
+
       - name: Start Runner-local open-source fallback model
         run: |
           set -euo pipefail
