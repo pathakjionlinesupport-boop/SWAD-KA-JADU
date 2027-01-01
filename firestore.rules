@@ -1364,15 +1364,40 @@ service cloud.firestore {
         && request.resource.data.approvedBy == request.auth.uid;
       allow delete: if false;
     }
-    // A single Admin-only lease serializes registry work across devices.
+    // A single Admin-only global lease serializes all registry tasks.
+    // The application uses activeTaskIds as a map; at most one owner/task pair is allowed.
     match /adminWorkRegistryControl/{controlId} {
       allow get, list: if isApprovedAdmin();
       allow create, update: if isApprovedAdmin()
         && controlId == 'current'
-        && request.resource.data.keys().hasOnly(['activeTaskId','updatedAt'])
-        && request.resource.data.activeTaskId is string
+        && request.resource.data.keys().hasOnly(['activeTaskIds','updatedAt'])
+        && request.resource.data.activeTaskIds is map
+        && request.resource.data.activeTaskIds.size() <= 1
+        && request.resource.data.activeTaskIds.keys().hasOnly(['Gemini','रजिया','Admin'])
+        && (!request.resource.data.activeTaskIds.keys().hasAny(['Gemini']) || request.resource.data.activeTaskIds.Gemini is string)
+        && (!request.resource.data.activeTaskIds.keys().hasAny(['रजिया']) || request.resource.data.activeTaskIds['रजिया'] is string)
+        && (!request.resource.data.activeTaskIds.keys().hasAny(['Admin']) || request.resource.data.activeTaskIds.Admin is string)
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
+    }
+    // Immutable Admin-only task checkpoints; no customer or Admin profile fields are permitted.
+    match /adminWorkRegistry/{taskId}/checkpoints/{checkpointId} {
+      allow get, list: if isApprovedAdmin();
+      allow create: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['taskId','sequence','summary','nextStep','filesChanged','testsPassed','testsFailed','buildNumber','buildStatus','lastError','currentAgent','nextAgent','createdAt'])
+        && request.resource.data.taskId == taskId
+        && request.resource.data.sequence is int && request.resource.data.sequence > 0
+        && request.resource.data.summary is string && request.resource.data.summary.size() <= 3000
+        && request.resource.data.nextStep is string && request.resource.data.nextStep.size() <= 3000
+        && request.resource.data.filesChanged is list && request.resource.data.filesChanged.size() <= 100
+        && request.resource.data.testsPassed is list && request.resource.data.testsFailed is list
+        && request.resource.data.buildNumber is string
+        && request.resource.data.buildStatus in ['not-run','success','failure','unknown']
+        && request.resource.data.lastError is string && request.resource.data.lastError.size() <= 2000
+        && request.resource.data.currentAgent in ['Gemini','रजिया','Admin']
+        && request.resource.data.nextAgent is string && request.resource.data.nextAgent.size() <= 80
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
     }
 
   }
