@@ -64,6 +64,8 @@ class AdminDraftActionService {
   }
 
   Future<List<String>> _approveRuleBlockPermission(Map<String, dynamic> payload) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || !user.emailVerified) throw StateError('सत्यापित Admin सत्र नहीं मिला।');
     const allowed = {'type','taskId','ruleId','ruleText','purpose','risk','alternative'};
     if (payload.keys.any((key) => !allowed.contains(key)) ||
         payload['taskId'] is! String || payload['taskId'].toString().isEmpty ||
@@ -137,6 +139,8 @@ class AdminDraftActionService {
   }
 
   Future<List<String>> _rejectRuleBlockedTask(Map<String, dynamic> payload) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || !user.emailVerified) throw StateError('सत्यापित Admin सत्र नहीं मिला।');
     if (payload.keys.any((key) => !{'type','taskId'}.contains(key)) ||
         payload['taskId'] is! String || (payload['taskId'] as String).isEmpty) {
       throw ArgumentError('नियम-अस्वीकृति Draft अमान्य है।');
