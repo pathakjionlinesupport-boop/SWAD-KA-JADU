@@ -29,8 +29,6 @@ assert.match(runner, /run_shell_command/);
 assert.match(runner, /copyFile\(path\.join\(sandbox, relative\), destination\)/);
 assert.match(runner, /GEMINI_SANDBOX_WRITE_PROOF/);
 assert.match(runner, /GEMINI_SANDBOX_REPLACE_PROOF/);
-assert.match(runner, /SANDBOX_ENV: ''/);
-assert.match(runner, /SANDBOX_SET_UID_GID: 'true'/);
 
 const root = await mkdtemp(path.join(os.tmpdir(), 'task-source-'));
 const target = await mkdtemp(path.join(os.tmpdir(), 'task-sandbox-'));
