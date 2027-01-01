@@ -64,3 +64,68 @@ jobs:
         run: |
           echo "Gemini step outcome: ${{ steps.gemini.outcome }}" >> "$GITHUB_STEP_SUMMARY"
           echo "Audit writes are restricted to localAdminDrafts; Work Registry changes require explicit Admin Accept." >> "$GITHUB_STEP_SUMMARY"
+
+  registry-monitor:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+      - name: Read Admin-only Master Work List aggregates and latest checkpoint
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+          FIREBASE_PROJECT_ID: swad-ka-jadu
+        run: |
+          npm install --no-save firebase-admin
+          node scripts/report_admin_work_registry_status.mjs
+
+  build-failure-evidence:
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.head_branch == 'fix/rule27-work-registry-recovery'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Retrieve the completed Build's actual GitHub Actions log
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --log > build-failure.log
+          test -s build-failure.log
+          echo "Retrieved completed Build log; bytes: $(wc -c < build-failure.log)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Gemini read-only diagnosis of the actual Build log
+        id: failure_gemini
+        uses: google-github-actions/run-gemini-cli@v0
+        env:
+          GEMINI_CLI_TRUST_WORKSPACE: 'true'
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          gemini_cli_version: latest
+          workflow_name: seva-sangam-build-failure-evidence
+          settings: |-
+            {
+              "model": {"name": "gemini-3.5-flash-lite", "maxSessionTurns": 12},
+              "telemetry": {"enabled": false},
+              "tools": {"core": ["read_file", "grep_search", "glob"]}
+            }
+          prompt: |-
+            केवल build-failure.log की वास्तविक सामग्री पढ़ें। कोई फाइल edit, commit, push, deploy या नया Task न बनाएं।
+            केवल JSON लौटाएं: {"file":"failed source path or exact unknown","error":"exact error","logEvidence":"short exact log excerpt with step name","attempts":"what the completed Build already tried, from log only","blocker":"what prevents a safe automatic repair, if any","solution":"specific proposed next repair and test"}.
+            अनुमान न लगाएं। Log में जो नहीं है, उसे unknown लिखें। किसी secret, token, email, customer/Admin detail या private value को output में न दोहराएं।
+      - name: Put evidence card in existing Smart Draft Box and link the active Task
+        env:
+          GEMINI_SUMMARY: ${{ steps.failure_gemini.outputs.summary }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+          FIREBASE_PROJECT_ID: swad-ka-jadu
+          BUILD_RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+          GITHUB_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          npm install --no-save firebase-admin
+          node scripts/publish_build_failure_draft.mjs
