@@ -1334,7 +1334,7 @@ service cloud.firestore {
         && (!request.resource.data.keys().hasAny(['risk']) || (request.resource.data.risk is string && request.resource.data.risk.size() <= 1000))
         && (!request.resource.data.keys().hasAny(['agentSafePatch']) || (request.resource.data.agentSafePatch is string && request.resource.data.agentSafePatch.size() <= 60000))
         && (!request.resource.data.keys().hasAny(['agentSafeError']) || (request.resource.data.agentSafeError is string && request.resource.data.agentSafeError.size() <= 20000))
-        && (!request.resource.data.keys().hasAny(['agentWorkerProposal']) || (request.resource.data.agentWorkerProposal is string && request.resource.data.agentWorkerProposal.size() <= 3000))
+        && (!request.resource.data.keys().hasAny(['agentWorkerProposal']) || (request.resource.data.agentWorkerProposal is string && request.resource.data.agentWorkerProposal.size() <= 20000))
         && (!request.resource.data.keys().hasAny(['agentManagerReviewPending']) || request.resource.data.agentManagerReviewPending is bool)
         && (!request.resource.data.keys().hasAny(['agentWaitReason']) || request.resource.data.agentWaitReason in ['waiting-for-quota','waiting-for-secret','waiting-for-provider','waiting-for-safe-instruction','waiting-for-admin','build-failure'])
         && (!request.resource.data.keys().hasAny(['auditSource']) || request.resource.data.auditSource is string)
