@@ -90,4 +90,29 @@ void main() {
     expect(screen, contains("serviceText(context, 'सेवा संगम स्वाद का जादू कस्टमर चैट')"));
     expect(dictionary, contains("'सेवा संगम स्वाद का जादू कस्टमर चैट': 'Seva Sangam Swad Ka Jadu Customer Chat'"));
   });
+  test('Global registry lock uses the same single-entry activeTaskIds map in app and rules', () {
+    final screen = File('lib/screens/admin_work_registry_screen.dart').readAsStringSync();
+    final rules = File('firestore.rules').readAsStringSync();
+    expect(screen, contains("active.values.any((value)=>value==doc.id)"));
+    expect(screen, contains("..clear()"));
+    expect(rules, contains("request.resource.data.activeTaskIds is map"));
+    expect(rules, contains("request.resource.data.activeTaskIds.size() <= 1"));
+    expect(rules, isNot(contains("request.resource.data.activeTaskId is string")));
+  });
+
+  test('Task checkpoints are immutable, Admin-only and resumed from the latest record', () {
+    final screen = File('lib/screens/admin_work_registry_screen.dart').readAsStringSync();
+    final rules = File('firestore.rules').readAsStringSync();
+    expect(screen, contains("collection('checkpoints')"));
+    expect(screen, contains("Checkpoint से दोबारा शुरू"));
+    expect(rules, contains("match /adminWorkRegistry/{taskId}/checkpoints/{checkpointId}"));
+    expect(rules, contains("allow update, delete: if false"));
+  });
+
+  test('Daily existing Gemini registry workflow runs at 10 AM IST without a duplicate workflow', () {
+    final workflow = File('.github/workflows/daily-admin-gemini-registry.yml').readAsStringSync();
+    expect(workflow, contains("cron: '30 4 * * *'"));
+    expect(workflow, contains('REGISTRY_MODE: draft-only'));
+    expect(workflow, isNot(contains("cron: '30 2 * * *'")));
+  });
 }
