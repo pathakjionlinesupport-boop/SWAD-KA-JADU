@@ -90,47 +90,12 @@ class AdminWorkRegistryScreen extends StatelessWidget {
     final db=FirebaseFirestore.instance, task=doc.reference, control=db.collection('adminWorkRegistryControl').doc('current');
     try {
       final initial = doc.data();
-      if (initial['permissionRequired'] == true) {
-        final taskId = doc.id;
-        final ruleId = (initial['requiredRuleId'] ?? 'RULE_DETAILS_MISSING').toString();
-        final ruleText = (initial['requiredRuleText'] ?? 'इस Task में वास्तविक नियम ID/Text दर्ज नहीं है; Admin को पहले स्पष्ट करना होगा।').toString();
-        final reason = (initial['permissionReason'] ?? initial['reason'] ?? 'काम लागू नियम से टकरा रहा है; इसलिए सुरक्षित रूप से रोक दिया गया।').toString();
-        final purpose = (initial['permissionPurpose'] ?? initial['details'] ?? initial['title'] ?? 'उसी Task को नियम के अनुसार आगे बढ़ाना।').toString();
-        final risk = (initial['permissionRisk'] ?? initial['risk'] ?? 'Admin की अनुमति के बिना आगे बढ़ने पर नियम उल्लंघन हो सकता है।').toString();
-        final alternative = (initial['permissionAlternative'] ?? 'दूसरा विकल्प चुनकर बिना अनुमति नियम-संगत तरीका खोजें।').toString();
-        final draftId = 'rule_block_$taskId';
-        final store = AdminDraftStore.instance;
-        final existing = (await store.load()).where((draft) => draft.id == draftId).toList();
-        if (existing.isEmpty) {
-          await store.add(AdminDraft(
-            id: draftId,
-            title: 'नियम रुकावट — $ruleId',
-            details: 'नियम: $ruleId — $ruleText\\n\\nकाम क्यों रुका: $reason\\n\\nपरमिशन देने से क्या होगा: $purpose\\n\\nजोखिम: $risk\\n\\nबिना अनुमति विकल्प: $alternative\\n\\nTask ID: $taskId',
-            category: 'नियम अनुमति',
-            cost: '0',
-            costType: 'मुफ्त',
-            createdAt: DateTime.now(),
-            agentName: 'Gemini',
-            actionPayload: {
-              'type': 'approve_rule_block_permission',
-              'taskId': taskId,
-              'ruleId': ruleId,
-              'ruleText': ruleText.length > 300 ? ruleText.substring(0, 300) : ruleText,
-              'purpose': purpose.length > 1000 ? purpose.substring(0, 1000) : purpose,
-              'risk': risk.length > 1000 ? risk.substring(0, 1000) : risk,
-              'alternative': alternative.length > 1000 ? alternative.substring(0, 1000) : alternative,
-            },
-          ));
-        }
-        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(english ? 'Rule-blocked Task card was added to Draft Box.' : 'नियम रुकावट का कार्ड Draft Box में आ गया है।')),
-        );
-        return;
-      }
-      final owner=(initial['owner']??'Admin').toString();
+      final owner = (initial['owner'] ?? 'Admin').toString();
       final rawSourcePaths = initial['sourcePaths'] as List? ?? [];
       final approvedSourcePaths = rawSourcePaths.whereType<String>().toList();
-      if (owner == 'Gemini' && (approvedSourcePaths.isEmpty || approvedSourcePaths.length > 30 || rawSourcePaths.length != approvedSourcePaths.length)) {
+      if (owner == 'Gemini' &&
+          (approvedSourcePaths.isEmpty || approvedSourcePaths.length > 30 ||
+           rawSourcePaths.length != approvedSourcePaths.length)) {
         throw StateError('Gemini Sandbox के लिए 1 से 30 स्वीकृत फाइलें जरूरी हैं।');
       }
       if (owner == 'Gemini' &&
@@ -144,7 +109,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
             title: const Text('Gemini Sandbox की सुरक्षित सीमा'),
             content: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('इस Task की स्वीकृत ${approvedSourcePaths.length} फाइलें ही Sandbox में जाएँगी। निजी विवरण, Manual Setting और Secrets नहीं भेजे जाएँगे।'),
+                Text('इस Task की स्वीकृत \${approvedSourcePaths.length} फाइलें ही Sandbox में जाएँगी। निजी विवरण, Manual Setting और Secrets नहीं भेजे जाएँगे।'),
                 const SizedBox(height: 12),
                 TextField(
                   controller: branchController,
@@ -202,7 +167,43 @@ class AdminWorkRegistryScreen extends StatelessWidget {
             scopeCheck.data()?['agentSafeInstruction'] != safeInstruction) {
           throw StateError('Sandbox की सुरक्षित सीमा Firestore से दोबारा पढ़कर सत्यापित नहीं हुई।');
         }
-        owner = 'Gemini';
+      }
+      if (initial['permissionRequired'] == true) {
+        final taskId = doc.id;
+        final ruleId = (initial['requiredRuleId'] ?? 'RULE_DETAILS_MISSING').toString();
+        final ruleText = (initial['requiredRuleText'] ?? 'इस Task में वास्तविक नियम ID/Text दर्ज नहीं है; Admin को पहले स्पष्ट करना होगा।').toString();
+        final reason = (initial['permissionReason'] ?? initial['reason'] ?? 'काम लागू नियम से टकरा रहा है; इसलिए सुरक्षित रूप से रोक दिया गया।').toString();
+        final purpose = (initial['permissionPurpose'] ?? initial['details'] ?? initial['title'] ?? 'उसी Task को नियम के अनुसार आगे बढ़ाना।').toString();
+        final risk = (initial['permissionRisk'] ?? initial['risk'] ?? 'Admin की अनुमति के बिना आगे बढ़ने पर नियम उल्लंघन हो सकता है।').toString();
+        final alternative = (initial['permissionAlternative'] ?? 'दूसरा विकल्प चुनकर बिना अनुमति नियम-संगत तरीका खोजें।').toString();
+        final draftId = 'rule_block_$taskId';
+        final store = AdminDraftStore.instance;
+        final existing = (await store.load()).where((draft) => draft.id == draftId).toList();
+        if (existing.isEmpty) {
+          await store.add(AdminDraft(
+            id: draftId,
+            title: 'नियम रुकावट — $ruleId',
+            details: 'नियम: $ruleId — $ruleText\n\nकाम क्यों रुका: $reason\n\nपरमिशन देने से क्या होगा: $purpose\n\nजोखिम: $risk\n\nबिना अनुमति विकल्प: $alternative\n\nTask ID: $taskId',
+            category: 'नियम अनुमति',
+            cost: '0',
+            costType: 'मुफ्त',
+            createdAt: DateTime.now(),
+            agentName: 'Gemini',
+            actionPayload: {
+              'type': 'approve_rule_block_permission',
+              'taskId': taskId,
+              'ruleId': ruleId,
+              'ruleText': ruleText.length > 300 ? ruleText.substring(0, 300) : ruleText,
+              'purpose': purpose.length > 1000 ? purpose.substring(0, 1000) : purpose,
+              'risk': risk.length > 1000 ? risk.substring(0, 1000) : risk,
+              'alternative': alternative.length > 1000 ? alternative.substring(0, 1000) : alternative,
+            },
+          ));
+        }
+        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(english ? 'Rule-blocked Task card was added to Draft Box.' : 'नियम रुकावट का कार्ड Draft Box में आ गया है।')),
+        );
+        return;
       }
       final sameOwner=await db.collection('adminWorkRegistry').where('owner',isEqualTo:owner).where('status',isEqualTo:'running').limit(5).get();
       if(sameOwner.docs.any((item)=>item.id!=doc.id)) throw StateError(english?'This employee already has an open task.':'इस कर्मचारी का एक काम पहले से खुला है।');
