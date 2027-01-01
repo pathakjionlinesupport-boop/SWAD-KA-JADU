@@ -46,9 +46,8 @@ let sequence = Number(latest?.sequence || 0);
 const saveCheckpoint = async (state) => {
   sequence += 1;
   const nextIndex = Number(state.nextProviderIndex || 0);
-  const current = state.history?.at(-1)?.provider || 'none';
-  const next = nextIndex < PROVIDER_ORDER.length ? PROVIDER_ORDER[nextIndex].id : 'wait-for-admin';
   const waiting = ['waiting-for-quota','waiting-for-secret','waiting-for-safe-instruction','blocked'].includes(state.status) || nextIndex >= PROVIDER_ORDER.length;
+  const next = waiting ? 'wait-for-admin' : (nextIndex < PROVIDER_ORDER.length ? PROVIDER_ORDER[nextIndex].id : 'wait-for-admin');
   const checkpoint = {
     taskId, sequence,
     summary: typeof state.resultSummary === 'string' && !/customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\bpin\b|payment|secret|token/i.test(state.resultSummary) ? state.resultSummary.slice(0, 3000) : 'Agent response held or failover state saved; no private record data copied.',
