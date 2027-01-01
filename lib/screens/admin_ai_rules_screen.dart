@@ -96,7 +96,7 @@ SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
             'rulesText': _initialAdminRules,
             'version': 1,
             'updatedAt': FieldValue.serverTimestamp(),
-            'updatedBy': user!.uid,
+            'updatedBy': user.uid,
           });
           final verify = await ref.get();
           if (!verify.exists ||
@@ -121,7 +121,7 @@ SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
             await ref.update({
               'version': 1,
               'updatedAt': FieldValue.serverTimestamp(),
-              'updatedBy': user!.uid,
+              'updatedBy': user.uid,
             });
             final verify = await ref.get();
             if (!verify.exists ||
