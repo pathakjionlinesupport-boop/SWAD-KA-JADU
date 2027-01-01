@@ -28,10 +28,10 @@ try {
   for (const bad of [
     '../secrets.json', '.env', 'lib/screens/admin_manual_setting_screen.dart',
     'lib/services/admin_work_registry_service.dart', 'lib/services/customer_service.dart',
-    'lib/services/safe_service.dart',
   ]) {
     await assert.rejects(createTaskSandbox({ approvedPaths: [bad], sourceRoot: root, target: path.join(target, 'reject-' + Math.random().toString(16).slice(2)) }));
   }
+  await assert.rejects(createTaskSandbox({ approvedPaths: ['lib/services/safe_service.dart', 'lib/services/safe_service.dart'], sourceRoot: root, target: path.join(target, 'duplicate') }));
   await assert.rejects(createTaskSandbox({ approvedPaths: ['lib/services/safe_service.dart'], sourceRoot: root, target: path.join(root, 'inside') }));
   console.log('Task sandbox isolation contract tests passed (path allowlist, private path denial, no Git, command allowlist).');
 } finally {
