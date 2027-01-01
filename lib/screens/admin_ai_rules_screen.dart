@@ -137,7 +137,7 @@ SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
         }
       }
     } catch (e) {
-      _adminMessage = english ? 'The rulebook could not be saved or read. Check Admin access and try again.' : 'नियम किताब सुरक्षित जगह सेव या पढ़ी नहीं जा सकी। व्यवस्थापक अनुमति जाँचकर फिर प्रयास करें।';
+      _adminMessage = english ? 'Admin rulebook error: ${e.toString()}' : 'नियम किताब की असली त्रुटि: ${e.toString()}';
     }
     try {
       final result = await AdminWorkerClient.instance.get('/admin/customer-chat-rules');
