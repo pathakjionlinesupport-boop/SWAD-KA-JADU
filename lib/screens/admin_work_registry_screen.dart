@@ -109,7 +109,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
             title: const Text('Gemini Sandbox की सुरक्षित सीमा'),
             content: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('इस Task की स्वीकृत \${approvedSourcePaths.length} फाइलें ही Sandbox में जाएँगी। निजी विवरण, Manual Setting और Secrets नहीं भेजे जाएँगे।'),
+                Text('इस Task की स्वीकृत ${approvedSourcePaths.length} फाइलें ही Sandbox में जाएँगी। निजी विवरण, Manual Setting और Secrets नहीं भेजे जाएँगे।'),
                 const SizedBox(height: 12),
                 TextField(
                   controller: branchController,
