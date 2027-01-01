@@ -27,16 +27,21 @@ if (task.status !== 'running' || task.owner !== 'Gemini' || task.permissionRequi
 }
 const approvedPaths = Array.isArray(task.sourcePaths) ? task.sourcePaths.filter((p) => typeof p === 'string') : [];
 if (!approvedPaths.length || approvedPaths.length > 30) throw new Error('Task has no bounded approved sourcePaths.');
+const safeInstruction = typeof task.agentSafeInstruction === 'string' ? task.agentSafeInstruction.trim() : '';
+if (!safeInstruction || safeInstruction.length > 2000 ||
+    /customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\\bpin\\b|payment|secret|token/i.test(safeInstruction)) {
+  throw new Error('A short, explicit, non-private agentSafeInstruction is required; no private Task fields are sent to an Agent.');
+}
 const latestSnap = await taskRef.collection('checkpoints').orderBy('sequence', 'desc').limit(1).get();
 const latest = latestSnap.empty ? null : latestSnap.docs[0].data();
 const startIndex = latest?.lastError === 'waiting-for-quota' || latest?.lastError === 'waiting-for-secret'
   ? Math.max(0, PROVIDER_ORDER.findIndex((provider) => provider.id === latest.nextAgent)) : 0;
+const safeNextStep = typeof latest?.nextStep === 'string' ? latest.nextStep.slice(0, 1000) : '';
 const input = [
-  'Task title: ' + String(task.title || '').slice(0, 180),
-  'Task details: ' + String(task.details || '').slice(0, 2000),
+  'SAFE TASK INSTRUCTION (Admin-approved; no private Task record): ' + safeInstruction,
   'Approved source paths: ' + approvedPaths.join(', '),
-  'Previous checkpoint next step: ' + String(latest?.nextStep || '').slice(0, 1000),
-].join('\n');
+  ...(safeNextStep ? ['Previous safe checkpoint next step: ' + safeNextStep] : []),
+].join('\\n');
 
 let sequence = Number(latest?.sequence || 0);
 const saveCheckpoint = async (state) => {
@@ -47,7 +52,7 @@ const saveCheckpoint = async (state) => {
   const waiting = state.status === 'waiting-for-quota' || state.status === 'waiting-for-secret' || nextIndex >= PROVIDER_ORDER.length;
   const checkpoint = {
     taskId, sequence,
-    summary: 'Agent failover state saved for existing Task; no private record data copied.',
+    summary: typeof state.resultSummary === 'string' ? state.resultSummary.slice(0, 3000) : 'Agent failover state saved for existing Task; no private record data copied.',
     nextStep: waiting ? 'Task paused; resume the same Task when an eligible Agent credential/quota is available.' : 'Continue the same Task with the next configured Agent.',
     filesChanged: [], testsPassed: [], testsFailed: [],
     buildNumber: 'not-run', buildStatus: 'not-run',
