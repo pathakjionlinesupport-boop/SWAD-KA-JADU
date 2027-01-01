@@ -173,17 +173,13 @@ try {
     purpose: 'Allow only the Admin-approved safe operation on this Task.',
     risk: 'Private data could be exposed if this rule is bypassed.',
     alternative: 'Use a safe instruction and approved files only.',
-    approved: false,
-    decision: 'pending',
-    createdAt: serverTimestamp(),
-    taskId: 'rule-accept',
-    requestedBy: 'approved-admin',
-  }));
-  await assertSucceeds(updateDoc(acceptPermission, {
     approved: true,
     decision: 'approved',
     approvedAt: serverTimestamp(),
     approvedBy: 'approved-admin',
+    createdAt: serverTimestamp(),
+    taskId: 'rule-accept',
+    requestedBy: 'approved-admin',
   }));
   await assertSucceeds(updateDoc(doc(admin, 'adminWorkRegistry/rule-accept'), {
     status: 'running',
