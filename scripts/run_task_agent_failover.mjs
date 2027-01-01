@@ -31,7 +31,7 @@ const approvedPaths = Array.isArray(task.sourcePaths) ? task.sourcePaths.filter(
 if (!approvedPaths.length || approvedPaths.length > 30) throw new Error('Task has no bounded approved sourcePaths.');
 const latestSnap = await taskRef.collection('checkpoints').orderBy('sequence', 'desc').limit(1).get();
 const latest = latestSnap.empty ? null : latestSnap.docs[0].data();
-const startIndex = latest?.lastError === 'waiting-for-quota' || latest?.lastError === 'waiting-for-secret'
+const startIndex = ['waiting-for-quota','waiting-for-secret','agent-handoff'].includes(latest?.lastError)
   ? Math.max(0, PROVIDER_ORDER.findIndex((provider) => provider.id === latest.nextAgent)) : 0;
 const candidateNextStep = typeof latest?.nextStep === 'string' ? latest.nextStep.slice(0, 1000) : '';
 const safeNextStep = /customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\bpin\b|payment|secret|token/i.test(candidateNextStep) ? '' : candidateNextStep;
@@ -54,7 +54,7 @@ const saveCheckpoint = async (state) => {
     nextStep: state.status === 'waiting-for-admin' ? 'Agent result is saved in this same Task checkpoint; Admin review is required before the same Task resumes.' : (waiting ? 'Task paused; resume the same Task when an eligible Agent credential/quota is available.' : 'Continue the same Task with the next configured Agent.'),
     filesChanged: [], testsPassed: [], testsFailed: [],
     buildNumber: 'not-run', buildStatus: 'not-run',
-    lastError: waiting ? String(state.status || 'waiting-for-quota') : '',
+    lastError: waiting ? String(state.status || 'waiting-for-quota') : (nextIndex > 0 ? 'agent-handoff' : ''),
     currentAgent: 'Gemini', nextAgent: next,
     createdAt: FieldValue.serverTimestamp(),
   };
