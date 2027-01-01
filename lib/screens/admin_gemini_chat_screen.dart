@@ -422,6 +422,9 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
               createdAt: created,
               status: 'pending',
               agentName: 'GitHub',
+              actionPayload: passed && row['prNumber'] is num
+                  ? {'type': 'github_pr_merge', 'prNumber': (row['prNumber'] as num).toInt(), 'headSha': sha}
+                  : null,
             ));
             await IntelligentDiaryService.instance.record(
               action: 'GitHub Build result',
