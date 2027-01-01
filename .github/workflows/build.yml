@@ -39,6 +39,10 @@ jobs:
 
       - name: Validate permanent Registry backup script syntax
         run: node --check scripts/export_admin_work_registry_backup.mjs
+      - name: Validate Registry monitor and Build failure evidence scripts
+        run: |
+          node --check scripts/report_admin_work_registry_status.mjs
+          node --check scripts/publish_build_failure_draft.mjs
 
       - name: Setup Java 25 for Firebase Emulator
         uses: actions/setup-java@v4
