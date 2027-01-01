@@ -98,7 +98,10 @@ class AdminWorkRegistryScreen extends StatelessWidget {
     final reason = (task['permissionReason'] ?? task['reason'] ?? 'काम लागू नियम से टकरा रहा है; इसलिए सुरक्षित रूप से रोक दिया गया।').toString();
     final purpose = (task['permissionPurpose'] ?? task['details'] ?? task['title'] ?? 'उसी Task को नियम के अनुसार आगे बढ़ाना।').toString();
     final risk = (task['permissionRisk'] ?? task['risk'] ?? 'Admin की अनुमति के बिना आगे बढ़ने पर नियम उल्लंघन हो सकता है।').toString();
-    final alternative = (task['permissionAlternative'] ?? 'दूसरा विकल्प चुनकर बिना अनुमति नियम-संगत तरीका खोजें।').toString();
+    final alternative = (task['permissionAlternative'] ?? 'बिना अनुमति नियम-संगत तरीका खोजें; केवल स्वीकृत फाइलों और सुरक्षित निर्देश तक सीमित रहें।').toString();
+    if ((task['permissionAlternative'] ?? '').toString().trim().isEmpty) {
+      await doc.reference.update({'permissionAlternative': alternative, 'updatedAt': FieldValue.serverTimestamp()});
+    }
     final draftId = 'rule_block_$taskId';
     final store = AdminDraftStore.instance;
     final existing = (await store.load()).where((draft) => draft.id == draftId).toList();
