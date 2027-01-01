@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const [registry, manager, actions, orchestrator, rules] = await Promise.all([
+  readFile('lib/screens/admin_work_registry_screen.dart', 'utf8'),
+  readFile('lib/screens/admin_draft_manager_screen.dart', 'utf8'),
+  readFile('lib/services/admin_draft_action_service.dart', 'utf8'),
+  readFile('lib/services/ai_command_orchestrator.dart', 'utf8'),
+  readFile('firestore.rules', 'utf8'),
+]);
+
+assert.match(registry, /नियम रुकावट — \$ruleId/);
+assert.match(registry, /काम क्यों रुका/);
+assert.match(registry, /परमिशन देने से क्या होगा/);
+assert.match(registry, /'taskId': taskId/);
+assert.match(manager, /label: Text\('Accept'\)/);
+assert.match(manager, /label: Text\('Reject'\)/);
+assert.match(manager, /label: Text\('दूसरा विकल्प'\)/);
+assert.match(manager, /reject_rule_blocked_task/);
+assert.match(actions, /case 'approve_rule_block_permission'/);
+assert.match(actions, /case 'reject_rule_blocked_task'/);
+assert.match(actions, /case 'apply_rule_block_alternative'/);
+assert.match(actions, /'status': 'cancelled'/);
+assert.match(actions, /'permissionRequired': true/);
+assert.match(actions, /'permissionRequired': false/);
+assert.match(actions, /permissionRef\.update\([\s\S]*?'decision': 'approved'/);
+assert.match(actions, /permissionSnap\.data\(\)\?\['taskId'\] != taskId/);
+assert.match(orchestrator, /isRuleBlocked/);
+assert.match(orchestrator, /id: original\.id/);
+assert.match(orchestrator, /'type': 'apply_rule_block_alternative'/);
+assert.match(rules, /match \/adminAiPermissions\/\{permissionId\}/);
+assert.match(rules, /request\.resource\.data\.decision in \['approved','rejected'\]/);
+console.log('PASS: rule-block card contract, existing three Draft Box buttons, same-Task approval, terminal Reject, and no-permission alternative.');
