@@ -23,6 +23,8 @@ const sanitize = (value) => value
   .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[REDACTED_EMAIL]')
   .replace(/(?<!\d)(?:\+?\d[\d\s().-]{7,}\d)(?!\d)/g, '[REDACTED_NUMBER]')
   .replace(/\b\d{12}\b/g, '[REDACTED_NUMBER]')
+  .replace(/\bupi\s*[:=]\s*\S+/gi, '[REDACTED_PAYMENT]')
+  .replace(/\b(?:bank account|account number)\s*[:=]\s*\d{8,}/gi, '[REDACTED_ACCOUNT]')
   .replace(/\b(?:AIza[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{16,}|AKIA[A-Z0-9]{16})\b/g, '[REDACTED_SECRET]')
   .replace(/(?:api[_-]?key|token|password|secret|private[_-]?key)\s*[=:]\s*\S+/gi, '[REDACTED_SECRET]');
 const safeLog = sanitize(raw);
