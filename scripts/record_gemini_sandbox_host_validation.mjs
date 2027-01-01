@@ -17,7 +17,7 @@ if (!taskId || !taskBranch || taskBranch === 'main' || taskBranch !== eventBranc
   throw new Error('Task ID/branch binding failed; Host validation was not recorded.');
 }
 const changed = (await readFile(process.env.CHANGED_FILES_FILE, 'utf8'))
-  .split(/\\r?\\n/).map((value) => value.trim()).filter(Boolean);
+  .split(/\r?\n/).map((value) => value.trim()).filter(Boolean);
 if (!changed.length || changed.length > 30) throw new Error('Approved changed-file list is empty or exceeds the safe limit.');
 const lock = (await db.doc('adminWorkRegistryControl/current').get()).data() || {};
 const active = lock.activeTaskIds && typeof lock.activeTaskIds === 'object' ? Object.values(lock.activeTaskIds) : [];
