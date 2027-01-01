@@ -1,5 +1,6 @@
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+import { appendFileSync } from 'node:fs';
 
 const projectId = process.env.FIREBASE_PROJECT_ID || 'swad-ka-jadu';
 const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '';
