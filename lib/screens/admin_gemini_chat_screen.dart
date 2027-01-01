@@ -188,7 +188,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         final data = doc.data();
         final group = (data['duplicateGroupId'] ?? data['workGroupId'] ?? data['canonicalWorkId'] ?? '').toString().trim();
         final title = (data['title'] ?? '').toString().toLowerCase()
-            .replaceAll(RegExp(r'[^a-z0-9\\u0900-\\u097f]+'), ' ').trim();
+            .replaceAll(RegExp(r'[^a-z0-9\u0900-\u097f]+'), ' ').trim();
         final key = group.isNotEmpty ? 'group:' + group : (title.isEmpty ? 'record:' + doc.id : 'title:' + title);
         unique.putIfAbsent(key, () => data);
       }
@@ -228,6 +228,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
       await AppSettings.instance.load();
       context['ऐप सेटिंग'] = {
         'पढ़ी गई सेटिंग': [
+          'मैनुअल सेटिंग के विभाग: सेवा नियंत्रण, खाना, Provider और मंजूरी, ग्राहक और सदस्यता, सरकारी स्कीम/नौकरी/500 विषय, पोस्टर, संपर्क और पेमेंट, कूड़ादान, सुरक्षा, AI/डायरी',
           'भाषा: ' + AppSettings.instance.language.value,
           'देश: ' + AppSettings.instance.countryName.value + ' (' + AppSettings.instance.country.value + ')',
           'मुद्रा: ' + AppSettings.instance.currencyCode.value,
@@ -246,9 +247,22 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
     final now = DateTime.now();
     final date = now.day.toString().padLeft(2, '0') + '-' +
         now.month.toString().padLeft(2, '0') + '-' + now.year.toString();
-    final facts = const JsonEncoder.withIndent('  ').convert(appContext);
-    final details = 'तारीख: ' + date + '\\n\\nजेमिनी का जवाब:\\n' + answer +
-        '\\n\\nऐप से पढ़ी जानकारी:\\n' + facts;
+    final work = Map<String, dynamic>.from(appContext['काम की सूची'] as Map? ?? {});
+    final services = Map<String, dynamic>.from(appContext['सेवाएँ'] as Map? ?? {});
+    final settings = Map<String, dynamic>.from(appContext['ऐप सेटिंग'] as Map? ?? {});
+    final diary = appContext['पिछली डायरी'];
+    final missing = (appContext['पढ़ने में असमर्थ'] as List? ?? []).join('；');
+    final settingsList = (settings['पढ़ी गई सेटिंग'] as List? ?? []).join('；');
+    final serviceNames = (services['नाम'] as List? ?? []).join('、');
+    final diaryText = diary is Map ? diary.entries.map((e) => e.key.toString() + ': ' + e.value.toString()).join('；') : (diary ?? 'नहीं पढ़ी').toString();
+    final details = 'तारीख: ' + date +
+        '\n\nजेमिनी का जवाब:\n' + answer +
+        '\n\nकाम की सूची: कुल ' + (work['कुल अलग-अलग काम'] ?? 'नहीं पढ़ी').toString() +
+        '；पूरे ' + (work['पूरे'] ?? '—').toString() + '；बाकी ' + (work['बाकी'] ?? '—').toString() +
+        '\nसेवाएँ: कुल ' + (services['कुल'] ?? 'नहीं पढ़ीं').toString() + '；नाम: ' + serviceNames +
+        '\nसेटिंग: ' + settingsList +
+        '\nपिछली डायरी: ' + diaryText +
+        '\nपढ़ने में असमर्थ: ' + (missing.isEmpty ? 'कोई नहीं' : missing);
     await AdminDraftStore.instance.add(AdminDraft(
       id: 'proof_' + now.microsecondsSinceEpoch.toString(),
       title: 'काम सूची और ऐप जानकारी — ' + date,
@@ -307,8 +321,8 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
           'ऐप की वास्तविक जानकारी:\\n' + const JsonEncoder.withIndent('  ').convert(appContext) +
           '\\n\\nउपयोगकर्ता का सवाल:\\n' + prompt,
         );
-        final wantsCard = RegExp(r'(काम\\s*की\\s*सूची|काम\\s*सूची|कार्य\\s*सूची|ड्राफ्ट|कार्ड|सूची\\s*बनाओ|सूची\\s*बनाएं|list|draft)', caseSensitive: false).hasMatch(prompt);
-        final claimsCard = RegExp(r'(ड्राफ्ट\\s*बॉक्स|कार्ड\\s*(बना|तैयार|भेज)|draft\\s*box)', caseSensitive: false).hasMatch(answer);
+        final wantsCard = RegExp(r'(काम\s*की\s*सूची|काम\s*सूची|कार्य\s*सूची|ड्राफ्ट|कार्ड|सूची\s*बनाओ|सूची\s*बनाएं|list|draft)', caseSensitive: false).hasMatch(prompt);
+        final claimsCard = RegExp(r'(ड्राफ्ट\s*बॉक्स|कार्ड\s*(बना|तैयार|भेज)|draft\s*box)', caseSensitive: false).hasMatch(answer);
         var cardCreated = false;
         if (wantsCard || claimsCard) {
           await _createActualDraftCard(answer, appContext);
