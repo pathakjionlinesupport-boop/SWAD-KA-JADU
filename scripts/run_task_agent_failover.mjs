@@ -130,7 +130,7 @@ const saveCheckpoint = async (state) => {
   await taskRef.collection('checkpoints').add({
     taskId, sequence,
     summary: typeof state.resultSummary === 'string' && !privatePattern.test(state.resultSummary)
-      ? state.resultSummary.slice(0, 3000)
+      ? state.resultSummary.slice(0, 20000)
       : 'Agent checkpoint saved; private registry/customer/admin data was not copied.',
     nextStep: 'Continue same Task; packetIndex=' + nextPacket + '; providerIndex=' + nextIndex + '; ' + (waiting ? 'waiting' : 'handoff'),
     filesChanged: [], testsPassed: [], testsFailed: [],
