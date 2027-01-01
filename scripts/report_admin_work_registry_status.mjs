@@ -58,22 +58,9 @@ const report = {
       ? 'Active Task and latest checkpoint found; no verified Free Agent provider is configured, so no code execution was attempted.'
       : 'Active Task found but no checkpoint exists; safe execution is paused.'
 };
-console.log('ADMIN_WORK_REGISTRY_STATUS ' + JSON.stringify(report));
+// Do not print Registry counts, Task IDs, titles or checkpoint details into public Actions logs.
+console.log('Admin-only Registry monitor completed; no record-level data emitted.');
 if (process.env.GITHUB_STEP_SUMMARY) {
-  const s = report;
-  const lines = [
-    '## Admin Master Work List — private aggregate',
-    '',
-    '- Total: **' + counts.total + '**',
-    '- Green: **' + counts.green + '**',
-    '- Yellow: **' + counts.yellow + '**',
-    '- Red: **' + counts.red + '**',
-    '- Waiting: **' + counts.waiting + '**',
-    '- Active Task count: **' + s.activeTaskCount + '**',
-    '- Latest checkpoint found: **' + (checkpoint.found ? 'yes' : 'no') + '**',
-    '- Latest checkpoint build status: **' + checkpoint.buildStatus + '**',
-    '',
-    '> Only aggregate counts and checkpoint metadata are emitted. Task IDs, titles, owners, file history, customer/Admin profile data and Manual Setting are not sent to Gemini.'
-  ];
-  appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+    'Admin-only Registry monitor completed. Detailed totals remain in the authenticated Admin Work List screen.\\n');
 }
