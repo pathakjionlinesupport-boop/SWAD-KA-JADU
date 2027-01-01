@@ -492,7 +492,7 @@ const GITHUB_CODE_PROTECTED_PATHS = new Set([
   "lib/services/app_settings.dart", "lib/services/customer_order_submission_service.dart",
   "lib/widgets/payment_details_panel.dart", "lib/widgets/sensitive_action_confirmation.dart",
 ]);
-const GITHUB_CODE_CLOSED_NAME = /(^|\/)[^/]*(admin|payment|upi|qr|billing|checkout|refund|bank|security|auth|pin|manual|settings?|order|membership|member|customer_flow|customer_services|restaurant_marketplace|catering_booking|booking_status|service_receipt|service_payment|sensitive|provider_approval|provider_registration|matching|work_registry|draft|owner|worker|secret|credential|account|profile|contact|location_settings)[^/]*(\/|$)/i;
+const GITHUB_CODE_CLOSED_NAME = /(^|\/)[^/]*(admin|payment|upi|qr|billing|checkout|refund|bank|security|auth|pin|manual|settings?|order|membership|member|customer_flow|customer_services|restaurant_marketplace|catering_booking|booking_status|service_receipt|service_payment|sensitive|provider_approval|provider_registration|matching|matches|booking|chat_action|food_city_access_gate|extra_screens|work_registry|draft|owner|worker|secret|credential|account|profile|contact|location_settings)[^/]*(\/|$)/i;
 function allowedGithubCodePath(path) {
   if (typeof path !== "string" || !path || path.includes("..") || path.startsWith("/") || path.includes("\\") ||
       GITHUB_CODE_PROTECTED_PATHS.has(path) || GITHUB_CODE_CLOSED_NAME.test(path)) return false;
