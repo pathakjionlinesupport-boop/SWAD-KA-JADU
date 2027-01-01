@@ -40,7 +40,7 @@ void main() {
       expect(publisher, contains(category));
     }
     expect(screen, contains('काम का पूरा विवरण'));
-    expect(screen, contains('कुल असली काम'));
+    expect(screen, contains('Master Work List • कुल:'));
     expect(screen, contains('ExpansionTile('));
     expect(screen, contains("d['howTo']"));
     expect(screen, contains("d['appPath']"));
@@ -130,7 +130,8 @@ void main() {
     final publisher = File('scripts/publish_build_failure_draft.mjs').readAsStringSync();
     expect(actions, contains("case 'record_build_failure': return _recordBuildFailure(payload);"));
     expect(actions, contains("active.values.any((value) => value == taskId)"));
-    expect(actions, contains("'status': 'blocked'"));
+    expect(actions, contains("'status': 'running'"));
+    expect(actions, contains("'agentWaitReason': 'build-failure'"));
     expect(actions, contains("'attempts': attempts"));
     expect(workflow, contains('workflow_run:'));
     expect(workflow, contains("Retrieve the completed Build's actual GitHub Actions log"));

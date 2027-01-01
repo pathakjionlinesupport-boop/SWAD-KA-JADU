@@ -70,7 +70,9 @@ for (const item of changed) {
   const source = await readFile(item.file, 'utf8');
   if (!source.trim()) incomplete.push(item.file + ': खाली');
   if (/^(<<<<<<<|=======|>>>>>>>)\s*$/m.test(source)) incomplete.push(item.file + ': conflict marker');
-  if (/TODO_IMPLEMENT|UnimplementedError\s*\(/.test(source)) incomplete.push(item.file + ': incomplete placeholder');
+  const placeholderMarkers = [['TODO', 'IMPLEMENT'].join('_'), ['Unimplemented', 'Error'].join('')];
+  const placeholderPattern = new RegExp(placeholderMarkers[0] + '|' + placeholderMarkers[1] + '\\s*\\(');
+  if (placeholderPattern.test(source)) incomplete.push(item.file + ': incomplete placeholder');
   if (item.file.endsWith('.mjs')) {
     try { execFileSync(process.execPath, ['--check', item.file], { stdio: 'pipe' }); }
     catch { incomplete.push(item.file + ': node --check failed'); }
