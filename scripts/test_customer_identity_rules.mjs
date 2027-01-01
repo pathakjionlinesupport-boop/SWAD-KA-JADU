@@ -159,6 +159,8 @@ try {
       permissionPurpose: 'Allow only the Admin-approved safe operation on this Task.',
       permissionRisk: 'Private data could be exposed if this rule is bypassed.',
       permissionAlternative: 'Use a safe instruction and approved files only.',
+      branch: 'fix/rule27-work-registry-recovery',
+      agentSafeInstruction: 'Inspect only the approved source files and apply the safe Task correction.',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     }));
