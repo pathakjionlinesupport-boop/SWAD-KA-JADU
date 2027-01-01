@@ -95,7 +95,10 @@ class AdminWorkRegistryScreen extends StatelessWidget {
         final lock=await tx.get(control), current=await tx.get(task);
         if(!current.exists) throw StateError(english?'This task is no longer available.':'यह काम अब उपलब्ध नहीं है।');
         final d=current.data()!, assigned=(d['owner']??'Admin').toString();
-        final active=Map<String,dynamic>.from(lock.data()?['activeTaskIds'] as Map? ?? {});
+        final lockData=lock.data()??{};
+        final active=Map<String,dynamic>.from(lockData['activeTaskIds'] as Map? ?? {});
+        final legacyActive=(lockData['activeTaskId']??'').toString();
+        if(active.isEmpty && legacyActive.isNotEmpty) active['Admin']=legacyActive;
         if(active.isNotEmpty && !active.values.any((value)=>value==doc.id)) {
           throw StateError(english?'Another task is already active. Finish or checkpoint it before starting this task.':'दूसरा काम पहले से सक्रिय है। नया काम शुरू करने से पहले उसे पूरा या Checkpoint करके रोकें।');
         }
@@ -114,7 +117,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
           final checkpoint=latestCheckpoint.docs.first.data();
           history.add({'action':'Checkpoint से दोबारा शुरू','at':Timestamp.now(),'by':FirebaseAuth.instance.currentUser?.uid??'Admin','reason':'पिछला सुरक्षित Checkpoint पढ़ा गया','checkpointId':latestCheckpoint.docs.first.id,'nextStep':checkpoint['nextStep']??''});
         }
-        tx.set(control,{'activeTaskIds':active,'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
+        tx.set(control,{'activeTaskIds':active,'activeTaskId':FieldValue.delete(),'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
         tx.update(task,{'status':'running','fileOpen':true,'evidence':FieldValue.delete(),'completedAt':FieldValue.delete(),'startedAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp(),'fileHistory':history,
           if(resumed) 'progressNote':latestCheckpoint.docs.first.data()['nextStep']??d['progressNote']??''});
       });
@@ -146,7 +149,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
           'filesChanged':List<String>.from(d['sourcePaths'] as List? ?? []),'testsPassed':<String>[],'testsFailed':<String>[],
           'buildNumber':'unknown','buildStatus':'not-run','lastError':'','currentAgent':owner,'nextAgent':'pending-availability',
           'createdAt':FieldValue.serverTimestamp()});
-        tx.set(control,{'activeTaskIds':active,'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
+        tx.set(control,{'activeTaskIds':active,'activeTaskId':FieldValue.delete(),'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
         final progress=(d['progressPercent'] as num?)?.toInt()??0;
         tx.update(doc.reference,{'fileOpen':false,'status':progress>0?'partial':'pending','progressNote':note.text.trim(),'updatedAt':FieldValue.serverTimestamp(),'fileHistory':history});
       });
@@ -174,7 +177,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
         history.add({'action':'काम पूरा किया','at':Timestamp.now(),'by':FirebaseAuth.instance.currentUser?.uid??'Admin','reason':'पूरा होने का विवरण दर्ज किया','जुड़ी जानकारी':evidence.text.trim()});
         active.remove(owner);
         tx.update(doc.reference,{'status':'done','fileOpen':false,'progressPercent':100,'evidence':evidence.text.trim(),'progressNote':evidence.text.trim(),'completedAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp(),'fileHistory':history});
-        tx.set(control,{'activeTaskIds':active,'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
+        tx.set(control,{'activeTaskIds':active,'activeTaskId':FieldValue.delete(),'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
       });
       if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Completion was saved. The task is retained permanently.':'काम पूरा दर्ज हुआ। यह काम सूची में सुरक्षित रहेगा।')));
     }catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('काम पूरा दर्ज नहीं हुआ: $e')));}
@@ -203,7 +206,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
         tx.update(doc.reference,{'status':'blocked','fileOpen':false,'reason':reason.text.trim(),'lastTriedAt':FieldValue.serverTimestamp(),
           'firstBlockedAt':d['firstBlockedAt']??FieldValue.serverTimestamp(),'attempts':FieldValue.arrayUnion([{'action':'blocked','reason':reason.text.trim(),'tried':tried.text.trim(),'date':DateTime.now().toIso8601String()}]),
           'fileHistory':history,'updatedAt':FieldValue.serverTimestamp()});
-        tx.set(control,{'activeTaskIds':active,'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
+        tx.set(control,{'activeTaskIds':active,'activeTaskId':FieldValue.delete(),'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
       });
       if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Task marked blocked.':'काम अटका दर्ज हुआ। जिम्मेदारी नहीं बदली गई।')));
     }catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('अटका दर्ज नहीं हुआ: $e')));}
