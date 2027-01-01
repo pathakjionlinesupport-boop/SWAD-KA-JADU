@@ -128,6 +128,10 @@ class AdminWorkRegistryScreen extends StatelessWidget {
         return;
       }
       var owner=(initial['owner']??'Admin').toString();
+      final approvedSourcePaths = (initial['sourcePaths'] as List? ?? []).whereType<String>().toList();
+      if (owner == 'Gemini' && (approvedSourcePaths.isEmpty || approvedSourcePaths.length > 30)) {
+        throw StateError('Gemini Sandbox के लिए 1 से 30 स्वीकृत फाइलें जरूरी हैं।');
+      }
       if (owner == 'Gemini' &&
           ((initial['branch'] ?? '').toString().trim().isEmpty ||
            (initial['agentSafeInstruction'] ?? '').toString().trim().isEmpty)) {
@@ -139,7 +143,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
             title: const Text('Gemini Sandbox की सुरक्षित सीमा'),
             content: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('इस Task की स्वीकृत ${((initial['sourcePaths'] as List?) ?? []).length} फाइलें ही Sandbox में जाएँगी। निजी विवरण, Manual Setting और Secrets नहीं भेजे जाएँगे।'),
+                Text('इस Task की स्वीकृत ${approvedSourcePaths.length} फाइलें ही Sandbox में जाएँगी। निजी विवरण, Manual Setting और Secrets नहीं भेजे जाएँगे।'),
                 const SizedBox(height: 12),
                 TextField(
                   controller: branchController,
