@@ -149,10 +149,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
         final taskBranch = scope['branch'] ?? '';
         final safeInstruction = scope['instruction'] ?? '';
         final validBranch = RegExp(r'^[A-Za-z0-9._/-]{1,120}$').hasMatch(taskBranch);
-        final hasPrivateContent = RegExp(
-          r'customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\bpin\b|payment|secret|token',
-          caseSensitive: false,
-        ).hasMatch(safeInstruction);
+        final hasPrivateContent = RegExp(r'[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\+?\d[\d\s().-]{8,}\d|\b\d{12}\b|\b(?:otp|pin|password|api key|secret|token)\s*[:=]\s*\S+|\b(?:sk-[A-Za-z0-9]{16,}|AIza[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,})\b', caseSensitive: false).hasMatch(safeInstruction);
         if (taskBranch.isEmpty || taskBranch == 'main' || !validBranch ||
             safeInstruction.isEmpty || safeInstruction.length > 2000 || hasPrivateContent) {
           throw StateError('Task Branch या सुरक्षित निर्देश अमान्य है। निजी जानकारी हटाकर सही सीमा सेव करें।');
