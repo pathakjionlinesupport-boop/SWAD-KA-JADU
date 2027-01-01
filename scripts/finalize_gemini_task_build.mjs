@@ -13,7 +13,7 @@ const branch = process.env.TASK_BRANCH || '';
 const eventBranch = process.env.EVENT_HEAD_BRANCH || '';
 const buildSha = process.env.EVENT_HEAD_SHA || '';
 const buildNumber = String(process.env.BUILD_RUN_NUMBER || '');
-if (!branch || branch === 'main' || branch !== eventBranch || !buildSha || !/^\d+$/.test(buildNumber) ||
+if (!branch || branch === 'main' || branch !== eventBranch || !/^[a-f0-9]{40}$/i.test(buildSha) || !/^\d+$/.test(buildNumber) ||
     process.env.BUILD_CONCLUSION !== 'success') {
   throw new Error('Successful Build event is not bound to the exact Task branch.');
 }
@@ -28,7 +28,8 @@ const taskRef = db.collection('adminWorkRegistry').doc(taskId);
 const taskSnap = await taskRef.get();
 if (!taskSnap.exists) throw new Error('Same active Task record is missing.');
 const task = taskSnap.data();
-if (task.status !== 'blocked' || task.sandboxPendingBuild !== true || task.branch !== branch) {
+if (task.status !== 'blocked' || task.sandboxPendingBuild !== true || task.branch !== branch ||
+    task.owner !== 'Gemini' || task.permissionRequired === true || task.agentManagerReviewPending !== false) {
   console.log('TASK_BUILD_FINALIZE ' + JSON.stringify({ finalized: false, taskId, reason: 'not-waiting-for-this-build' }));
   process.exit(0);
 }
