@@ -107,7 +107,7 @@ if (packets.some((packet) => Buffer.byteLength(packet, 'utf8') > 8000)) {
 const latestSnap = await taskRef.collection('checkpoints').orderBy('sequence', 'desc').limit(1).get();
 const latest = latestSnap.empty ? null : latestSnap.docs[0].data();
 const packetMatch = String(latest?.nextStep || '').match(/packetIndex=(\d+)/);
-const packetIndex = packetMatch ? Number(packetMatch[1]) : 0;
+const packetIndex = task.agentWaitReason === 'build-failure' ? 0 : (packetMatch ? Number(packetMatch[1]) : 0);
 const providerIndex = latest?.lastError === 'agent-handoff'
   ? Math.max(0, PROVIDER_ORDER.findIndex((provider) => provider.id === latest.nextAgent)) : 0;
 let sequence = Number(latest?.sequence || 0);
