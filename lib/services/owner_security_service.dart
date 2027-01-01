@@ -180,6 +180,15 @@ class OwnerSecurityService {
     });
   }
 
+  Future<Map<String, dynamic>> prepareGithubDraft(String prompt) async {
+    if (prompt.trim().isEmpty || prompt.length > 5000) {
+      throw ArgumentError('कोड बदलाव का निर्देश खाली या बहुत लंबा है।');
+    }
+    return AdminWorkerClient.instance.post('/github/draft/prepare', {
+      'prompt': prompt.trim(),
+    });
+  }
+
   Future<Map<String, dynamic>> acceptGithubDraft({
     required String pin,
     required String draftId,
