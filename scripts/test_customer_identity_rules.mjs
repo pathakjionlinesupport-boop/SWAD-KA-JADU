@@ -139,6 +139,88 @@ try {
   assert.equal(latestCheckpoint.docs[0].id, 'cp-000002');
   assert.equal(latestCheckpoint.docs[0].data().nextStep, 'Resume from verified next step');
   assert.deepEqual(latestCheckpoint.docs[0].data().filesChanged, ['lib/screens/admin_work_registry_screen.dart', 'firestore.rules']);
+  // 7. The existing Admin permission record gates the exact same Task.
+  const createRuleBlockedTask = async (taskId) => {
+    await assertSucceeds(setDoc(doc(admin, `adminWorkRegistry/${taskId}`), {
+      taskId,
+      title: 'Rule-blocked test Task',
+      details: 'Safe test description',
+      owner: 'Gemini',
+      status: 'pending',
+      reason: 'Blocked by RULE-27-C',
+      attempts: [],
+      evidence: '',
+      sourcePaths: ['lib/services/admin_draft_action_service.dart'],
+      priority: 'medium',
+      permissionRequired: true,
+      requiredRuleId: 'RULE-27-C',
+      requiredRuleText: 'Do not expose private Task data to external Agents.',
+      permissionReason: 'The current action would expose private Task details.',
+      permissionPurpose: 'Allow only the Admin-approved safe operation on this Task.',
+      permissionRisk: 'Private data could be exposed if this rule is bypassed.',
+      permissionAlternative: 'Use a safe instruction and approved files only.',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    }));
+  };
+  await createRuleBlockedTask('rule-accept');
+  const acceptPermission = doc(admin, 'adminAiPermissions/rule_rule-accept');
+  await assertSucceeds(setDoc(acceptPermission, {
+    permissionId: 'rule_rule-accept',
+    permission: 'Do not expose private Task data to external Agents.',
+    purpose: 'Allow only the Admin-approved safe operation on this Task.',
+    risk: 'Private data could be exposed if this rule is bypassed.',
+    alternative: 'Use a safe instruction and approved files only.',
+    approved: false,
+    decision: 'pending',
+    createdAt: serverTimestamp(),
+    taskId: 'rule-accept',
+    requestedBy: 'approved-admin',
+  }));
+  await assertSucceeds(updateDoc(acceptPermission, {
+    approved: true,
+    decision: 'approved',
+    approvedAt: serverTimestamp(),
+    approvedBy: 'approved-admin',
+  }));
+  await assertSucceeds(updateDoc(doc(admin, 'adminWorkRegistry/rule-accept'), {
+    status: 'running',
+    permissionRequired: false,
+    reason: '',
+    updatedAt: serverTimestamp(),
+  }));
+  const acceptedTask = await assertSucceeds(getDoc(doc(admin, 'adminWorkRegistry/rule-accept')));
+  assert.equal(acceptedTask.data().permissionRequired, false);
+  assert.equal((await assertSucceeds(getDoc(acceptPermission))).data().taskId, 'rule-accept');
+
+  // 8. Reject is terminal: cancelled, permission remains required, and no permission record exists.
+  await createRuleBlockedTask('rule-reject');
+  await assertSucceeds(updateDoc(doc(admin, 'adminWorkRegistry/rule-reject'), {
+    status: 'cancelled',
+    permissionRequired: true,
+    fileOpen: false,
+    reason: 'Admin rejected this rule permission; Task cancelled.',
+    updatedAt: serverTimestamp(),
+  }));
+  const rejectedTask = await assertSucceeds(getDoc(doc(admin, 'adminWorkRegistry/rule-reject')));
+  assert.equal(rejectedTask.data().status, 'cancelled');
+  assert.equal(rejectedTask.data().permissionRequired, true);
+  assert.equal((await assertSucceeds(getDoc(doc(admin, 'adminAiPermissions/rule_rule-reject')))).exists(), false);
+
+  // 9. The separate alternative resumes the same Task without creating permission.
+  await createRuleBlockedTask('rule-alternative');
+  await assertSucceeds(updateDoc(doc(admin, 'adminWorkRegistry/rule-alternative'), {
+    status: 'running',
+    permissionRequired: false,
+    reason: '',
+    progressNote: 'Use a safe alternative that does not require permission.',
+    updatedAt: serverTimestamp(),
+  }));
+  const alternativeTask = await assertSucceeds(getDoc(doc(admin, 'adminWorkRegistry/rule-alternative')));
+  assert.equal(alternativeTask.data().status, 'running');
+  assert.equal(alternativeTask.data().permissionRequired, false);
+  assert.equal((await assertSucceeds(getDoc(doc(admin, 'adminAiPermissions/rule_rule-alternative')))).exists(), false);
+
   const nonAdmin = env.authenticatedContext('ordinary-user', {
     email: 'ordinary@example.com',
     email_verified: true,
@@ -151,6 +233,9 @@ try {
   console.log('PASS 4: one global task lease accepted; concurrent and legacy string locks denied.');
   console.log('PASS 5: Admin checkpoint creation accepted; update, delete and non-Admin read denied.');
   console.log('PASS 6: latest checkpoint sequence and next-step/file manifest survive a fresh emulator read.');
+  console.log('PASS 7: same-Task Accept permission record and resume accepted by Firestore rules.');
+  console.log('PASS 8: Reject is terminal cancelled and creates no permission record.');
+  console.log('PASS 9: दूसरा विकल्प resumes the same Task without a permission record.');
 } finally {
   await env.cleanup();
 }
