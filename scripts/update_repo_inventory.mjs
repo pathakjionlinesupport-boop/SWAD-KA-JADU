@@ -48,7 +48,7 @@ if (previous && previous.version === 1 && previous.branch === branch &&
   deletedPaths = [];
   initialInventory = false;
 } else {
-  paths = run(['ls-files', '-z']).split('\0').filter(Boolean).sort();
+  paths = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean).sort();
   changedPaths = [...paths];
 }
 const manifest = {
