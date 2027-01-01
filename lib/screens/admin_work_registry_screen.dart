@@ -85,6 +85,57 @@ class AdminWorkRegistryScreen extends StatelessWidget {
     final t=d['firstBlockedAt'];
     return t is Timestamp?DateTime.now().difference(t.toDate()).inDays:0;
   }
+  static final Set<String> _ruleCardTasksQueued = <String>{};
+
+  Future<void> _ensureRuleBlockedDraftCard(
+    BuildContext context,
+    QueryDocumentSnapshot<Map<String, dynamic>> doc,
+  ) async {
+    final task = doc.data();
+    if (task['permissionRequired'] != true) return;
+    final taskId = doc.id;
+    final ruleId = (task['requiredRuleId'] ?? 'RULE_DETAILS_MISSING').toString();
+    final ruleText = (task['requiredRuleText'] ?? 'इस Task में वास्तविक नियम ID/Text दर्ज नहीं है; Admin को पहले स्पष्ट करना होगा।').toString();
+    final reason = (task['permissionReason'] ?? task['reason'] ?? 'काम लागू नियम से टकरा रहा है; इसलिए सुरक्षित रूप से रोक दिया गया।').toString();
+    final purpose = (task['permissionPurpose'] ?? task['details'] ?? task['title'] ?? 'उसी Task को नियम के अनुसार आगे बढ़ाना।').toString();
+    final risk = (task['permissionRisk'] ?? task['risk'] ?? 'Admin की अनुमति के बिना आगे बढ़ने पर नियम उल्लंघन हो सकता है।').toString();
+    final alternative = (task['permissionAlternative'] ?? 'दूसरा विकल्प चुनकर बिना अनुमति नियम-संगत तरीका खोजें।').toString();
+    final draftId = 'rule_block_$taskId';
+    final store = AdminDraftStore.instance;
+    final existing = (await store.load()).where((draft) => draft.id == draftId).toList();
+    if (existing.isEmpty) {
+      await store.add(AdminDraft(
+        id: draftId,
+        title: 'नियम रुकावट — $ruleId',
+        details: 'नियम: $ruleId — $ruleText\n\nकाम क्यों रुका: $reason\n\nपरमिशन देने से क्या होगा: $purpose\n\nजोखिम: $risk\n\nबिना अनुमति विकल्प: $alternative\n\nTask ID: $taskId',
+        category: 'नियम अनुमति',
+        cost: '0',
+        costType: 'मुफ्त',
+        createdAt: DateTime.now(),
+        agentName: 'Gemini',
+        actionPayload: {
+          'type': 'approve_rule_block_permission',
+          'taskId': taskId,
+          'ruleId': ruleId,
+          'ruleText': ruleText.length > 300 ? ruleText.substring(0, 300) : ruleText,
+          'purpose': purpose.length > 1000 ? purpose.substring(0, 1000) : purpose,
+          'risk': risk.length > 1000 ? risk.substring(0, 1000) : risk,
+          'alternative': alternative.length > 1000 ? alternative.substring(0, 1000) : alternative,
+        },
+      ));
+    }
+  }
+
+  void _queueRuleBlockedDraftCard(
+    BuildContext context,
+    QueryDocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
+    if (!_ruleCardTasksQueued.add(doc.id)) return;
+    _ensureRuleBlockedDraftCard(context, doc).catchError((Object error) {
+      _ruleCardTasksQueued.remove(doc.id);
+    });
+  }
+
   Future<void> _start(BuildContext context, QueryDocumentSnapshot<Map<String,dynamic>> doc) async {
     final english=Localizations.localeOf(context).languageCode == 'en';
     final db=FirebaseFirestore.instance, task=doc.reference, control=db.collection('adminWorkRegistryControl').doc('current');
@@ -92,40 +143,12 @@ class AdminWorkRegistryScreen extends StatelessWidget {
       final initial = doc.data();
       final owner = (initial['owner'] ?? 'Admin').toString();
       if (initial['permissionRequired'] == true) {
-        final taskId = doc.id;
-        final ruleId = (initial['requiredRuleId'] ?? 'RULE_DETAILS_MISSING').toString();
-        final ruleText = (initial['requiredRuleText'] ?? 'इस Task में वास्तविक नियम ID/Text दर्ज नहीं है; Admin को पहले स्पष्ट करना होगा।').toString();
-        final reason = (initial['permissionReason'] ?? initial['reason'] ?? 'काम लागू नियम से टकरा रहा है; इसलिए सुरक्षित रूप से रोक दिया गया।').toString();
-        final purpose = (initial['permissionPurpose'] ?? initial['details'] ?? initial['title'] ?? 'उसी Task को नियम के अनुसार आगे बढ़ाना।').toString();
-        final risk = (initial['permissionRisk'] ?? initial['risk'] ?? 'Admin की अनुमति के बिना आगे बढ़ने पर नियम उल्लंघन हो सकता है।').toString();
-        final alternative = (initial['permissionAlternative'] ?? 'दूसरा विकल्प चुनकर बिना अनुमति नियम-संगत तरीका खोजें।').toString();
-        final draftId = 'rule_block_$taskId';
-        final store = AdminDraftStore.instance;
-        final existing = (await store.load()).where((draft) => draft.id == draftId).toList();
-        if (existing.isEmpty) {
-          await store.add(AdminDraft(
-            id: draftId,
-            title: 'नियम रुकावट — $ruleId',
-            details: 'नियम: $ruleId — $ruleText\n\nकाम क्यों रुका: $reason\n\nपरमिशन देने से क्या होगा: $purpose\n\nजोखिम: $risk\n\nबिना अनुमति विकल्प: $alternative\n\nTask ID: $taskId',
-            category: 'नियम अनुमति',
-            cost: '0',
-            costType: 'मुफ्त',
-            createdAt: DateTime.now(),
-            agentName: 'Gemini',
-            actionPayload: {
-              'type': 'approve_rule_block_permission',
-              'taskId': taskId,
-              'ruleId': ruleId,
-              'ruleText': ruleText.length > 300 ? ruleText.substring(0, 300) : ruleText,
-              'purpose': purpose.length > 1000 ? purpose.substring(0, 1000) : purpose,
-              'risk': risk.length > 1000 ? risk.substring(0, 1000) : risk,
-              'alternative': alternative.length > 1000 ? alternative.substring(0, 1000) : alternative,
-            },
-          ));
+        await _ensureRuleBlockedDraftCard(context, doc);
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(english ? 'Rule-blocked Task card is in Draft Box.' : 'नियम रुकावट का कार्ड Draft Box में है।')),
+          );
         }
-        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(english ? 'Rule-blocked Task card was added to Draft Box.' : 'नियम रुकावट का कार्ड Draft Box में आ गया है।')),
-        );
         return;
       }
       final rawSourcePaths = initial['sourcePaths'] as List? ?? [];
@@ -339,6 +362,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
         final uniqueByKey=<String,QueryDocumentSnapshot<Map<String,dynamic>>>{};
         for(final doc in docs){uniqueByKey.putIfAbsent(_workKey(doc.data(),doc.id),()=>doc);}
         final actual=uniqueByKey.values.toList();
+        for (final blockedDoc in actual.where((item) => item.data()['permissionRequired'] == true)) { _queueRuleBlockedDraftCard(context, blockedDoc); }
         int rank(Map<String,dynamic> d) => switch((d['priority']??'medium').toString()){'high'=>0,'medium'=>1,'low'=>2,_=>1};
         int sequence(Map<String,dynamic> d) => (d['sequence'] as num?)?.toInt() ?? (d['order'] as num?)?.toInt() ?? (d['sortOrder'] as num?)?.toInt() ?? 0;
         int created(Map<String,dynamic> d) {
