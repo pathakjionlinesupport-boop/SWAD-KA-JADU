@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../widgets/brand_identity.dart';
 import 'package:flutter/services.dart';
@@ -82,11 +84,33 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
     if (!mounted || _checkingReadiness) return;
     setState(() { _checkingReadiness = true; _readinessError = null; });
     try {
+      var adminUser = FirebaseAuth.instance.currentUser;
+      if (adminUser == null) {
+        throw StateError('सत्यापित Admin Firebase सत्र उपलब्ध नहीं है।');
+      }
+      await adminUser.reload();
+      adminUser = FirebaseAuth.instance.currentUser;
+      const approvedAdminEmails = {'swadkajaaduindia@gmail.com', 'pathakjionlinesupport@gmail.com'};
+      if (adminUser == null || !adminUser.emailVerified ||
+          !approvedAdminEmails.contains(adminUser.email?.trim().toLowerCase())) {
+        throw StateError('सत्यापित स्वामी Gmail सत्र उपलब्ध नहीं है।');
+      }
+      await adminUser.getIdToken(true);
+      final rulebookSnapshot = await FirebaseFirestore.instance
+          .collection('adminAiGovernance').doc('current').get();
+      final rulebookData = rulebookSnapshot.data();
+      final rulebookText = rulebookData?['rulesText'];
+      final rulebookVersion = (rulebookData?['version'] as num?)?.toInt() ?? 0;
+      if (!rulebookSnapshot.exists || rulebookText is! String ||
+          rulebookText.trim().length < 100 || rulebookVersion < 1) {
+        throw StateError('सुरक्षित Admin नियम किताब उपलब्ध नहीं है या उसका संस्करण शून्य है।');
+      }
       if (!await GeminiApiService.instance.hasApiKey()) {
         throw StateError('सुरक्षित Cloudflare Worker अभी ऐप से जुड़ा नहीं है। कोई PIN या API key इस फोन में सेव नहीं होगी।');
       }
+      final readinessProof = 'rulebook:$rulebookVersion';
       final saved = await _storage.read(key: _readyKey);
-      if (saved == 'yes') {
+      if (saved == readinessProof) {
         if (mounted) {
           setState(() { _intelligentReady = true; _readinessError = null; });
           if (!_messages.any((m) => m['text'] == 'I AM READY')) {
@@ -110,13 +134,13 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         'createdAt': entry['createdAt']?.toString(),
       }).toList();
       final answer = await GeminiApiService.instance.sendTextOnlyMessage(
-        'आपका नया Intelligent onboarding है। नीचे दिया गया पूरा SEVA SANGAM operating manual शुरू से अंत तक पढ़ें। ऐप के उद्देश्य, सभी मॉड्यूल, वास्तविक सीमाएँ, Draft नियम और Admin के सुरक्षित काम समझें। इसके बाद वास्तविक operational diary के records भी पढ़ें: क्या हुआ, कैसे हुआ, किसने किया, क्यों किया, सफल/फेल और कितना काम बाकी है। पुराने असफल कामों को सफलता न मानें। PIN, API Key, Token या Password कभी न माँगें और न दोहराएँ। अभी कोई आदेश न चलाएँ और कोई कार्रवाई न करें। पूरा manual और उपलब्ध diary पढ़ने के बाद केवल ठीक यही उत्तर दें: I AM READY\n\nपूरा स्थायी मैन्युअल:\n$manual\n\nवास्तविक काम की डायरी:\n$diarySummary',
-        maxOutputTokens: 80,
+        'आपका नया Intelligent onboarding है। पहले नीचे दी गई सुरक्षित Admin नियम किताब का पूरा पाठ पढ़ें और उसके सभी नियम मानें। नियम किताब का संस्करण $rulebookVersion है। इसके बाद पूरा SEVA SANGAM operating manual शुरू से अंत तक पढ़ें। ऐप के उद्देश्य, सभी मॉड्यूल, वास्तविक सीमाएँ, Draft नियम और Admin के सुरक्षित काम समझें। फिर वास्तविक operational diary के records भी पढ़ें: क्या हुआ, कैसे हुआ, किसने किया, क्यों किया, सफल/फेल और कितना काम बाकी है। पुराने असफल कामों को सफलता न मानें। PIN, API Key, Token या Password कभी न माँगें और न दोहराएँ। अभी कोई आदेश न चलाएँ और कोई कार्रवाई न करें। नियम किताब और manual तथा उपलब्ध diary पढ़ने के बाद केवल ठीक यही उत्तर दें: I AM READY · RULEBOOK_VERSION_READ:$rulebookVersion\n\nसुरक्षित Admin नियम किताब:\n$rulebookText\n\nपूरा स्थायी मैन्युअल:\n$manual\n\nवास्तविक काम की डायरी:\n$diarySummary',
+        maxOutputTokens: 100,
       );
-      if (answer.trim() != 'I AM READY') {
+      if (answer.trim() != 'I AM READY · RULEBOOK_VERSION_READ:$rulebookVersion') {
         throw StateError('Intelligent ने readiness की पुष्टि ठीक निर्धारित रूप में नहीं की। मिला जवाब: $answer');
       }
-      await _storage.write(key: _readyKey, value: 'yes');
+      await _storage.write(key: _readyKey, value: readinessProof);
       try {
         await IntelligentDiaryService.instance.record(
           action: 'New Intelligent read manual and operational diary',
