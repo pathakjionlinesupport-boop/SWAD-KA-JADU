@@ -300,7 +300,8 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
     if (confirmed != true || !mounted) return;
     setState(() => _busyDraftIds.add(draft.id));
     try {
-      if (draft.actionPayload?['type'] == 'approve_rule_block_permission') {
+      if (draft.actionPayload?['type'] == 'approve_rule_block_permission' ||
+          draft.actionPayload?['type'] == 'apply_rule_block_alternative') {
         final taskId = (draft.actionPayload?['taskId'] ?? '').toString();
         await AdminDraftActionService.instance.apply({
           'type': 'reject_rule_blocked_task',
