@@ -244,7 +244,7 @@ try {
     }
     if (!before.equals(after)) changed.push(relative);
   }
-  if (!changed.includes(firstPath)) throw new Error('No approved file change was detected by the Host Workflow.');
+  if (!changed.length) throw new Error('No approved worker-proposed file change was detected by the Host Workflow.');
   const previous = await taskRef.collection('checkpoints').orderBy('sequence', 'desc').limit(1).get();
   const sequence = (previous.empty ? 0 : Number(previous.docs[0].data().sequence || 0)) + 1;
   await taskRef.collection('checkpoints').add({
