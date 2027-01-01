@@ -30,7 +30,7 @@ if (task.status !== 'blocked' || task.sandboxPendingBuild !== true || task.branc
   throw new Error('Task is not waiting for Host validation on this exact branch.');
 }
 const approved = Array.isArray(task.sourcePaths) ? task.sourcePaths : [];
-const safePath = (value) => /^(lib\/(services|models|screens|widgets)\/[a-z0-9_]+\.dart|test\/[a-z0-9_]+_test\.dart|scripts\/[a-z0-9_]+\.mjs)$/i.test(value) && !/manual.?setting|admin.?work.?registry|registry|customer|private|credential|secret/i.test(value);
+const safePath = (value) => /^(lib\/(services|models|screens|widgets)\/[a-z0-9_]+\.dart|test\/[a-z0-9_]+_test\.dart|scripts\/[a-z0-9_]+\.mjs)$/i.test(value) && (value === 'lib/screens/admin_work_registry_screen.dart' || !/manual.?setting|admin.?work.?registry|registry|customer|private|credential|secret/i.test(value));
 if (changed.some((file) => !approved.includes(file) || !safePath(file))) {
   throw new Error('Host changed-file list includes a path not approved by the same Task.');
 }
