@@ -129,7 +129,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
     QueryDocumentSnapshot<Map<String, dynamic>> doc,
   ) {
     if (!_ruleCardTasksQueued.add(doc.id)) return;
-    _ensureRuleBlockedDraftCard(doc).catchError((Object error) {
+    _ensureRuleBlockedDraftCard(doc).catchError((Object _) {
       _ruleCardTasksQueued.remove(doc.id);
     });
   }
