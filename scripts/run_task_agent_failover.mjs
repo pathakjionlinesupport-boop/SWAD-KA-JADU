@@ -31,7 +31,8 @@ const latestSnap = await taskRef.collection('checkpoints').orderBy('sequence', '
 const latest = latestSnap.empty ? null : latestSnap.docs[0].data();
 const startIndex = latest?.lastError === 'waiting-for-quota' || latest?.lastError === 'waiting-for-secret'
   ? Math.max(0, PROVIDER_ORDER.findIndex((provider) => provider.id === latest.nextAgent)) : 0;
-const candidateNextStep = typeof latest?.nextStep === 'string' ? latest.nextStep.slice(0, 1000) : '';\nconst safeNextStep = /customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\\\\bpin\\\\b|payment|secret|token/i.test(candidateNextStep) ? '' : candidateNextStep;
+const candidateNextStep = typeof latest?.nextStep === 'string' ? latest.nextStep.slice(0, 1000) : '';\nconst safeNextStep = /customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\\bpin\\b|payment|secret|token/i.test(candidateNextStep) ? '' : candidateNextStep;
+const safeInstruction = typeof task.agentSafeInstruction === 'string' ? task.agentSafeInstruction.trim() : '';
 const input = [
   'SAFE TASK INSTRUCTION (Admin-approved; no private Task record): ' + safeInstruction,
   'Approved source paths: ' + approvedPaths.join(', '),
@@ -47,7 +48,7 @@ const saveCheckpoint = async (state) => {
   const waiting = state.status === 'waiting-for-quota' || state.status === 'waiting-for-secret' || nextIndex >= PROVIDER_ORDER.length;
   const checkpoint = {
     taskId, sequence,
-    summary: typeof state.resultSummary === 'string' && !/customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\\\\bpin\\\\b|payment|secret|token/i.test(state.resultSummary) ? state.resultSummary.slice(0, 3000) : 'Agent response held or failover state saved; no private record data copied.',
+    summary: typeof state.resultSummary === 'string' && !/customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\\bpin\\b|payment|secret|token/i.test(state.resultSummary) ? state.resultSummary.slice(0, 3000) : 'Agent response held or failover state saved; no private record data copied.',
     nextStep: waiting ? 'Task paused; resume the same Task when an eligible Agent credential/quota is available.' : 'Continue the same Task with the next configured Agent.',
     filesChanged: [], testsPassed: [], testsFailed: [],
     buildNumber: 'not-run', buildStatus: 'not-run',
@@ -66,7 +67,7 @@ const saveCheckpoint = async (state) => {
 };
 const safeInstruction = typeof task.agentSafeInstruction === 'string' ? task.agentSafeInstruction.trim() : '';
 if (!safeInstruction || safeInstruction.length > 2000 ||
-    /customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\\\\bpin\\\\b|payment|secret|token/i.test(safeInstruction)) {
+    /customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\\bpin\\b|payment|secret|token/i.test(safeInstruction)) {
   await saveCheckpoint({ status: 'waiting-for-safe-instruction', nextProviderIndex: 0, history: [] });
   console.log('TASK_AGENT_FAILOVER ' + JSON.stringify({
     taskLinked: true, taskCreated: false, status: 'waiting-for-safe-instruction',
