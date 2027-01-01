@@ -27,6 +27,7 @@ assert.equal(calls.length, 3);
 assert.equal(checkpoints[0].nextProviderIndex, 1);
 assert.equal(checkpoints[1].nextProviderIndex, 2);
 assert.equal(checkpoints.at(-1).history.at(-1).status, 'completed');
+assert.equal(checkpoints.at(-1).resultSummary, 'done');
 
 let saved = null;
 const waiting = await runAgentFailover({
