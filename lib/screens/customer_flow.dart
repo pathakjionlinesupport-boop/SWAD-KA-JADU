@@ -451,7 +451,7 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
           await _auth.signOut();
           await _secureStorage.delete(key: _pendingEmailKey);
           _showMessage(matches.docs.isEmpty
-              ? 'इस सत्यापित Gmail से पुराना ग्राहक रिकॉर्ड नहीं मिला।\\nखोजा गया Gmail: $verifiedEmail'
+              ? 'इस सत्यापित Gmail से पुराना ग्राहक रिकॉर्ड नहीं मिला।\nखोजा गया Gmail: $verifiedEmail'
               : 'इस Gmail से एक से अधिक पुराने ग्राहक रिकॉर्ड मिले। सुरक्षा के लिए लॉगिन रोक दिया गया है; Admin से संपर्क करें।');
           return;
         }
