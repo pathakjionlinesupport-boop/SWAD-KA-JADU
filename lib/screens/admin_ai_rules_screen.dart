@@ -64,59 +64,34 @@ SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
       if (user != null) {
         await user.reload();
         user = FirebaseAuth.instance.currentUser;
-        if (user != null && user.emailVerified) {
-          // Refresh the Firebase claims after the local fingerprint unlock so
-          // Firestore sees the verified owner Gmail used by its Admin rules.
-          await user.getIdToken(true);
-        }
       }
       const approvedAdminEmails = {'swadkajaaduindia@gmail.com', 'pathakjionlinesupport@gmail.com'};
-      final verifiedAdmin = user != null && user.emailVerified &&
+      final emailAllowed = user != null &&
           approvedAdminEmails.contains(user.email?.trim().toLowerCase());
+      final tokenResult = user != null && user.emailVerified
+          ? await user.getIdTokenResult(true)
+          : null;
+      final tokenEmailVerified = tokenResult?.claims?['email_verified'] == true;
+      final verifiedAdmin = user != null && user.emailVerified &&
+          tokenEmailVerified && emailAllowed;
       final ref = FirebaseFirestore.instance.collection('adminAiGovernance').doc('current');
-      final snap = await ref.get();
-      if (snap.exists) {
-        final data = snap.data()!;
-        final storedRules = data['rulesText'];
-        final storedVersion = (data['version'] as num?)?.toInt() ?? 0;
-        final validRules = storedRules is String && storedRules.trim().length >= 100;
-        if (validRules && storedVersion >= 1) {
-          _adminController.text = (storedRules as String).trim();
-          _adminVersion = storedVersion;
-        } else if (verifiedAdmin) {
-          const allowedKeys = {'rulesText', 'version', 'updatedAt', 'updatedBy'};
-          final hasUnknownFields = data.keys.any((key) => !allowedKeys.contains(key));
-          if (hasUnknownFields) {
-            _adminController.text = validRules ? (storedRules as String).trim() : _initialAdminRules;
-            _adminVersion = storedVersion;
-            _adminMessage = 'पुराने नियम रिकॉर्ड में अतिरिक्त जानकारी मिली। उसे सुरक्षित रखने के लिए अपने-आप बदलाव नहीं किया; Admin की जाँच जरूरी है।';
-          } else {
-            final rulesToSave = validRules ? (storedRules as String).trim() : _initialAdminRules;
-            final nextVersion = storedVersion >= 1 ? storedVersion + 1 : 1;
-            await ref.set({
-              'rulesText': rulesToSave,
-              'version': nextVersion,
-              'updatedAt': FieldValue.serverTimestamp(),
-              'updatedBy': user.uid,
-            });
-            final verify = await ref.get();
-            if (!verify.exists ||
-                verify.data()?['rulesText'] != rulesToSave ||
-                (verify.data()?['version'] as num?)?.toInt() != nextVersion) {
-              throw StateError('Firestore rulebook auto-save read-back did not match.');
-            }
-            _adminController.text = rulesToSave;
-            _adminVersion = nextVersion;
-            _adminMessage = 'नियम किताब का संस्करण $_adminVersion सुरक्षित जगह सेव और दोबारा पढ़कर सत्यापित किया गया।';
-          }
+
+      if (!verifiedAdmin) {
+        _adminVersion = 0;
+        _adminController.text = _initialAdminRules;
+        if (user == null) {
+          _adminMessage = 'अनुमति रुकी: Firebase में लॉगिन नहीं है। केवल स्वीकृत और सत्यापित Admin Gmail से लॉगिन करें।';
+        } else if (!emailAllowed) {
+          _adminMessage = 'अनुमति रुकी: यह Gmail स्वीकृत Admin सूची में नहीं है। किसी अन्य Gmail से नियम किताब नहीं बनेगी या बदलेगी।';
+        } else if (!user.emailVerified) {
+          _adminMessage = 'अनुमति रुकी: Firebase में Gmail सत्यापित नहीं है। पहले इसी Admin Gmail का सत्यापन पूरा करें।';
         } else {
-          _adminController.text = validRules ? (storedRules as String).trim() : _initialAdminRules;
-          _adminVersion = storedVersion;
-          _adminMessage = 'नियम किताब सेव करने के लिए सत्यापित Admin सत्र जरूरी है। अभी कोई बदलाव नहीं किया गया।';
+          _adminMessage = 'अनुमति रुकी: Firebase ID टोकन में email_verified=true नहीं मिला। सत्र से लॉगआउट करके उसी सत्यापित Admin Gmail से दोबारा लॉगिन करें।';
         }
       } else {
-        _adminController.text = _initialAdminRules;
-        if (verifiedAdmin) {
+        final snap = await ref.get();
+        if (!snap.exists) {
+          // Missing record: create the existing 12-rule book at version 1.
           await ref.set({
             'rulesText': _initialAdminRules,
             'version': 1,
@@ -127,13 +102,40 @@ SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
           if (!verify.exists ||
               verify.data()?['rulesText'] != _initialAdminRules ||
               (verify.data()?['version'] as num?)?.toInt() != 1) {
-            throw StateError('Firestore rulebook initial save read-back did not match.');
+            throw StateError('नियम किताब बन गई, लेकिन Firestore से दोबारा पढ़कर पुष्टि नहीं हुई।');
           }
+          _adminController.text = _initialAdminRules;
           _adminVersion = 1;
-          _adminMessage = 'नियम किताब का संस्करण 1 सुरक्षित जगह सेव और दोबारा पढ़कर सत्यापित किया गया।';
+          _adminMessage = 'नियम किताब का रिकॉर्ड नहीं था। मौजूदा 12 नियमों के साथ संस्करण 1 बनाया और सत्यापित किया।';
         } else {
-          _adminVersion = 0;
-          _adminMessage = 'नियम किताब अभी सेव नहीं हुई। इसे सेव करने के लिए सत्यापित Admin सत्र जरूरी है।';
+          final data = snap.data()!;
+          final storedRules = data['rulesText'];
+          final storedVersion = (data['version'] as num?)?.toInt() ?? 0;
+          final validRules = storedRules is String && storedRules.trim().length >= 100;
+          if (!validRules) {
+            _adminController.text = _initialAdminRules;
+            _adminVersion = storedVersion;
+            _adminMessage = 'नियम किताब का रिकॉर्ड मौजूद है, लेकिन नियम-पाठ सही नहीं है। सुरक्षा के लिए नियम-पाठ अपने-आप नहीं बदला गया।';
+          } else if (storedVersion < 1) {
+            // Version repair only: preserve rulesText and all existing fields.
+            await ref.update({
+              'version': 1,
+              'updatedAt': FieldValue.serverTimestamp(),
+              'updatedBy': user.uid,
+            });
+            final verify = await ref.get();
+            if (!verify.exists ||
+                verify.data()?['rulesText'] != storedRules ||
+                (verify.data()?['version'] as num?)?.toInt() != 1) {
+              throw StateError('संस्करण 1 का सुधार हुआ, लेकिन नियम-पाठ/संस्करण की दोबारा पुष्टि नहीं हुई।');
+            }
+            _adminController.text = (storedRules as String).trim();
+            _adminVersion = 1;
+            _adminMessage = 'नियम रिकॉर्ड मौजूद था और संस्करण शून्य/अनुपस्थित था। केवल संस्करण 1 किया; नियम-पाठ नहीं बदला।';
+          } else {
+            _adminController.text = (storedRules as String).trim();
+            _adminVersion = storedVersion;
+          }
         }
       }
     } catch (e) {
