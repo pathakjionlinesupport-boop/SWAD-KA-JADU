@@ -50,6 +50,7 @@ jobs:
             सभी Flutter screens/routes/navigation/buttons, services, models, Firebase Auth/Firestore rules/indexes, Cloudflare Worker, Android config, GitHub workflows/tests/docs और सातों services की coverage audit करें।
             वास्तविक actionable tasks ही बनाएं; duplicate tasks न बनाएं। Existing functioning features को हटाने/replace करने का सुझाव न दें।
             हर task में title, details, owner (केवल Gemini/रजिया/Admin), status=pending, reason (यदि blocked नहीं तो खाली), sourcePaths (वास्तविक repository paths), evidence (नई जाँच के लिए खाली), priority (high/medium/low), permissionRequired (true/false) और risk शामिल करें।
+            यदि permissionRequired=true हो तो requiredRuleId, requiredRuleText, permissionReason, permissionPurpose, permissionRisk और permissionAlternative भी सटीक लिखें; नियम पहचान अनुमान से न बनाएं। हर Gemini Task के लिए agentSafeInstruction में केवल गैर-निजी काम का निर्देश दें; ग्राहक/Admin निजी डेटा, Manual Setting, Registry रिकॉर्ड, ईमेल, फोन, भुगतान या Secrets शामिल न करें।
             Owner policy: read-only analysis, test writing and safe non-destructive code changes = Gemini; integration requiring judgement/coordination = रजिया; phone UI testing, owner decision, secrets, destructive/payment/security/access changes = Admin.
             केवल valid JSON लौटाएं: {"tasks":[...]}। अधिकतम 80 tasks। कोई defect न मिले तो invent न करें; वास्तविक coverage/verification tasks बनाएं।
             Repository path अस्तित्व में होना चाहिए। No code changes.
