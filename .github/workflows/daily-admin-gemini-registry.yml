@@ -219,6 +219,21 @@ jobs:
           flutter pub get
           flutter analyze --no-pub
           flutter test --no-pub
+      - name: Recheck exact approved paths after Host tests
+        if: steps.sandbox.outputs.changed == 'true'
+        env:
+          CHANGED_FILES_FILE: ${{ runner.temp }}/gemini-approved-changes.txt
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, subprocess
+          from pathlib import Path
+          expected = {line.strip() for line in Path(os.environ["CHANGED_FILES_FILE"]).read_text().splitlines() if line.strip()}
+          actual = set(subprocess.check_output(["git", "diff", "--name-only", "HEAD"], text=True).splitlines())
+          if not expected or expected != actual:
+              raise SystemExit("Host tests changed a path outside the approved Task manifest.")
+          PY
+          git diff --check
       - name: Record Host test evidence in the same Task Checkpoint
         if: steps.sandbox.outputs.changed == 'true'
         env:
