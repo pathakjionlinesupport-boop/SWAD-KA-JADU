@@ -39,7 +39,10 @@ const failover = await runAgentFailover({
     if (url.includes('api.cohere.com')) {
       return new Response(JSON.stringify({ message: { content: [{ type: 'text', text: 'Cohere packet one' }] } }), { status: 200 });
     }
-    return new Response(JSON.stringify({ message: { content: 'Runner packet two' } }), { status: 200 });
+    if (url.includes('127.0.0.1:11434')) {
+      return new Response(JSON.stringify({ message: { content: 'Runner packet two' } }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'Worker packet two' } }] }), { status: 200 });
   },
   saveCheckpoint: async (state) => checkpoints.push(state),
 });
