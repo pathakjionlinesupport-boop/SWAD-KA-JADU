@@ -236,7 +236,7 @@ try {
     const before = await readFile(path.join(workspace, relative));
     const after = await readFile(path.join(sandbox, relative));
     const leakVariants = [
-      proxyToken, Buffer.from(proxyToken).toString('base64'), Buffer.from(proxyToken).toString('hex'),
+      proxyMarker, Buffer.from(proxyMarker).toString('base64'), Buffer.from(proxyMarker).toString('hex'),
       apiKey, Buffer.from(apiKey).toString('base64'), Buffer.from(apiKey).toString('hex'),
     ].filter(Boolean);
     if (leakVariants.some((secret) => after.includes(Buffer.from(secret)))) {
