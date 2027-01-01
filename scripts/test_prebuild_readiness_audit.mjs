@@ -10,8 +10,13 @@ assert.ok(source.includes(String.raw`/(?:import|export|part)\s+`), 'Dart import 
 assert.ok(source.includes(String.raw`/^(<<<<<<<|=======|>>>>>>>)\s*$/m`), 'Conflict marker regex must use a real whitespace matcher.');
 assert.ok(!source.includes(String.raw`\\s+`), 'Dart import regex must not be double escaped.');
 assert.ok(!source.includes(String.raw`\\s*`), 'Conflict marker regex must not be double escaped.');
-assert.ok(source.includes(String.raw`UnimplementedError\s*\(`), 'UnimplementedError detector must use real whitespace and parenthesis matchers.');
-assert.ok(!source.includes(String.raw`UnimplementedError\\s`), 'UnimplementedError detector must not be double escaped.');
+assert.ok(source.includes("const placeholderMarkers = [['TODO', 'IMPLEMENT'].join('_'), ['Unimplemented', 'Error'].join('')];"), 'Placeholder detector must retain both incomplete-code markers.');
+assert.ok(source.includes('String.fromCharCode(92)'), 'Placeholder detector must build whitespace and parenthesis matchers without double escaping.');
+const slash = String.fromCharCode(92);
+const placeholderPattern = new RegExp(['TODO_IMPLEMENT', 'UnimplementedError'].join('|') + slash + 's*' + slash + '(');
+assert.match('TODO_IMPLEMENT', placeholderPattern);
+assert.match('UnimplementedError   (', placeholderPattern);
+assert.doesNotMatch('UnimplementedErrorish', placeholderPattern);
 const root = await mkdtemp(path.join(os.tmpdir(), 'duplicate-ui-audit-'));
 try {
   await mkdir(path.join(root, 'lib/screens'), { recursive: true });

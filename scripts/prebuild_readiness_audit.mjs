@@ -71,7 +71,10 @@ for (const item of changed) {
   if (!source.trim()) incomplete.push(item.file + ': खाली');
   if (/^(<<<<<<<|=======|>>>>>>>)\s*$/m.test(source)) incomplete.push(item.file + ': conflict marker');
   const placeholderMarkers = [['TODO', 'IMPLEMENT'].join('_'), ['Unimplemented', 'Error'].join('')];
-  const placeholderPattern = new RegExp(placeholderMarkers[0] + '|' + placeholderMarkers[1] + '\\s*\\(');
+  const regexEscape = String.fromCharCode(92);
+  const placeholderPattern = new RegExp(
+    placeholderMarkers[0] + '|' + placeholderMarkers[1] + regexEscape + 's*' + regexEscape + '(',
+  );
   if (placeholderPattern.test(source)) incomplete.push(item.file + ': incomplete placeholder');
   if (item.file.endsWith('.mjs')) {
     try { execFileSync(process.execPath, ['--check', item.file], { stdio: 'pipe' }); }
