@@ -98,6 +98,9 @@ const saveCheckpoint = async (state) => {
     await taskRef.update({
       status: 'blocked',
       agentWaitReason: state.status,
+      ...(state.status === 'waiting-for-admin' && typeof state.resultSummary === 'string' && !privatePattern.test(state.resultSummary)
+        ? { agentWorkerProposal: state.resultSummary.slice(0, 3000), agentManagerReviewPending: true }
+        : {}),
       reason,
       updatedAt: FieldValue.serverTimestamp(),
     });
