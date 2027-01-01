@@ -65,16 +65,22 @@ if (packetBudget < 256) {
   console.log('TASK_AGENT_FAILOVER ' + JSON.stringify({ taskLinked: true, taskCreated: false, status: 'waiting-for-smaller-safe-packet' }));
   process.exit(0);
 }
-const payloadParts = [
-  ...(safePatch ? ['Changed patch only (no whole files):\n' + safePatch] : []),
-  ...(safeError ? ['Exact sanitized error only:\n' + safeError] : []),
-];
-const chunks = payloadParts.length
-  ? payloadParts.flatMap((part) => packetizeSafeParts([part], packetBudget))
-  : ['No patch or error supplied. Return a minimal unified diff only if it can be proven from the safe instruction; otherwise return NEEDS_CONTEXT.'];
-const packets = chunks.map((chunk, index) => [
+const payloadChunks = [];
+for (const [label, value] of [
+  ['Changed patch only (no whole files):', safePatch],
+  ['Exact sanitized error only:', safeError],
+]) {
+  if (!value) continue;
+  const labelBytes = Buffer.byteLength(label + '\n', 'utf8');
+  const pieces = packetizeSafeParts([value], packetBudget - labelBytes);
+  for (const piece of pieces) payloadChunks.push(label + '\n' + piece);
+}
+if (!payloadChunks.length) {
+  payloadChunks.push('No patch or error supplied. Return a minimal unified diff only if it can be proven from the safe instruction; otherwise return NEEDS_CONTEXT.');
+}
+const packets = payloadChunks.map((chunk, index) => [
   context,
-  'Packet ' + (index + 1) + '/' + chunks.length + ':',
+  'Packet ' + (index + 1) + '/' + payloadChunks.length + ':',
   chunk,
 ].join('\n'));
 if (packets.some((packet) => Buffer.byteLength(packet, 'utf8') > 8000)) {
