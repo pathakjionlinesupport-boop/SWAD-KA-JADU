@@ -606,7 +606,7 @@ final manual = await rootBundle.loadString('assets/knowledge/SEVA_SANGAM_INTELLI
             await AdminDraftStore.instance.add(AdminDraft(
               id: draftId,
               title: 'GitHub Build #${id} — पास, Merge की अनुमति',
-              details: 'तारीख: ${date}\\nBuild पास हुआ।\\nशाखा: ${branch}\\nCommit: ${safeSha}\\nBuild खोलें: ${row['url'] ?? ''}',
+              details: 'तारीख: ${date}\nBuild पास हुआ।\nशाखा: ${branch}\nCommit: ${safeSha}\nBuild खोलें: ${row['url'] ?? ''}',
               category: 'Admin की अनुमति', cost: 'कोई खर्च नहीं', costType: 'मुफ्त',
               createdAt: created, status: 'pending', agentName: 'जेमिनी',
               actionPayload: {'type': 'github_pr_merge', 'prNumber': (row['prNumber'] as num).toInt(), 'headSha': sha},
