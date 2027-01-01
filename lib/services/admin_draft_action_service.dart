@@ -387,11 +387,11 @@ class AdminDraftActionService {
         .replaceAll(RegExp(r'\b(?:api key|token|secret|password|otp|pin)\s*[:=]\s*\S+', caseSensitive: false), '[redacted-secret]');
     final taskId = payload['taskId'] as String;
     final file = requiredText('file', 300);
-    final error = sanitize(requiredText('error', 1000));
-    final logEvidence = sanitize(requiredText('logEvidence', 1000));
-    final tried = sanitize(requiredText('attempts', 800));
-    final blocker = sanitize(requiredText('blocker', 800));
-    final solution = sanitize(requiredText('solution', 1000));
+    final error = sanitize(requiredText('error', 5000));
+    final logEvidence = sanitize(requiredText('logEvidence', 6000));
+    final tried = sanitize(requiredText('attempts', 2000));
+    final blocker = sanitize(requiredText('blocker', 2000));
+    final solution = sanitize(requiredText('solution', 2000));
     final runNumber = requiredText('runNumber', 30);
     final runId = requiredText('runId', 40);
     final controlRef = _db.collection('adminWorkRegistryControl').doc('current');
