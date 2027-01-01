@@ -2,29 +2,102 @@ name: Build APK
 
 on:
   push:
-    branches: ["main", "prepare/google-play-release", "secure/cloudflare-admin-control-room"]
+    branches: ["main", "prepare/google-play-release", "secure/cloudflare-admin-control-room", "fix/rule27-work-registry-recovery"]
   pull_request:
     branches: ["main"]
     types: [opened, reopened, ready_for_review]
   workflow_dispatch:
+    inputs:
+      build_reason:
+        description: "एक Build चलाने का अनिवार्य कारण"
+        required: true
+        type: choice
+        options:
+          - full_task_ready
+          - full_repair_ready
+          - admin_explicit_order
+      sandbox_run_id:
+        description: "Registry Sandbox artifact Run ID (सामान्य Manual Build में खाली)"
+        required: false
+        type: string
 
 permissions:
   contents: write
+  actions: read
 
 # Prevent overlapping builds from publishing releases out of order.
 concurrency:
   # A branch has exactly one active build across PR and push events.
   # New commits replace the older queued/running build for that same branch.
   group: seva-sangam-build-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
+    needs: sandbox-gemini-task
+    if: always() && needs.sandbox-gemini-task.result != 'failure' && needs.sandbox-gemini-task.result != 'cancelled'
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+
+      - name: Require exactly one declared reason for a Manual Build
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          BUILD_REASON: ${{ inputs.build_reason }}
+        run: |
+          set -euo pipefail
+          case "$BUILD_REASON" in
+            full_task_ready|full_repair_ready|admin_explicit_order) ;;
+            *) echo "Manual Build requires exactly one of the three approved reasons."; exit 1 ;;
+          esac
+
+      - name: Download Task Sandbox artifact from this Build run
+        if: needs.sandbox-gemini-task.outputs.changed == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: gemini-task-changes
+          path: ${{ runner.temp }}/gemini-task-artifact
+
+      - name: Download Task Sandbox artifact from the Registry workflow
+        if: github.event_name == 'workflow_dispatch' && inputs.sandbox_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: gemini-task-changes
+          run-id: ${{ inputs.sandbox_run_id }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: ${{ runner.temp }}/gemini-task-artifact
+
+      - name: Apply only the approved Sandbox artifact before readiness audit
+        if: needs.sandbox-gemini-task.outputs.changed == 'true' || (github.event_name == 'workflow_dispatch' && inputs.sandbox_run_id != '')
+        env:
+          ARTIFACT_DIR: ${{ runner.temp }}/gemini-task-artifact
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, re, shutil
+          from pathlib import Path
+          root = Path(os.environ["ARTIFACT_DIR"]).resolve()
+          manifest = root / "approved-changes.txt"
+          if not manifest.is_file():
+              raise SystemExit("Sandbox artifact is missing approved-changes.txt")
+          paths = [line.strip() for line in manifest.read_text().splitlines() if line.strip()]
+          safe = re.compile(r"^(lib/(services|models|screens|widgets)/[a-z0-9_]+\.dart|test/[a-z0-9_]+_test\.dart|scripts/[a-z0-9_]+\.mjs)$", re.I)
+          if not paths or len(paths) != len(set(paths)):
+              raise SystemExit("Sandbox artifact manifest is empty or contains duplicate paths.")
+          for relative in paths:
+              if not safe.fullmatch(relative) or ".." in Path(relative).parts:
+                  raise SystemExit("Sandbox artifact contains an unapproved path: " + relative)
+              source = (root / relative).resolve()
+              destination = (Path.cwd() / relative).resolve()
+              if root not in source.parents or not source.is_file():
+                  raise SystemExit("Sandbox artifact file is missing or escapes its root: " + relative)
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source, destination)
+          print("Applied " + str(len(paths)) + " approved Sandbox file(s) from the artifact.")
+          PY
 
       - name: Validate Cloudflare Worker JavaScript syntax
         shell: bash
@@ -66,6 +139,10 @@ jobs:
           node scripts/test_task_agent_failover.mjs
       - name: Validate isolated Gemini Task sandbox policy
         run: |
+          node --check scripts/audit_duplicate_ui.mjs
+          node --check scripts/test_prebuild_readiness_audit.mjs
+          node scripts/test_prebuild_readiness_audit.mjs
+          node --check scripts/test_gemini_task_sandbox.mjs
           node --check scripts/prepare_gemini_task_sandbox.mjs
           node --check scripts/run_gemini_task_sandbox.mjs
           node --check scripts/record_gemini_sandbox_host_validation.mjs
@@ -838,16 +915,17 @@ jobs:
             release/aab/app-release.aab
 
   sandbox-gemini-task:
-    needs: build
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/rule27-work-registry-recovery'
+    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/rule27-work-registry-recovery') || (github.event_name == 'push' && github.ref_name == 'fix/rule27-work-registry-recovery')
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    outputs:
+      changed: ${{ steps.gemini.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.ref }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           fetch-depth: 0
-          persist-credentials: true
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -903,25 +981,26 @@ jobs:
           CHANGED_FILES_FILE: ${{ runner.temp }}/gemini-approved-changes.txt
           BUILD_RUN_NUMBER: ${{ github.run_number }}
         run: node scripts/record_gemini_sandbox_host_validation.mjs
-      - name: Commit and push only validated changes to the same Task branch
+      - name: Package approved Sandbox changes as an artifact (no Git writes)
         if: success() && steps.gemini.outputs.changed == 'true'
-        env:
-          TASK_BRANCH: ${{ github.head_ref }}
         run: |
           set -euo pipefail
-          test "$TASK_BRANCH" != "main"
-          test "$TASK_BRANCH" = "${{ github.head_ref }}"
-          mapfile -t changed < "$RUNNER_TEMP/gemini-approved-changes.txt"
-          test "${#changed[@]}" -gt 0
-          git add -- "${changed[@]}"
-          if git diff --cached --quiet; then
-            echo "No approved changes to commit."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Apply Host-validated Gemini Task sandbox changes"
-          git push origin "$TASK_BRANCH"
+          artifact="$RUNNER_TEMP/gemini-task-artifact"
+          mkdir -p "$artifact"
+          cp "$RUNNER_TEMP/gemini-approved-changes.txt" "$artifact/approved-changes.txt"
+          while IFS= read -r file; do
+            [[ -n "$file" ]] || continue
+            mkdir -p "$artifact/$(dirname "$file")"
+            cp -- "$GITHUB_WORKSPACE/$file" "$artifact/$file"
+          done < "$RUNNER_TEMP/gemini-approved-changes.txt"
+      - name: Upload approved Sandbox artifact for the Build job
+        if: success() && steps.gemini.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gemini-task-changes
+          path: ${{ runner.temp }}/gemini-task-artifact
+          if-no-files-found: error
+          retention-days: 1
 
   finalize-gemini-task:
     if: github.event_name == 'workflow_dispatch' && github.ref_name == 'fix/rule27-work-registry-recovery'

@@ -148,14 +148,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 50
     permissions:
-      contents: write
+      contents: read
       actions: write
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
-          persist-credentials: true
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -172,7 +172,7 @@ jobs:
         with:
           ref: ${{ steps.scope.outputs.task_branch }}
           fetch-depth: 0
-          persist-credentials: true
+          persist-credentials: false
       - name: Install isolated Sandbox host dependency
         if: steps.scope.outputs.task_branch != ''
         run: npm install --no-save --package-lock=false firebase-admin
@@ -270,37 +270,38 @@ jobs:
           CHANGED_FILES_FILE: ${{ runner.temp }}/gemini-approved-changes.txt
           BUILD_RUN_NUMBER: not-run
         run: node scripts/record_gemini_sandbox_host_validation.mjs
-      - name: Commit only approved files and push only the same Task Branch
+      - name: Package approved Sandbox changes as an artifact (no Git writes)
         if: steps.sandbox.outputs.changed == 'true'
-        env:
-          TASK_BRANCH: ${{ steps.scope.outputs.task_branch }}
-          EVENT_HEAD_SHA: ${{ steps.scope.outputs.task_head_sha }}
         run: |
           set -euo pipefail
-          [[ "$TASK_BRANCH" != "main" && "$TASK_BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]]
-          [[ "$(git rev-parse HEAD)" == "$EVENT_HEAD_SHA" ]]
-          CHANGED_FILE_LIST="${{ runner.temp }}/gemini-approved-changes.txt"
+          artifact="$RUNNER_TEMP/gemini-task-artifact"
+          mkdir -p "$artifact"
+          cp "$RUNNER_TEMP/gemini-approved-changes.txt" "$artifact/approved-changes.txt"
           while IFS= read -r file; do
-            [[ -n "$file" ]] && git add -- "$file"
-          done < "$CHANGED_FILE_LIST"
-          git diff --cached --check
-          python3 - "$CHANGED_FILE_LIST" <<'PY'
-          import subprocess, sys
-          expected = {line.strip() for line in open(sys.argv[1]) if line.strip()}
-          actual = set(subprocess.check_output(["git", "diff", "--cached", "--name-only"], text=True).splitlines())
-          if not expected or expected != actual:
-              raise SystemExit("Staged files differ from the approved Task manifest.")
-          PY
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Apply isolated Gemini Manager review after Host tests"
-          git push origin "HEAD:refs/heads/$TASK_BRANCH"
-      - name: Dispatch exactly one full APK Build after Task completion
+            [[ -n "$file" ]] || continue
+            mkdir -p "$artifact/$(dirname "$file")"
+            cp -- "$GITHUB_WORKSPACE/$file" "$artifact/$file"
+          done < "$RUNNER_TEMP/gemini-approved-changes.txt"
+      - name: Upload approved Sandbox artifact for the Build workflow
+        if: steps.sandbox.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gemini-task-changes
+          path: ${{ runner.temp }}/gemini-task-artifact
+          if-no-files-found: error
+          retention-days: 1
+      - name: Dispatch one Build with the exact Sandbox artifact Run ID
         if: steps.sandbox.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TASK_BRANCH: ${{ steps.scope.outputs.task_branch }}
-        run: gh workflow run build.yml --ref "$TASK_BRANCH" --repo "$GITHUB_REPOSITORY"
+          SANDBOX_RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          test -n "$TASK_BRANCH"
+          test -n "$SANDBOX_RUN_ID"
+          gh workflow run build.yml --ref "$TASK_BRANCH" --repo "$GITHUB_REPOSITORY" \
+            -f build_reason=full_task_ready -f sandbox_run_id="$SANDBOX_RUN_ID"
 
   build-failure-evidence:
     if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.head_branch == 'fix/rule27-work-registry-recovery' && github.event.workflow_run.head_repository.full_name == github.repository

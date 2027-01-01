@@ -10,6 +10,8 @@ const hostRecorder = await readSource(new URL('./record_gemini_sandbox_host_vali
 const taskScopeReader = await readSource(new URL('./get_active_task_branch.mjs', import.meta.url), 'utf8');
 const buildFinalizer = await readSource(new URL('./finalize_gemini_task_build.mjs', import.meta.url), 'utf8');
 const hostFailureRecovery = await readSource(new URL('./record_gemini_host_test_failure.mjs', import.meta.url), 'utf8');
+const buildWorkflow = await readSource(new URL('../.github/workflows/build.yml', import.meta.url), 'utf8');
+const dailyWorkflow = await readSource(new URL('../.github/workflows/daily-admin-gemini-registry.yml', import.meta.url), 'utf8');
 assert.match(runner, /@google\/gemini-cli@latest/);
 assert.match(runner, /'--mount', 'type=bind,src=' \+ sandbox \+ ',dst=\/workspace'/);
 assert.match(runner, /EVENT_HEAD_BRANCH/);
@@ -95,3 +97,21 @@ try {
   await rm(root, { recursive: true, force: true });
   await rm(target, { recursive: true, force: true });
 }
+
+assert.match(buildWorkflow, /needs: sandbox-gemini-task/);
+assert.match(buildWorkflow, /cancel-in-progress: false/);
+assert.match(buildWorkflow, /actions\/upload-artifact@v4/);
+assert.match(buildWorkflow, /actions\/download-artifact@v4/);
+assert.match(buildWorkflow, /build_reason:/);
+assert.match(buildWorkflow, /full_task_ready/);
+assert.match(buildWorkflow, /full_repair_ready/);
+assert.match(buildWorkflow, /admin_explicit_order/);
+assert.doesNotMatch(buildWorkflow, /git commit -m "Apply Host-validated Gemini Task sandbox changes"/);
+assert.doesNotMatch(buildWorkflow, /git push origin "\$TASK_BRANCH"/);
+assert.match(dailyWorkflow, /cron: '\*\/15 \* \* \* \*'/);
+assert.match(dailyWorkflow, /cron: '30 4 \* \* \*'/);
+assert.match(dailyWorkflow, /actions\/upload-artifact@v4/);
+assert.match(dailyWorkflow, /gh workflow run build\.yml/);
+assert.doesNotMatch(dailyWorkflow, /git commit -m "Apply isolated Gemini Manager review after Host tests"/);
+assert.doesNotMatch(dailyWorkflow, /git push origin "HEAD:refs\/heads\/\$TASK_BRANCH"/);
+assert.match(buildWorkflow, /audit_duplicate_ui\.mjs/);

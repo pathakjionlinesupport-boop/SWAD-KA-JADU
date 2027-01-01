@@ -38,7 +38,7 @@ async function existsWithExactCase(relative) {
 let importErrors = [];
 for (const file of tracked.filter((item) => item.endsWith('.dart'))) {
   const source = await readFile(file, 'utf8');
-  const regex = /(?:import|export|part)\\s+['"]([^'"]+)['"]/g;
+  const regex = /(?:import|export|part)\s+['"]([^'"]+)['"]/g;
   for (const match of source.matchAll(regex)) {
     if (!match[1].startsWith('.')) continue;
     const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), match[1]));
@@ -60,7 +60,7 @@ for (const item of changed) {
   if (item.code.startsWith('D')) continue;
   const source = await readFile(item.file, 'utf8');
   if (!source.trim()) incomplete.push(item.file + ': खाली');
-  if (/^(<<<<<<<|=======|>>>>>>>)\\s*$/m.test(source)) incomplete.push(item.file + ': conflict marker');
+  if (/^(<<<<<<<|=======|>>>>>>>)\s*$/m.test(source)) incomplete.push(item.file + ': conflict marker');
   if (/TODO_IMPLEMENT|UnimplementedError\\s*\\(/.test(source)) incomplete.push(item.file + ': incomplete placeholder');
   if (item.file.endsWith('.mjs')) {
     try { execFileSync(process.execPath, ['--check', item.file], { stdio: 'pipe' }); }
@@ -80,7 +80,17 @@ try {
   const ids = config.AGENT_PROVIDERS.map((p) => p.id);
   providerUnique = ids.length === new Set(ids).size;
 } catch { providerUnique = false; }
-add('डुप्लीकेट फाइल/Agent ID नहीं', 10, !duplicates && providerUnique, duplicates || !providerUnique ? 'Duplicate path या Agent ID मिला।' : 'Tracked paths और configured Agent IDs unique हैं।');
+let duplicateUiValid = false;
+let duplicateUiEvidence = 'Duplicate UI identity audit did not run.';
+try {
+  execFileSync(process.execPath, ['scripts/audit_duplicate_ui.mjs'], { stdio: 'pipe' });
+  duplicateUiValid = true;
+  duplicateUiEvidence = 'हर Screen के explicit Key/ValueKey पहचान-चिह्न unique हैं; अलग Screens में समान Key वैध है।';
+} catch (error) {
+  duplicateUiEvidence = String(error.stderr || error.message || 'Duplicate UI identity found').trim().slice(0, 1200);
+}
+add('डुप्लीकेट फाइल/Agent ID/UI identity नहीं', 10, !duplicates && providerUnique && duplicateUiValid,
+  duplicates || !providerUnique ? 'Duplicate path या Agent ID मिला।' : duplicateUiEvidence);
 
 let buttonsConsistent = false;
 try { execFileSync(process.execPath, ['scripts/test_rule_blocked_draft_contract.mjs'], { stdio: 'pipe' }); buttonsConsistent = true; } catch {}
