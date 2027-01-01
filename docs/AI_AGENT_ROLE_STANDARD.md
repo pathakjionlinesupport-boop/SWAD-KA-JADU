@@ -69,11 +69,18 @@ A role must not be assigned to a model until the model's capabilities are verifi
 3. स्वचालित सुधार केवल प्रमाणित, अनुमत repository कार्यक्षेत्र में होगा। अनुमति या सुविधा न हो तो Draft Box में प्रमाण सहित रुकावट दी जाएगी।
 4. केवल Build green होना पर्याप्त नहीं; संबंधित Tests और Feature verification भी जरूरी हैं।
 
+### 27-C की लागू तकनीकी सीमा
+1. मौजूदा Build पूरा होने के बाद उसी दैनिक Workflow का `workflow_run` handler वास्तविक GitHub Actions Log पढ़ता है।
+2. Gemini को केवल Log और repository source दिखाई देते हैं; उसे Firestore Registry, Manual Setting, ग्राहक/Admin प्रोफाइल या secrets नहीं दिए जाते।
+3. Gemini CLI वर्तमान Workflow में read-only tools तक सीमित है। इसलिए वह स्वतः source edit/commit या Build rerun नहीं कर सकती। यह सुविधा लागू होने का दावा नहीं है।
+4. वास्तविक Log से file, error, log excerpt, पहले किए गए प्रयास, blocker और proposed solution लेकर existing Smart Draft Box में प्रमाण कार्ड रखा जाता है। Card का Accept action उसी active Task में evidence/attempt दर्ज करता और lock release करता है; नया Task नहीं बनाता।
+5. यदि एक unique active Task न मिले, तो system कोई Task अनुमान से नहीं चुनेगा और Draft publish रोक देगा।
+
 ### 27-D — Scheduler / Runner
 1. मौजूदा `.github/workflows/daily-admin-gemini-registry.yml` ही दैनिक Audit workflow है; अलग duplicate workflow नहीं बनाया जाएगा।
-2. इसका schedule 10:00 AM IST (04:30 UTC) है। यह GitHub-hosted scheduled job है, हमेशा चालू रहने वाला server daemon नहीं।
+2. यही Workflow 15 मिनट पर Registry/Checkpoint monitor और 10:00 AM IST (04:30 UTC) पर मौजूदा Audit चलाता है। यह GitHub-hosted scheduled job है, हमेशा चालू रहने वाला server daemon नहीं; schedule में देरी संभव है।
 3. Workflow का audit read-only रहेगा और केवल existing Smart Draft Box में Admin-review drafts रखेगा। वह निजी Firestore records, Manual Setting या ग्राहक/Admin profile data नहीं पढ़ेगा।
-4. GitHub Actions की availability या failure पर रिपोर्ट में वास्तविक स्थिति ही दिखाई जाएगी; 24x7 निरंतरता का दावा नहीं होगा।
+4. Monitor केवल aggregate counts, global active-task lock और उस Task का latest checkpoint metadata पढ़ता है। कोई verified Free Agent provider configured न होने पर code execution नहीं करता। GitHub Actions availability/failure पर वास्तविक स्थिति ही दिखाई जाएगी; 24x7 निरंतरता का दावा नहीं होगा।
 
 ### 27-E — Agent क्रम और सीमा
 1. Agent तभी सक्रिय घोषित होगा जब repository में वास्तविक provider/API configuration, अधिकृत credentials और सफल capability test मौजूद हो।
