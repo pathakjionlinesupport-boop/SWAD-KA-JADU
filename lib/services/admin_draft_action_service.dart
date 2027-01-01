@@ -383,6 +383,9 @@ class AdminDraftActionService {
     String sanitize(String value) => value
         .replaceAll(RegExp(r'[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}', caseSensitive: false), '[redacted-email]')
         .replaceAll(RegExp(r'\+?\d[\d\s().-]{8,}\d'), '[redacted-number]')
+        .replaceAll(RegExp(r'\b\d{12}\b'), '[redacted-number]')
+        .replaceAll(RegExp(r'\bupi\s*[:=]\s*\S+', caseSensitive: false), '[redacted-payment]')
+        .replaceAll(RegExp(r'\b(?:bank account|account number)\s*[:=]\s*\d{8,}', caseSensitive: false), '[redacted-account]')
         .replaceAll(RegExp(r'\b(?:sk-[A-Za-z0-9]{16,}|AIza[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,})\b'), '[redacted-secret]')
         .replaceAll(RegExp(r'\b(?:api key|token|secret|password|otp|pin)\s*[:=]\s*\S+', caseSensitive: false), '[redacted-secret]');
     final taskId = payload['taskId'] as String;
