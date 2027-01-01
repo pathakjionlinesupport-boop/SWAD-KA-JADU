@@ -28,14 +28,19 @@ const target = await mkdtemp(path.join(os.tmpdir(), 'task-sandbox-'));
 try {
   await mkdir(path.join(root, 'lib/services'), { recursive: true });
   await mkdir(path.join(root, 'lib/screens'), { recursive: true });
+  await mkdir(path.join(root, 'lib/widgets'), { recursive: true });
   await writeFile(path.join(root, 'lib/services/safe_service.dart'), 'class SafeService {}');
+  await writeFile(path.join(root, 'lib/screens/safe_screen.dart'), 'class SafeScreen {}');
+  await writeFile(path.join(root, 'lib/widgets/safe_widget.dart'), 'class SafeWidget {}');
   await writeFile(path.join(root, 'lib/screens/admin_manual_setting_screen.dart'), 'PRIVATE ADMIN SETTINGS');
   const result = await createTaskSandbox({
-    approvedPaths: ['lib/services/safe_service.dart'],
+    approvedPaths: ['lib/services/safe_service.dart', 'lib/screens/safe_screen.dart', 'lib/widgets/safe_widget.dart'],
     sourceRoot: root, target: path.join(target, 'isolated'),
   });
-  assert.equal(result.manifest.length, 1);
+  assert.equal(result.manifest.length, 3);
   assert.equal(await readFile(path.join(result.sandbox, 'lib/services/safe_service.dart'), 'utf8'), 'class SafeService {}');
+  assert.equal(await readFile(path.join(result.sandbox, 'lib/screens/safe_screen.dart'), 'utf8'), 'class SafeScreen {}');
+  assert.equal(await readFile(path.join(result.sandbox, 'lib/widgets/safe_widget.dart'), 'utf8'), 'class SafeWidget {}');
   await assert.rejects(readFile(path.join(result.sandbox, 'lib/screens/admin_manual_setting_screen.dart')));
   const settings = JSON.parse(await readFile(path.join(result.sandbox, '.gemini/settings.json'), 'utf8'));
   assert.equal(settings.tools.sandbox, 'docker');
