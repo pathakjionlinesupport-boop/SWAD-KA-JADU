@@ -652,7 +652,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
                 label: Text('Reject'),
               ),
               OutlinedButton.icon(
-                onPressed: busy ? null : () => _alternative(draft),
+                onPressed: busy || draft.status == 'applied' ? null : () => _alternative(draft),
                 icon: Icon(Icons.auto_awesome),
                 label: Text('दूसरा विकल्प'),
               ),
