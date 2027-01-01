@@ -26,6 +26,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
   List<AdminDraft> _drafts = [];
   bool _loading = true;
   final Set<String> _busyDraftIds = <String>{};
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
@@ -52,6 +53,28 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
     final items = await AdminDraftStore.instance.load();
     if (!mounted) return;
     setState(() { _drafts = items; _loading = false; });
+  }
+
+  Future<void> _jumpToBottom() async {
+    await WidgetsBinding.instance.endOfFrame;
+    if (!_scrollController.hasClients) return;
+    await _scrollController.animateTo(
+      _scrollController.position.maxScrollExtent,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOut,
+    );
+  }
+
+  Future<void> _refreshDrafts() async {
+    await _load();
+    if (!mounted) return;
+    await _jumpToBottom();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   Future<void> _create([AdminDraft? existing]) async {
@@ -433,7 +456,23 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
           floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
           body: _loading ? const Center(child: CircularProgressIndicator()) : RefreshIndicator(
             onRefresh: _load,
-            child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 190), children: [
+            child: ListView(controller: _scrollController, padding: const EdgeInsets.fromLTRB(16, 16, 16, 190), children: [
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _jumpToBottom,
+                    icon: const Icon(Icons.vertical_align_bottom_rounded),
+                    label: const Text('सबसे नीचे जाएँ'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _refreshDrafts,
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('Refresh'),
+                  ),
+                ],
+              ),
               const AdminGovernmentSchemesScreen(embedded: true),
               Container(
                 padding: const EdgeInsets.all(16),
