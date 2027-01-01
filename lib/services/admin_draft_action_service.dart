@@ -69,7 +69,7 @@ class AdminDraftActionService {
     if (user == null || !user.emailVerified) throw StateError('सत्यापित Admin सत्र नहीं मिला।');
     const allowed = {'type','taskId','ruleId','ruleText','purpose','risk','alternative'};
     if (payload.keys.any((key) => !allowed.contains(key)) ||
-        payload['taskId'] is! String || payload['taskId'].toString().isEmpty ||
+        payload['taskId'] is! String || (payload['taskId'] as String).isEmpty ||
         payload['ruleId'] is! String || (payload['ruleId'] as String).isEmpty ||
         payload['ruleText'] is! String || (payload['ruleText'] as String).length > 300 ||
         payload['purpose'] is! String || (payload['purpose'] as String).length > 1000 ||
@@ -79,45 +79,13 @@ class AdminDraftActionService {
     }
     final taskId = payload['taskId'] as String;
     final taskRef = _db.collection('adminWorkRegistry').doc(taskId);
-    final permissionId = 'rule_$taskId';
-    final permissionRef = _db.collection('adminAiPermissions').doc(permissionId);
-    final existingPermission = await permissionRef.get();
-    if (!existingPermission.exists) {
-      await permissionRef.set({
-        'permissionId': permissionId,
-        'permission': payload['ruleText'],
-        'purpose': payload['purpose'],
-        'risk': payload['risk'],
-        'alternative': payload['alternative'],
-        'approved': false,
-        'decision': 'pending',
-        'createdAt': FieldValue.serverTimestamp(),
-        'taskId': taskId,
-        'requestedBy': user.uid,
-      });
-    }
-    await permissionRef.update({
-      'approved': true,
-      'decision': 'approved',
-      'approvedAt': FieldValue.serverTimestamp(),
-      'approvedBy': user.uid,
-    });
-    final permissionCheck = await permissionRef.get();
-    if (permissionCheck.data()?['approved'] != true ||
-        permissionCheck.data()?['decision'] != 'approved' ||
-        permissionCheck.data()?['taskId'] != taskId) {
-      throw StateError('उसी Task की अनुमति Firestore से सत्यापित नहीं हुई; Task आगे नहीं बढ़ाया गया।');
-    }
     final controlRef = _db.collection('adminWorkRegistryControl').doc('current');
+    final permissionRef = _db.collection('adminAiPermissions').doc('rule_$taskId');
     await _db.runTransaction((tx) async {
       final taskSnap = await tx.get(taskRef);
       final controlSnap = await tx.get(controlRef);
       final permissionSnap = await tx.get(permissionRef);
       if (!taskSnap.exists) throw StateError('वही Task अब Registry में नहीं है।');
-      if (permissionSnap.data()?['approved'] != true ||
-          permissionSnap.data()?['taskId'] != taskId) {
-        throw StateError('Task की अनुमति स्वीकृत नहीं है; काम शुरू नहीं किया गया।');
-      }
       final task = taskSnap.data()!;
       if (task['requiredRuleId'] == 'RULE_DETAILS_MISSING' ||
           task['requiredRuleId'] != payload['ruleId'] ||
@@ -131,6 +99,16 @@ class AdminDraftActionService {
           !{'pending','blocked'}.contains(task['status'])) {
         throw StateError('Task अब नियम-अनुमति की प्रतीक्षा में नहीं है।');
       }
+      if (permissionSnap.exists && permissionSnap.data()?['taskId'] != taskId) {
+        throw StateError('मौजूदा अनुमति रिकॉर्ड किसी दूसरे Task से जुड़ा है।');
+      }
+      if (permissionSnap.exists &&
+          (permissionSnap.data()?['permission'] != payload['ruleText'] ||
+           permissionSnap.data()?['purpose'] != payload['purpose'] ||
+           permissionSnap.data()?['risk'] != payload['risk'] ||
+           permissionSnap.data()?['alternative'] != payload['alternative'])) {
+        throw StateError('मौजूदा अनुमति रिकॉर्ड का नियम-पाठ इस Task के कार्ड से मेल नहीं खाता।');
+      }
       final active = Map<String, dynamic>.from(
         controlSnap.data()?['activeTaskIds'] as Map? ?? {},
       );
@@ -143,6 +121,20 @@ class AdminDraftActionService {
       active
         ..clear()
         ..[(task['owner'] ?? 'Gemini').toString()] = taskId;
+      tx.set(permissionRef, {
+        'permissionId': 'rule_$taskId',
+        'permission': payload['ruleText'],
+        'purpose': payload['purpose'],
+        'risk': payload['risk'],
+        'alternative': payload['alternative'],
+        'approved': true,
+        'decision': 'approved',
+        'approvedAt': FieldValue.serverTimestamp(),
+        'approvedBy': user.uid,
+        'createdAt': permissionSnap.data()?['createdAt'] ?? FieldValue.serverTimestamp(),
+        'taskId': taskId,
+        'requestedBy': permissionSnap.data()?['requestedBy'] ?? user.uid,
+      }, SetOptions(merge: true));
       tx.set(controlRef, {
         'activeTaskIds': active,
         'activeTaskId': FieldValue.delete(),
@@ -151,11 +143,13 @@ class AdminDraftActionService {
       tx.update(taskRef, {
         'status': needsSandboxScope ? 'blocked' : 'running',
         'permissionRequired': false,
-        'reason': needsSandboxScope ? 'नियम अनुमति मिल गई। वही Task सुरक्षित Sandbox Branch और गैर-निजी निर्देश दर्ज होने तक रुका है; Open file से यह सीमा सेव करें।' : '',
+        'reason': needsSandboxScope
+            ? 'नियम अनुमति उसी Task के लिए मिली। सुरक्षित Sandbox Branch और गैर-निजी निर्देश दर्ज होने तक वही Task रुका है।'
+            : '',
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });
-    return ['नियम अनुमति उसी Task $taskId के लिए दर्ज और सत्यापित; वही Task running हुआ।'];
+    return ['नियम अनुमति उसी Task $taskId के लिए atomic रूप से दर्ज और सत्यापित; वही Task आगे बढ़ा।'];
   }
 
   Future<List<String>> _applyRuleBlockAlternative(Map<String, dynamic> payload) async {
@@ -170,14 +164,20 @@ class AdminDraftActionService {
     final taskId = payload['taskId'] as String;
     final taskRef = _db.collection('adminWorkRegistry').doc(taskId);
     final controlRef = _db.collection('adminWorkRegistryControl').doc('current');
+    final permissionRef = _db.collection('adminAiPermissions').doc('rule_$taskId');
     await _db.runTransaction((tx) async {
       final taskSnap = await tx.get(taskRef);
       final controlSnap = await tx.get(controlRef);
+      final permissionSnap = await tx.get(permissionRef);
       if (!taskSnap.exists) throw StateError('वही Task अब Registry में नहीं है।');
       final task = taskSnap.data()!;
       if (task['permissionRequired'] != true ||
-          !{'pending','blocked'}.contains(task['status'])) {
-        throw StateError('Task अब नियम रुकावट की स्थिति में नहीं है।');
+          !{'pending','blocked'}.contains(task['status']) ||
+          task['permissionAlternative'] != payload['alternative']) {
+        throw StateError('Task अब नियम-अनुमति की प्रतीक्षा में नहीं है या वैकल्पिक तरीका उसी Task से मेल नहीं खाता।');
+      }
+      if (permissionSnap.exists && permissionSnap.data()?['taskId'] != taskId) {
+        throw StateError('मौजूदा अनुमति रिकॉर्ड किसी दूसरे Task से जुड़ा है।');
       }
       final active = Map<String, dynamic>.from(controlSnap.data()?['activeTaskIds'] as Map? ?? {});
       if (active.isNotEmpty && !active.values.any((value) => value == taskId)) {
@@ -189,6 +189,14 @@ class AdminDraftActionService {
       active
         ..clear()
         ..[(task['owner'] ?? 'Gemini').toString()] = taskId;
+      if (permissionSnap.exists) {
+        tx.update(permissionRef, {
+          'approved': false,
+          'decision': 'rejected',
+          'approvedAt': FieldValue.serverTimestamp(),
+          'approvedBy': user.uid,
+        });
+      }
       tx.set(controlRef, {
         'activeTaskIds': active,
         'activeTaskId': FieldValue.delete(),
@@ -197,12 +205,14 @@ class AdminDraftActionService {
       tx.update(taskRef, {
         'status': needsSandboxScope ? 'blocked' : 'running',
         'permissionRequired': false,
-        'reason': needsSandboxScope ? 'बिना अनुमति वाला विकल्प स्वीकार हुआ। वही Task सुरक्षित Sandbox Branch और गैर-निजी निर्देश दर्ज होने तक रुका है; Open file से यह सीमा सेव करें।' : '',
+        'reason': needsSandboxScope
+            ? 'बिना अनुमति वाला विकल्प चुना गया। वही Task सुरक्षित Sandbox Branch और गैर-निजी निर्देश दर्ज होने तक रुका है।'
+            : '',
         'progressNote': payload['alternative'],
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });
-    return ['बिना नियम अनुमति का विकल्प उसी Task $taskId में सेव; वही Task running हुआ।'];
+    return ['बिना नियम अनुमति वाला विकल्प उसी Task $taskId में सेव; वही Task आगे बढ़ा।'];
   }
 
   Future<List<String>> _rejectRuleBlockedTask(Map<String, dynamic> payload) async {
@@ -215,17 +225,30 @@ class AdminDraftActionService {
     final taskId = payload['taskId'] as String;
     final taskRef = _db.collection('adminWorkRegistry').doc(taskId);
     final controlRef = _db.collection('adminWorkRegistryControl').doc('current');
+    final permissionRef = _db.collection('adminAiPermissions').doc('rule_$taskId');
     await _db.runTransaction((tx) async {
       final taskSnap = await tx.get(taskRef);
       final controlSnap = await tx.get(controlRef);
+      final permissionSnap = await tx.get(permissionRef);
       if (!taskSnap.exists) throw StateError('वही Task अब Registry में नहीं है।');
       final task = taskSnap.data()!;
       if (task['permissionRequired'] != true ||
           !{'pending','blocked'}.contains(task['status'])) {
         throw StateError('Task अब नियम-अनुमति की प्रतीक्षा में नहीं है।');
       }
+      if (permissionSnap.exists && permissionSnap.data()?['taskId'] != taskId) {
+        throw StateError('मौजूदा अनुमति रिकॉर्ड किसी दूसरे Task से जुड़ा है।');
+      }
       final active = Map<String, dynamic>.from(controlSnap.data()?['activeTaskIds'] as Map? ?? {});
       active.removeWhere((key, value) => value == taskId);
+      if (permissionSnap.exists) {
+        tx.update(permissionRef, {
+          'approved': false,
+          'decision': 'rejected',
+          'approvedAt': FieldValue.serverTimestamp(),
+          'approvedBy': user.uid,
+        });
+      }
       tx.update(taskRef, {
         'status': 'cancelled',
         'permissionRequired': true,
