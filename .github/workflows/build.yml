@@ -47,6 +47,10 @@ jobs:
         run: |
           node --check scripts/agent_provider_config.mjs
           node scripts/test_agent_provider_config.mjs
+      - name: Validate Free Agent API failover runtime
+        run: |
+          node --check scripts/agent_provider_runtime.mjs
+          node scripts/test_agent_provider_runtime.mjs
 
       - name: Setup Java 25 for Firebase Emulator
         uses: actions/setup-java@v4
