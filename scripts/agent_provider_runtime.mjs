@@ -194,7 +194,7 @@ export async function runAgentFailover({
       await saveCheckpoint({
         status: packetIndex === packets.length ? 'waiting-for-admin' : 'in-progress',
         nextProviderIndex: 0, nextPacketIndex: packetIndex,
-        resultSummary: outputs.join('\n').slice(0, 3000),
+        resultSummary: outputs.join('\n').slice(0, 20000),
         history: history.slice(-100),
       });
       completedPacket = true;
@@ -212,7 +212,7 @@ export async function runAgentFailover({
   return {
     status: 'completed',
     provider: history.filter((item) => item.status === 'completed').at(-1)?.provider || null,
-    output: outputs.join('\n').slice(0, 3000),
+    output: outputs.join('\n').slice(0, 20000),
     history,
     packetCount: packets.length,
     createsNewTask: false,
