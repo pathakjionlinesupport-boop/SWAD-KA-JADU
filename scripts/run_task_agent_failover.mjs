@@ -31,7 +31,8 @@ const latestSnap = await taskRef.collection('checkpoints').orderBy('sequence', '
 const latest = latestSnap.empty ? null : latestSnap.docs[0].data();
 const startIndex = latest?.lastError === 'waiting-for-quota' || latest?.lastError === 'waiting-for-secret'
   ? Math.max(0, PROVIDER_ORDER.findIndex((provider) => provider.id === latest.nextAgent)) : 0;
-const candidateNextStep = typeof latest?.nextStep === 'string' ? latest.nextStep.slice(0, 1000) : '';\nconst safeNextStep = /customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\\bpin\\b|payment|secret|token/i.test(candidateNextStep) ? '' : candidateNextStep;
+const candidateNextStep = typeof latest?.nextStep === 'string' ? latest.nextStep.slice(0, 1000) : '';
+const safeNextStep = /customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\bpin\b|payment|secret|token/i.test(candidateNextStep) ? '' : candidateNextStep;
 const safeInstruction = typeof task.agentSafeInstruction === 'string' ? task.agentSafeInstruction.trim() : '';
 const input = [
   'SAFE TASK INSTRUCTION (Admin-approved; no private Task record): ' + safeInstruction,
