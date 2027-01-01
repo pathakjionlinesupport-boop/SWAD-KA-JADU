@@ -79,12 +79,22 @@ export async function runAgentFailover({
       continue;
     }
     if (!response.ok) {
-      return { status: 'blocked', provider: provider.id, httpStatus: response.status, history };
+      const blocked = { nextProviderIndex: index, status: 'blocked', history: [...history, { provider: provider.id, status: 'blocked', httpStatus: response.status }] };
+      await saveCheckpoint(blocked);
+      return { status: 'blocked', provider: provider.id, httpStatus: response.status, history: blocked.history };
     }
     let data;
-    try { data = JSON.parse(body); } catch { return { status: 'blocked', provider: provider.id, reason: 'invalid-json', history }; }
+    try { data = JSON.parse(body); } catch {
+      const blocked = { nextProviderIndex: index, status: 'blocked', history: [...history, { provider: provider.id, status: 'invalid-json' }] };
+      await saveCheckpoint(blocked);
+      return { status: 'blocked', provider: provider.id, reason: 'invalid-json', history: blocked.history };
+    }
     const output = request.extract(data);
-    if (!String(output || '').trim()) return { status: 'blocked', provider: provider.id, reason: 'empty-response', history };
+    if (!String(output || '').trim()) {
+      const blocked = { nextProviderIndex: index, status: 'blocked', history: [...history, { provider: provider.id, status: 'empty-response' }] };
+      await saveCheckpoint(blocked);
+      return { status: 'blocked', provider: provider.id, reason: 'empty-response', history: blocked.history };
+    }
     const done = { nextProviderIndex: 0, resultSummary: String(output).slice(0, 3000), history: [...history, { provider: provider.id, status: 'completed' }] };
     await saveCheckpoint(done);
     return { status: 'completed', provider: provider.id, output, history: done.history };
