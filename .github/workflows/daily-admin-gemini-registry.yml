@@ -92,7 +92,7 @@ jobs:
           echo "Audit writes are restricted to localAdminDrafts; Work Registry changes require explicit Admin Accept." >> "$GITHUB_STEP_SUMMARY"
 
   registry-monitor:
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref_name != 'fix/rule27-work-registry-recovery')
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
