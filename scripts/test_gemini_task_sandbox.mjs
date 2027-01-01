@@ -3,6 +3,18 @@ import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { createTaskSandbox } from './prepare_gemini_task_sandbox.mjs';
+import { readFile as readSource } from 'node:fs/promises';
+
+const runner = await readSource(new URL('./run_gemini_task_sandbox.mjs', import.meta.url), 'utf8');
+assert.match(runner, /@google\\/gemini-cli@latest/);
+assert.match(runner, /cwd: sandbox/);
+assert.match(runner, /EVENT_HEAD_BRANCH/);
+assert.match(runner, /task\.branch !== taskBranch/);
+assert.match(runner, /GEMINI_API_KEY: apiKey/);
+assert.doesNotMatch(runner, /FIREBASE_SERVICE_ACCOUNT_JSON:\s*apiKey/);
+assert.match(runner, /git push origin main && git merge main/);
+assert.match(runner, /run_shell_command/);
+assert.match(runner, /copyFile\(path\.join\(sandbox, relative\), destination\)/);
 
 const root = await mkdtemp(path.join(os.tmpdir(), 'task-source-'));
 const target = await mkdtemp(path.join(os.tmpdir(), 'task-sandbox-'));
