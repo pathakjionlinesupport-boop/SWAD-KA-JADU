@@ -189,7 +189,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
           'fileHistory':history,'updatedAt':FieldValue.serverTimestamp()});
         tx.set(control,{'activeTaskIds':active,'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
       });
-      if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Task marked blocked.':'काम अटका दर्ज हुआ।')));
+      if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Task marked blocked.':'काम अटका दर्ज हुआ। जिम्मेदारी नहीं बदली गई।')));
     }catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('अटका दर्ज नहीं हुआ: $e')));}
     reason.dispose();tried.dispose();
   }
