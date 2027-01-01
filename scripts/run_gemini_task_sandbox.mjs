@@ -45,7 +45,7 @@ if (task.status !== 'blocked' || task.agentWaitReason !== 'waiting-for-admin' ||
 const safeInstruction = typeof task.agentSafeInstruction === 'string' ? task.agentSafeInstruction.trim() : '';
 const workerProposal = typeof task.agentWorkerProposal === 'string' ? task.agentWorkerProposal.trim() : '';
 const privatePattern = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\+?\d[\d\s().-]{8,}\d|\b\d{12}\b|\b(?:otp|pin|password|api key|secret|token|upi|payment|bank account)\s*[:=]?\s*\S+|\b(?:sk-[A-Za-z0-9]{16,}|AIza[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,})\b/i;
-if (!safeInstruction || safeInstruction.length > 2000 || !workerProposal || workerProposal.length > 3000 || privatePattern.test(safeInstruction) || privatePattern.test(workerProposal)) {
+if (!safeInstruction || safeInstruction.length > 2000 || !workerProposal || workerProposal.length > 3000 || !/(^diff --git|^--- a\\/|^@@ )/m.test(workerProposal) || privatePattern.test(safeInstruction) || privatePattern.test(workerProposal)) {
   await wait('No explicit non-private agentSafeInstruction; no private Task details were sent to Gemini');
 }
 const approvedPaths = Array.isArray(task.sourcePaths) ? task.sourcePaths : [];
