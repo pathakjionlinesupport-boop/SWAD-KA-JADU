@@ -95,7 +95,7 @@ export async function runAgentFailover({
       await saveCheckpoint(blocked);
       return { status: 'blocked', provider: provider.id, reason: 'empty-response', history: blocked.history };
     }
-    const done = { nextProviderIndex: 0, resultSummary: String(output).slice(0, 3000), history: [...history, { provider: provider.id, status: 'completed' }] };
+    const done = { nextProviderIndex: PROVIDER_ORDER.length, status: 'waiting-for-admin', resultSummary: String(output).slice(0, 3000), history: [...history, { provider: provider.id, status: 'completed' }] };
     await saveCheckpoint(done);
     return { status: 'completed', provider: provider.id, output, history: done.history };
   }
