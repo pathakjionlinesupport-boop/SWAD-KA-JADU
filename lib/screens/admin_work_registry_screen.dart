@@ -57,8 +57,8 @@ class AdminWorkRegistryScreen extends StatelessWidget {
     return raw;
   }
   String _labelFor(String s, bool english) => english
-      ? switch(s){'running'=>'Running','partial'=>'Partly done','done'=>'Completed','blocked'=>'Blocked',_=>'Pending'}
-      : switch(s){'running'=>'चल रहा है','partial'=>'आधा हुआ','done'=>'हो गया','blocked'=>'अटका है',_=>'बाकी है'};
+      ? switch(s){'running'=>'Running','partial'=>'Partly done','done'=>'Completed','blocked'=>'Blocked','cancelled'=>'Cancelled',_=>'Pending'}
+      : switch(s){'running'=>'चल रहा है','partial'=>'आधा हुआ','done'=>'हो गया','blocked'=>'अटका है','cancelled'=>'रद्द / समाप्त',_=>'बाकी है'};
   String _priorityLabelFor(dynamic value, bool english) => english
       ? switch((value??'medium').toString()){'high'=>'High','medium'=>'Medium','low'=>'Low',_=>'Medium'}
       : switch((value??'medium').toString()){'high'=>'बहुत जरूरी','medium'=>'सामान्य','low'=>'कम जरूरी',_=>'सामान्य'};
