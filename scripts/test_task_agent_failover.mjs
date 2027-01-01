@@ -14,6 +14,6 @@ assert.match(source, /SAFE TASK INSTRUCTION/);
 assert.doesNotMatch(source, /task\.title|task\.details/);
 assert.match(source, /waiting-for-safe-instruction/);
 assert.match(source, /agent-handoff/);
-assert.ok(source.includes('latest?.nextAgent'));
+assert.ok(source.includes('latest.nextAgent'));
 assert.match(source, /status: 'blocked'/);
 console.log('Firestore Task checkpoint adapter contract tests passed.');
