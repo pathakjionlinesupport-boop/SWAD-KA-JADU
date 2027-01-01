@@ -139,10 +139,10 @@ class AdminWorkRegistryScreen extends StatelessWidget {
         if(!current.exists)throw StateError('काम उपलब्ध नहीं है।');
         final d=current.data()!, owner=(d['owner']??'Admin').toString();
         final active=Map<String,dynamic>.from(lock.data()?['activeTaskIds'] as Map? ?? {});
-        if((active[owner]??'')!=doc.id)throw StateError('यह फाइल इस कर्मचारी के नाम पर खुली नहीं है।');
+        if(!active.values.any((value)=>value==doc.id))throw StateError('यह Task वैश्विक लॉक में सक्रिय नहीं है।');
         final history=List<Map<String,dynamic>>.from((d['fileHistory'] as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
         history.add({'action':'फाइल बंद की','at':Timestamp.now(),'by':FirebaseAuth.instance.currentUser?.uid??'Admin','reason':'अभी के लिए काम रोका','जुड़ी जानकारी':note.text.trim()});
-        active.remove(owner);
+        active.removeWhere((key,value)=>value==doc.id);
         final sequence=history.length;
         final checkpointRef=doc.reference.collection('checkpoints').doc('cp-${sequence.toString().padLeft(6,'0')}');
         tx.set(checkpointRef,{'taskId':doc.id,'sequence':sequence,'summary':note.text.trim(),'nextStep':note.text.trim(),
@@ -172,10 +172,10 @@ class AdminWorkRegistryScreen extends StatelessWidget {
         if(!current.exists)throw StateError('काम उपलब्ध नहीं है।');
         final d=current.data()!, owner=(d['owner']??'Admin').toString();
         final active=Map<String,dynamic>.from(lock.data()?['activeTaskIds'] as Map? ?? {});
-        if((active[owner]??'')!=doc.id || d['fileOpen']!=true) throw StateError(english?'This task file is not open.':'यह काम की फाइल खुली नहीं है।');
+        if(!active.values.any((value)=>value==doc.id) || d['fileOpen']!=true) throw StateError(english?'This task file is not open.':'यह काम की फाइल खुली नहीं है।');
         final history=List<Map<String,dynamic>>.from((d['fileHistory'] as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
         history.add({'action':'काम पूरा किया','at':Timestamp.now(),'by':FirebaseAuth.instance.currentUser?.uid??'Admin','reason':'पूरा होने का विवरण दर्ज किया','जुड़ी जानकारी':evidence.text.trim()});
-        active.remove(owner);
+        active.removeWhere((key,value)=>value==doc.id);
         tx.update(doc.reference,{'status':'done','fileOpen':false,'progressPercent':100,'evidence':evidence.text.trim(),'progressNote':evidence.text.trim(),'completedAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp(),'fileHistory':history});
         tx.set(control,{'activeTaskIds':active,'activeTaskId':FieldValue.delete(),'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
       });
@@ -202,7 +202,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
         final active=Map<String,dynamic>.from(lock.data()?['activeTaskIds'] as Map? ?? {});
         final history=List<Map<String,dynamic>>.from((d['fileHistory'] as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
         history.add({'action':'काम अटका दर्ज किया','at':Timestamp.now(),'by':FirebaseAuth.instance.currentUser?.uid??'Admin','reason':reason.text.trim(),'जुड़ी जानकारी':tried.text.trim()});
-        active.remove(owner);
+        active.removeWhere((key,value)=>value==doc.id);
         tx.update(doc.reference,{'status':'blocked','fileOpen':false,'reason':reason.text.trim(),'lastTriedAt':FieldValue.serverTimestamp(),
           'firstBlockedAt':d['firstBlockedAt']??FieldValue.serverTimestamp(),'attempts':FieldValue.arrayUnion([{'action':'blocked','reason':reason.text.trim(),'tried':tried.text.trim(),'date':DateTime.now().toIso8601String()}]),
           'fileHistory':history,'updatedAt':FieldValue.serverTimestamp()});
