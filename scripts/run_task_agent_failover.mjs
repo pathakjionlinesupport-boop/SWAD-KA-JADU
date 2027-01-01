@@ -62,7 +62,25 @@ const context = [
 const contextBytes = Buffer.byteLength(context, 'utf8');
 const packetBudget = 8000 - contextBytes - 100;
 if (packetBudget < 512) {
-  console.log('TASK_AGENT_FAILOVER ' + JSON.stringify({ taskLinked: true, taskCreated: false, status: 'waiting-for-smaller-safe-packet' }));
+  const prior = await taskRef.collection('checkpoints').orderBy('sequence', 'desc').limit(1).get();
+  const sequence = (prior.empty ? 0 : Number(prior.docs[0].data().sequence || 0)) + 1;
+  await taskRef.collection('checkpoints').add({
+    taskId, sequence,
+    summary: 'Safe Task context is too large for the 8,000-byte packet limit; no private data was sent.',
+    nextStep: 'Admin must shorten the safe instruction or reduce approved paths; same Task only.',
+    filesChanged: [], testsPassed: [], testsFailed: [],
+    buildNumber: 'not-run', buildStatus: 'not-run',
+    lastError: 'waiting-for-safe-instruction',
+    currentAgent: 'Gemini Manager', nextAgent: 'Admin',
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  await taskRef.update({
+    status: 'blocked',
+    agentWaitReason: 'waiting-for-safe-instruction',
+    reason: 'सुरक्षित निर्देश और स्वीकृत paths 8,000-byte packet सीमा में नहीं समा रहे। केवल उसी Task का सुरक्षित विवरण छोटा करें; निजी जानकारी नहीं भेजी गई।',
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  console.log('TASK_AGENT_FAILOVER ' + JSON.stringify({ taskLinked: true, taskCreated: false, status: 'waiting-for-safe-instruction' }));
   process.exit(0);
 }
 const payloadChunks = [];
