@@ -286,7 +286,9 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
   }
 
   Future<void> _reject(AdminDraft draft) async {
-    final confirmed = await showDialog<bool>(
+    final isRuleBlocked = draft.actionPayload?['type'] == 'approve_rule_block_permission' ||
+        draft.actionPayload?['type'] == 'apply_rule_block_alternative';
+    final confirmed = isRuleBlocked ? true : await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Draft को कूड़ादान में भेजें?'),
