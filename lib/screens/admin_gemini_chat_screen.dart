@@ -10,6 +10,8 @@ import '../services/gemini_api_service.dart';
 import '../services/ai_command_orchestrator.dart' show AiCommandOrchestrator;
 import '../services/admin_draft_store.dart';
 import '../services/intelligent_diary_service.dart';
+import '../services/platform_catalogue_service.dart';
+import '../services/app_settings.dart';
 import '../services/auth_link_inbox.dart';
 import '../services/owner_security_service.dart';
 import '../ai/ai_provider_defaults.dart';
@@ -174,6 +176,92 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   }
 
 
+
+  Future<Map<String, dynamic>> _readOnlyAppContext() async {
+    final missing = <String>[];
+    final context = <String, dynamic>{};
+    try {
+      final snapshot = await FirebaseFirestore.instance
+          .collection('adminWorkRegistry').orderBy('updatedAt', descending: true).get();
+      final unique = <String, Map<String, dynamic>>{};
+      for (final doc in snapshot.docs) {
+        final data = doc.data();
+        final group = (data['duplicateGroupId'] ?? data['workGroupId'] ?? data['canonicalWorkId'] ?? '').toString().trim();
+        final title = (data['title'] ?? '').toString().toLowerCase()
+            .replaceAll(RegExp(r'[^a-z0-9\\u0900-\\u097f]+'), ' ').trim();
+        final key = group.isNotEmpty ? 'group:' + group : (title.isEmpty ? 'record:' + doc.id : 'title:' + title);
+        unique.putIfAbsent(key, () => data);
+      }
+      final tasks = unique.values.toList();
+      final done = tasks.where((d) => d['status'] == 'done' &&
+          d['evidence'] is String && (d['evidence'] as String).trim().isNotEmpty).length;
+      context['काम की सूची'] = {
+        'कुल अलग-अलग काम': tasks.length,
+        'पूरे': done,
+        'बाकी': tasks.length - done,
+        'स्थिति': {
+          'चल रहे': tasks.where((d) => d['status'] == 'running').length,
+          'अटके': tasks.where((d) => d['status'] == 'blocked').length,
+          'बाकी शुरू नहीं हुए': tasks.where((d) => !['done', 'running', 'blocked'].contains(d['status'])).length,
+        },
+      };
+    } catch (e) { missing.add('काम की सूची: ' + e.toString()); }
+    try {
+      final entries = await IntelligentDiaryService.instance.readRecent(limit: 1);
+      context['पिछली डायरी'] = entries.isEmpty ? 'कोई पिछली प्रविष्टि उपलब्ध नहीं' : {
+        'कब': (entries.first['createdAt'] ?? entries.first['createdAtLocal'] ?? 'समय दर्ज नहीं').toString(),
+        'काम': (entries.first['action'] ?? 'विवरण नहीं').toString(),
+        'स्थिति': (entries.first['status'] ?? 'दर्ज नहीं').toString(),
+        'नतीजा': (entries.first['result'] ?? 'दर्ज नहीं').toString(),
+      };
+    } catch (e) { missing.add('डायरी: ' + e.toString()); }
+    try {
+      final services = await PlatformCatalogueService.instance.watchServices()
+          .first.timeout(const Duration(seconds: 12));
+      context['सेवाएँ'] = {
+        'कुल': services.length,
+        'नाम': services.map((s) => s.name).toList(),
+        'स्थिति': services.map((s) => s.name + ': ' + (s.enabled ? 'चालू' : 'बंद')).toList(),
+      };
+    } catch (e) { missing.add('सेवाएँ: ' + e.toString()); }
+    try {
+      await AppSettings.instance.load();
+      context['ऐप सेटिंग'] = {
+        'पढ़ी गई सेटिंग': [
+          'भाषा: ' + AppSettings.instance.language.value,
+          'देश: ' + AppSettings.instance.countryName.value + ' (' + AppSettings.instance.country.value + ')',
+          'मुद्रा: ' + AppSettings.instance.currencyCode.value,
+          'शहर: ' + (AppSettings.instance.city.value.isEmpty ? 'दर्ज नहीं' : AppSettings.instance.city.value),
+          'रंग रूप: ' + AppSettings.instance.themeMode.value,
+          'स्वागत पूरा: ' + (AppSettings.instance.welcomeCompleted ? 'हाँ' : 'नहीं'),
+        ],
+      };
+    } catch (e) { missing.add('ऐप सेटिंग: ' + e.toString()); }
+    context['पढ़ने में असमर्थ'] = missing;
+    context['सख्त सीमा'] = 'यह जानकारी केवल पढ़ी गई है। किसी सूची, डायरी, सेवा या सेटिंग में कोई बदलाव नहीं किया गया।';
+    return context;
+  }
+
+  Future<void> _createActualDraftCard(String answer, Map<String, dynamic> appContext) async {
+    final now = DateTime.now();
+    final date = now.day.toString().padLeft(2, '0') + '-' +
+        now.month.toString().padLeft(2, '0') + '-' + now.year.toString();
+    final facts = const JsonEncoder.withIndent('  ').convert(appContext);
+    final details = 'तारीख: ' + date + '\\n\\nजेमिनी का जवाब:\\n' + answer +
+        '\\n\\nऐप से पढ़ी जानकारी:\\n' + facts;
+    await AdminDraftStore.instance.add(AdminDraft(
+      id: 'proof_' + now.microsecondsSinceEpoch.toString(),
+      title: 'काम सूची और ऐप जानकारी — ' + date,
+      details: details,
+      category: 'ऐप जानकारी',
+      cost: 'कोई खर्च नहीं',
+      costType: 'none',
+      createdAt: now,
+      status: 'pending',
+      agentName: 'जेमिनी',
+    ));
+  }
+
   Future<void> _send() async {
     final prompt = _input.text.trim();
     if (prompt.isEmpty || _sending || !_loaded) return;
@@ -210,14 +298,29 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
             'text': 'कमांड पूरी नहीं हुई: ' + (result.error ?? 'अज्ञात त्रुटि')}));
         }
       } else {
-        final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
+
+        final appContext = await _readOnlyAppContext();
+        final answer = await GeminiApiService.instance.sendTextOnlyMessage(
+          'ऐप के अंदर से अभी पढ़ी गई जानकारी नीचे दी है। इसे केवल पढ़ने के लिए मानें; कोई बदलाव न करें। ' +
+          'जहाँ पढ़ने में असमर्थता लिखी है वहाँ अनुमान न लगाएँ। उपयोगकर्ता को केवल साफ हिंदी में जवाब दें। ' +
+          'यदि उपयोगकर्ता ने काम सूची/कार्ड बनाने को कहा है तो नीचे दी गई वास्तविक गिनती और स्थिति के आधार पर कार्ड सामग्री दें।\\n\\n' +
+          'ऐप की वास्तविक जानकारी:\\n' + const JsonEncoder.withIndent('  ').convert(appContext) +
+          '\\n\\nउपयोगकर्ता का सवाल:\\n' + prompt,
+        );
+        final wantsCard = RegExp(r'(काम\\s*की\\s*सूची|काम\\s*सूची|कार्य\\s*सूची|ड्राफ्ट|कार्ड|सूची\\s*बनाओ|सूची\\s*बनाएं|list|draft)', caseSensitive: false).hasMatch(prompt);
+        final claimsCard = RegExp(r'(ड्राफ्ट\\s*बॉक्स|कार्ड\\s*(बना|तैयार|भेज)|draft\\s*box)', caseSensitive: false).hasMatch(answer);
+        var cardCreated = false;
+        if (wantsCard || claimsCard) {
+          await _createActualDraftCard(answer, appContext);
+          cardCreated = true;
+        }
         await IntelligentDiaryService.instance.record(
           action: 'Admin general chat answered',
           how: 'PIN-free informational Gemini conversation; message content is not copied into diary',
           why: 'Admin ने जानकारी / मार्गदर्शन माँगा',
           result: 'जवाब तैयार करके चैट में दिखाया गया।',
           status: 'success', workDone: 1, workRemaining: 0, actor: 'Intelligent');
-        if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
+        if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer + (cardCreated ? '\\n\\nआज की तारीख का असली कार्ड Smart Draft Box में जोड़ दिया गया है।' : '')}));
       }
     } catch (error) {
       try {
