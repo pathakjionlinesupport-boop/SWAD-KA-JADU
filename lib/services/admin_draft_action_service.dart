@@ -190,7 +190,7 @@ class AdminDraftActionService {
       final needsSandboxScope = task['owner'] == 'Gemini' &&
           ((task['branch'] ?? '').toString().isEmpty || alternativeInstruction.isEmpty);
       if (alternativeInstruction.length > 2000 ||
-          RegExp(r'[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\+?\d[\d\s().-]{8,}\d|\b\d{12}\b|\b(?:otp|pin|password|api key|secret|token)\s*[:=]\s*\S+', caseSensitive: false).hasMatch(alternativeInstruction)) {
+          RegExp(r'[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\+?\d[\d\s().-]{8,}\d|\b\d{12}\b|\b(?:otp|pin|password|api key|secret|token|service[_-]?account[_-]?json|private[_-]?key)\s*[:=]\s*\S+', caseSensitive: false).hasMatch(alternativeInstruction)) {
         throw StateError('वैकल्पिक निर्देश में निजी जानकारी या असुरक्षित आकार है।');
       }
       active
