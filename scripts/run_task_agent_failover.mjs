@@ -46,12 +46,12 @@ let sequence = Number(latest?.sequence || 0);
 const saveCheckpoint = async (state) => {
   sequence += 1;
   const nextIndex = Number(state.nextProviderIndex || 0);
-  const waiting = ['waiting-for-quota','waiting-for-secret','waiting-for-safe-instruction','blocked'].includes(state.status) || nextIndex >= PROVIDER_ORDER.length;
+  const waiting = ['waiting-for-quota','waiting-for-secret','waiting-for-safe-instruction','waiting-for-admin','blocked'].includes(state.status) || nextIndex >= PROVIDER_ORDER.length;
   const next = waiting ? 'wait-for-admin' : (nextIndex < PROVIDER_ORDER.length ? PROVIDER_ORDER[nextIndex].id : 'wait-for-admin');
   const checkpoint = {
     taskId, sequence,
     summary: typeof state.resultSummary === 'string' && !/customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\bpin\b|payment|secret|token/i.test(state.resultSummary) ? state.resultSummary.slice(0, 3000) : 'Agent response held or failover state saved; no private record data copied.',
-    nextStep: waiting ? 'Task paused; resume the same Task when an eligible Agent credential/quota is available.' : 'Continue the same Task with the next configured Agent.',
+    nextStep: state.status === 'waiting-for-admin' ? 'Agent result is saved in this same Task checkpoint; Admin review is required before the same Task resumes.' : (waiting ? 'Task paused; resume the same Task when an eligible Agent credential/quota is available.' : 'Continue the same Task with the next configured Agent.'),
     filesChanged: [], testsPassed: [], testsFailed: [],
     buildNumber: 'not-run', buildStatus: 'not-run',
     lastError: waiting ? String(state.status || 'waiting-for-quota') : '',
@@ -62,7 +62,7 @@ const saveCheckpoint = async (state) => {
   if (waiting) {
     await taskRef.update({
       status: 'blocked',
-      reason: state.status === 'waiting-for-safe-instruction' ? 'बाहरी Agent को भेजने के लिए Admin द्वारा अनुमोदित सुरक्षित निर्देश नहीं मिला। Task उसी ID पर प्रतीक्षा में है; कोई निजी विवरण साझा नहीं हुआ।' : 'सभी उपलब्ध Free Agents की API Key या सीमा उपलब्ध नहीं है। वही Task प्रतीक्षा में है; नया Task नहीं बनाया गया।',
+      reason: state.status === 'waiting-for-safe-instruction' ? 'बाहरी Agent को भेजने के लिए Admin द्वारा अनुमोदित सुरक्षित निर्देश नहीं मिला। Task उसी ID पर प्रतीक्षा में है; कोई निजी विवरण साझा नहीं हुआ।' : (state.status === 'waiting-for-admin' ? 'Agent का परिणाम उसी Task के Checkpoint में सुरक्षित है। Admin समीक्षा तक वही Task रुका है; नया Task नहीं बनाया गया।' : (state.status === 'blocked' ? 'Agent से सुरक्षित उत्तर नहीं मिला। वही Task Admin समीक्षा की प्रतीक्षा में है; नया Task नहीं बनाया गया।' : 'सभी उपलब्ध Free Agents की API Key या सीमा उपलब्ध नहीं है। वही Task प्रतीक्षा में है; नया Task नहीं बनाया गया।')),
       updatedAt: FieldValue.serverTimestamp(),
     });
   }
