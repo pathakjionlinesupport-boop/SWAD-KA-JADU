@@ -44,11 +44,11 @@ const runId = String(process.env.GITHUB_RUN_ID || 'unknown');
 const runNumber = String(process.env.BUILD_RUN_NUMBER || 'unknown');
 const draftId = createHash('sha256').update('build-failure|' + runId + '|' + taskId).digest('hex').slice(0, 32);
 const file = textField('file', 'Log में एक निश्चित source file नहीं मिली.', 300);
-const error = textField('error', 'Gemini ने Log से निश्चित Error field नहीं निकाली.', 1000);
-const logEvidence = textField('logEvidence', 'Build job log का विश्लेषण हुआ; exact excerpt उपलब्ध नहीं निकला.', 1000);
-const attempts = textField('attempts', 'इस recovery run में कोई code edit नहीं किया गया; Gemini CLI read-only mode में है.', 800);
-const blocker = textField('blocker', 'स्वचालित source edit/commit अधिकार इस recovery workflow में सक्षम नहीं हैं.', 800);
-const solution = textField('solution', 'Admin समीक्षा के बाद उसी Task में सुरक्षित सुधार, संबंधित Test और नया Build चलाएँ.', 1000);
+const error = textField('error', 'Gemini ने Log से निश्चित Error field नहीं निकाली.', 5000);
+const logEvidence = textField('logEvidence', 'Build job log का विश्लेषण हुआ; exact excerpt उपलब्ध नहीं निकला.', 6000);
+const attempts = textField('attempts', 'इस recovery run में कोई code edit नहीं किया गया; Gemini CLI read-only mode में है.', 2000);
+const blocker = textField('blocker', 'स्वचालित source edit/commit अधिकार इस recovery workflow में सक्षम नहीं हैं.', 2000);
+const solution = textField('solution', 'Admin समीक्षा के बाद उसी Task में सुरक्षित सुधार, संबंधित Test और नया Build चलाएँ.', 2000);
 const details = [
   'Build run: #' + runNumber + ' (run ID ' + runId + ')',
   'Task: existing Master Work List Task; no new Task created.',
