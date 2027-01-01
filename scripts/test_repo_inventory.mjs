@@ -41,7 +41,7 @@ try {
   assert.deepEqual(manifest.changedPaths, ['lib/a.dart', 'lib/c.dart']);
   assert.deepEqual(manifest.deletedPaths, []);
 
-  manifest = runInventory();
+  manifest = await runInventory();
   assert.deepEqual(manifest.changedPaths, []);
   assert.deepEqual(manifest.deletedPaths, []);
 
