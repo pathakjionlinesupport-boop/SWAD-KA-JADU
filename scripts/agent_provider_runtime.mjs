@@ -74,7 +74,7 @@ export async function runAgentFailover({
     if (quotaExhausted(response.status, body)) {
       quotaBlocked += 1;
       const next = { nextProviderIndex: index + 1, history: [...history, { provider: provider.id, status: 'quota-exhausted' }] };
-      await saveCheckpoint(next);
+      if (index + 1 < PROVIDER_ORDER.length) await saveCheckpoint(next);
       history.push({ provider: provider.id, status: 'quota-exhausted' });
       continue;
     }
