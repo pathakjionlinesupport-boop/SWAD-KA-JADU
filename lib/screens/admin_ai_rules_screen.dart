@@ -60,7 +60,19 @@ SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
   Future<void> _load() async {
     final english = Localizations.localeOf(context).languageCode == 'en';
     try {
-      final user = FirebaseAuth.instance.currentUser;
+      var user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        await user.reload();
+        user = FirebaseAuth.instance.currentUser;
+        if (user != null && user.emailVerified) {
+          // Refresh the Firebase claims after the local fingerprint unlock so
+          // Firestore sees the verified owner Gmail used by its Admin rules.
+          await user.getIdToken(true);
+        }
+      }
+      const approvedAdminEmails = {'swadkajaaduindia@gmail.com', 'pathakjionlinesupport@gmail.com'};
+      final verifiedAdmin = user != null && user.emailVerified &&
+          approvedAdminEmails.contains(user.email?.trim().toLowerCase());
       final ref = FirebaseFirestore.instance.collection('adminAiGovernance').doc('current');
       final snap = await ref.get();
       if (snap.exists) {
@@ -71,7 +83,7 @@ SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
         if (validRules && storedVersion >= 1) {
           _adminController.text = (storedRules as String).trim();
           _adminVersion = storedVersion;
-        } else if (user != null && user.emailVerified == true) {
+        } else if (verifiedAdmin) {
           const allowedKeys = {'rulesText', 'version', 'updatedAt', 'updatedBy'};
           final hasUnknownFields = data.keys.any((key) => !allowedKeys.contains(key));
           if (hasUnknownFields) {
@@ -85,7 +97,7 @@ SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
               'rulesText': rulesToSave,
               'version': nextVersion,
               'updatedAt': FieldValue.serverTimestamp(),
-              'updatedBy': user.uid,
+              'updatedBy': user!.uid,
             });
             final verify = await ref.get();
             if (!verify.exists ||
@@ -104,12 +116,12 @@ SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
         }
       } else {
         _adminController.text = _initialAdminRules;
-        if (user != null && user.emailVerified == true) {
+        if (verifiedAdmin) {
           await ref.set({
             'rulesText': _initialAdminRules,
             'version': 1,
             'updatedAt': FieldValue.serverTimestamp(),
-            'updatedBy': user.uid,
+            'updatedBy': user!.uid,
           });
           final verify = await ref.get();
           if (!verify.exists ||
