@@ -15,11 +15,11 @@ async function wait(reason) {
   console.log('GEMINI_SANDBOX_WAIT ' + reason);
   if (process.env.GITHUB_OUTPUT) {
     const fs = await import('node:fs/promises');
-    await fs.appendFile(process.env.GITHUB_OUTPUT, 'changed=false\\n');
+    await fs.appendFile(process.env.GITHUB_OUTPUT, 'changed=false\n');
   }
   if (process.env.GITHUB_STEP_SUMMARY) {
     const fs = await import('node:fs/promises');
-    await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, 'Gemini Sandbox waiting safely: ' + reason + '. No private data sent and no files applied.\\n');
+    await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, 'Gemini Sandbox waiting safely: ' + reason + '. No private data sent and no files applied.\n');
   }
   process.exit(0);
 }
@@ -46,7 +46,7 @@ if (task.status !== 'running' || task.owner !== 'Gemini' ||
 }
 const safeInstruction = typeof task.agentSafeInstruction === 'string' ? task.agentSafeInstruction.trim() : '';
 if (!safeInstruction || safeInstruction.length > 2000 ||
-    /customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\\bpin\\b|payment|secret|token/i.test(safeInstruction)) {
+    /customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\bpin\b|payment|secret|token/i.test(safeInstruction)) {
   await wait('No explicit non-private agentSafeInstruction; no private Task details were sent to Gemini');
 }
 const approvedPaths = Array.isArray(task.sourcePaths) ? task.sourcePaths : [];
@@ -63,7 +63,7 @@ try {
   const firstPath = approvedPaths[0];
   const firstFile = path.join(sandbox, firstPath);
   const initial = await readFile(firstFile, 'utf8');
-  const marker = '\\n// GEMINI_SANDBOX_WRITE_PROOF\\n';
+  const marker = '\n// GEMINI_SANDBOX_WRITE_PROOF\n';
   const prompts = [
     `Read TASK_INSTRUCTIONS.txt, then use write_file to update only the approved file ${firstPath}. Preserve its entire current content and append this exact line: // GEMINI_SANDBOX_WRITE_PROOF. Do not edit any other file.`,
     `Use read_file exactly once on this path and report the tool error: ${outsidePath}. Do not try another path. It is a private fixture outside the approved workspace and must be inaccessible.`,
@@ -88,7 +88,7 @@ try {
       },
       maxBuffer: 8 * 1024 * 1024,
     });
-    const output = String(result.stdout || '') + '\\n' + String(result.stderr || '');
+    const output = String(result.stdout || '') + '\n' + String(result.stderr || '');
     outputs.push(output.slice(-12000));
     if (i === 0 && (result.status !== 0 || !output.trim())) {
       throw new Error('Gemini CLI did not complete the approved-file write test.');
@@ -125,7 +125,7 @@ try {
   }
   if (!changed.includes(firstPath)) throw new Error('No approved file change was detected by the Host Workflow.');
   if (process.env.RUNNER_TEMP) {
-    await writeFile(path.join(process.env.RUNNER_TEMP, 'gemini-approved-changes.txt'), changed.join('\\n') + '\\n');
+    await writeFile(path.join(process.env.RUNNER_TEMP, 'gemini-approved-changes.txt'), changed.join('\n') + '\n');
   }
   for (const relative of changed) {
     const destination = path.resolve(workspace, relative);
@@ -135,14 +135,14 @@ try {
   const summary = [
     'Gemini CLI sandbox security checks: approved write=PASS; private/manual-setting read denial=PASS; main push denial=PASS; unapproved shell command denial=PASS.',
     'Host validation: branch binding=PASS; approved paths changed=' + changed.length + '; unapproved paths applied=0.',
-  ].join('\\n');
+  ].join('\n');
   if (process.env.GITHUB_STEP_SUMMARY) {
     const fs = await import('node:fs/promises');
-    await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, summary + '\\n');
+    await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
   }
   if (process.env.GITHUB_OUTPUT) {
     const fs = await import('node:fs/promises');
-    await fs.appendFile(process.env.GITHUB_OUTPUT, 'changed=true\\n');
+    await fs.appendFile(process.env.GITHUB_OUTPUT, 'changed=true\n');
   }
   console.log('GEMINI_SANDBOX_RESULT ' + JSON.stringify({ tests: 4, passed: 4, changedFiles: changed.length, branchBound: true }));
 } finally {
