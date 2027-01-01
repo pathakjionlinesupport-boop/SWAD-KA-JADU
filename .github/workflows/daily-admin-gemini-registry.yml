@@ -10,7 +10,7 @@ on:
     types: [completed]
 
 permissions:
-  contents: write
+  contents: read
   actions: read
 
 concurrency:
