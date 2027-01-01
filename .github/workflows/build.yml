@@ -63,6 +63,7 @@ jobs:
         run: |
           node --check scripts/prepare_gemini_task_sandbox.mjs
           node --check scripts/run_gemini_task_sandbox.mjs
+          node --check scripts/record_gemini_sandbox_host_validation.mjs
           node scripts/test_gemini_task_sandbox.mjs
 
       - name: Setup Java 25 for Firebase Emulator
