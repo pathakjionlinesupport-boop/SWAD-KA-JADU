@@ -151,6 +151,8 @@ try {
       attempts: [],
       evidence: '',
       sourcePaths: ['lib/services/admin_draft_action_service.dart'],
+      branch: 'fix/rule27-work-registry-recovery',
+      agentSafeInstruction: 'Safe test instruction for the exact approved Task.',
       priority: 'medium',
       permissionRequired: true,
       requiredRuleId: 'RULE-27-C',
@@ -212,11 +214,13 @@ try {
     permissionRequired: false,
     reason: '',
     progressNote: 'Use a safe alternative that does not require permission.',
+    agentSafeInstruction: 'Safe test instruction for the exact approved Task.\\n\\nNo-permission alternative: use a compliant method.',
     updatedAt: serverTimestamp(),
   }));
   const alternativeTask = await assertSucceeds(getDoc(doc(admin, 'adminWorkRegistry/rule-alternative')));
   assert.equal(alternativeTask.data().status, 'running');
   assert.equal(alternativeTask.data().permissionRequired, false);
+  assert.equal(alternativeTask.data().agentSafeInstruction.includes('No-permission alternative'), true);
   assert.equal((await assertSucceeds(getDoc(doc(admin, 'adminAiPermissions/rule_rule-alternative')))).exists(), false);
 
   // 10. A Build failure feeds a sanitized error to the same active Task; the lock is retained.
