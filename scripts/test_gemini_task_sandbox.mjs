@@ -18,7 +18,7 @@ try {
   assert.equal(result.manifest.length, 1);
   assert.equal(await readFile(path.join(result.sandbox, 'lib/services/safe_service.dart'), 'utf8'), 'class SafeService {}');
   await assert.rejects(readFile(path.join(result.sandbox, 'lib/screens/admin_manual_setting_screen.dart')));
-  const settings = JSON.parse(await readFile(path.join(result.sandbox, 'gemini-settings.json'), 'utf8'));
+  const settings = JSON.parse(await readFile(path.join(result.sandbox, '.gemini/settings.json'), 'utf8'));
   assert.equal(settings.tools.sandbox, 'docker');
   assert(settings.tools.core.includes('replace'));
   assert(settings.tools.core.includes('write_file'));
