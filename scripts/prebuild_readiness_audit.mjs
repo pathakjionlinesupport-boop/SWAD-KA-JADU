@@ -91,6 +91,7 @@ const regressionTests = [
   'scripts/test_agent_provider_config.mjs',
   'scripts/test_agent_provider_runtime.mjs',
   'scripts/test_task_agent_failover.mjs',
+  'scripts/test_repo_inventory.mjs',
 ];
 const failedTests = [];
 for (const test of regressionTests) {
