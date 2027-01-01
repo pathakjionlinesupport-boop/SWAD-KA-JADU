@@ -15,15 +15,17 @@ const lockSnap = await db.doc('adminWorkRegistryControl/current').get();
 const activeMap = lockSnap.data()?.activeTaskIds;
 const activeIds = activeMap && typeof activeMap === 'object' ? Object.values(activeMap) : [];
 if (activeIds.length !== 1 || typeof activeIds[0] !== 'string') {
-  throw new Error('Exactly one existing active Task is required; no new Task will be created.');
+  console.log('TASK_AGENT_FAILOVER ' + JSON.stringify({ taskLinked: false, taskCreated: false, status: 'waiting-for-active-task' }));
+  process.exit(0);
 }
 const taskId = activeIds[0];
 const taskRef = db.collection('adminWorkRegistry').doc(taskId);
 const taskSnap = await taskRef.get();
-if (!taskSnap.exists) throw new Error('Active Task record is missing.');
+if (!taskSnap.exists) { console.log('TASK_AGENT_FAILOVER ' + JSON.stringify({ taskLinked: false, taskCreated: false, status: 'waiting-for-existing-task' })); process.exit(0); }
 const task = taskSnap.data();
 if (task.status !== 'running' || task.owner !== 'Gemini' || task.permissionRequired === true) {
-  throw new Error('Task is not an unblocked Gemini-owned running Task; no Agent call was made.');
+  console.log('TASK_AGENT_FAILOVER ' + JSON.stringify({ taskLinked: true, taskCreated: false, status: 'waiting-for-eligible-task' }));
+  process.exit(0);
 }
 const approvedPaths = Array.isArray(task.sourcePaths) ? task.sourcePaths.filter((p) => typeof p === 'string') : [];
 if (!approvedPaths.length || approvedPaths.length > 30) throw new Error('Task has no bounded approved sourcePaths.');
@@ -46,7 +48,7 @@ const saveCheckpoint = async (state) => {
   const nextIndex = Number(state.nextProviderIndex || 0);
   const current = state.history?.at(-1)?.provider || 'none';
   const next = nextIndex < PROVIDER_ORDER.length ? PROVIDER_ORDER[nextIndex].id : 'wait-for-admin';
-  const waiting = state.status === 'waiting-for-quota' || state.status === 'waiting-for-secret' || nextIndex >= PROVIDER_ORDER.length;
+  const waiting = ['waiting-for-quota','waiting-for-secret','waiting-for-safe-instruction','blocked'].includes(state.status) || nextIndex >= PROVIDER_ORDER.length;
   const checkpoint = {
     taskId, sequence,
     summary: typeof state.resultSummary === 'string' && !/customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\\bpin\\b|payment|secret|token/i.test(state.resultSummary) ? state.resultSummary.slice(0, 3000) : 'Agent response held or failover state saved; no private record data copied.',
@@ -61,7 +63,7 @@ const saveCheckpoint = async (state) => {
   if (waiting) {
     await taskRef.update({
       status: 'blocked',
-      reason: 'सभी उपलब्ध Free Agents की API Key या सीमा उपलब्ध नहीं है। वही Task प्रतीक्षा में है; नया Task नहीं बनाया गया।',
+      reason: state.status === 'waiting-for-safe-instruction' ? 'बाहरी Agent को भेजने के लिए Admin द्वारा अनुमोदित सुरक्षित निर्देश नहीं मिला। Task उसी ID पर प्रतीक्षा में है; कोई निजी विवरण साझा नहीं हुआ।' : 'सभी उपलब्ध Free Agents की API Key या सीमा उपलब्ध नहीं है। वही Task प्रतीक्षा में है; नया Task नहीं बनाया गया।',
       updatedAt: FieldValue.serverTimestamp(),
     });
   }
