@@ -73,6 +73,7 @@ jobs:
           java-version: '25'
 
       - name: Test verified legacy customer access in Firestore emulator (no production deployment)
+        id: firestore_emulator
         run: |
           set -euo pipefail
           npm install --global firebase-tools
@@ -501,6 +502,7 @@ jobs:
         run: flutter pub get
 
       - name: Analyze Dart Code
+        id: analyze
         run: flutter analyze --no-fatal-infos
 
       - name: Audit customer UI localization
@@ -513,7 +515,15 @@ jobs:
         run: python3 scripts/audit_firestore_rule_paths.py
 
       - name: Run Widget Tests
+        id: widget_tests
         run: flutter test
+
+      - name: Enforce 95 percent pre-build readiness audit
+        env:
+          PREBUILD_ANALYZE_PASSED: ${{ steps.analyze.outcome == 'success' }}
+          PREBUILD_WIDGET_TESTS_PASSED: ${{ steps.widget_tests.outcome == 'success' }}
+          PREBUILD_FIRESTORE_RULES_PASSED: ${{ steps.firestore_emulator.outcome == 'success' }}
+        run: node scripts/prebuild_readiness_audit.mjs
 
       - name: Build Signed Release APK
         run: flutter build apk --release --build-number "${{ github.run_number }}" --dart-define=SEVA_ADMIN_WORKER_URL="${{ vars.SEVA_ADMIN_WORKER_URL }}"
