@@ -186,6 +186,14 @@ class AdminDraftActionService {
       final needsSandboxScope = task['owner'] == 'Gemini' &&
           ((task['branch'] ?? '').toString().isEmpty ||
            (task['agentSafeInstruction'] ?? '').toString().isEmpty);
+      final existingInstruction = (task['agentSafeInstruction'] ?? '').toString().trim();
+      final alternativeInstruction = existingInstruction.isEmpty
+          ? payload['alternative'] as String
+          : '$existingInstruction\\n\\nबिना अनुमति विकल्प: ${payload['alternative']}';
+      if (alternativeInstruction.length > 2000 ||
+          RegExp(r'[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}|\\+?\\d[\\d\\s().-]{8,}\\d|\\b\\d{12}\\b|\\b(?:otp|pin|password|api key|secret|token)\\s*[:=]\\s*\\S+', caseSensitive: false).hasMatch(alternativeInstruction)) {
+        throw StateError('वैकल्पिक निर्देश में निजी जानकारी या असुरक्षित आकार है।');
+      }
       active
         ..clear()
         ..[(task['owner'] ?? 'Gemini').toString()] = taskId;
@@ -209,6 +217,7 @@ class AdminDraftActionService {
             ? 'बिना अनुमति वाला विकल्प चुना गया। वही Task सुरक्षित Sandbox Branch और गैर-निजी निर्देश दर्ज होने तक रुका है।'
             : '',
         'progressNote': payload['alternative'],
+        'agentSafeInstruction': alternativeInstruction,
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });
