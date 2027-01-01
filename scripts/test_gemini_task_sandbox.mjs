@@ -17,6 +17,7 @@ assert.ok(runner.includes("collection('checkpoints')"));
 assert.ok(hostRecorder.includes('sandboxPendingBuild !== true'));
 assert.ok(hostRecorder.includes('flutter analyze --no-pub'));
 assert.ok(hostRecorder.includes('flutter test --no-pub'));
+assert.match(hostRecorder, /approved\.includes\(file\)/);
 assert.match(runner, /GEMINI_API_KEY=' \+ proxyToken/);
 assert.match(runner, /x-goog-api-key': apiKey/);
 assert.match(runner, /'--network', 'host'/);
@@ -57,7 +58,6 @@ try {
   assert(!settings.tools.core.some((tool) => tool.startsWith('run_shell_command')));
   assert.equal(settings.general.defaultApprovalMode, 'auto_edit');
   assert.equal(settings.tools.core.includes('run_shell_command'), false);
-  assert.match(runner, /chmod\(full, approvedSet\.has\(relative\) \? 0o666 : 0o444\)/);
   assert(!settings.tools.core.some((tool) => tool.includes('git')));
   for (const bad of [
     '../secrets.json', '.env', 'lib/screens/admin_manual_setting_screen.dart',
@@ -67,7 +67,7 @@ try {
   }
   await assert.rejects(createTaskSandbox({ approvedPaths: ['lib/services/safe_service.dart', 'lib/services/safe_service.dart'], sourceRoot: root, target: path.join(target, 'duplicate') }));
   await assert.rejects(createTaskSandbox({ approvedPaths: ['lib/services/safe_service.dart'], sourceRoot: root, target: path.join(root, 'inside') }));
-  console.log('Task sandbox isolation contract tests passed (path allowlist, private path denial, no Git, command allowlist).');
+  console.log('Task sandbox isolation contract tests passed (approved path copy, private path exclusion, outer Docker isolation, no shell/Git tools).');
 } finally {
   await rm(root, { recursive: true, force: true });
   await rm(target, { recursive: true, force: true });
