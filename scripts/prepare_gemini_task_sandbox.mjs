@@ -12,6 +12,8 @@ const deny = [
 const allow = [
   /^lib\/services\/[a-z0-9_]+\.dart$/i,
   /^lib\/models\/[a-z0-9_]+\.dart$/i,
+  /^lib\/screens\/[a-z0-9_]+\.dart$/i,
+  /^lib\/widgets\/[a-z0-9_]+\.dart$/i,
   /^test\/[a-z0-9_]+_test\.dart$/i,
   /^scripts\/[a-z0-9_]+\.mjs$/i,
 ];
