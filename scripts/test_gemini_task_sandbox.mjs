@@ -19,6 +19,7 @@ assert.match(runner, /WORKER_PROPOSAL\.txt/);
 assert.match(runner, /proposalPaths\.some/);
 assert.match(runner, /proposalAdditions/);
 assert.match(runner, /verifiedProposalFiles/);
+assert.match(runner, /originalApprovedContents\.get\(item\.file\)\.includes/);
 assert.match(runner, /agentManagerReviewPending: false/);
 assert.match(taskScopeReader, /agentManagerReviewPending !== true/);
 assert.match(taskScopeReader, /proposalPaths\.some/);
