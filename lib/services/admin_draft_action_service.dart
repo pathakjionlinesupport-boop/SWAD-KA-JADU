@@ -233,6 +233,8 @@ class AdminDraftActionService {
       'type', 'taskId', 'title', 'details', 'owner', 'reason', 'sourcePaths',
       'priority', 'permissionRequired', 'risk', 'auditSource', 'auditDate',
       'auditModel', 'auditIdentity', 'agentSafeInstruction', 'branch',
+      'requiredRuleId', 'requiredRuleText', 'permissionReason',
+      'permissionPurpose', 'permissionRisk', 'permissionAlternative',
     };
     final taskIdValue = payload['taskId'];
     final titleValue = payload['title'];
@@ -247,27 +249,40 @@ class AdminDraftActionService {
         !{'Gemini', 'रजिया', 'Admin'}.contains(ownerValue) ||
         sourcePathsValue is! List ||
         sourcePathsValue.isEmpty ||
-        sourcePathsValue.length > 60 ||
+        sourcePathsValue.length > 30 ||
         sourcePathsValue.any((path) => path is! String || path.trim().isEmpty)) {
       throw ArgumentError('Work Registry Draft task अमान्य है।');
     }
-    for (final key in ['details', 'reason', 'risk', 'auditSource', 'auditDate', 'auditModel', 'auditIdentity']) {
+    for (final key in [
+      'details','reason','risk','auditSource','auditDate','auditModel','auditIdentity',
+      'requiredRuleId','requiredRuleText','permissionReason','permissionPurpose',
+      'permissionRisk','permissionAlternative',
+    ]) {
       final value = payload[key];
-      if (value != null && (value is! String || value.length > 4000)) {
+      final max = key == 'requiredRuleId' ? 80 : (key == 'requiredRuleText' ? 300 : 1000);
+      if (value != null && (value is! String || value.length > max)) {
         throw ArgumentError('Work Registry field $key अमान्य है।');
       }
     }
-    if (payload['priority'] != null && payload['priority'] is! String) {
+    if (payload['priority'] != null && !{'high','medium','low'}.contains(payload['priority'])) {
       throw ArgumentError('Work Registry priority अमान्य है।');
     }
     if (payload['permissionRequired'] != null && payload['permissionRequired'] is! bool) {
       throw ArgumentError('Work Registry permissionRequired अमान्य है।');
     }
     final taskBranch = payload['branch'];
-    if (taskBranch != null && (taskBranch is! String || taskBranch == 'main' || !RegExp(r'^[A-Za-z0-9._/-]{1,120}    if (safeInstruction != null && (safeInstruction is! String || safeInstruction.length > 2000 ||
-        RegExp(r'customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\\bpin\\b|payment|secret|token', caseSensitive: false).hasMatch(safeInstruction))) {
+    if (taskBranch != null &&
+        (taskBranch is! String || taskBranch == 'main' ||
+         !RegExp(r'^[A-Za-z0-9._/-]{1,120}$').hasMatch(taskBranch))) {
+      throw ArgumentError('Task branch केवल सुरक्षित non-main branch हो सकती है।');
+    }
+    final safeInstruction = payload['agentSafeInstruction'];
+    if (safeInstruction != null &&
+        (safeInstruction is! String || safeInstruction.length > 2000 ||
+         RegExp(r'customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\bpin\b|payment|secret|token', caseSensitive: false).hasMatch(safeInstruction))) {
       throw ArgumentError('Agent निर्देश में निजी जानकारी या असुरक्षित शब्द हैं; Agent निर्देश सेव नहीं हुआ।');
     }
+    final permissionRequired = (payload['permissionRequired'] as bool?) ?? false;
     final taskId = taskIdValue;
     final ref = _db.collection('adminWorkRegistry').doc(taskId);
     await _db.runTransaction((transaction) async {
@@ -280,10 +295,16 @@ class AdminDraftActionService {
         'owner': ownerValue,
         'reason': (payload['reason'] as String?) ?? '',
         'sourcePaths': List<String>.from(sourcePathsValue),
-        'priority': (payload['priority'] as String?) ?? 'normal',
-        'permissionRequired': (payload['permissionRequired'] as bool?) ?? false,
+        'priority': (payload['priority'] as String?) ?? 'medium',
+        'permissionRequired': permissionRequired,
         if (safeInstruction is String && safeInstruction.trim().isNotEmpty) 'agentSafeInstruction': safeInstruction.trim(),
         if (taskBranch is String && taskBranch.isNotEmpty) 'branch': taskBranch,
+        if (permissionRequired) 'requiredRuleId': (payload['requiredRuleId'] as String?) ?? 'RULE_DETAILS_MISSING',
+        if (permissionRequired) 'requiredRuleText': (payload['requiredRuleText'] as String?) ?? 'इस Task में वास्तविक नियम की पहचान दर्ज नहीं है।',
+        if (permissionRequired) 'permissionReason': (payload['permissionReason'] as String?) ?? (payload['reason'] as String? ?? 'नियम रुकावट का सटीक कारण दर्ज नहीं है।'),
+        if (permissionRequired) 'permissionPurpose': (payload['permissionPurpose'] as String?) ?? (payload['details'] as String? ?? 'उसी Task को नियम के अनुसार पूरा करना।'),
+        if (permissionRequired) 'permissionRisk': (payload['permissionRisk'] as String?) ?? (payload['risk'] as String? ?? 'नियम की अनुमति के बिना आगे बढ़ने का जोखिम।'),
+        if (permissionRequired) 'permissionAlternative': (payload['permissionAlternative'] as String?) ?? 'बिना अनुमति नियम-संगत वैकल्पिक तरीका खोजें।',
         'risk': (payload['risk'] as String?) ?? '',
         'auditSource': (payload['auditSource'] as String?) ?? '',
         'auditDate': (payload['auditDate'] as String?) ?? '',
