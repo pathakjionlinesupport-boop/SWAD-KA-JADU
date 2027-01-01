@@ -67,7 +67,7 @@ const saveCheckpoint = async (state) => {
   }
 };
 if (!safeInstruction || safeInstruction.length > 2000 ||
-    /customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\bpin\b|payment|secret|token/i.test(safeInstruction)) {
+    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\+?\d[\d\s().-]{8,}\d|\b\d{12}\b|\b(?:otp|pin|password|api key|secret|token)\s*[:=]\s*\S+|\b(?:sk-[A-Za-z0-9]{16,}|AIza[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,})\b/i.test(safeInstruction)) {
   await saveCheckpoint({ status: 'waiting-for-safe-instruction', nextProviderIndex: 0, history: [] });
   console.log('TASK_AGENT_FAILOVER ' + JSON.stringify({
     taskLinked: true, taskCreated: false, status: 'waiting-for-safe-instruction',
