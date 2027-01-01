@@ -50,7 +50,9 @@ export async function createTaskSandbox({ approvedPaths, sourceRoot = root, targ
   const settings = {
     general: { defaultApprovalMode: 'auto_edit' },
     tools: {
-      sandbox: { enabled: true, command: 'docker', allowedPaths: [], networkAccess: false },
+      sandbox: false,
+      sandboxAllowedPaths: [],
+      sandboxNetworkAccess: false,
       core: ['read_file', 'replace', 'write_file'],
     },
     telemetry: { enabled: false },
