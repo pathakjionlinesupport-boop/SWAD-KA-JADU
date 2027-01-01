@@ -482,7 +482,21 @@ Payment/UTR verification, booking accept/reject, provider assignment, matching a
   Future<AiAgentRunResult> createAlternative(AdminDraft original) async {
     final agentName = original.agentName ?? 'Intelligent';
     try {
-      final prompt = '''
+      final isRuleBlocked = original.actionPayload?['type'] == 'approve_rule_block_permission';
+      final taskId = (original.actionPayload?['taskId'] ?? '').toString();
+      final prompt = isRuleBlocked
+          ? '''
+नियम रुकावट वाले उसी Task के लिए ऐसा व्यावहारिक तरीका खोजो जो इस नियम को तोड़े बिना काम पूरा करे।
+Task ID: $taskId
+मूल रुकावट का पूरा विवरण:
+${original.details}
+किसी भी नियम को ढीला, हटाना, अनदेखा या bypass नहीं करना।
+कोई अनुमति नहीं माँगनी और कोई अनुमति देने का सुझाव नहीं देना।
+केवल ऐसा वैकल्पिक कार्य-तरीका लिखो जिसे Admin जाँचकर उसी Task में लागू कर सके।
+ग्राहक/Admin निजी डेटा, Manual Setting, Registry रिकॉर्ड या Secrets की माँग न करना।
+स्पष्ट चरण, जोखिम, सत्यापन और rollback लिखो। कोई Action JSON या live बदलाव न बनाओ।
+'''
+          : '''
 मालिक के उसी मूल कमांड के लिए बिल्कुल नया वैकल्पिक प्रस्ताव बनाओ।
 मूल कमांड ID: ${original.sourceCommandId ?? original.title}
 पहले ड्राफ्ट का विषय/सार: ${original.details}
@@ -491,6 +505,33 @@ Payment/UTR verification, booking accept/reject, provider assignment, matching a
 यह केवल नया Draft है; कोई Action JSON या live बदलाव न बनाएँ।
 ''';
       final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
+      if (isRuleBlocked) {
+        if (taskId.isEmpty || answer.trim().length < 20) {
+          throw StateError('उसी Task का सुरक्षित वैकल्पिक तरीका तैयार नहीं हुआ।');
+        }
+        await AdminDraftStore.instance.update(AdminDraft(
+          id: original.id,
+          title: 'दूसरा विकल्प — ${original.title}',
+          details: '${answer.trim()}\\n\\nTask ID: $taskId\\n\\nयह विकल्प नियम की अनुमति नहीं माँगता। Accept करने पर केवल यही वैकल्पिक तरीका उसी Task में लागू होगा।',
+          category: original.category,
+          cost: '0',
+          costType: 'मुफ्त',
+          createdAt: original.createdAt,
+          status: 'pending',
+          sourceCommandId: original.sourceCommandId,
+          agentName: '$agentName · बिना अनुमति विकल्प',
+          variantOfDraftId: original.variantOfDraftId,
+          actionPayload: {
+            'type': 'apply_rule_block_alternative',
+            'taskId': taskId,
+            'alternative': answer.trim().length > 3000
+                ? answer.trim().substring(0, 3000)
+                : answer.trim(),
+          },
+        ));
+        return AiAgentRunResult(agentName: agentName, success: true, draftId: original.id,
+          summary: 'उसी Draft कार्ड में बिना अनुमति वाला विकल्प रखा गया; कोई नई कार्ड-कॉपी नहीं बनी।');
+      }
       final id = DateTime.now().microsecondsSinceEpoch.toString();
       await AdminDraftStore.instance.add(AdminDraft(
         id: id,
