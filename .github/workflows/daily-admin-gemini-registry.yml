@@ -70,6 +70,10 @@ jobs:
             Owner policy: read-only analysis, test writing and safe non-destructive code changes = Gemini; integration requiring judgement/coordination = रजिया; phone UI testing, owner decision, secrets, destructive/payment/security/access changes = Admin.
             केवल valid JSON लौटाएं: {"tasks":[...]}। अधिकतम 80 tasks। कोई defect न मिले तो invent न करें; वास्तविक coverage/verification tasks बनाएं।
             Repository path अस्तित्व में होना चाहिए। No code changes.
+      - name: Remove ephemeral inventory view from repository workspace
+        if: always()
+        run: rm -f "$GITHUB_WORKSPACE/repo-inventory.json"
+
       - name: Stage new findings in Smart Draft Box only (never write Work Registry)
         env:
           GEMINI_SUMMARY: ${{ steps.gemini.outputs.summary }}
