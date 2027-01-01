@@ -269,7 +269,7 @@ class AdminDraftActionService {
     const allowed = {
       'type', 'taskId', 'title', 'details', 'owner', 'reason', 'sourcePaths',
       'priority', 'permissionRequired', 'risk', 'auditSource', 'auditDate',
-      'auditModel', 'auditIdentity', 'agentSafeInstruction', 'branch',
+      'auditModel', 'auditIdentity', 'agentSafeInstruction', 'agentSafePatch', 'agentSafeError', 'branch',
       'requiredRuleId', 'requiredRuleText', 'permissionReason',
       'permissionPurpose', 'permissionRisk', 'permissionAlternative',
     };
@@ -319,6 +319,14 @@ class AdminDraftActionService {
          RegExp(r'[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\+?\d[\d\s().-]{8,}\d|\b\d{12}\b|\b(?:otp|pin|password|api key|secret|token)\s*[:=]\s*\S+|\b(?:sk-[A-Za-z0-9]{16,}|AIza[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,})\b', caseSensitive: false).hasMatch(safeInstruction))) {
       throw ArgumentError('Agent निर्देश में निजी जानकारी या असुरक्षित शब्द हैं; Agent निर्देश सेव नहीं हुआ।');
     }
+    for (final key in ['agentSafePatch','agentSafeError']) {
+      final value = payload[key];
+      final max = key == 'agentSafePatch' ? 60000 : 20000;
+      if (value != null && (value is! String || value.length > max ||
+          RegExp(r'[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}|\\+?\\d[\\d\\s().-]{8,}\\d|\\b\\d{12}\\b|\\b(?:otp|pin|password|api key|secret|token)\\s*[:=]\\s*\\S+|\\b(?:sk-[A-Za-z0-9]{16,}|AIza[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,})\\b', caseSensitive: false).hasMatch(value))) {
+        throw ArgumentError('Agent patch/error में निजी जानकारी या असुरक्षित आकार है।');
+      }
+    }
     final permissionRequired = (payload['permissionRequired'] as bool?) ?? false;
     final taskId = taskIdValue;
     final ref = _db.collection('adminWorkRegistry').doc(taskId);
@@ -335,6 +343,8 @@ class AdminDraftActionService {
         'priority': (payload['priority'] as String?) ?? 'medium',
         'permissionRequired': permissionRequired,
         if (safeInstruction is String && safeInstruction.trim().isNotEmpty) 'agentSafeInstruction': safeInstruction.trim(),
+        if (payload['agentSafePatch'] is String && (payload['agentSafePatch'] as String).trim().isNotEmpty) 'agentSafePatch': (payload['agentSafePatch'] as String).trim(),
+        if (payload['agentSafeError'] is String && (payload['agentSafeError'] as String).trim().isNotEmpty) 'agentSafeError': (payload['agentSafeError'] as String).trim(),
         if (taskBranch is String && taskBranch.isNotEmpty) 'branch': taskBranch,
         if (permissionRequired) 'requiredRuleId': (payload['requiredRuleId'] as String?) ?? 'RULE_DETAILS_MISSING',
         if (permissionRequired) 'requiredRuleText': (payload['requiredRuleText'] as String?) ?? 'इस Task में वास्तविक नियम की पहचान दर्ज नहीं है।',
