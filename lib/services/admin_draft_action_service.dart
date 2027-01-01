@@ -55,7 +55,8 @@ class AdminDraftActionService {
       case 'update_government_scheme': return _updateGovernmentScheme(payload);
       case 'queue_government_research': return _queueGovernmentResearch(payload);
       case 'run_matching': return _runMatching(payload);
-      case 'add_work_registry_task': return _addWorkRegistryTask(payload);\n      case 'record_build_failure': return _recordBuildFailure(payload);
+      case 'add_work_registry_task': return _addWorkRegistryTask(payload);
+      case 'record_build_failure': return _recordBuildFailure(payload);
       default: throw StateError('यह Action सुरक्षित सूची में उपलब्ध नहीं है। कोई बदलाव लागू नहीं हुआ।');
     }
   }
