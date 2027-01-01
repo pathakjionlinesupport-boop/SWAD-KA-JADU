@@ -12,7 +12,7 @@ assert.match(runner, /cwd: sandbox/);
 assert.match(runner, /EVENT_HEAD_BRANCH/);
 assert.match(runner, /task\.branch !== taskBranch/);
 assert.match(runner, /task\.sandboxPendingBuild === true/);
-assert.match(runner, /'status': 'blocked'/);
+assert.match(runner, /status: 'blocked'/);
 assert.ok(runner.includes("collection('checkpoints')"));
 assert.ok(hostRecorder.includes('sandboxPendingBuild !== true'));
 assert.ok(hostRecorder.includes('flutter analyze --no-pub'));
