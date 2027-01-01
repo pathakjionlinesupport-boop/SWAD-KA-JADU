@@ -7,10 +7,16 @@ import { readFile as readSource } from 'node:fs/promises';
 
 const runner = await readSource(new URL('./run_gemini_task_sandbox.mjs', import.meta.url), 'utf8');
 const hostRecorder = await readSource(new URL('./record_gemini_sandbox_host_validation.mjs', import.meta.url), 'utf8');
-assert.match(runner, /@google\\/gemini-cli@latest/);
+assert.match(runner, /@google\/gemini-cli@latest/);
 assert.match(runner, /cwd: sandbox/);
 assert.match(runner, /EVENT_HEAD_BRANCH/);
 assert.match(runner, /task\.branch !== taskBranch/);
+assert.match(runner, /task\.sandboxPendingBuild === true/);
+assert.match(runner, /'status': 'blocked'/);
+assert.ok(runner.includes("collection('checkpoints')"));
+assert.ok(hostRecorder.includes('sandboxPendingBuild !== true'));
+assert.ok(hostRecorder.includes('flutter analyze --no-pub'));
+assert.ok(hostRecorder.includes('flutter test --no-pub'));
 assert.match(runner, /GEMINI_API_KEY: apiKey/);
 assert.doesNotMatch(runner, /FIREBASE_SERVICE_ACCOUNT_JSON:\s*apiKey/);
 assert.match(runner, /git push origin main && git merge main/);
