@@ -55,7 +55,8 @@ export async function createTaskSandbox({ approvedPaths, sourceRoot = root, targ
     },
     telemetry: { enabled: false },
   };
-  await writeFile(path.join(destination, 'gemini-settings.json'), JSON.stringify(settings, null, 2));
+  await mkdir(path.join(destination, '.gemini'), { recursive: true });
+  await writeFile(path.join(destination, '.gemini', 'settings.json'), JSON.stringify(settings, null, 2));
   await writeFile(path.join(destination, 'approved-manifest.json'), JSON.stringify(manifest, null, 2));
   return { sandbox: destination, manifest };
 }
