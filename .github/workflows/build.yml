@@ -940,8 +940,8 @@ jobs:
           FIREBASE_PROJECT_ID: swad-ka-jadu
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: gemini-3.5-flash-lite
-          TASK_BRANCH: ${{ github.head_ref }}
-          EVENT_HEAD_BRANCH: ${{ github.head_ref }}
+          TASK_BRANCH: ${{ github.head_ref || github.ref_name }}
+          EVENT_HEAD_BRANCH: ${{ github.head_ref || github.ref_name }}
           GITHUB_WORKSPACE: ${{ github.workspace }}
           RUNNER_TEMP: ${{ runner.temp }}
           BUILD_RUN_NUMBER: ${{ github.run_number }}
@@ -954,7 +954,7 @@ jobs:
         if: steps.gemini.outputs.changed == 'true'
         run: |
           set -euo pipefail
-          TASK_BRANCH="${{ github.head_ref }}"
+          TASK_BRANCH="${{ github.head_ref || github.ref_name }}"
           test "$TASK_BRANCH" != "main"
           test "$(git branch --show-current)" = "$TASK_BRANCH"
           test -s "$RUNNER_TEMP/gemini-approved-changes.txt"
@@ -978,8 +978,8 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
           FIREBASE_PROJECT_ID: swad-ka-jadu
           TASK_ID: ${{ steps.gemini.outputs.task_id }}
-          TASK_BRANCH: ${{ github.head_ref }}
-          EVENT_HEAD_BRANCH: ${{ github.head_ref }}
+          TASK_BRANCH: ${{ github.head_ref || github.ref_name }}
+          EVENT_HEAD_BRANCH: ${{ github.head_ref || github.ref_name }}
           CHANGED_FILES_FILE: ${{ runner.temp }}/gemini-approved-changes.txt
           BUILD_RUN_NUMBER: ${{ github.run_number }}
         run: node scripts/record_gemini_sandbox_host_validation.mjs

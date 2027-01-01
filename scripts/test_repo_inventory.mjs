@@ -47,7 +47,7 @@ try {
 
   git(['rm', 'lib/b.dart']);
   git(['commit', '-m', 'remove one path']);
-  manifest = runInventory();
+  manifest = await runInventory();
   assert.equal(manifest.pathCount, 2);
   assert.deepEqual(manifest.deletedPaths, ['lib/b.dart']);
   console.log('PASS: initial repository inventory is saved once; later runs update only changed/deleted paths.');
