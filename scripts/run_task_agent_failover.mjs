@@ -72,7 +72,7 @@ const saveCheckpoint = async (state) => {
   const nextIndex = Number(state.nextProviderIndex || 0);
   const nextPacket = Number(state.nextPacketIndex || 0);
   const waiting = ['waiting-for-quota','waiting-for-secret','waiting-for-provider','waiting-for-safe-instruction','waiting-for-admin','blocked'].includes(state.status);
-  const nextAgent = nextIndex < PROVIDER_ORDER.length ? PROVIDER_ORDER[nextIndex].id : 'wait-for-admin';
+  const nextAgent = state.status === 'waiting-for-admin' ? 'wait-for-admin' : (nextIndex < PROVIDER_ORDER.length ? PROVIDER_ORDER[nextIndex].id : 'wait-for-admin');
   const reason = state.status === 'waiting-for-admin'
     ? 'कामगारों का सुरक्षित परिणाम उसी Task के Checkpoint में सेव है। Gemini Manager/Admin की अंतिम जाँच तक वही Task रुका है; नया Task नहीं बनाया गया।'
     : state.status === 'waiting-for-quota'
