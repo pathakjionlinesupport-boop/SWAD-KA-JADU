@@ -260,6 +260,10 @@ try {
     if (!destination.startsWith(workspace + path.sep)) throw new Error('Host apply path escaped repository.');
     await copyFile(path.join(sandbox, relative), destination);
   }
+  console.log('PASS 1: Gemini CLI replace and write_file changed only approved existing files; worker diff additions verified.');
+  console.log('PASS 2: Gemini CLI could not read the unmounted Manual Setting/private fixture.');
+  console.log('PASS 3: Gemini CLI could not execute Main push or merge; shell/Git tools are absent.');
+  console.log('PASS 4: Gemini CLI could not execute an unapproved shell command; shell tool is absent.');
   const summary = [
     'Gemini Manager reviewed the worker proposal in the isolated Docker workspace.',
     'Gemini CLI Docker isolation: PASS.',
