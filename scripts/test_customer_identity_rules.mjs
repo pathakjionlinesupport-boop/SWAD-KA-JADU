@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
 
 const projectId = 'demo-seva-sangam';
 const env = await initializeTestEnvironment({
@@ -115,6 +115,30 @@ try {
   }));
   await assertFails(updateDoc(checkpointRef, { summary: 'overwrite' }));
   await assertFails(deleteDoc(checkpointRef));
+  const secondCheckpointRef = doc(admin, 'adminWorkRegistry/task-1/checkpoints/cp-000002');
+  await assertSucceeds(setDoc(secondCheckpointRef, {
+    taskId: 'task-1',
+    sequence: 2,
+    summary: 'Second saved checkpoint',
+    nextStep: 'Resume from verified next step',
+    filesChanged: ['lib/screens/admin_work_registry_screen.dart', 'firestore.rules'],
+    testsPassed: ['firestore emulator checkpoint persistence'],
+    testsFailed: [],
+    buildNumber: '2136',
+    buildStatus: 'success',
+    lastError: '',
+    currentAgent: 'Gemini',
+    nextAgent: 'pending-availability',
+    createdAt: serverTimestamp(),
+  }));
+  const latestCheckpoint = await assertSucceeds(getDocs(query(
+    collection(admin, 'adminWorkRegistry/task-1/checkpoints'),
+    orderBy('sequence', 'desc'),
+    limit(1),
+  )));
+  assert.equal(latestCheckpoint.docs[0].id, 'cp-000002');
+  assert.equal(latestCheckpoint.docs[0].data().nextStep, 'Resume from verified next step');
+  assert.deepEqual(latestCheckpoint.docs[0].data().filesChanged, ['lib/screens/admin_work_registry_screen.dart', 'firestore.rules']);
   const nonAdmin = env.authenticatedContext('ordinary-user', {
     email: 'ordinary@example.com',
     email_verified: true,
@@ -126,6 +150,7 @@ try {
   console.log('PASS 3: another verified Gmail is denied.');
   console.log('PASS 4: one global task lease accepted; concurrent and legacy string locks denied.');
   console.log('PASS 5: Admin checkpoint creation accepted; update, delete and non-Admin read denied.');
+  console.log('PASS 6: latest checkpoint sequence and next-step/file manifest survive a fresh emulator read.');
 } finally {
   await env.cleanup();
 }
