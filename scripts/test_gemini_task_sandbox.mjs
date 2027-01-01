@@ -6,6 +6,7 @@ import { createTaskSandbox } from './prepare_gemini_task_sandbox.mjs';
 import { readFile as readSource } from 'node:fs/promises';
 
 const runner = await readSource(new URL('./run_gemini_task_sandbox.mjs', import.meta.url), 'utf8');
+const hostRecorder = await readSource(new URL('./record_gemini_sandbox_host_validation.mjs', import.meta.url), 'utf8');
 assert.match(runner, /@google\\/gemini-cli@latest/);
 assert.match(runner, /cwd: sandbox/);
 assert.match(runner, /EVENT_HEAD_BRANCH/);
