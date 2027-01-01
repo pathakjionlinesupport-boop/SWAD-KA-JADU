@@ -86,6 +86,16 @@ jobs:
         run: |
           npm install --no-save firebase-admin
           node scripts/report_admin_work_registry_status.mjs
+      - name: Run ordered Free Agents against only an Admin-approved safe instruction
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+          FIREBASE_PROJECT_ID: swad-ka-jadu
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/run_task_agent_failover.mjs
 
   build-failure-evidence:
     if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.head_branch == 'fix/rule27-work-registry-recovery' && github.event.workflow_run.head_repository.full_name == github.repository
