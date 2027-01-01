@@ -121,8 +121,16 @@ class AdminDraftStore {
       }
       if (_canUseCloud) {
         final cloud = await _db.collection('localAdminDrafts').get();
-        final byId = <String, AdminDraft>{for (final draft in drafts) draft.id: draft};
-        for (final doc in cloud.docs) {
+        final cloudDocs = cloud.docs.toList()
+          ..sort((a, b) {
+            final aTime = DateTime.tryParse((a.data()['createdAt'] ?? '').toString()) ??
+                DateTime.fromMillisecondsSinceEpoch(0);
+            final bTime = DateTime.tryParse((b.data()['createdAt'] ?? '').toString()) ??
+                DateTime.fromMillisecondsSinceEpoch(0);
+            return aTime.compareTo(bTime);
+          });
+        final byId = <String, AdminDraft>{};
+        for (final doc in cloudDocs) {
           try {
             final data = Map<String, dynamic>.from(doc.data());
             data['id'] ??= doc.id;
@@ -130,6 +138,11 @@ class AdminDraftStore {
           } catch (_) {
             throw StateError('Cloud Draft ${doc.id} सुरक्षित रूप से पढ़ा नहीं जा सका।');
           }
+        }
+        // Cloud audit cards keep their chronological order; device Drafts follow
+        // in their saved order so every newly appended local Draft remains last.
+        for (final draft in drafts) {
+          byId[draft.id] = draft;
         }
         drafts
           ..clear()

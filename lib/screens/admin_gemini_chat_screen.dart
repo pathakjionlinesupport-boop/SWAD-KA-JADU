@@ -423,17 +423,17 @@ final manual = await rootBundle.loadString('assets/knowledge/SEVA_SANGAM_INTELLI
     }
     final now = DateTime.now();
     final draftId = 'github_code_' + now.microsecondsSinceEpoch.toString();
-    final title = (result['title'] ?? 'जेमिनी का कोड बदलाव').toString();
+    const title = 'जेमिनी का कोड बदलाव';
     final rawDetails = (result['details'] ?? 'जेमिनी ने कोड बदलाव का प्रस्ताव तैयार किया है।').toString();
     final details = rawDetails
-        .split(RegExp(r'(?<=[।.!?])\s+|\n+'))
+        .split(RegExp(r'[\r\n]+'))
         .where((line) => !RegExp(r'(मैनुअल सेटिंग|manual settings?|app settings?|\bJSON\b|\bDart\b|\bAPI\b|\bWorker\b|\bcommit\b|\bbranch\b|\bpath\b)', caseSensitive: false).hasMatch(line))
         .map((line) => line.replaceAll(RegExp(r'(?:lib|assets|cloudflare|test)/[^\s]+'), '').trim())
         .where((line) => line.isNotEmpty)
         .join(' ')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
-    final safeDetails = details.isEmpty ? 'जेमिनी ने कोड बदलाव का प्रस्ताव तैयार किया है।' : details;
+    final safeDetails = details.isEmpty ? 'जेमिनी ने कोड बदलाव का प्रस्ताव तैयार किया है।' : (details.length > 1200 ? details.substring(0, 1200) : details);
     await AdminDraftStore.instance.add(AdminDraft(
       id: draftId,
       title: title,
