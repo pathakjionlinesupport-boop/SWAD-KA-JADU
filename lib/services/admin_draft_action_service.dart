@@ -293,7 +293,7 @@ class AdminDraftActionService {
     final safeInstruction = payload['agentSafeInstruction'];
     if (safeInstruction != null &&
         (safeInstruction is! String || safeInstruction.length > 2000 ||
-         RegExp(r'customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\bpin\b|payment|secret|token', caseSensitive: false).hasMatch(safeInstruction))) {
+         RegExp(r'[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\+?\d[\d\s().-]{8,}\d|\b\d{12}\b|\b(?:otp|pin|password|api key|secret|token)\s*[:=]\s*\S+|\b(?:sk-[A-Za-z0-9]{16,}|AIza[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,})\b', caseSensitive: false).hasMatch(safeInstruction))) {
       throw ArgumentError('Agent निर्देश में निजी जानकारी या असुरक्षित शब्द हैं; Agent निर्देश सेव नहीं हुआ।');
     }
     final permissionRequired = (payload['permissionRequired'] as bool?) ?? false;
