@@ -1336,7 +1336,7 @@ service cloud.firestore {
         && (!request.resource.data.keys().hasAny(['agentSafeError']) || (request.resource.data.agentSafeError is string && request.resource.data.agentSafeError.size() <= 20000))
         && (!request.resource.data.keys().hasAny(['agentWorkerProposal']) || (request.resource.data.agentWorkerProposal is string && request.resource.data.agentWorkerProposal.size() <= 3000))
         && (!request.resource.data.keys().hasAny(['agentManagerReviewPending']) || request.resource.data.agentManagerReviewPending is bool)
-        && (!request.resource.data.keys().hasAny(['agentWaitReason']) || request.resource.data.agentWaitReason in ['waiting-for-quota','waiting-for-secret','waiting-for-provider','waiting-for-safe-instruction','waiting-for-admin'])
+        && (!request.resource.data.keys().hasAny(['agentWaitReason']) || request.resource.data.agentWaitReason in ['waiting-for-quota','waiting-for-secret','waiting-for-provider','waiting-for-safe-instruction','waiting-for-admin','build-failure'])
         && (!request.resource.data.keys().hasAny(['auditSource']) || request.resource.data.auditSource is string)
         && (!request.resource.data.keys().hasAny(['auditDate']) || request.resource.data.auditDate is string)
         && (!request.resource.data.keys().hasAny(['auditModel']) || request.resource.data.auditModel is string)
