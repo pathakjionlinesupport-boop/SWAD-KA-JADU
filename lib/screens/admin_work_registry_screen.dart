@@ -157,7 +157,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
           history.add({'action':'Checkpoint से दोबारा शुरू','at':Timestamp.now(),'by':FirebaseAuth.instance.currentUser?.uid??'Admin','reason':'पिछला सुरक्षित Checkpoint पढ़ा गया','checkpointId':latestCheckpoint.docs.first.id,'nextStep':checkpoint['nextStep']??''});
         }
         tx.set(control,{'activeTaskIds':active,'activeTaskId':FieldValue.delete(),'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
-        tx.update(task,{'status':'running','fileOpen':true,'evidence':FieldValue.delete(),'completedAt':FieldValue.delete(),'startedAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp(),'fileHistory':history,
+        tx.update(task,{'status':'running','fileOpen':true,'evidence':FieldValue.delete(),'completedAt':FieldValue.delete(),'startedAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp(),'fileHistory':history,'sandboxPendingBuild':FieldValue.delete(),
           if(resumed) 'progressNote':latestCheckpoint.docs.first.data()['nextStep']??d['progressNote']??''});
       });
       if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'The same task file has been opened.':'काम की वही फाइल खोल दी गई है।')));
