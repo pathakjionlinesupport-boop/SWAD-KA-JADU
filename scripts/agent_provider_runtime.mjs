@@ -136,6 +136,7 @@ export async function runAgentFailover({
       try {
         response = await fetchImpl(request.url, {
           method: 'POST', headers: request.headers, body: JSON.stringify(request.body),
+          signal: AbortSignal.timeout(Number(env.AGENT_PROVIDER_TIMEOUT_MS || 90000)),
         });
         body = await response.text();
       } catch {
