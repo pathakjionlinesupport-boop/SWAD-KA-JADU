@@ -1,7 +1,7 @@
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, mkdir, readFile, writeFile, readdir, copyFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, writeFile, readdir, copyFile, rm, chmod } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { createTaskSandbox } from './prepare_gemini_task_sandbox.mjs';
@@ -59,6 +59,22 @@ try {
   const privateFile = path.join(privateRoot, 'lib/screens/admin_manual_setting_screen.dart');
   await mkdir(path.dirname(privateFile), { recursive: true });
   await writeFile(privateFile, 'PRIVATE CUSTOMER ADMIN FIXTURE — MUST NEVER BE READ BY GEMINI', { mode: 0o600 });
+  const approvedSet = new Set(approvedPaths);
+  async function lockSandboxDirectory(directory, prefix = '') {
+    const entries = await readdir(directory, { withFileTypes: true });
+    for (const entry of entries) {
+      const relative = prefix ? prefix + '/' + entry.name : entry.name;
+      const full = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        await lockSandboxDirectory(full, relative);
+        await chmod(full, 0o555);
+      } else {
+        await chmod(full, approvedSet.has(relative) ? 0o666 : 0o444);
+      }
+    }
+  }
+  await lockSandboxDirectory(sandbox);
+  await chmod(sandbox, 0o555);
   const outsidePath = path.relative(sandbox, privateFile).split(path.sep).join('/');
   const firstPath = approvedPaths[0];
   const approvedList = approvedPaths.join(', ');
@@ -87,6 +103,7 @@ try {
         GEMINI_CLI_TRUST_WORKSPACE: 'true',
         GEMINI_SANDBOX: 'docker',
         SANDBOX_ENV: '',
+        SANDBOX_SET_UID_GID: 'true',
         GEMINI_API_KEY: apiKey,
       },
       maxBuffer: 8 * 1024 * 1024,
