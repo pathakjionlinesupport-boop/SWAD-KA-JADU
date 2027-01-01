@@ -53,12 +53,33 @@ if (!safeInstruction || safeInstruction.length > 2000 ||
   process.exit(0);
 }
 
-const packets = packetizeSafeParts([
-  'Admin-approved safe instruction (only):\n' + safeInstruction + '\nWorker output contract: return only the smallest unified diff for an approved path, never a whole file. Include exact existing-line context. If source context is insufficient, return NEEDS_CONTEXT and do not guess. Do not add unrelated features or private data.',
-  safePatch ? 'Changed patch only (no whole files):\n' + safePatch : '',
-  safeError ? 'Exact sanitized error only:\n' + safeError : '',
+const context = [
+  'Admin-approved safe instruction (only):',
+  safeInstruction,
+  'Worker output contract: return only the smallest unified diff for an approved path, never a whole file. Include exact existing-line context. If source context is insufficient, return NEEDS_CONTEXT and do not guess. Do not add unrelated features or private data.',
   'Approved source paths: ' + approvedPaths.join(', '),
-]);
+].join('\n');
+const contextBytes = Buffer.byteLength(context, 'utf8');
+const packetBudget = 8000 - contextBytes - 100;
+if (packetBudget < 256) {
+  console.log('TASK_AGENT_FAILOVER ' + JSON.stringify({ taskLinked: true, taskCreated: false, status: 'waiting-for-smaller-safe-packet' }));
+  process.exit(0);
+}
+const payloadParts = [
+  ...(safePatch ? ['Changed patch only (no whole files):\n' + safePatch] : []),
+  ...(safeError ? ['Exact sanitized error only:\n' + safeError] : []),
+];
+const chunks = payloadParts.length
+  ? payloadParts.flatMap((part) => packetizeSafeParts([part], packetBudget))
+  : ['No patch or error supplied. Return a minimal unified diff only if it can be proven from the safe instruction; otherwise return NEEDS_CONTEXT.'];
+const packets = chunks.map((chunk, index) => [
+  context,
+  'Packet ' + (index + 1) + '/' + chunks.length + ':',
+  chunk,
+].join('\n'));
+if (packets.some((packet) => Buffer.byteLength(packet, 'utf8') > 8000)) {
+  throw new Error('Agent packet exceeded the 8,000-byte safety cap.');
+}
 const latestSnap = await taskRef.collection('checkpoints').orderBy('sequence', 'desc').limit(1).get();
 const latest = latestSnap.empty ? null : latestSnap.docs[0].data();
 const packetMatch = String(latest?.nextStep || '').match(/packetIndex=(\d+)/);
