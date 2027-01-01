@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../widgets/brand_identity.dart';
+import '../services/admin_draft_store.dart';
 
 class AdminWorkRegistryScreen extends StatelessWidget {
   const AdminWorkRegistryScreen({super.key});
@@ -88,6 +89,44 @@ class AdminWorkRegistryScreen extends StatelessWidget {
     final english=Localizations.localeOf(context).languageCode == 'en';
     final db=FirebaseFirestore.instance, task=doc.reference, control=db.collection('adminWorkRegistryControl').doc('current');
     try {
+      final initial = doc.data();
+      if (initial['permissionRequired'] == true) {
+        final taskId = doc.id;
+        final ruleId = (initial['requiredRuleId'] ?? 'ADMIN_RULE_REVIEW').toString();
+        final ruleText = (initial['requiredRuleText'] ?? 'Admin द्वारा लागू AI नियम').toString();
+        final reason = (initial['permissionReason'] ?? initial['reason'] ?? 'काम लागू नियम से टकरा रहा है; इसलिए सुरक्षित रूप से रोक दिया गया।').toString();
+        final purpose = (initial['permissionPurpose'] ?? initial['details'] ?? initial['title'] ?? 'उसी Task को नियम के अनुसार आगे बढ़ाना।').toString();
+        final risk = (initial['permissionRisk'] ?? initial['risk'] ?? 'Admin की अनुमति के बिना आगे बढ़ने पर नियम उल्लंघन हो सकता है।').toString();
+        final alternative = (initial['permissionAlternative'] ?? 'दूसरा विकल्प चुनकर बिना अनुमति नियम-संगत तरीका खोजें।').toString();
+        final draftId = 'rule_block_$taskId';
+        final store = AdminDraftStore.instance;
+        final existing = (await store.load()).where((draft) => draft.id == draftId).toList();
+        if (existing.isEmpty) {
+          await store.add(AdminDraft(
+            id: draftId,
+            title: 'नियम रुकावट — $ruleId',
+            details: 'नियम: $ruleId — $ruleText\\n\\nकाम क्यों रुका: $reason\\n\\nपरमिशन देने से क्या होगा: $purpose\\n\\nजोखिम: $risk\\n\\nबिना अनुमति विकल्प: $alternative\\n\\nTask ID: $taskId',
+            category: 'नियम अनुमति',
+            cost: '0',
+            costType: 'मुफ्त',
+            createdAt: DateTime.now(),
+            agentName: 'Gemini',
+            actionPayload: {
+              'type': 'approve_rule_block_permission',
+              'taskId': taskId,
+              'ruleId': ruleId,
+              'ruleText': ruleText.length > 300 ? ruleText.substring(0, 300) : ruleText,
+              'purpose': purpose.length > 1000 ? purpose.substring(0, 1000) : purpose,
+              'risk': risk.length > 1000 ? risk.substring(0, 1000) : risk,
+              'alternative': alternative.length > 1000 ? alternative.substring(0, 1000) : alternative,
+            },
+          ));
+        }
+        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(english ? 'Rule-blocked Task card was added to Draft Box.' : 'नियम रुकावट का कार्ड Draft Box में आ गया है।')),
+        );
+        return;
+      }
       final owner=(doc.data()['owner']??'Admin').toString();
       final sameOwner=await db.collection('adminWorkRegistry').where('owner',isEqualTo:owner).where('status',isEqualTo:'running').limit(5).get();
       if(sameOwner.docs.any((item)=>item.id!=doc.id)) throw StateError(english?'This employee already has an open task.':'इस कर्मचारी का एक काम पहले से खुला है।');
