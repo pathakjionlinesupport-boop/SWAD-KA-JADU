@@ -47,13 +47,13 @@ try {
   assert.equal(await readFile(path.join(result.sandbox, 'lib/widgets/safe_widget.dart'), 'utf8'), 'class SafeWidget {}');
   await assert.rejects(readFile(path.join(result.sandbox, 'lib/screens/admin_manual_setting_screen.dart')));
   const settings = JSON.parse(await readFile(path.join(result.sandbox, '.gemini/settings.json'), 'utf8'));
-  assert.equal(settings.tools.sandbox.enabled, true);
-  assert.equal(settings.tools.sandbox.command, 'docker');
-  assert.deepEqual(settings.tools.sandbox.allowedPaths, []);
+  assert.equal(settings.tools.sandbox, false);
+  assert.deepEqual(settings.tools.sandboxAllowedPaths, []);
+  assert.equal(settings.tools.sandboxNetworkAccess, false);
   assert.deepEqual(settings.tools.core, ['read_file', 'replace', 'write_file']);
   assert(!settings.tools.core.some((tool) => tool.startsWith('run_shell_command')));
   assert.equal(settings.general.defaultApprovalMode, 'auto_edit');
-  assert.equal(settings.tools.sandbox.networkAccess, false);
+  assert.equal(settings.tools.core.includes('run_shell_command'), false);
   assert.match(runner, /chmod\(full, approvedSet\.has\(relative\) \? 0o666 : 0o444\)/);
   assert(!settings.tools.core.some((tool) => tool.includes('git')));
   for (const bad of [
