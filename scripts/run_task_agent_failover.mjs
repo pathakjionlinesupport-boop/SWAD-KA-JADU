@@ -54,7 +54,7 @@ if (!safeInstruction || safeInstruction.length > 2000 ||
 }
 
 const packets = packetizeSafeParts([
-  'Admin-approved safe instruction (only):\n' + safeInstruction,
+  'Admin-approved safe instruction (only):\n' + safeInstruction + '\nWorker output contract: return only the smallest unified diff for an approved path, never a whole file. Include exact existing-line context. If source context is insufficient, return NEEDS_CONTEXT and do not guess. Do not add unrelated features or private data.',
   safePatch ? 'Changed patch only (no whole files):\n' + safePatch : '',
   safeError ? 'Exact sanitized error only:\n' + safeError : '',
   'Approved source paths: ' + approvedPaths.join(', '),
