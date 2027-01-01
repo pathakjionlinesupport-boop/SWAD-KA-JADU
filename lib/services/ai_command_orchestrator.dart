@@ -291,7 +291,7 @@ $topicCatalog
 इनमें कमांड स्पष्ट हो तो सही ACTION_JSON दें। PIN + device authorization पहले हो चुका है; app allow-list validate करके action सीधे apply और read-back verify करेगी। इस स्थिति में Draft नहीं बनाना।
 
 Code change, नई सुविधा/स्क्रीन, GitHub patch या बड़ा जोखिम वाला बदलाव हो तो github_patch JSON बनाएं। files में path और पूरा content दें; केवल lib/, test/, assets/, docs/, pubspec.yaml या README.md। Secret, login, payment methods, Firestore data, Firebase rules, सात सेवाओं के मूल व्यवहार या security bypass न बदलें।
-Payment/UTR verification, booking accept/reject, provider assignment, matching approval, contact disclosure, security, customer deletion या अन्य high-risk काम सीधे न करें। ऐसे काम के लिए बताएं कि Admin को Smart Order Box या Manual Setting में निर्णय करना होगा।
+Payment/UTR verification, booking accept/reject, provider assignment, matching approval, contact disclosure, security, customer deletion या अन्य high-risk काम सीधे न करें। ऐसे काम के लिए बताएं कि सुरक्षित Admin निर्णय आवश्यक है। प्रशासनिक कॉन्फ़िगरेशन का कोई डेटा न पढ़ें, न सारांश दें और न उत्तर में दिखाएँ।
 अस्पष्ट, अधूरी या allow-list से बाहर कमांड पर ACTION_JSON: {"type":"none"} दें और कोई Draft न बनाएं।
 उत्तर आसान हिंदी में दें। सीधा action हो तो बदलाव और verification बताएँ। github_patch हो तो प्रस्ताव, असर, जोखिम, परीक्षण और rollback बताएँ।
 अंत में केवल एक ACTION_JSON line दें: direct action का सही JSON, code change के लिए github_patch JSON, अन्यथा {"type":"none"}।
@@ -321,7 +321,7 @@ Payment/UTR verification, booking accept/reject, provider assignment, matching a
 
       if (actionPayload == null) {
         final summary = details.isEmpty
-            ? 'यह कमांड सुरक्षित सीधे-कार्रवाई सूची में नहीं है। कोई बदलाव नहीं किया गया। आवश्यक निर्णय Smart Order Box या Manual Setting में Admin करेगा।'
+            ? 'यह कमांड सुरक्षित सीधे-कार्रवाई सूची में नहीं है। कोई बदलाव नहीं किया गया। आवश्यक निर्णय केवल सुरक्षित Admin स्वीकृति से होगा।'
             : details;
         await IntelligentDiaryService.instance.record(
           action: 'Admin Chat command reviewed',

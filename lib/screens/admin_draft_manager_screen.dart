@@ -33,6 +33,16 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
     _load();
   }
 
+  String _formatDraftDateTime(DateTime value) {
+    final local = value.toLocal();
+    final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
+    final period = local.hour < 12 ? 'सुबह' : 'शाम';
+    final date = local.day.toString().padLeft(2, '0') + '-' +
+        local.month.toString().padLeft(2, '0') + '-' + local.year.toString();
+    final time = hour.toString() + ':' + local.minute.toString().padLeft(2, '0');
+    return date + ' · ' + period + ' ' + time;
+  }
+
   Future<void> _openMatchingDrafts() async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdminGeminiMatchingScreen()));
     if (mounted) setState(() {});
@@ -543,7 +553,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
           Divider(height: 22),
           Text('विभाग: ${draft.category}'),
           Text('लागत: ${draft.costType} · ₹${draft.cost}'),
-          Text('तारीख: ${draft.createdAt.toLocal().toString().substring(0, 16)}', style: TextStyle(fontSize: 11, color: AppTheme.adaptiveTextColor(AppTheme.muted))),
+          Text('तारीख: ${_formatDraftDateTime(draft.createdAt)}', style: TextStyle(fontSize: 11, color: AppTheme.adaptiveTextColor(AppTheme.muted))),
           SizedBox(height: 10),
           Wrap(
             spacing: 8,
