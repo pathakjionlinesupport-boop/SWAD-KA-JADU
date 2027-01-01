@@ -29,6 +29,7 @@ import '../widgets/food_city_access_gate.dart';
 import '../utils/service_localization.dart';
 import '../utils/email_address.dart';
 import 'map_location_picker_screen.dart';
+import 'admin_local_security_screen.dart';
 
 class CartLine {
   CartLine({required this.item, required this.quantity});
@@ -422,20 +423,35 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
       }
       final credential = await _auth.signInWithEmailLink(email: customerEmail, emailLink: link);
       final user = credential.user!;
+      final verifiedEmail = EmailAddress.normalize(user.email ?? '');
+      if (!user.emailVerified || verifiedEmail.isEmpty || verifiedEmail != customerEmail) {
+        await _auth.signOut();
+        await _secureStorage.delete(key: _pendingEmailKey);
+        _showMessage('Gmail सत्यापन या ईमेल मिलान सही नहीं है।');
+        return;
+      }
+      // Approved owner Gmail identities enter the existing Admin security
+      // gate before any legacy-customer lookup. Firestore rules stay unchanged.
+      const approvedAdminEmails = {
+        'swadkajaaduindia@gmail.com',
+        'pathakjionlinesupport@gmail.com',
+      };
+      if (approvedAdminEmails.contains(verifiedEmail)) {
+        await _secureStorage.delete(key: _pendingEmailKey);
+        if (!mounted) return;
+        _showMessage('एडमिन Gmail सत्यापित हुआ। एडमिन सुरक्षा जाँच खोली जा रही है।');
+        Navigator.pushReplacement(context,
+          MaterialPageRoute(builder: (_) => AdminLocalSecurityScreen()));
+        return;
+      }
       if (_loginMode || await _secureStorage.read(key: 'swad_customer_pending_name_v1') == null) {
-        if (!user.emailVerified || EmailAddress.normalize(user.email ?? '') != customerEmail) {
-          await _auth.signOut();
-          await _secureStorage.delete(key: _pendingEmailKey);
-          _showMessage('Gmail सत्यापन या ईमेल मिलान सही नहीं है।');
-          return;
-        }
         final matches = await FirebaseFirestore.instance.collection('customers')
-            .where('email', isEqualTo: customerEmail).limit(2).get();
+            .where('email', isEqualTo: verifiedEmail).limit(2).get();
         if (matches.docs.length != 1) {
           await _auth.signOut();
           await _secureStorage.delete(key: _pendingEmailKey);
           _showMessage(matches.docs.isEmpty
-              ? 'इस सत्यापित Gmail से पुराना ग्राहक रिकॉर्ड नहीं मिला।'
+              ? 'इस सत्यापित Gmail से पुराना ग्राहक रिकॉर्ड नहीं मिला।\\nखोजा गया Gmail: $verifiedEmail'
               : 'इस Gmail से एक से अधिक पुराने ग्राहक रिकॉर्ड मिले। सुरक्षा के लिए लॉगिन रोक दिया गया है; Admin से संपर्क करें।');
           return;
         }
