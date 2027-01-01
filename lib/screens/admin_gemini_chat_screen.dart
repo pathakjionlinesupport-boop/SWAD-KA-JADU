@@ -29,7 +29,6 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   final _pinInput = TextEditingController();
   StreamSubscription<Uri>? _authLinkSubscription;
   Timer? _buildPollTimer;
-  final Map<String, String> _knownBuildStates = <String, String>{};
   bool _pinMode = false;
   bool _showPin = false;
   final _scroll = ScrollController();
@@ -56,19 +55,27 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
     _startBuildPolling();
   }
 
+  bool _isUserOrAnswer(Map<String, String> item) {
+    final role = item['role'];
+    if (role == 'user') return true;
+    if (role != 'model') return false;
+    final value = (item['text'] ?? '').trim();
+    if (value.isEmpty || value == 'I AM READY') return false;
+    return !RegExp(r'(Build\s*#\d+|GitHub Build|PIN और device जाँच|कमांड पूरी नहीं हुई|कोड बदलाव का कार्ड|Firebase ईमेल सत्यापन|Rollback workflow|काम सूची में बदलाव|जिम्मेदारी बदल दी गई|फाइल फिर खोल दी गई|ड्राफ्ट बॉक्स में सुरक्षित है)', caseSensitive: false).hasMatch(value);
+  }
+
   Future<void> _loadHistory() async {
     try {
       final raw = await _storage.read(key: _historyKey);
       final entries = raw == null ? <dynamic>[] : jsonDecode(raw) as List<dynamic>;
       if (!mounted) return;
       setState(() {
-        // Remove legacy PIN/OTP-like values from the saved transcript before display.
         _messages.addAll(entries.map((e) {
           final item = Map<String, String>.from(e as Map);
           final value = item['text'];
           if (value != null) item['text'] = value.replaceAll(RegExp(r'\b\d{6}\b'), '[गोपनीय कोड हटाया]');
           return item;
-        }));
+        }).where(_isUserOrAnswer));
         _loaded = true;
       });
       _saveHistory();
@@ -114,16 +121,11 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
       if (saved == readinessProof) {
         if (mounted) {
           setState(() { _intelligentReady = true; _readinessError = null; });
-          if (!_messages.any((m) => m['text'] == 'I AM READY')) {
-            _messages.add({'role': 'model', 'text': 'I AM READY'});
-            _saveHistory();
-          }
+
         }
         return;
       }
-      _messages.removeWhere((m) => m['text'] == 'I AM READY');
-      _saveHistory();
-      final manual = await rootBundle.loadString('assets/knowledge/SEVA_SANGAM_INTELLIGENT_MANUAL.md');
+final manual = await rootBundle.loadString('assets/knowledge/SEVA_SANGAM_INTELLIGENT_MANUAL.md');
       if (manual.trim().length < 3000) {
         throw StateError('स्थायी Intelligent जानकारी अधूरी या पढ़ने योग्य नहीं है।');
       }
@@ -147,9 +149,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
       } catch (_) {}
       if (!mounted) return;
       setState(() { _intelligentReady = true; _readinessError = null; });
-      _messages.add({'role': 'model', 'text': 'I AM READY'});
-      _saveHistory();
-    } catch (error) {
+} catch (error) {
       if (mounted) {
         setState(() {
           _intelligentReady = false;
@@ -162,7 +162,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   }
 
   void _saveHistory() {
-    final safeMessages = _messages.map((message) {
+    final safeMessages = _messages.where(_isUserOrAnswer).map((message) {
       final copy = Map<String, String>.from(message);
       final value = copy['text'];
       if (value != null) copy['text'] = value.replaceAll(RegExp(r'\b\d{6}\b'), '[गोपनीय कोड हटाया]');
@@ -219,13 +219,21 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
       };
     } catch (e) { missing.add('काम की सूची: ' + e.toString()); }
     try {
-      final entries = await IntelligentDiaryService.instance.readRecent(limit: 1);
-      context['पिछली डायरी'] = entries.isEmpty ? 'कोई पिछली प्रविष्टि उपलब्ध नहीं' : {
-        'कब': (entries.first['createdAt'] ?? entries.first['createdAtLocal'] ?? 'समय दर्ज नहीं').toString(),
-        'काम': (entries.first['action'] ?? 'विवरण नहीं').toString(),
-        'स्थिति': (entries.first['status'] ?? 'दर्ज नहीं').toString(),
-        'नतीजा': (entries.first['result'] ?? 'दर्ज नहीं').toString(),
-      };
+      final entries = await IntelligentDiaryService.instance.readRecent(limit: 100);
+      final managerReports = entries.where((entry) {
+        final action = (entry['action'] ?? '').toString().toLowerCase();
+        return action.contains('manager handover') || action.contains('github build') ||
+            action.contains('work-file action') || action.contains('code draft');
+      }).take(30).map((entry) => {
+        'कब': (entry['createdAt'] ?? entry['createdAtLocal'] ?? 'समय दर्ज नहीं').toString(),
+        'किसने': (entry['who'] ?? 'एजेंट').toString(),
+        'काम': (entry['action'] ?? 'विवरण नहीं').toString(),
+        'क्यों': (entry['why'] ?? '').toString(),
+        'स्थिति': (entry['status'] ?? 'दर्ज नहीं').toString(),
+        'नतीजा': (entry['result'] ?? 'दर्ज नहीं').toString(),
+        'हवाला': entry['details'] is Map ? entry['details'] : const <String, dynamic>{},
+      }).toList();
+      context['जेमिनी मैनेजर के लिए काम और Build रिपोर्टें'] = managerReports;
     } catch (e) { missing.add('डायरी: ' + e.toString()); }
     try {
       final services = await PlatformCatalogueService.instance.watchServices()
@@ -444,7 +452,6 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   Future<void> _send() async {
     final prompt = _input.text.trim();
     if (prompt.isEmpty || _sending || !_loaded) return;
-    // PIN-protected changes wait for readiness; informational questions do not.
     if (_pinMode && (!_intelligentReady || _checkingReadiness)) return;
     final pin = _pinInput.text.trim();
     if (_pinMode && !RegExp(r'^\d{6,12}$').hasMatch(pin)) {
@@ -461,88 +468,89 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         await OwnerSecurityService.instance.authorizeCommand(pin, prompt);
         final commandId = DateTime.now().microsecondsSinceEpoch.toString();
         final results = await AiCommandOrchestrator.instance.dispatch(commandId: commandId, command: prompt);
-        if (results.isEmpty) throw StateError('कमांड से कोई Draft परिणाम नहीं मिला।');
+        if (results.isEmpty) throw StateError('कमांड से कोई परिणाम नहीं मिला।');
         final result = results.first;
-        if (result.success && result.draftId == null) {
-          if (mounted) setState(() => _messages.add({'role': 'model',
-            'text': 'PIN और device जाँच सफल।\n' + (result.summary ?? 'कमांड जाँची गई।')}));
-        } else if (result.success) {
-          final drafts = await AdminDraftStore.instance.load();
-          final found = drafts.where((item) => item.id == result.draftId).toList();
-          final title = found.isEmpty ? (result.draftId ?? 'नया Draft') : found.first.title;
-          if (mounted) setState(() => _messages.add({'role': 'model',
-            'text': 'PIN और device जाँच सफल। मंजूरी वाला Draft तैयार है: ' + title + '.\nकोई live बदलाव नहीं हुआ। Smart Draft Box में जाँचें और Accept करें।'}));
-        } else {
-          if (mounted) setState(() => _messages.add({'role': 'error',
-            'text': 'कमांड पूरी नहीं हुई: ' + (result.error ?? 'अज्ञात त्रुटि')}));
-        }
+        await IntelligentDiaryService.instance.record(
+          action: 'Manager handover: Admin command outcome',
+          how: 'PIN और fingerprint से सुरक्षित कमांड; परिणाम डायरी में दर्ज',
+          why: 'Admin का स्पष्ट आदेश',
+          result: result.success
+              ? (result.summary ?? (result.draftId == null ? 'कमांड पूरी हुई।' : 'मंजूरी वाला प्रस्ताव Draft Box में सुरक्षित हुआ।'))
+              : ('कमांड पूरी नहीं हुई: ' + (result.error ?? 'अज्ञात त्रुटि')),
+          status: result.success ? 'success' : 'failed',
+          workDone: result.success ? 1 : 0, workRemaining: result.success ? 0 : 1,
+          actor: 'Gemini', safeDetails: {'commandId': commandId, 'draftId': result.draftId},
+        );
       } else {
-        final codeRequest = RegExp(
-          r'(कोड.*(बदल|बन|लिख|तैयार)|(?:बदल|बन|लिख).*कोड|github.*(draft|pr|बदल)|code.*(change|draft|edit)|pull request)',
-          caseSensitive: false,
-        ).hasMatch(prompt);
+        final codeRequest = RegExp(r'(कोड.*(बदल|बन|लिख|तैयार)|(?:बदल|बन|लिख).*कोड|github.*(draft|pr|बदल)|code.*(change|draft|edit)|pull request)', caseSensitive: false).hasMatch(prompt);
         if (codeRequest) {
           await _createGithubCodeDraft(prompt);
-          const answer = 'जेमिनी ने कोड बदलाव का कार्ड Draft Box में रख दिया है। अभी GitHub पर कोई बदलाव नहीं भेजा गया। Admin के Accept और PIN + Fingerprint पुष्टि के बाद ही अलग शाखा और PR बनेगा।';
           await IntelligentDiaryService.instance.record(
-            action: 'Gemini code Draft shown in chat',
-            how: 'Server-side code draft prepared; no GitHub write before Admin acceptance',
-            why: 'Admin ने कोड बदलाव माँगा',
-            result: 'कोड Draft Box में भेजा गया।',
-            status: 'success', actor: 'Gemini');
-          if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
+            action: 'Manager handover: Gemini code Draft prepared',
+            how: 'Server-side code draft; GitHub पर Admin Accept से पहले कोई बदलाव नहीं',
+            why: 'Admin ने कोड बदलाव का आदेश दिया',
+            result: 'कोड प्रस्ताव Draft Box में सुरक्षित हुआ; Admin की अनुमति बाकी है।',
+            status: 'pending', workDone: 0, workRemaining: 1, actor: 'Gemini',
+          );
         } else {
           final appContext = await _readOnlyAppContext();
-        final answerWithAction = await GeminiApiService.instance.sendTextOnlyMessage(
-          'आपको काम सूची में सीमित अधिकार दिए गए हैं। केवल उपयोगकर्ता के स्पष्ट आदेश पर काम की फाइल बदलें। ' +
-          'मैनुअल सेटिंग, ऐप सेटिंग या उनके विभागों की जानकारी आपको उपलब्ध नहीं है। ' +
-          'काम की सूची की जानकारी केवल पढ़ें। उपयोगकर्ता ने यदि नया काम जोड़ने, फाइल खोलने/बंद करने, पूरा/अधूरा करने, प्रगति बदलने या जिम्मेदार बदलने को साफ कहा हो, तभी जवाब के अंत में एक पंक्ति इस रूप में जोड़ें: ' +
-          '[[WORK_ACTION:{"action":"create|open|close|complete|reopen|uncomplete|progress|assign","taskId":"सूची में दिया पहचान क्रम","title":"काम का नाम","owner":"Admin|Gemini|रजिया","reason":"क्यों","note":"क्या जोड़ा या प्रगति का विवरण","details":"नए काम का विवरण","progress":50}]]। ' +
-          'केवल जरूरी खाने भरें। पहचान क्रम उपलब्ध हो तो वही दें। एक से अधिक आदेश हों तो केवल एक सुरक्षित कार्रवाई करें और बाकी पूछें। ' +
-          'किसी काम को मिटाने का आदेश कभी न मानें। पूरा काम हमेशा सुरक्षित रखें। सामान्य सवाल पर यह पंक्ति बिल्कुल न जोड़ें। ' +
-          'उत्तर केवल साफ, सरल हिंदी में दें; फाइल पते, कोड, JSON या तकनीकी भाषा उपयोगकर्ता को न दिखाएँ। ' +
-          'ड्राफ्ट कार्ड माँगा हो तो अपना असली जवाब दें, पढ़ी हुई जानकारी की सूची न बनाएँ।\n\n' +
-          'ऐप की पढ़ी गई जानकारी:\n' + const JsonEncoder.withIndent('  ').convert(appContext) +
-          '\n\nउपयोगकर्ता का सवाल:\n' + prompt,
-        );
-        final actionMatch = RegExp(r'\[\[WORK_ACTION:(\{.*?\})\]\]', dotAll: true).firstMatch(answerWithAction);
-        var answer = answerWithAction;
-        var actionNotice = '';
-        if (actionMatch != null) {
-          try {
-            final action = Map<String, dynamic>.from(jsonDecode(actionMatch.group(1)!) as Map);
-            actionNotice = await _executeGeminiWorkAction(action);
-            answer = answerWithAction.replaceAll(actionMatch.group(0)!, '').trim();
-          } catch (error) {
-            answer = answerWithAction.replaceAll(actionMatch.group(0)!, '').trim();
-            actionNotice = 'काम सूची में बदलाव नहीं हुआ: ' + error.toString().replaceFirst('Bad state: ', '');
+          final answerWithAction = await GeminiApiService.instance.sendTextOnlyMessage(
+            'आप इस बातचीत में Gemini Manager हैं। Admin के सवाल का सीधा जवाब दें और Admin के आदेश पर ही अधिकृत काम करें। ' +
+            'Build के नतीजे, एजेंटों की बातें और काम की प्रगति चैट में न सुनाएँ; वे केवल डायरी की Manager रिपोर्टों में रहें। ' +
+            'Manager रिपोर्टों को पढ़कर स्वयं अगला सुरक्षित निर्णय लें। सुरक्षा, भुगतान, मैनुअल सेटिंग, गुप्त जानकारी या ग्राहक के सुरक्षित रिकॉर्ड न बदलें। ' +
+            'काम की सूची की जानकारी केवल पढ़ें। Admin ने यदि नया काम जोड़ने, फाइल खोलने/बंद करने, पूरा/अधूरा करने, प्रगति बदलने या जिम्मेदार बदलने को साफ कहा हो तभी WORK_ACTION जोड़ें: ' +
+            '[[WORK_ACTION:{"action":"create|open|close|complete|reopen|uncomplete|progress|assign","taskId":"पहचान क्रम","title":"काम का नाम","owner":"Admin|Gemini|रजिया","reason":"क्यों","note":"प्रगति","details":"विवरण","progress":50}]]। ' +
+            'किसी काम को मिटाने का आदेश न मानें। सामान्य सवाल पर WORK_ACTION न जोड़ें। ' +
+            'यदि Admin की अनुमति या अंतिम फैसला जरूरी हो तभी [[ADMIN_DECISION_REQUIRED]] जोड़ें; सामान्य जवाब या काम की रिपोर्ट के लिए Draft न बनाएँ। ' +
+            'उत्तर केवल साफ, सरल हिंदी में दें; फाइल पते, कोड, JSON या तकनीकी भाषा न दिखाएँ।\n\n' +
+            'ऐप की पढ़ी गई जानकारी:\n' + const JsonEncoder.withIndent('  ').convert(appContext) +
+            '\n\nAdmin का संदेश:\n' + prompt,
+          );
+          final actionMatch = RegExp(r'\[\[WORK_ACTION:(\{.*?\})\]\]', dotAll: true).firstMatch(answerWithAction);
+          var answer = answerWithAction;
+          var actionNotice = '';
+          if (actionMatch != null) {
+            try {
+              final action = Map<String, dynamic>.from(jsonDecode(actionMatch.group(1)!) as Map);
+              actionNotice = await _executeGeminiWorkAction(action);
+              answer = answerWithAction.replaceAll(actionMatch.group(0)!, '').trim();
+              await IntelligentDiaryService.instance.record(
+                action: 'Manager handover: work-file action',
+                how: 'Gemini ने Admin के स्पष्ट आदेश पर काम सूची में सीमित कार्रवाई की',
+                why: (action['reason'] ?? prompt).toString(),
+                result: actionNotice, status: 'success', actor: 'Gemini',
+                safeDetails: {'taskId': action['taskId'], 'action': action['action'], 'title': action['title'], 'owner': action['owner']},
+              );
+            } catch (error) {
+              answer = answerWithAction.replaceAll(actionMatch.group(0)!, '').trim();
+              await IntelligentDiaryService.instance.record(
+                action: 'Manager handover: work-file action blocked',
+                how: 'Gemini work action validation', why: prompt, result: error.toString(),
+                status: 'failed', workDone: 0, workRemaining: 1, actor: 'Gemini',
+              );
+            }
           }
-        }
-        final wantsCard = RegExp(r'(ड्राफ्ट\s*बॉक्स|कार्ड\s*(बना|तैयार|भेज)|draft\s*box|कार्ड\s*में)', caseSensitive: false).hasMatch(prompt);
-        final claimsCard = RegExp(r'(ड्राफ्ट\s*बॉक्स|कार्ड\s*(बना|तैयार|भेज)|draft\s*box)', caseSensitive: false).hasMatch(answer);
-        var cardCreated = false;
-        if (wantsCard || claimsCard) {
-          await _createActualDraftCard(answer);
-          cardCreated = true;
-        }
-        await IntelligentDiaryService.instance.record(
-          action: 'Admin general chat answered',
-          how: 'PIN-free informational Gemini conversation; message content is not copied into diary',
-          why: 'Admin ने जानकारी / मार्गदर्शन माँगा',
-          result: 'जवाब तैयार करके चैट में दिखाया गया।',
-          status: 'success', workDone: 1, workRemaining: 0, actor: 'Intelligent');
-        if (actionNotice.isNotEmpty) answer = answer.isEmpty ? actionNotice : answer + '\n\n' + actionNotice;
-        if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer + (cardCreated ? '\n\nआज की तारीख का जवाब Draft Box में सुरक्षित है।' : '')}));
+          final decisionRequired = answer.contains('[[ADMIN_DECISION_REQUIRED]]');
+          answer = answer.replaceAll('[[ADMIN_DECISION_REQUIRED]]', '').trim();
+          if (decisionRequired) await _createActualDraftCard(answer);
+          await IntelligentDiaryService.instance.record(
+            action: 'Manager handover: Admin question answered',
+            how: 'Gemini Manager ने Admin के सवाल का जवाब तैयार किया',
+            why: 'Admin ने जानकारी / मार्गदर्शन माँगा',
+            result: 'जवाब चैट में दिया गया।' + (decisionRequired ? ' Admin निर्णय प्रस्ताव Draft Box में सुरक्षित हुआ।' : ''),
+            status: 'success', workDone: 1, workRemaining: decisionRequired ? 1 : 0, actor: 'Gemini',
+          );
+          if (mounted && answer.isNotEmpty) setState(() => _messages.add({'role': 'model', 'text': answer}));
         }
       }
     } catch (error) {
       try {
         await IntelligentDiaryService.instance.record(
-          action: 'Admin Chat failed', how: 'Chat request / authorization / AI response',
-          why: 'Admin chat request could not complete', result: error.toString(),
-          status: 'failed', workDone: 0, workRemaining: 1);
+          action: 'Manager handover: chat or command failed',
+          how: 'Admin request processing', why: 'Admin का संदेश पूरा नहीं हो सका',
+          result: error.toString(), status: 'failed', workDone: 0, workRemaining: 1, actor: 'Gemini',
+        );
       } catch (_) {}
-      if (mounted) setState(() => _messages.add({'role': 'error', 'text': error.toString()}));
     } finally {
       if (mounted) {
         setState(() => _sending = false);
@@ -562,74 +570,58 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
     try {
       final result = await OwnerSecurityService.instance.fetchBuilds();
       final rawRuns = result['runs'];
-      final runs = rawRuns is List
-          ? rawRuns.map((item) => Map<String, dynamic>.from(item as Map)).toList()
-          : <Map<String, dynamic>>[];
-      final changed = <String>[];
+      final runs = rawRuns is List ? rawRuns.map((item) => Map<String, dynamic>.from(item as Map)).toList() : <Map<String, dynamic>>[];
       for (final row in runs) {
-        final id = (row['runNumber'] ?? '').toString();
-        final state = '${row['status']}|${row['conclusion']}|${row['sha']}';
-        if (_knownBuildStates[id] != state) {
-          _knownBuildStates[id] = state;
-          changed.add('Build #${row['runNumber']} · ${row['status']} · ${row['conclusion'] ?? 'चल रहा है'}\nशाखा: ${row['branch'] ?? '—'}\n${row['url']}');
-        }
         final branch = (row['branch'] ?? '').toString();
         final conclusion = (row['conclusion'] ?? '').toString();
-        if (branch.startsWith('admin/draft-') && row['status'] == 'completed' &&
-            (conclusion == 'success' || conclusion == 'failure' || conclusion == 'cancelled')) {
-          final sha = (row['sha'] ?? '').toString();
-          final safeSha = sha.length >= 8 ? sha.substring(0, 8) : sha;
-          final draftId = 'build_result_${id}_${safeSha}_${conclusion}';
+        if (!branch.startsWith('admin/draft-') || row['status'] != 'completed' || !{'success', 'failure', 'cancelled'}.contains(conclusion)) continue;
+        final id = (row['runNumber'] ?? '').toString();
+        final sha = (row['sha'] ?? '').toString();
+        final safeSha = sha.length >= 8 ? sha.substring(0, 8) : sha;
+        final passed = conclusion == 'success';
+        final resultHindi = passed ? 'पास' : (conclusion == 'cancelled' ? 'रुका' : 'फेल');
+        final recent = await IntelligentDiaryService.instance.readRecent(limit: 200);
+        final alreadyReported = recent.any((entry) {
+          final details = entry['details'];
+          return entry['action'] == 'Manager handover: GitHub Build result' &&
+              details is Map && details['buildNumber']?.toString() == id && details['commit']?.toString() == safeSha;
+        });
+        if (!alreadyReported) {
+          await IntelligentDiaryService.instance.record(
+            action: 'Manager handover: GitHub Build result',
+            how: 'GitHub Actions Build जाँच; नतीजा डायरी और अगले एजेंट के हवाले में सुरक्षित',
+            why: 'Admin द्वारा मंजूर कोड काम की जाँच',
+            result: 'Build #${id} ${resultHindi}।',
+            status: passed ? 'success' : 'failed',
+            workDone: passed ? 1 : 0, workRemaining: passed ? 0 : 1, actor: 'GitHub',
+            safeDetails: {'buildNumber': id, 'branch': branch, 'commit': safeSha, 'conclusion': conclusion, 'url': (row['url'] ?? '').toString(), 'prNumber': row['prNumber']},
+          );
+        }
+        if (passed && row['prNumber'] is num) {
+          final draftId = 'build_result_${id}_${safeSha}_success';
           final existing = await AdminDraftStore.instance.load();
           if (!existing.any((draft) => draft.id == draftId)) {
-            final passed = conclusion == 'success';
-            final resultHindi = passed ? 'पास' : (conclusion == 'cancelled' ? 'रुका' : 'फेल');
             final created = DateTime.tryParse((row['createdAt'] ?? '').toString())?.toLocal() ?? DateTime.now();
-            final date = created.day.toString().padLeft(2, '0') + '-' +
-                created.month.toString().padLeft(2, '0') + '-' + created.year.toString();
+            final date = created.day.toString().padLeft(2, '0') + '-' + created.month.toString().padLeft(2, '0') + '-' + created.year.toString();
             await AdminDraftStore.instance.add(AdminDraft(
               id: draftId,
-              title: 'GitHub Build #${id} — ${resultHindi}',
-              details: 'तारीख: ${date}\nनतीजा: Build ${resultHindi}\nशाखा: ${branch}\nCommit: ${safeSha}\nBuild खोलें: ${row['url'] ?? ''}',
-              category: 'Build परिणाम',
-              cost: 'कोई खर्च नहीं',
-              costType: 'मुफ्त',
-              createdAt: created,
-              status: 'pending',
-              agentName: 'GitHub',
-              actionPayload: passed && row['prNumber'] is num
-                  ? {'type': 'github_pr_merge', 'prNumber': (row['prNumber'] as num).toInt(), 'headSha': sha}
-                  : null,
+              title: 'GitHub Build #${id} — पास, Merge की अनुमति',
+              details: 'तारीख: ${date}\nBuild पास हुआ।\nशाखा: ${branch}\nCommit: ${safeSha}\nBuild खोलें: ${row['url'] ?? ''}',
+              category: 'Admin की अनुमति', cost: 'कोई खर्च नहीं', costType: 'मुफ्त',
+              createdAt: created, status: 'pending', agentName: 'जेमिनी',
+              actionPayload: {'type': 'github_pr_merge', 'prNumber': (row['prNumber'] as num).toInt(), 'headSha': sha},
             ));
-            await IntelligentDiaryService.instance.record(
-              action: 'GitHub Build result',
-              how: 'GitHub Build status checked by Admin Chat',
-              why: 'जेमिनी कोड Draft की जाँच',
-              result: 'Build #${id} ${resultHindi}।',
-              status: passed ? 'success' : 'failed',
-              workDone: passed ? 1 : 0,
-              workRemaining: passed ? 0 : 1,
-              actor: 'GitHub',
-              safeDetails: {'buildNumber': id, 'branch': branch, 'commit': safeSha, 'conclusion': conclusion, 'url': (row['url'] ?? '').toString()},
-            );
           }
         }
       }
-      if (!mounted) return;
-      if (silent && changed.isEmpty) return;
-      final message = silent
-          ? 'GitHub Build में नया बदलाव:\n' + changed.join('\n\n')
-          : 'GitHub Build स्थिति:\n' + (runs.map((row) =>
-              'Build #${row['runNumber']} · ${row['status']} · ${row['conclusion'] ?? 'चल रहा है'}\nशाखा: ${row['branch'] ?? '—'}\n${row['url']}').join('\n\n'));
-      setState(() => _messages.add({'role': 'model', 'text': message}));
-      _saveHistory();
-      _scrollToBottom();
     } catch (error) {
-      if (!silent && mounted) {
-        setState(() => _messages.add({'role': 'error', 'text': 'Build स्थिति नहीं मिली: ' + error.toString()}));
-        _saveHistory();
-        _scrollToBottom();
-      }
+      try {
+        await IntelligentDiaryService.instance.record(
+          action: 'Manager handover: Build report polling failed',
+          how: 'GitHub Build status check', why: 'Build रिपोर्ट Manager तक पहुँचाने की जाँच',
+          result: error.toString(), status: 'failed', workDone: 0, workRemaining: 1, actor: 'GitHub',
+        );
+      } catch (_) {}
     }
   }
 
@@ -654,10 +646,15 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
     if (approved == true) {
       try {
         final result = await OwnerSecurityService.instance.rollbackToCommit(pin.text.trim(), sha.text.trim());
-        if (mounted) setState(() => _messages.add({'role': 'model',
-          'text': result['message']?.toString() ?? 'Rollback workflow शुरू हुआ।'}));
+        await IntelligentDiaryService.instance.record(
+          action: 'Manager handover: rollback requested',
+          how: 'Admin PIN और fingerprint से rollback workflow शुरू',
+          why: 'Admin ने rollback माँगा',
+          result: (result['message'] ?? 'Rollback workflow शुरू हुआ।').toString(),
+          status: 'pending', actor: 'Admin',
+        );
       } catch (error) {
-        if (mounted) setState(() => _messages.add({'role': 'error', 'text': 'Rollback शुरू नहीं हुआ: ' + error.toString()}));
+        await IntelligentDiaryService.instance.record(action: 'Manager handover: rollback failed', how: 'Rollback request', why: 'Admin ने rollback माँगा', result: error.toString(), status: 'failed', workDone: 0, workRemaining: 1, actor: 'Admin');
       }
       _saveHistory();
       _scrollToBottom();
@@ -670,12 +667,10 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
     try {
       final completed = await OwnerSecurityService.instance.completeUnlockEmailLink(uri);
       if (!completed || !mounted) return;
-      setState(() => _messages.add({'role': 'model',
-        'text': 'Firebase ईमेल सत्यापन सफल हुआ। अब hardware-backed fingerprint के बाद नया PIN बनाएँ।'}));
-      _saveHistory();
+      await IntelligentDiaryService.instance.record(action: 'Admin security verification', how: 'Firebase Email Link verified', why: 'Admin PIN recovery', result: 'ईमेल सत्यापन सफल हुआ।', status: 'success', actor: 'Admin');
       await _showResetPinDialog();
     } catch (error) {
-      if (mounted) setState(() => _messages.add({'role': 'error', 'text': 'ईमेल सत्यापन पूरा नहीं हुआ: ' + error.toString()}));
+      try { await IntelligentDiaryService.instance.record(action: 'Admin security verification failed', how: 'Firebase Email Link', why: 'Admin PIN recovery', result: error.toString(), status: 'failed', actor: 'Admin'); } catch (_) {}
     }
   }
 

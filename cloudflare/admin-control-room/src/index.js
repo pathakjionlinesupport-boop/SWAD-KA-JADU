@@ -484,17 +484,24 @@ async function githubRollback(request, env) {
 const GITHUB_CODE_PROTECTED_PATHS = new Set([
   "lib/screens/customer_flow.dart", "lib/screens/customer_services_screen.dart",
   "lib/screens/restaurant_marketplace_screen.dart", "lib/screens/catering_booking_screen.dart",
-  "lib/services/owner_security_service.dart", "lib/services/admin_worker_client.dart",
+  "lib/screens/admin_payment_settings_screen.dart", "lib/screens/service_payment_screen.dart",
+  "lib/screens/admin_local_security_screen.dart", "lib/screens/customer_local_security_screen.dart",
+  "lib/screens/admin_manual_settings_screen.dart", "lib/screens/admin_smart_manual_guide_screen.dart",
   "lib/screens/admin_gemini_chat_screen.dart", "lib/screens/admin_draft_manager_screen.dart",
+  "lib/services/owner_security_service.dart", "lib/services/admin_worker_client.dart",
   "lib/services/app_settings.dart", "lib/services/customer_order_submission_service.dart",
+  "lib/widgets/payment_details_panel.dart", "lib/widgets/sensitive_action_confirmation.dart",
 ]);
+const GITHUB_CODE_CLOSED_NAME = /(^|\/)[^/]*(admin|payment|upi|qr|billing|checkout|refund|bank|security|auth|pin|manual|settings?|order|membership|member|customer_flow|customer_services|restaurant_marketplace|catering_booking|booking_status|service_receipt|service_payment|sensitive|provider_approval|provider_registration|matching|matches|booking|map_location_picker|chat_action|food_city_access_gate|extra_screens|work_registry|draft|owner|worker|secret|credential|account|profile|contact|location_settings)[^/]*(\/|$)/i;
 function allowedGithubCodePath(path) {
-  return typeof path === "string" &&
-    (path.startsWith("lib/") || path.startsWith("test/") || path.startsWith("assets/") ||
-     path === "pubspec.yaml" || path === "README.md" || path.startsWith("docs/")) &&
-    !path.includes("..") && !path.startsWith("/") &&
-    !/(^|\/)[^/]*(manual[_-]?setting|app[_-]?settings|owner[_-]?security|admin[_-]?worker|admin[_-]?gemini|admin[_-]?draft)[^/]*$/i.test(path) &&
-    !GITHUB_CODE_PROTECTED_PATHS.has(path);
+  if (typeof path !== "string" || !path || path.includes("..") || path.startsWith("/") || path.includes("\\") ||
+      GITHUB_CODE_PROTECTED_PATHS.has(path) || GITHUB_CODE_CLOSED_NAME.test(path)) return false;
+  const uiScreen = path.startsWith("lib/screens/") && path.endsWith(".dart");
+  const uiCard = path.startsWith("lib/widgets/") && path.endsWith(".dart");
+  const existingSafeSupport = path.startsWith("test/") || path.startsWith("docs/") ||
+      (path.startsWith("assets/") && !/manual|secret|credential|key/i.test(path)) ||
+      path === "pubspec.yaml" || path === "README.md";
+  return uiScreen || uiCard || existingSafeSupport;
 }
 async function geminiJson(env, system, prompt, maxOutputTokens = 12000) {
   if (!env.GEMINI_API_KEY) throw new Error("सर्वर पर Gemini की चाबी उपलब्ध नहीं है।");
