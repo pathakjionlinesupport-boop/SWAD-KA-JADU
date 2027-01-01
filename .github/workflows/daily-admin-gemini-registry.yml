@@ -2,11 +2,16 @@ name: Daily Admin Gemini Work Registry Audit
 
 on:
   schedule:
+    - cron: '*/15 * * * *'
     - cron: '30 4 * * *'
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Build APK"]
+    types: [completed]
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: seva-admin-registry-audit
@@ -14,7 +19,7 @@ concurrency:
 
 jobs:
   audit-stage-drafts:
-    if: github.actor == 'pathakjionlinesupport-boop'
+    if: github.actor == 'pathakjionlinesupport-boop' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '30 4 * * *')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
