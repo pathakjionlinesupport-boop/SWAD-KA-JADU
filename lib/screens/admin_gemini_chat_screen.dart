@@ -11,7 +11,6 @@ import '../services/ai_command_orchestrator.dart' show AiCommandOrchestrator;
 import '../services/admin_draft_store.dart';
 import '../services/intelligent_diary_service.dart';
 import '../services/platform_catalogue_service.dart';
-import '../services/app_settings.dart';
 import '../services/auth_link_inbox.dart';
 import '../services/owner_security_service.dart';
 import '../ai/ai_provider_defaults.dart';
@@ -201,9 +200,22 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         'बाकी': tasks.length - done,
         'स्थिति': {
           'चल रहे': tasks.where((d) => d['status'] == 'running').length,
+          'आधे': tasks.where((d) => d['status'] == 'partial').length,
           'अटके': tasks.where((d) => d['status'] == 'blocked').length,
-          'बाकी शुरू नहीं हुए': tasks.where((d) => !['done', 'running', 'blocked'].contains(d['status'])).length,
+          'बाकी शुरू नहीं हुए': tasks.where((d) => !['done', 'running', 'partial', 'blocked'].contains(d['status'])).length,
         },
+        'काम': snapshot.docs.map((doc) {
+          final d = doc.data();
+          return {
+            'पहचान': doc.id,
+            'नाम': (d['titleHi'] ?? d['simpleTitle'] ?? d['title'] ?? 'काम').toString(),
+            'जिम्मेदार': (d['owner'] ?? 'Admin').toString(),
+            'स्थिति': (d['status'] ?? 'pending').toString(),
+            'फाइल खुली': d['fileOpen'] == true,
+            'प्रगति प्रतिशत': (d['progressPercent'] as num?)?.toInt() ?? 0,
+            'प्रगति विवरण': (d['progressNote'] ?? '').toString(),
+          };
+        }).toList(),
       };
     } catch (e) { missing.add('काम की सूची: ' + e.toString()); }
     try {
@@ -224,56 +236,171 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         'स्थिति': services.map((s) => s.name + ': ' + (s.enabled ? 'चालू' : 'बंद')).toList(),
       };
     } catch (e) { missing.add('सेवाएँ: ' + e.toString()); }
-    try {
-      await AppSettings.instance.load();
-      context['ऐप सेटिंग'] = {
-        'पढ़ी गई सेटिंग': [
-          'मैनुअल सेटिंग के विभाग: सेवा नियंत्रण, खाना, Provider और मंजूरी, ग्राहक और सदस्यता, सरकारी स्कीम/नौकरी/500 विषय, पोस्टर, संपर्क और पेमेंट, कूड़ादान, सुरक्षा, AI/डायरी',
-          'भाषा: ' + AppSettings.instance.language.value,
-          'देश: ' + AppSettings.instance.countryName.value + ' (' + AppSettings.instance.country.value + ')',
-          'मुद्रा: ' + AppSettings.instance.currencyCode.value,
-          'शहर: ' + (AppSettings.instance.city.value.isEmpty ? 'दर्ज नहीं' : AppSettings.instance.city.value),
-          'रंग रूप: ' + AppSettings.instance.themeMode.value,
-          'स्वागत पूरा: ' + (AppSettings.instance.welcomeCompleted ? 'हाँ' : 'नहीं'),
-        ],
-      };
-    } catch (e) { missing.add('ऐप सेटिंग: ' + e.toString()); }
     context['पढ़ने में असमर्थ'] = missing;
     context['सख्त सीमा'] = 'यह जानकारी केवल पढ़ी गई है। किसी सूची, डायरी, सेवा या सेटिंग में कोई बदलाव नहीं किया गया।';
     return context;
   }
 
-  Future<void> _createActualDraftCard(String answer, Map<String, dynamic> appContext) async {
+  Future<void> _createActualDraftCard(String answer) async {
     final now = DateTime.now();
     final date = now.day.toString().padLeft(2, '0') + '-' +
         now.month.toString().padLeft(2, '0') + '-' + now.year.toString();
-    final work = Map<String, dynamic>.from(appContext['काम की सूची'] as Map? ?? {});
-    final services = Map<String, dynamic>.from(appContext['सेवाएँ'] as Map? ?? {});
-    final settings = Map<String, dynamic>.from(appContext['ऐप सेटिंग'] as Map? ?? {});
-    final diary = appContext['पिछली डायरी'];
-    final missing = (appContext['पढ़ने में असमर्थ'] as List? ?? []).join('；');
-    final settingsList = (settings['पढ़ी गई सेटिंग'] as List? ?? []).join('；');
-    final serviceNames = (services['नाम'] as List? ?? []).join('、');
-    final diaryText = diary is Map ? diary.entries.map((e) => e.key.toString() + ': ' + e.value.toString()).join('；') : (diary ?? 'नहीं पढ़ी').toString();
-    final details = 'तारीख: ' + date +
-        '\n\nजेमिनी का जवाब:\n' + answer +
-        '\n\nकाम की सूची: कुल ' + (work['कुल अलग-अलग काम'] ?? 'नहीं पढ़ी').toString() +
-        '；पूरे ' + (work['पूरे'] ?? '—').toString() + '；बाकी ' + (work['बाकी'] ?? '—').toString() +
-        '\nसेवाएँ: कुल ' + (services['कुल'] ?? 'नहीं पढ़ीं').toString() + '；नाम: ' + serviceNames +
-        '\nसेटिंग: ' + settingsList +
-        '\nपिछली डायरी: ' + diaryText +
-        '\nपढ़ने में असमर्थ: ' + (missing.isEmpty ? 'कोई नहीं' : missing);
+    final cleanAnswer = answer
+        .replaceAll(RegExp(r'\[\[WORK_ACTION:.*?\]\]', dotAll: true), '')
+        .replaceAll(RegExp(r'(?:lib|assets|cloudflare|test)/[^\s]+'), '')
+        .trim();
+    if (cleanAnswer.isEmpty) throw StateError('जेमिनी का असली जवाब खाली है; खाली कार्ड नहीं बनाया गया।');
     await AdminDraftStore.instance.add(AdminDraft(
-      id: 'proof_' + now.microsecondsSinceEpoch.toString(),
-      title: 'काम सूची और ऐप जानकारी — ' + date,
-      details: details,
+      id: 'gemini_answer_' + now.microsecondsSinceEpoch.toString(),
+      title: 'जेमिनी का जवाब — ' + date,
+      details: cleanAnswer,
       category: 'ऐप जानकारी',
       cost: 'कोई खर्च नहीं',
-      costType: 'none',
+      costType: 'मुफ्त',
       createdAt: now,
       status: 'pending',
       agentName: 'जेमिनी',
     ));
+  }
+
+  String _workOwner(String raw) {
+    final value = raw.trim().toLowerCase();
+    if (value == 'admin' || value == 'एडमिन') return 'Admin';
+    if (value == 'gemini' || value == 'जेमिनी') return 'Gemini';
+    if (value == 'razia' || value == 'रजिया') return 'रजिया';
+    throw StateError('जिम्मेदार का नाम केवल एडमिन, जेमिनी या रजिया हो सकता है।');
+  }
+
+  String _workActionText(String action, String title) {
+    final name = title.isEmpty ? 'काम' : title;
+    switch (action) {
+      case 'create': return 'नया काम “$name” सूची में जोड़ दिया गया है।';
+      case 'open': return '“$name” की वही फाइल खोल दी गई है।';
+      case 'close': return '“$name” की फाइल बंद कर दी गई है। काम अधूरा सुरक्षित है।';
+      case 'complete': return '“$name” पर हरा टिक लगा दिया गया है।';
+      case 'reopen': return '“$name” की वही फाइल फिर खोल दी गई है और हरा टिक हट गया है।';
+      case 'uncomplete': return '“$name” फिर अधूरा दर्ज है; हरा टिक हट गया है।';
+      case 'progress': return '“$name” की प्रगति सुरक्षित कर दी गई है।';
+      case 'assign': return '“$name” की जिम्मेदारी बदल दी गई है।';
+      default: return 'काम की जानकारी सुरक्षित कर दी गई है।';
+    }
+  }
+
+  Future<String> _executeGeminiWorkAction(Map<String, dynamic> action) async {
+    final db = FirebaseFirestore.instance;
+    final collection = db.collection('adminWorkRegistry');
+    final kind = (action['action'] ?? '').toString().trim().toLowerCase();
+    final title = (action['title'] ?? '').toString().trim();
+    final taskId = (action['taskId'] ?? '').toString().trim();
+    const allowed = {'create','open','close','complete','reopen','uncomplete','progress','assign'};
+    if (!allowed.contains(kind)) throw StateError('यह काम करने का आदेश पहचाना नहीं गया।');
+    if (kind == 'create') {
+      if (title.isEmpty || title.length > 140) throw StateError('नए काम का साफ नाम जरूरी है।');
+      final owner = _workOwner((action['owner'] ?? 'Gemini').toString());
+      final existing = await collection.get();
+      final normalized = title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9\u0900-\u097f]+'), ' ').trim();
+      final duplicate = existing.docs.where((doc) {
+        final d = doc.data();
+        final old = (d['titleHi'] ?? d['simpleTitle'] ?? d['title'] ?? '').toString()
+            .toLowerCase().replaceAll(RegExp(r'[^a-z0-9\u0900-\u097f]+'), ' ').trim();
+        return old == normalized;
+      });
+      if (duplicate.isNotEmpty) throw StateError('इसी नाम का काम पहले से सूची में है। नया दोहरा काम नहीं जोड़ा।');
+      final ref = collection.doc();
+      final now = Timestamp.now();
+      await ref.set({
+        'title': title, 'titleHi': title, 'simpleTitle': title,
+        'detailsHi': (action['details'] ?? '').toString().trim(),
+        'owner': owner, 'status': 'pending', 'priority': 'medium',
+        'fileOpen': false, 'progressPercent': 0, 'progressNote': '',
+        'createdAt': FieldValue.serverTimestamp(), 'updatedAt': FieldValue.serverTimestamp(),
+        'fileHistory': [{'action':'बनाई गई','at':now,'by':'Gemini','reason':(action['reason'] ?? 'नई जिम्मेदारी दर्ज की गई').toString()}],
+      });
+      return _workActionText(kind, title);
+    }
+
+    final all = await collection.get();
+    QueryDocumentSnapshot<Map<String, dynamic>>? selected;
+    if (taskId.isNotEmpty) {
+      for (final doc in all.docs) { if (doc.id == taskId) { selected = doc; break; } }
+    } else if (title.isNotEmpty) {
+      final needle = title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9\u0900-\u097f]+'), ' ').trim();
+      final matches = all.docs.where((doc) {
+        final d = doc.data();
+        final value = (d['titleHi'] ?? d['simpleTitle'] ?? d['title'] ?? '').toString()
+            .toLowerCase().replaceAll(RegExp(r'[^a-z0-9\u0900-\u097f]+'), ' ').trim();
+        return value == needle || value.contains(needle) || needle.contains(value);
+      }).toList();
+      if (matches.length == 1) selected = matches.single;
+      if (matches.length > 1) throw StateError('इस नाम से कई काम मिले। सूची में सही नाम स्पष्ट करें।');
+    }
+    if (selected == null) throw StateError('जिस काम की बात हुई है, वह सूची में नहीं मिला।');
+    final ref = selected.reference;
+    final control = db.collection('adminWorkRegistryControl').doc('current');
+    final reason = (action['reason'] ?? 'जेमिनी के आदेश से').toString().trim();
+    final note = (action['note'] ?? action['details'] ?? '').toString().trim();
+    final now = Timestamp.now();
+    final titleForMessage = (selected.data()['titleHi'] ?? selected.data()['simpleTitle'] ?? selected.data()['title'] ?? title).toString();
+
+    if (kind == 'assign') {
+      final owner = _workOwner((action['owner'] ?? '').toString());
+      await db.runTransaction((tx) async {
+        final current = await tx.get(ref);
+        if (!current.exists) throw StateError('काम अब सूची में उपलब्ध नहीं है।');
+        final d = current.data()!;
+        if (d['fileOpen'] == true || d['status'] == 'running') throw StateError('पहले खुली फाइल बंद करें, फिर जिम्मेदार बदलें।');
+        final history = List<Map<String,dynamic>>.from((d['fileHistory'] as List? ?? []).whereType<Map>().map((e) => Map<String,dynamic>.from(e)));
+        history.add({'action':'जिम्मेदारी बदली','at':now,'by':'Gemini','reason':reason,'पुराना जिम्मेदार':(d['owner'] ?? 'Admin').toString(),'नया जिम्मेदार':owner});
+        tx.update(ref, {'owner':owner,'fileHistory':history,'updatedAt':FieldValue.serverTimestamp()});
+      });
+      return _workActionText(kind, titleForMessage);
+    }
+
+    final owner = _workOwner((selected.data()['owner'] ?? 'Admin').toString());
+    await db.runTransaction((tx) async {
+      final lock = await tx.get(control);
+      final current = await tx.get(ref);
+      if (!current.exists) throw StateError('काम अब सूची में उपलब्ध नहीं है।');
+      final d = current.data()!;
+      final history = List<Map<String, dynamic>>.from((d['fileHistory'] as List? ?? []).whereType<Map>().map((e) => Map<String,dynamic>.from(e)));
+      final active = Map<String, dynamic>.from(lock.data()?['activeTaskIds'] as Map? ?? {});
+      final lockedId = (active[owner] ?? '').toString();
+
+      if (kind == 'open' || kind == 'reopen') {
+        if (lockedId.isNotEmpty && lockedId != ref.id) throw StateError('$owner के लिए एक काम पहले से खुला है। पहले उसे बंद करें।');
+        if (d['fileOpen'] == true && d['status'] == 'running') throw StateError('यह फाइल पहले से खुली है।');
+        active[owner] = ref.id;
+        history.add({'action':'फाइल खोली','at':now,'by':'Gemini','reason':reason.isEmpty ? 'काम जारी रखने के लिए' : reason,'पुरानी स्थिति':(d['status'] ?? 'pending').toString()});
+        tx.set(control, {'activeTaskIds':active,'updatedAt':FieldValue.serverTimestamp()}, SetOptions(merge:true));
+        tx.update(ref, {'fileOpen':true,'status':'running','evidence':FieldValue.delete(),'completedAt':FieldValue.delete(),'updatedAt':FieldValue.serverTimestamp(),'fileHistory':history});
+      } else if (kind == 'close') {
+        if (d['fileOpen'] != true || lockedId != ref.id) throw StateError('यह फाइल इस जिम्मेदार के नाम पर खुली नहीं है।');
+        final progress = (d['progressPercent'] as num?)?.toInt() ?? 0;
+        history.add({'action':'फाइल बंद की','at':now,'by':'Gemini','reason':reason.isEmpty ? 'अभी के लिए काम रोका' : reason,'जुड़ी जानकारी':note});
+        active.remove(owner);
+        tx.set(control, {'activeTaskIds':active,'updatedAt':FieldValue.serverTimestamp()}, SetOptions(merge:true));
+        tx.update(ref, {'fileOpen':false,'status':progress > 0 ? 'partial' : 'pending','progressNote':note.isEmpty ? (d['progressNote'] ?? '') : note,'updatedAt':FieldValue.serverTimestamp(),'fileHistory':history});
+      } else if (kind == 'complete') {
+        if (d['fileOpen'] != true || lockedId != ref.id) throw StateError('पूरा करने से पहले इसी जिम्मेदार की फाइल खुली होनी चाहिए।');
+        final completion = note.isEmpty ? 'जिम्मेदार ने काम पूरा दर्ज किया।' : note;
+        history.add({'action':'काम पूरा किया','at':now,'by':'Gemini','reason':reason,'जुड़ी जानकारी':completion});
+        active.remove(owner);
+        tx.set(control, {'activeTaskIds':active,'updatedAt':FieldValue.serverTimestamp()}, SetOptions(merge:true));
+        tx.update(ref, {'fileOpen':false,'status':'done','progressPercent':100,'progressNote':completion,'evidence':completion,'completedAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp(),'fileHistory':history});
+      } else if (kind == 'uncomplete') {
+        if (lockedId.isNotEmpty && lockedId != ref.id) throw StateError('$owner के लिए दूसरा काम पहले से खुला है।');
+        history.add({'action':'पूरा चिह्न हटाकर फिर खोला','at':now,'by':'Gemini','reason':reason,'पिछला सबूत':(d['evidence'] ?? '').toString()});
+        active[owner] = ref.id;
+        tx.set(control, {'activeTaskIds':active,'updatedAt':FieldValue.serverTimestamp()}, SetOptions(merge:true));
+        tx.update(ref, {'fileOpen':true,'status':'running','evidence':FieldValue.delete(),'completedAt':FieldValue.delete(),'updatedAt':FieldValue.serverTimestamp(),'fileHistory':history});
+      } else if (kind == 'progress') {
+        final raw = action['progress'];
+        if (raw is! num || raw < 0 || raw > 99) throw StateError('अधूरे काम की प्रगति 0 से 99 के बीच दें।');
+        history.add({'action':'प्रगति बदली','at':now,'by':'Gemini','reason':reason,'जुड़ी जानकारी':note,'प्रगति':raw.toInt()});
+        tx.update(ref, {'progressPercent':raw.toInt(),'progressNote':note.isEmpty ? (d['progressNote'] ?? '') : note,'status':d['fileOpen']==true?'running':'partial','updatedAt':FieldValue.serverTimestamp(),'fileHistory':history});
+      }
+    });
+    return _workActionText(kind, titleForMessage);
   }
 
   Future<void> _send() async {
@@ -314,18 +441,36 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
       } else {
 
         final appContext = await _readOnlyAppContext();
-        final answer = await GeminiApiService.instance.sendTextOnlyMessage(
-          'ऐप के अंदर से अभी पढ़ी गई जानकारी नीचे दी है। इसे केवल पढ़ने के लिए मानें; कोई बदलाव न करें। ' +
-          'जहाँ पढ़ने में असमर्थता लिखी है वहाँ अनुमान न लगाएँ। उपयोगकर्ता को केवल साफ हिंदी में जवाब दें। ' +
-          'यदि उपयोगकर्ता ने काम सूची/कार्ड बनाने को कहा है तो नीचे दी गई वास्तविक गिनती और स्थिति के आधार पर कार्ड सामग्री दें।\\n\\n' +
-          'ऐप की वास्तविक जानकारी:\\n' + const JsonEncoder.withIndent('  ').convert(appContext) +
-          '\\n\\nउपयोगकर्ता का सवाल:\\n' + prompt,
+        final answerWithAction = await GeminiApiService.instance.sendTextOnlyMessage(
+          'आपको काम सूची में सीमित अधिकार दिए गए हैं। केवल उपयोगकर्ता के स्पष्ट आदेश पर काम की फाइल बदलें। ' +
+          'मैनुअल सेटिंग, ऐप सेटिंग या उनके विभागों की जानकारी आपको उपलब्ध नहीं है। ' +
+          'काम की सूची की जानकारी केवल पढ़ें। उपयोगकर्ता ने यदि नया काम जोड़ने, फाइल खोलने/बंद करने, पूरा/अधूरा करने, प्रगति बदलने या जिम्मेदार बदलने को साफ कहा हो, तभी जवाब के अंत में एक पंक्ति इस रूप में जोड़ें: ' +
+          '[[WORK_ACTION:{"action":"create|open|close|complete|reopen|uncomplete|progress|assign","taskId":"सूची में दिया पहचान क्रम","title":"काम का नाम","owner":"Admin|Gemini|रजिया","reason":"क्यों","note":"क्या जोड़ा या प्रगति का विवरण","details":"नए काम का विवरण","progress":50}]]। ' +
+          'केवल जरूरी खाने भरें। पहचान क्रम उपलब्ध हो तो वही दें। एक से अधिक आदेश हों तो केवल एक सुरक्षित कार्रवाई करें और बाकी पूछें। ' +
+          'किसी काम को मिटाने का आदेश कभी न मानें। पूरा काम हमेशा सुरक्षित रखें। सामान्य सवाल पर यह पंक्ति बिल्कुल न जोड़ें। ' +
+          'उत्तर केवल साफ, सरल हिंदी में दें; फाइल पते, कोड, JSON या तकनीकी भाषा उपयोगकर्ता को न दिखाएँ। ' +
+          'ड्राफ्ट कार्ड माँगा हो तो अपना असली जवाब दें, पढ़ी हुई जानकारी की सूची न बनाएँ।\n\n' +
+          'ऐप की पढ़ी गई जानकारी:\n' + const JsonEncoder.withIndent('  ').convert(appContext) +
+          '\n\nउपयोगकर्ता का सवाल:\n' + prompt,
         );
-        final wantsCard = RegExp(r'(काम\s*की\s*सूची|काम\s*सूची|कार्य\s*सूची|ड्राफ्ट|कार्ड|सूची\s*बनाओ|सूची\s*बनाएं|list|draft)', caseSensitive: false).hasMatch(prompt);
+        final actionMatch = RegExp(r'\[\[WORK_ACTION:(\{.*?\})\]\]', dotAll: true).firstMatch(answerWithAction);
+        var answer = answerWithAction;
+        var actionNotice = '';
+        if (actionMatch != null) {
+          try {
+            final action = Map<String, dynamic>.from(jsonDecode(actionMatch.group(1)!) as Map);
+            actionNotice = await _executeGeminiWorkAction(action);
+            answer = answerWithAction.replaceAll(actionMatch.group(0)!, '').trim();
+          } catch (error) {
+            answer = answerWithAction.replaceAll(actionMatch.group(0)!, '').trim();
+            actionNotice = 'काम सूची में बदलाव नहीं हुआ: ' + error.toString().replaceFirst('Bad state: ', '');
+          }
+        }
+        final wantsCard = RegExp(r'(ड्राफ्ट\s*बॉक्स|कार्ड\s*(बना|तैयार|भेज)|draft\s*box|कार्ड\s*में)', caseSensitive: false).hasMatch(prompt);
         final claimsCard = RegExp(r'(ड्राफ्ट\s*बॉक्स|कार्ड\s*(बना|तैयार|भेज)|draft\s*box)', caseSensitive: false).hasMatch(answer);
         var cardCreated = false;
         if (wantsCard || claimsCard) {
-          await _createActualDraftCard(answer, appContext);
+          await _createActualDraftCard(answer);
           cardCreated = true;
         }
         await IntelligentDiaryService.instance.record(
@@ -334,7 +479,8 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
           why: 'Admin ने जानकारी / मार्गदर्शन माँगा',
           result: 'जवाब तैयार करके चैट में दिखाया गया।',
           status: 'success', workDone: 1, workRemaining: 0, actor: 'Intelligent');
-        if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer + (cardCreated ? '\n\nआज की तारीख का असली कार्ड Smart Draft Box में जोड़ दिया गया है।' : '')}));
+        if (actionNotice.isNotEmpty) answer = answer.isEmpty ? actionNotice : answer + '\n\n' + actionNotice;
+        if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer + (cardCreated ? '\n\nआज की तारीख का जवाब Draft Box में सुरक्षित है।' : '')}));
       }
     } catch (error) {
       try {

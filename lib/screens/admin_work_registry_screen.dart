@@ -56,8 +56,8 @@ class AdminWorkRegistryScreen extends StatelessWidget {
     return raw;
   }
   String _labelFor(String s, bool english) => english
-      ? switch(s){'running'=>'Running','done'=>'Completed','blocked'=>'Blocked',_=>'Pending'}
-      : switch(s){'running'=>'चल रहा है','done'=>'हो गया','blocked'=>'अटका है',_=>'बाकी है'};
+      ? switch(s){'running'=>'Running','partial'=>'Partly done','done'=>'Completed','blocked'=>'Blocked',_=>'Pending'}
+      : switch(s){'running'=>'चल रहा है','partial'=>'आधा हुआ','done'=>'हो गया','blocked'=>'अटका है',_=>'बाकी है'};
   String _priorityLabelFor(dynamic value, bool english) => english
       ? switch((value??'medium').toString()){'high'=>'High','medium'=>'Medium','low'=>'Low',_=>'Medium'}
       : switch((value??'medium').toString()){'high'=>'बहुत जरूरी','medium'=>'सामान्य','low'=>'कम जरूरी',_=>'सामान्य'};
@@ -88,46 +88,80 @@ class AdminWorkRegistryScreen extends StatelessWidget {
     final english=Localizations.localeOf(context).languageCode == 'en';
     final db=FirebaseFirestore.instance, task=doc.reference, control=db.collection('adminWorkRegistryControl').doc('current');
     try {
-      final alreadyRunning=await db.collection('adminWorkRegistry').where('status',isEqualTo:'running').limit(1).get();
-      if(alreadyRunning.docs.any((item)=>item.id!=doc.id)) throw StateError(english?'Finish or mark the current task blocked before starting another.':'पहले चल रहा काम पूरा करें या अटका दर्ज करें।');
+      final owner=(doc.data()['owner']??'Admin').toString();
+      final sameOwner=await db.collection('adminWorkRegistry').where('owner',isEqualTo:owner).where('status',isEqualTo:'running').limit(5).get();
+      if(sameOwner.docs.any((item)=>item.id!=doc.id)) throw StateError(english?'This employee already has an open task.':'इस कर्मचारी का एक काम पहले से खुला है।');
       await db.runTransaction((tx) async {
         final lock=await tx.get(control), current=await tx.get(task);
-        if(!current.exists) throw StateError(english?'This task is no longer available.':'यह काम अभी उपलब्ध नहीं है।');
-        final active=(lock.data()?['activeTaskId']??'').toString();
-        if(active.isNotEmpty && active!=doc.id) throw StateError(english?'Finish or stop the active task first.':'पहले चल रहा काम पूरा करें या रोकें।');
-        final d=current.data()!;
-        if((d['status']??'pending')=='running' && active!=doc.id) throw StateError(english?'Another task is already running.':'दूसरा काम पहले से चल रहा है।');
+        if(!current.exists) throw StateError(english?'This task is no longer available.':'यह काम अब उपलब्ध नहीं है।');
+        final d=current.data()!, assigned=(d['owner']??'Admin').toString();
+        final active=Map<String,dynamic>.from(lock.data()?['activeTaskIds'] as Map? ?? {});
+        final activeId=(active[assigned]??'').toString();
+        if(activeId.isNotEmpty && activeId!=doc.id) throw StateError(english?'This employee already has an open task.':'इस कर्मचारी का एक काम पहले से खुला है।');
         if(d['permissionRequired']==true) {
           final approvals=await db.collection('adminAiPermissions').where('taskId',isEqualTo:doc.id).limit(20).get();
           if(!approvals.docs.any((item)=>item.data()['approved']==true)) throw StateError(english?'Approval is required before this task can start.':'यह काम शुरू करने से पहले अनुमति मंजूर होना जरूरी है।');
         }
-        final attempts=List<Map<String,dynamic>>.from((d['attempts'] as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
-        attempts.add({'action':'start','at':Timestamp.now(),'by':FirebaseAuth.instance.currentUser?.uid??'admin'});
-        tx.set(control,{'activeTaskId':doc.id,'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
-        tx.update(task,{'status':'running','startedAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp(),'attempts':attempts.take(30).toList()});
+        final history=List<Map<String,dynamic>>.from((d['fileHistory'] as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
+        history.add({'action':'फाइल खोली','at':Timestamp.now(),'by':FirebaseAuth.instance.currentUser?.uid??'Admin','reason':'काम शुरू या दोबारा शुरू किया'});
+        active[assigned]=doc.id;
+        tx.set(control,{'activeTaskIds':active,'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
+        tx.update(task,{'status':'running','fileOpen':true,'evidence':FieldValue.delete(),'completedAt':FieldValue.delete(),'startedAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp(),'fileHistory':history});
       });
-      if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'The task has started.':'काम शुरू हो गया है।')));
-    } catch(e) { if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Could not start the task. Check its status and approval.':'काम शुरू नहीं हुआ। उसकी स्थिति और अनुमति जाँचें।'))); }
+      if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'The same task file has been opened.':'काम की वही फाइल खोल दी गई है।')));
+    } catch(e) { if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Could not open the task file: $e':'काम की फाइल नहीं खुली: $e'))); }
+  }
+  Future<void> _closePartial(BuildContext context, QueryDocumentSnapshot<Map<String,dynamic>> doc) async {
+    final english=Localizations.localeOf(context).languageCode == 'en';
+    final note=TextEditingController(text:(doc.data()['progressNote']??'').toString());
+    final accepted=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:Text(english?'Close file and keep progress':'फाइल बंद करें, अधूरा काम सुरक्षित रखें'),
+      content:TextField(controller:note,minLines:2,maxLines:5,decoration:InputDecoration(labelText:english?'What was added / remaining':'क्या जुड़ा और क्या बाकी है',border:const OutlineInputBorder())),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(english?'Cancel':'रद्द')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(english?'Close file':'फाइल बंद करें'))]));
+    if(accepted!=true){note.dispose();return;}
+    try{
+      final db=FirebaseFirestore.instance, control=db.collection('adminWorkRegistryControl').doc('current');
+      await db.runTransaction((tx)async{
+        final lock=await tx.get(control), current=await tx.get(doc.reference);
+        if(!current.exists)throw StateError('काम उपलब्ध नहीं है।');
+        final d=current.data()!, owner=(d['owner']??'Admin').toString();
+        final active=Map<String,dynamic>.from(lock.data()?['activeTaskIds'] as Map? ?? {});
+        if((active[owner]??'')!=doc.id)throw StateError('यह फाइल इस कर्मचारी के नाम पर खुली नहीं है।');
+        final history=List<Map<String,dynamic>>.from((d['fileHistory'] as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
+        history.add({'action':'फाइल बंद की','at':Timestamp.now(),'by':FirebaseAuth.instance.currentUser?.uid??'Admin','reason':'अभी के लिए काम रोका','जुड़ी जानकारी':note.text.trim()});
+        active.remove(owner);
+        tx.set(control,{'activeTaskIds':active,'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
+        final progress=(d['progressPercent'] as num?)?.toInt()??0;
+        tx.update(doc.reference,{'fileOpen':false,'status':progress>0?'partial':'pending','progressNote':note.text.trim(),'updatedAt':FieldValue.serverTimestamp(),'fileHistory':history});
+      });
+      if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'File closed; progress was kept.':'फाइल बंद हुई; अधूरा काम सुरक्षित है।')));
+    }catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('फाइल बंद नहीं हुई: $e')));}
+    note.dispose();
   }
   Future<void> _finish(BuildContext context, QueryDocumentSnapshot<Map<String,dynamic>> doc) async {
     final english=Localizations.localeOf(context).languageCode == 'en';
     final evidence=TextEditingController();
     final accepted=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-      title:Text(english?'Proof of completion':'पूरा होने का सबूत'),
-      content:TextField(controller:evidence,minLines:3,maxLines:6,decoration:InputDecoration(labelText:english?'Verifiable proof / link / test result':'जाँचने योग्य प्रमाण / लिंक / परीक्षण परिणाम',border:const OutlineInputBorder())),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(english?'Cancel':'रद्द')),FilledButton(onPressed:()=>Navigator.pop(ctx,evidence.text.trim().length>=12),child:Text(english?'Submit proof':'सबूत जमा करें'))]));
+      title:Text(english?'Proof of completion':'पूरा होने का विवरण'),
+      content:TextField(controller:evidence,minLines:3,maxLines:6,decoration:InputDecoration(labelText:english?'What was completed':'क्या-क्या पूरा हुआ',border:const OutlineInputBorder())),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(english?'Cancel':'रद्द')),FilledButton(onPressed:()=>Navigator.pop(ctx,evidence.text.trim().length>=3),child:Text(english?'Submit':'पूरा दर्ज करें'))]));
     if(accepted!=true){evidence.dispose();return;}
     try {
       final db=FirebaseFirestore.instance, control=db.collection('adminWorkRegistryControl').doc('current');
       await db.runTransaction((tx)async{
         final lock=await tx.get(control), current=await tx.get(doc.reference);
-        if((lock.data()?['activeTaskId']??'')!=doc.id) throw StateError(english?'This is not the active task.':'यह अभी चल रहा काम नहीं है।');
-        if(!current.exists || (current.data()?['status']??'')!='running') throw StateError(english?'The task is not in the running state.':'काम अभी चलने की स्थिति में नहीं है।');
-        tx.update(doc.reference,{'status':'done','evidence':evidence.text.trim(),'completedAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp()});
-        tx.set(control,{'activeTaskId':'','updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
+        if(!current.exists)throw StateError('काम उपलब्ध नहीं है।');
+        final d=current.data()!, owner=(d['owner']??'Admin').toString();
+        final active=Map<String,dynamic>.from(lock.data()?['activeTaskIds'] as Map? ?? {});
+        if((active[owner]??'')!=doc.id || d['fileOpen']!=true) throw StateError(english?'This task file is not open.':'यह काम की फाइल खुली नहीं है।');
+        final history=List<Map<String,dynamic>>.from((d['fileHistory'] as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
+        history.add({'action':'काम पूरा किया','at':Timestamp.now(),'by':FirebaseAuth.instance.currentUser?.uid??'Admin','reason':'पूरा होने का विवरण दर्ज किया','जुड़ी जानकारी':evidence.text.trim()});
+        active.remove(owner);
+        tx.update(doc.reference,{'status':'done','fileOpen':false,'progressPercent':100,'evidence':evidence.text.trim(),'progressNote':evidence.text.trim(),'completedAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp(),'fileHistory':history});
+        tx.set(control,{'activeTaskIds':active,'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
       });
-      if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Completion was saved with proof. The next task can start.':'प्रमाण सहित काम पूरा दर्ज हुआ। अब अगला काम शुरू हो सकता है।')));
-    }catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Could not save completion. Please try again.':'काम पूरा दर्ज नहीं हुआ। कृपया दोबारा प्रयास करें।')));}
+      if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Completion was saved. The task is retained permanently.':'काम पूरा दर्ज हुआ। यह काम सूची में सुरक्षित रहेगा।')));
+    }catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('काम पूरा दर्ज नहीं हुआ: $e')));}
     evidence.dispose();
   }
   Future<void> _block(BuildContext context, QueryDocumentSnapshot<Map<String,dynamic>> doc) async {
@@ -137,21 +171,26 @@ class AdminWorkRegistryScreen extends StatelessWidget {
       title:Text(english?'Task blocked — details':'काम अटका है — विवरण'),
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         TextField(controller:reason,minLines:2,maxLines:4,decoration:InputDecoration(labelText:english?'Exact reason':'ठीक कारण',border:const OutlineInputBorder())),
-        const SizedBox(height:10),TextField(controller:tried,minLines:2,maxLines:4,decoration:InputDecoration(labelText:english?'What was tried today':'आज क्या-क्या आज़माया',border:const OutlineInputBorder()))])),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(english?'Cancel':'रद्द')),FilledButton(onPressed:()=>Navigator.pop(ctx,reason.text.trim().length>=8&&tried.text.trim().length>=8),child:Text(english?'Mark blocked':'अटका दर्ज करें'))]));
+        const SizedBox(height:10),TextField(controller:tried,minLines:2,maxLines:4,decoration:InputDecoration(labelText:english?'What was tried':'क्या-क्या किया',border:const OutlineInputBorder()))])),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(english?'Cancel':'रद्द')),FilledButton(onPressed:()=>Navigator.pop(ctx,reason.text.trim().length>=3),child:Text(english?'Mark blocked':'अटका दर्ज करें'))]));
     if(ok!=true){reason.dispose();tried.dispose();return;}
     try{
-      final d=doc.data(), oldReason=(d['reason']??'').toString(), repeat=(d['repeatReasonCount'] as num?)?.toInt()??0;
-      final same=oldReason.trim().toLowerCase()==reason.text.trim().toLowerCase(), nextRepeat=same?repeat+1:0;
-      final attempts=List<Map<String,dynamic>>.from((d['attempts'] as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
-      attempts.add({'action':'blocked','reason':reason.text.trim(),'tried':tried.text.trim(),'date':DateTime.now().toIso8601String()});
-      await doc.reference.update({'status':'blocked','reason':reason.text.trim(),'lastTriedAt':FieldValue.serverTimestamp(),
-        'firstBlockedAt':d['firstBlockedAt']??FieldValue.serverTimestamp(),'repeatReasonCount':nextRepeat,
-        'attempts':attempts.take(30).toList(),'updatedAt':FieldValue.serverTimestamp()});
-      final control=FirebaseFirestore.instance.collection('adminWorkRegistryControl').doc('current');
-      await FirebaseFirestore.instance.runTransaction((tx)async{final s=await tx.get(control);if((s.data()?['activeTaskId']??'')==doc.id)tx.set(control,{'activeTaskId':'','updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));});
-      if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Task marked blocked. Ownership was not changed.':'काम अटका दर्ज हुआ। जिम्मेदारी नहीं बदली गई।')));
-    }catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Could not save the blocked status. Please try again.':'अटका हुआ दर्ज नहीं हुआ। कृपया दोबारा प्रयास करें।')));}
+      final db=FirebaseFirestore.instance, control=db.collection('adminWorkRegistryControl').doc('current');
+      await db.runTransaction((tx)async{
+        final lock=await tx.get(control), current=await tx.get(doc.reference);
+        if(!current.exists)throw StateError('काम उपलब्ध नहीं है।');
+        final d=current.data()!, owner=(d['owner']??'Admin').toString();
+        final active=Map<String,dynamic>.from(lock.data()?['activeTaskIds'] as Map? ?? {});
+        final history=List<Map<String,dynamic>>.from((d['fileHistory'] as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
+        history.add({'action':'काम अटका दर्ज किया','at':Timestamp.now(),'by':FirebaseAuth.instance.currentUser?.uid??'Admin','reason':reason.text.trim(),'जुड़ी जानकारी':tried.text.trim()});
+        active.remove(owner);
+        tx.update(doc.reference,{'status':'blocked','fileOpen':false,'reason':reason.text.trim(),'lastTriedAt':FieldValue.serverTimestamp(),
+          'firstBlockedAt':d['firstBlockedAt']??FieldValue.serverTimestamp(),'attempts':FieldValue.arrayUnion([{'action':'blocked','reason':reason.text.trim(),'tried':tried.text.trim(),'date':DateTime.now().toIso8601String()}]),
+          'fileHistory':history,'updatedAt':FieldValue.serverTimestamp()});
+        tx.set(control,{'activeTaskIds':active,'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
+      });
+      if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Task marked blocked.':'काम अटका दर्ज हुआ। जिम्मेदारी नहीं बदली गई।')));
+    }catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('अटका दर्ज नहीं हुआ: $e')));}
     reason.dispose();tried.dispose();
   }
 
@@ -226,9 +265,19 @@ class AdminWorkRegistryScreen extends StatelessWidget {
         Text(english ? 'Attempt: ${attempt['action']??''} • ${attempt['date']??attempt['at']??''}${attempt['tried']==null?'':' • tried: ${attempt['tried']}'}' : 'प्रयास: ${attempt['action']??''} • ${attempt['date']??attempt['at']??''}${attempt['tried']==null?'':' • आज़माया: ${attempt['tried']}'}',style:const TextStyle(fontSize:11)),
       if(evidence.isNotEmpty)Text('सबूत: $evidence'),
       if(d['permissionRequired']==true)const Text('इस काम के लिए Admin अनुमति जरूरी है।'),
+      if((d['progressPercent'] as num?)?.toInt()!=null && ((d['progressPercent'] as num?)?.toInt()??0)>0)
+        Text('प्रगति: ${(d['progressPercent'] as num).toInt()}% • ${(d['progressNote']??'').toString()}'),
+      if((d['fileHistory'] as List? ?? []).isNotEmpty)
+        ExpansionTile(tilePadding:EdgeInsets.zero,title:Text(english?'File history':'फाइल का पूरा इतिहास'),children:[
+          for(final entry in (d['fileHistory'] as List? ?? []).whereType<Map>())
+            ListTile(dense:true,title:Text((entry['action']??'बदलाव').toString()),
+              subtitle:Text('${entry['reason']??''} ${entry['जुड़ी जानकारी']??''}'),
+              trailing:Text((entry['at'] is Timestamp ? (entry['at'] as Timestamp).toDate().toLocal().toString().substring(0,16) : (entry['at']??'').toString()),style:const TextStyle(fontSize:10))),
+        ]),
       Wrap(spacing:8,children:[
-        if(status=='pending'||status=='blocked')OutlinedButton(onPressed:()=>_start(context,doc),child:Text(english?'Start one task':'एक काम शुरू करें')),
-        if(status=='running')FilledButton(onPressed:()=>_finish(context,doc),child:Text(english?'Complete with evidence':'सबूत देकर पूरा करें')),
+        if(status=='pending'||status=='blocked'||status=='partial'||status=='done')OutlinedButton(onPressed:()=>_start(context,doc),child:Text(status=='done'?(english?'Reopen same file':'वही फाइल फिर खोलें'):(english?'Open file':'फाइल खोलें'))),
+        if(status=='running')FilledButton(onPressed:()=>_finish(context,doc),child:Text(english?'Mark complete':'हरा टिक लगाएँ')),
+        if(status=='running')TextButton(onPressed:()=>_closePartial(context,doc),child:Text(english?'Close and keep partial':'अधूरा रखकर बंद करें')),
         if(status=='running'||status=='blocked')TextButton(onPressed:()=>_block(context,doc),child:Text(english?'Mark blocked':'अटका दर्ज करें')),
       ]),
     ])));
