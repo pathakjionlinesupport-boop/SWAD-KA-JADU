@@ -1368,8 +1368,13 @@ service cloud.firestore {
         && request.resource.data.risk is string && request.resource.data.risk.size() <= 1000
         && request.resource.data.alternative is string && request.resource.data.alternative.size() <= 1000
         && request.resource.data.approved is bool
-        && request.resource.data.decision == 'pending'
         && request.resource.data.createdAt == request.time
+        && ((request.resource.data.decision == 'pending' && request.resource.data.approved == false
+              && !request.resource.data.keys().hasAny(['approvedAt','approvedBy']))
+            || (request.resource.data.decision == 'approved' && request.resource.data.approved == true
+              && request.resource.data.approvedAt == request.time
+              && request.resource.data.approvedBy == request.auth.uid
+              && request.resource.data.taskId is string))
         && (!request.resource.data.keys().hasAny(['taskId']) || (request.resource.data.taskId is string && request.resource.data.taskId.size() <= 100))
         && (!request.resource.data.keys().hasAny(['requestedBy']) || request.resource.data.requestedBy == request.auth.uid);
       allow update: if isApprovedAdmin()
