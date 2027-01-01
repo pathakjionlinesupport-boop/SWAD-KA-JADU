@@ -152,7 +152,7 @@ function categoryFor(item) {
 const normalizedTasks=[];
 let coalesced=0;
 for(const rawTask of tasks) {
-  const paths=[...new Set(rawTask.sourcePaths.filter(p=>typeof p==='string'&&fs.existsSync(p)&&fs.statSync(p).isFile()))].sort().slice(0,60);
+  const paths=[...new Set(rawTask.sourcePaths.filter(p=>typeof p==='string'&&fs.existsSync(p)&&fs.statSync(p).isFile()))].sort().slice(0,30);
   const task={...rawTask,sourcePaths:paths,category:categoryFor({...rawTask,sourcePaths:paths})};
   if(normalizedTasks.some(previous=>sameWork(previous,task))) { coalesced++; continue; }
   normalizedTasks.push(task);
@@ -243,6 +243,13 @@ for(const task of normalizedTasks) {
         priority:task.priority||'medium',
         permissionRequired:task.permissionRequired===true,
         risk:String(task.risk||'').slice(0,1000),
+        ...(typeof task.agentSafeInstruction === 'string' && task.agentSafeInstruction.length <= 2000 ? {agentSafeInstruction:task.agentSafeInstruction} : {}),
+        ...(typeof task.requiredRuleId === 'string' ? {requiredRuleId:task.requiredRuleId.slice(0,80)} : {}),
+        ...(typeof task.requiredRuleText === 'string' ? {requiredRuleText:task.requiredRuleText.slice(0,300)} : {}),
+        ...(typeof task.permissionReason === 'string' ? {permissionReason:task.permissionReason.slice(0,1000)} : {}),
+        ...(typeof task.permissionPurpose === 'string' ? {permissionPurpose:task.permissionPurpose.slice(0,1000)} : {}),
+        ...(typeof task.permissionRisk === 'string' ? {permissionRisk:task.permissionRisk.slice(0,1000)} : {}),
+        ...(typeof task.permissionAlternative === 'string' ? {permissionAlternative:task.permissionAlternative.slice(0,1000)} : {}),
         auditDate:new Date().toISOString().slice(0,10),
         auditModel:'gemini-3.5-flash-lite'
       }
