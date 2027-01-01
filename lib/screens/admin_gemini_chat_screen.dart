@@ -397,7 +397,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         final raw = action['progress'];
         if (raw is! num || raw < 0 || raw > 99) throw StateError('अधूरे काम की प्रगति 0 से 99 के बीच दें।');
         history.add({'action':'प्रगति बदली','at':now,'by':'Gemini','reason':reason,'जुड़ी जानकारी':note,'प्रगति':raw.toInt()});
-        tx.update(ref, {'progressPercent':raw.toInt(),'progressNote':note.isEmpty ? (d['progressNote'] ?? '') : note,'status':'partial','updatedAt':FieldValue.serverTimestamp(),'fileHistory':history});
+        tx.update(ref, {'progressPercent':raw.toInt(),'progressNote':note.isEmpty ? (d['progressNote'] ?? '') : note,'status':d['fileOpen']==true?'running':'partial','updatedAt':FieldValue.serverTimestamp(),'fileHistory':history});
       }
     });
     return _workActionText(kind, titleForMessage);
