@@ -29,7 +29,8 @@ const approvedPaths = Array.isArray(task.sourcePaths) ? task.sourcePaths.filter(
 if (!approvedPaths.length || approvedPaths.length > 30) throw new Error('Task has no bounded approved sourcePaths.');
 const latestSnap = await taskRef.collection('checkpoints').orderBy('sequence', 'desc').limit(1).get();
 const latest = latestSnap.empty ? null : latestSnap.docs[0].data();
-const startIndex = latest?.buildStatus === 'waiting-for-quota' ? Number(latest.nextAgentIndex || 0) : 0;
+const startIndex = latest?.lastError === 'waiting-for-quota' || latest?.lastError === 'waiting-for-secret'
+  ? Math.max(0, PROVIDER_ORDER.findIndex((provider) => provider.id === latest.nextAgent)) : 0;
 const input = [
   'Task title: ' + String(task.title || '').slice(0, 180),
   'Task details: ' + String(task.details || '').slice(0, 2000),
@@ -43,17 +44,15 @@ const saveCheckpoint = async (state) => {
   const nextIndex = Number(state.nextProviderIndex || 0);
   const current = state.history?.at(-1)?.provider || 'none';
   const next = nextIndex < PROVIDER_ORDER.length ? PROVIDER_ORDER[nextIndex].id : 'wait-for-admin';
-  const waiting = state.status === 'waiting-for-quota' || state.status === 'waiting-for-secret';
+  const waiting = state.status === 'waiting-for-quota' || state.status === 'waiting-for-secret' || nextIndex >= PROVIDER_ORDER.length;
   const checkpoint = {
     taskId, sequence,
     summary: 'Agent failover state saved for existing Task; no private record data copied.',
     nextStep: waiting ? 'Task paused; resume the same Task when an eligible Agent credential/quota is available.' : 'Continue the same Task with the next configured Agent.',
     filesChanged: [], testsPassed: [], testsFailed: [],
-    buildNumber: 'not-run', buildStatus: waiting ? 'waiting-for-quota' : 'not-run',
-    lastError: waiting ? String(state.status) : '',
+    buildNumber: 'not-run', buildStatus: 'not-run',
+    lastError: waiting ? String(state.status || 'waiting-for-quota') : '',
     currentAgent: 'Gemini', nextAgent: next,
-    nextAgentIndex: nextIndex,
-    history: (state.history || []).slice(-12),
     createdAt: FieldValue.serverTimestamp(),
   };
   await taskRef.collection('checkpoints').add(checkpoint);
@@ -67,8 +66,8 @@ const saveCheckpoint = async (state) => {
 };
 const result = await runAgentFailover({
   input,
-  loadCheckpoint: async () => latest?.buildStatus === 'waiting-for-quota'
-    ? { nextProviderIndex: startIndex, history: Array.isArray(latest.history) ? latest.history : [] }
+  loadCheckpoint: async () => startIndex > 0
+    ? { nextProviderIndex: startIndex, history: [] }
     : null,
   saveCheckpoint,
 });
