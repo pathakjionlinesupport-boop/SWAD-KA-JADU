@@ -396,7 +396,45 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         final state = '${row['status']}|${row['conclusion']}|${row['sha']}';
         if (_knownBuildStates[id] != state) {
           _knownBuildStates[id] = state;
-          changed.add('Build #${row['runNumber']} · ${row['status']} · ${row['conclusion'] ?? 'चल रहा है'}\nCommit: ${row['sha']}\n${row['url']}');
+          changed.add('Build #${row['runNumber']} · ${row['status']} · ${row['conclusion'] ?? 'चल रहा है'}\nशाखा: ${row['branch'] ?? '—'}\n${row['url']}');
+        }
+        final branch = (row['branch'] ?? '').toString();
+        final conclusion = (row['conclusion'] ?? '').toString();
+        if (branch.startsWith('admin/draft-') && row['status'] == 'completed' &&
+            (conclusion == 'success' || conclusion == 'failure' || conclusion == 'cancelled')) {
+          final sha = (row['sha'] ?? '').toString();
+          final safeSha = sha.length >= 8 ? sha.substring(0, 8) : sha;
+          final draftId = 'build_result_${id}_${safeSha}_${conclusion}';
+          final existing = await AdminDraftStore.instance.load();
+          if (!existing.any((draft) => draft.id == draftId)) {
+            final passed = conclusion == 'success';
+            final resultHindi = passed ? 'पास' : (conclusion == 'cancelled' ? 'रुका' : 'फेल');
+            final created = DateTime.tryParse((row['createdAt'] ?? '').toString())?.toLocal() ?? DateTime.now();
+            final date = created.day.toString().padLeft(2, '0') + '-' +
+                created.month.toString().padLeft(2, '0') + '-' + created.year.toString();
+            await AdminDraftStore.instance.add(AdminDraft(
+              id: draftId,
+              title: 'GitHub Build #${id} — ${resultHindi}',
+              details: 'तारीख: ${date}\nनतीजा: Build ${resultHindi}\nशाखा: ${branch}\nCommit: ${safeSha}\nBuild खोलें: ${row['url'] ?? ''}',
+              category: 'Build परिणाम',
+              cost: 'कोई खर्च नहीं',
+              costType: 'मुफ्त',
+              createdAt: created,
+              status: 'pending',
+              agentName: 'GitHub',
+            ));
+            await IntelligentDiaryService.instance.record(
+              action: 'GitHub Build result',
+              how: 'GitHub Build status checked by Admin Chat',
+              why: 'जेमिनी कोड Draft की जाँच',
+              result: 'Build #${id} ${resultHindi}।',
+              status: passed ? 'success' : 'failed',
+              workDone: passed ? 1 : 0,
+              workRemaining: passed ? 0 : 1,
+              actor: 'GitHub',
+              safeDetails: {'buildNumber': id, 'branch': branch, 'commit': safeSha, 'conclusion': conclusion, 'url': (row['url'] ?? '').toString()},
+            );
+          }
         }
       }
       if (!mounted) return;
@@ -404,7 +442,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
       final message = silent
           ? 'GitHub Build में नया बदलाव:\n' + changed.join('\n\n')
           : 'GitHub Build स्थिति:\n' + (runs.map((row) =>
-              'Build #${row['runNumber']} · ${row['status']} · ${row['conclusion'] ?? 'चल रहा है'}\nCommit: ${row['sha']}\n${row['url']}').join('\n\n'));
+              'Build #${row['runNumber']} · ${row['status']} · ${row['conclusion'] ?? 'चल रहा है'}\nशाखा: ${row['branch'] ?? '—'}\n${row['url']}').join('\n\n'));
       setState(() => _messages.add({'role': 'model', 'text': message}));
       _saveHistory();
       _scrollToBottom();
