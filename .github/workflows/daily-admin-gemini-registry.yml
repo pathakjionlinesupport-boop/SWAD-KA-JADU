@@ -26,7 +26,23 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref }}
+          fetch-depth: 0
           persist-credentials: false
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/repo-inventory
+          key: repo-inventory-${{ github.repository }}-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            repo-inventory-${{ github.repository }}-${{ github.ref_name }}-
+
+      - name: Update saved incremental repository inventory
+        env:
+          REPO_INVENTORY_DIR: ${{ runner.temp }}/repo-inventory
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+        run: |
+          node scripts/update_repo_inventory.mjs
+          cp "${{ runner.temp }}/repo-inventory/inventory.json" "$GITHUB_WORKSPACE/repo-inventory.json"
 
       - name: Read-only repository analysis with Admin Gemini
         id: gemini
@@ -46,11 +62,11 @@ jobs:
             }
           prompt: |-
             यह Admin-only, READ-ONLY repository audit है। कोई file edit, commit, deploy या action न करें।
-            GEMINI.md और assets/knowledge/SEVA_SANGAM_INTELLIGENT_MANUAL.md पढ़ें। Repository की पूरी file tree देखें।
+            GEMINI.md और assets/knowledge/SEVA_SANGAM_INTELLIGENT_MANUAL.md पढ़ें। repo-inventory.json में सुरक्षित की गई file सूची और changedPaths पढ़ें। Initial inventory न हो तो केवल नामों की सूची बनाएं; बाद के runs में पूरी file tree या unchanged files दोबारा न पढ़ें। केवल changedPaths और उनसे सीधे जुड़ी जरूरी files जाँचें।
             सभी Flutter screens/routes/navigation/buttons, services, models, Firebase Auth/Firestore rules/indexes, Cloudflare Worker, Android config, GitHub workflows/tests/docs और सातों services की coverage audit करें।
             वास्तविक actionable tasks ही बनाएं; duplicate tasks न बनाएं। Existing functioning features को हटाने/replace करने का सुझाव न दें।
             हर task में title, details, owner (केवल Gemini/रजिया/Admin), status=pending, reason (यदि blocked नहीं तो खाली), sourcePaths (वास्तविक repository paths), evidence (नई जाँच के लिए खाली), priority (high/medium/low), permissionRequired (true/false) और risk शामिल करें।
-            यदि permissionRequired=true हो तो requiredRuleId, requiredRuleText, permissionReason, permissionPurpose, permissionRisk और permissionAlternative भी सटीक लिखें; नियम पहचान अनुमान से न बनाएं। हर Gemini Task के लिए agentSafeInstruction में केवल गैर-निजी काम का निर्देश दें; ग्राहक/Admin निजी डेटा, Manual Setting, Registry रिकॉर्ड, ईमेल, फोन, भुगतान या Secrets शामिल न करें।
+            यदि permissionRequired=true हो तो requiredRuleId, requiredRuleText, permissionReason, permissionPurpose, permissionRisk और permissionAlternative भी सटीक लिखें; नियम पहचान अनुमान से न बनाएं। हर Gemini Task के लिए agentSafeInstruction में केवल गैर-निजी काम का निर्देश दें; agentSafePatch में केवल बदला हुआ छोटा code hunk और agentSafeError में केवल sanitized error दें। ग्राहक/Admin निजी डेटा, Manual Setting, Registry रिकॉर्ड, ईमेल, फोन, भुगतान या Secrets शामिल न करें।
             Owner policy: read-only analysis, test writing and safe non-destructive code changes = Gemini; integration requiring judgement/coordination = रजिया; phone UI testing, owner decision, secrets, destructive/payment/security/access changes = Admin.
             केवल valid JSON लौटाएं: {"tasks":[...]}। अधिकतम 80 tasks। कोई defect न मिले तो invent न करें; वास्तविक coverage/verification tasks बनाएं।
             Repository path अस्तित्व में होना चाहिए। No code changes.
