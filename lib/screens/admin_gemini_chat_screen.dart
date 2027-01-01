@@ -29,7 +29,6 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   final _pinInput = TextEditingController();
   StreamSubscription<Uri>? _authLinkSubscription;
   Timer? _buildPollTimer;
-  final Map<String, String> _knownBuildStates = <String, String>{};
   bool _pinMode = false;
   bool _showPin = false;
   final _scroll = ScrollController();
@@ -647,8 +646,13 @@ final manual = await rootBundle.loadString('assets/knowledge/SEVA_SANGAM_INTELLI
     if (approved == true) {
       try {
         final result = await OwnerSecurityService.instance.rollbackToCommit(pin.text.trim(), sha.text.trim());
-        if (mounted) setState(() => _messages.add({'role': 'model',
-          'text': result['message']?.toString() ?? 'Rollback workflow शुरू हुआ।'}));
+        await IntelligentDiaryService.instance.record(
+          action: 'Manager handover: rollback requested',
+          how: 'Admin PIN और fingerprint से rollback workflow शुरू',
+          why: 'Admin ने rollback माँगा',
+          result: (result['message'] ?? 'Rollback workflow शुरू हुआ।').toString(),
+          status: 'pending', actor: 'Admin',
+        );
       } catch (error) {
         await IntelligentDiaryService.instance.record(action: 'Manager handover: rollback failed', how: 'Rollback request', why: 'Admin ने rollback माँगा', result: error.toString(), status: 'failed', workDone: 0, workRemaining: 1, actor: 'Admin');
       }
