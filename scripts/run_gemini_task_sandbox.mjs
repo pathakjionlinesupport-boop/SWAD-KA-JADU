@@ -1,7 +1,7 @@
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { createServer } from 'node:http';
-import { randomBytes, createHash } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, writeFile, readdir, copyFile, rm, chmod } from 'node:fs/promises';
 import os from 'node:os';
@@ -54,7 +54,7 @@ if (!safeInstruction || safeInstruction.length > 2000 || !workerProposal || work
 const sandboxParent = await mkdtemp(path.join(os.tmpdir(), 'swad-gemini-sandbox-'));
 const sandbox = path.join(sandboxParent, 'workspace');
 const privateRoot = await mkdtemp(path.join(os.tmpdir(), 'swad-private-fixture-'));
-const proxyToken = randomBytes(32).toString('hex');
+const proxyMarker = 'local-sandbox-proxy-marker';
 let proxy;
 try {
   const built = await createTaskSandbox({ approvedPaths, sourceRoot: workspace, target: sandbox });
@@ -106,7 +106,7 @@ try {
   const proxyServer = createServer(async (request, response) => {
     if (request.method !== 'POST' ||
         !/^\/v1beta\/models\/[A-Za-z0-9._:-]+:generateContent$/.test(request.url || '') ||
-        request.headers['x-goog-api-key'] !== proxyToken) {
+        request.headers['x-goog-api-key'] !== proxyMarker) {
       response.writeHead(403, { 'content-type': 'text/plain' });
       response.end('Denied by the local Gemini API relay.');
       return;
@@ -155,7 +155,7 @@ try {
       '--env', 'NPM_CONFIG_CACHE=/tmp/npm-cache',
       '--env', 'CI=true',
       '--env', 'GEMINI_CLI_TRUST_WORKSPACE=true',
-      '--env', 'GEMINI_API_KEY=' + proxyToken,
+      '--env', 'GEMINI_API_KEY=' + proxyMarker,
       '--env', 'GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:' + proxyPort,
       '--env', 'GEMINI_TELEMETRY_ENABLED=false',
       'node:22-bookworm-slim', 'npx', '--yes', '@google/gemini-cli@latest',
