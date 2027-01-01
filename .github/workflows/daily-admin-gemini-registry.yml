@@ -221,12 +221,24 @@ jobs:
           PY
           git diff --check
       - name: Run fixed Flutter analysis and tests on Host
+        id: host_tests
         if: steps.sandbox.outputs.changed == 'true'
         run: |
           set -euo pipefail
-          flutter pub get
-          flutter analyze --no-pub
-          flutter test --no-pub
+          : > "${{ runner.temp }}/host-validation.log"
+          flutter pub get 2>&1 | tee -a "${{ runner.temp }}/host-validation.log"
+          flutter analyze --no-pub 2>&1 | tee -a "${{ runner.temp }}/host-validation.log"
+          flutter test --no-pub 2>&1 | tee -a "${{ runner.temp }}/host-validation.log"
+      - name: Return Host test failures to the same Task Checkpoint
+        if: always() && steps.host_tests.outcome == 'failure'
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+          FIREBASE_PROJECT_ID: swad-ka-jadu
+          TASK_ID: ${{ steps.sandbox.outputs.task_id }}
+          TASK_BRANCH: ${{ steps.scope.outputs.task_branch }}
+          EVENT_HEAD_BRANCH: ${{ steps.scope.outputs.task_branch }}
+          ERROR_LOG_FILE: ${{ runner.temp }}/host-validation.log
+        run: node scripts/record_gemini_host_test_failure.mjs
       - name: Recheck exact approved paths after Host tests
         if: steps.sandbox.outputs.changed == 'true'
         env:
