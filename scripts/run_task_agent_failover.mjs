@@ -67,7 +67,6 @@ const saveCheckpoint = async (state) => {
     });
   }
 };
-const safeInstruction = typeof task.agentSafeInstruction === 'string' ? task.agentSafeInstruction.trim() : '';
 if (!safeInstruction || safeInstruction.length > 2000 ||
     /customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\bpin\b|payment|secret|token/i.test(safeInstruction)) {
   await saveCheckpoint({ status: 'waiting-for-safe-instruction', nextProviderIndex: 0, history: [] });
