@@ -820,3 +820,89 @@ jobs:
             release/apk/app-release.apk
             release/abi/app-arm64-v8a-release.apk
             release/aab/app-release.aab
+
+  sandbox-gemini-task:
+    needs: build
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/rule27-work-registry-recovery'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Firebase Admin for Task-scoped sandbox preparation
+        run: npm install --no-save firebase-admin
+      - name: Run Gemini CLI only in the isolated approved-file Sandbox
+        id: gemini
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+          FIREBASE_PROJECT_ID: swad-ka-jadu
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-3.5-flash-lite
+          TASK_BRANCH: ${{ github.head_ref }}
+          EVENT_HEAD_BRANCH: ${{ github.head_ref }}
+          GITHUB_WORKSPACE: ${{ github.workspace }}
+          RUNNER_TEMP: ${{ runner.temp }}
+          BUILD_RUN_NUMBER: ${{ github.run_number }}
+        run: node scripts/run_gemini_task_sandbox.mjs
+      - uses: subosito/flutter-action@v2
+        if: steps.gemini.outputs.changed == 'true'
+        with:
+          flutter-version: '3.22.3'
+      - name: Verify approved paths and run fixed Host tests
+        if: steps.gemini.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          TASK_BRANCH="${{ github.head_ref }}"
+          test "$TASK_BRANCH" != "main"
+          test "$(git branch --show-current)" = "$TASK_BRANCH"
+          test -s "$RUNNER_TEMP/gemini-approved-changes.txt"
+          while IFS= read -r file; do
+            case "$file" in
+              lib/services/*.dart|lib/models/*.dart|lib/screens/*.dart|lib/widgets/*.dart|test/*_test.dart|scripts/*.mjs) ;;
+              *) echo "Unapproved path rejected: $file"; exit 1 ;;
+            esac
+            git diff --quiet -- "$file" && { echo "Expected Host-applied change missing: $file"; exit 1; } || true
+            case "$file" in scripts/*.mjs) node --check "$file" ;; esac
+          done < "$RUNNER_TEMP/gemini-approved-changes.txt"
+          flutter pub get
+          flutter analyze --no-pub
+          flutter test --no-pub
+          sort "$RUNNER_TEMP/gemini-approved-changes.txt" > "$RUNNER_TEMP/expected-files.txt"
+          git diff --name-only | sort > "$RUNNER_TEMP/actual-files.txt"
+          diff -u "$RUNNER_TEMP/expected-files.txt" "$RUNNER_TEMP/actual-files.txt"
+      - name: Record Host test evidence in the same Task Checkpoint
+        if: steps.gemini.outputs.changed == 'true'
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+          FIREBASE_PROJECT_ID: swad-ka-jadu
+          TASK_ID: ${{ steps.gemini.outputs.task_id }}
+          TASK_BRANCH: ${{ github.head_ref }}
+          EVENT_HEAD_BRANCH: ${{ github.head_ref }}
+          CHANGED_FILES_FILE: ${{ runner.temp }}/gemini-approved-changes.txt
+          BUILD_RUN_NUMBER: ${{ github.run_number }}
+        run: node scripts/record_gemini_sandbox_host_validation.mjs
+      - name: Commit and push only validated changes to the same Task branch
+        if: success() && steps.gemini.outputs.changed == 'true'
+        env:
+          TASK_BRANCH: ${{ github.head_ref }}
+        run: |
+          set -euo pipefail
+          test "$TASK_BRANCH" != "main"
+          test "$TASK_BRANCH" = "${{ github.head_ref }}"
+          mapfile -t changed < "$RUNNER_TEMP/gemini-approved-changes.txt"
+          test "${#changed[@]}" -gt 0
+          git add -- "${changed[@]}"
+          if git diff --cached --quiet; then
+            echo "No approved changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Apply Host-validated Gemini Task sandbox changes"
+          git push origin "$TASK_BRANCH"
