@@ -40,7 +40,7 @@ const input = [
   'SAFE TASK INSTRUCTION (Admin-approved; no private Task record): ' + safeInstruction,
   'Approved source paths: ' + approvedPaths.join(', '),
   ...(safeNextStep ? ['Previous safe checkpoint next step: ' + safeNextStep] : []),
-].join('\\n');
+].join('\n');
 
 let sequence = Number(latest?.sequence || 0);
 const saveCheckpoint = async (state) => {
@@ -51,7 +51,7 @@ const saveCheckpoint = async (state) => {
   const waiting = ['waiting-for-quota','waiting-for-secret','waiting-for-safe-instruction','blocked'].includes(state.status) || nextIndex >= PROVIDER_ORDER.length;
   const checkpoint = {
     taskId, sequence,
-    summary: typeof state.resultSummary === 'string' && !/customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\\bpin\\b|payment|secret|token/i.test(state.resultSummary) ? state.resultSummary.slice(0, 3000) : 'Agent response held or failover state saved; no private record data copied.',
+    summary: typeof state.resultSummary === 'string' && !/customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\bpin\b|payment|secret|token/i.test(state.resultSummary) ? state.resultSummary.slice(0, 3000) : 'Agent response held or failover state saved; no private record data copied.',
     nextStep: waiting ? 'Task paused; resume the same Task when an eligible Agent credential/quota is available.' : 'Continue the same Task with the next configured Agent.',
     filesChanged: [], testsPassed: [], testsFailed: [],
     buildNumber: 'not-run', buildStatus: 'not-run',
@@ -70,7 +70,7 @@ const saveCheckpoint = async (state) => {
 };
 const safeInstruction = typeof task.agentSafeInstruction === 'string' ? task.agentSafeInstruction.trim() : '';
 if (!safeInstruction || safeInstruction.length > 2000 ||
-    /customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\\bpin\\b|payment|secret|token/i.test(safeInstruction)) {
+    /customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\bpin\b|payment|secret|token/i.test(safeInstruction)) {
   await saveCheckpoint({ status: 'waiting-for-safe-instruction', nextProviderIndex: 0, history: [] });
   console.log('TASK_AGENT_FAILOVER ' + JSON.stringify({
     taskLinked: true, taskCreated: false, status: 'waiting-for-safe-instruction',
