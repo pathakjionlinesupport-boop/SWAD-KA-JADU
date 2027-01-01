@@ -11,7 +11,6 @@ import '../services/ai_command_orchestrator.dart' show AiCommandOrchestrator;
 import '../services/admin_draft_store.dart';
 import '../services/intelligent_diary_service.dart';
 import '../services/platform_catalogue_service.dart';
-import '../services/app_settings.dart';
 import '../services/auth_link_inbox.dart';
 import '../services/owner_security_service.dart';
 import '../ai/ai_provider_defaults.dart';
@@ -224,56 +223,66 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         'स्थिति': services.map((s) => s.name + ': ' + (s.enabled ? 'चालू' : 'बंद')).toList(),
       };
     } catch (e) { missing.add('सेवाएँ: ' + e.toString()); }
-    try {
-      await AppSettings.instance.load();
-      context['ऐप सेटिंग'] = {
-        'पढ़ी गई सेटिंग': [
-          'मैनुअल सेटिंग के विभाग: सेवा नियंत्रण, खाना, Provider और मंजूरी, ग्राहक और सदस्यता, सरकारी स्कीम/नौकरी/500 विषय, पोस्टर, संपर्क और पेमेंट, कूड़ादान, सुरक्षा, AI/डायरी',
-          'भाषा: ' + AppSettings.instance.language.value,
-          'देश: ' + AppSettings.instance.countryName.value + ' (' + AppSettings.instance.country.value + ')',
-          'मुद्रा: ' + AppSettings.instance.currencyCode.value,
-          'शहर: ' + (AppSettings.instance.city.value.isEmpty ? 'दर्ज नहीं' : AppSettings.instance.city.value),
-          'रंग रूप: ' + AppSettings.instance.themeMode.value,
-          'स्वागत पूरा: ' + (AppSettings.instance.welcomeCompleted ? 'हाँ' : 'नहीं'),
-        ],
-      };
-    } catch (e) { missing.add('ऐप सेटिंग: ' + e.toString()); }
     context['पढ़ने में असमर्थ'] = missing;
     context['सख्त सीमा'] = 'यह जानकारी केवल पढ़ी गई है। किसी सूची, डायरी, सेवा या सेटिंग में कोई बदलाव नहीं किया गया।';
     return context;
   }
 
-  Future<void> _createActualDraftCard(String answer, Map<String, dynamic> appContext) async {
+  Future<void> _createActualDraftCard(String answer) async {
     final now = DateTime.now();
     final date = now.day.toString().padLeft(2, '0') + '-' +
         now.month.toString().padLeft(2, '0') + '-' + now.year.toString();
-    final work = Map<String, dynamic>.from(appContext['काम की सूची'] as Map? ?? {});
-    final services = Map<String, dynamic>.from(appContext['सेवाएँ'] as Map? ?? {});
-    final settings = Map<String, dynamic>.from(appContext['ऐप सेटिंग'] as Map? ?? {});
-    final diary = appContext['पिछली डायरी'];
-    final missing = (appContext['पढ़ने में असमर्थ'] as List? ?? []).join('；');
-    final settingsList = (settings['पढ़ी गई सेटिंग'] as List? ?? []).join('；');
-    final serviceNames = (services['नाम'] as List? ?? []).join('、');
-    final diaryText = diary is Map ? diary.entries.map((e) => e.key.toString() + ': ' + e.value.toString()).join('；') : (diary ?? 'नहीं पढ़ी').toString();
-    final details = 'तारीख: ' + date +
-        '\n\nजेमिनी का जवाब:\n' + answer +
-        '\n\nकाम की सूची: कुल ' + (work['कुल अलग-अलग काम'] ?? 'नहीं पढ़ी').toString() +
-        '；पूरे ' + (work['पूरे'] ?? '—').toString() + '；बाकी ' + (work['बाकी'] ?? '—').toString() +
-        '\nसेवाएँ: कुल ' + (services['कुल'] ?? 'नहीं पढ़ीं').toString() + '；नाम: ' + serviceNames +
-        '\nसेटिंग: ' + settingsList +
-        '\nपिछली डायरी: ' + diaryText +
-        '\nपढ़ने में असमर्थ: ' + (missing.isEmpty ? 'कोई नहीं' : missing);
+    final cleanAnswer = answer.trim();
+    if (cleanAnswer.isEmpty) throw StateError('जेमिनी का जवाब खाली है; कार्ड नहीं बनाया गया।');
     await AdminDraftStore.instance.add(AdminDraft(
-      id: 'proof_' + now.microsecondsSinceEpoch.toString(),
-      title: 'काम सूची और ऐप जानकारी — ' + date,
-      details: details,
+      id: 'gemini_answer_' + now.microsecondsSinceEpoch.toString(),
+      title: 'जेमिनी का जवाब — ' + date,
+      details: cleanAnswer,
       category: 'ऐप जानकारी',
       cost: 'कोई खर्च नहीं',
-      costType: 'none',
+      costType: 'मुफ्त',
       createdAt: now,
       status: 'pending',
       agentName: 'जेमिनी',
     ));
+  }
+
+  Future<void> _createGithubCodeDraft(String prompt) async {
+    final result = await OwnerSecurityService.instance.prepareGithubDraft(prompt);
+    final rawFiles = result['files'];
+    if (rawFiles is! List || rawFiles.isEmpty || rawFiles.length > 1) {
+      throw StateError('सर्वर से सुरक्षित कोड Draft नहीं मिला।');
+    }
+    final files = rawFiles.map((item) => Map<String, dynamic>.from(item as Map)).toList();
+    if (files.any((file) => file['path'] is! String || file['content'] is! String)) {
+      throw StateError('कोड Draft की फाइल जानकारी सही नहीं है।');
+    }
+    final now = DateTime.now();
+    final draftId = 'github_code_' + now.microsecondsSinceEpoch.toString();
+    final title = (result['title'] ?? 'जेमिनी का कोड बदलाव').toString();
+    final details = (result['details'] ?? 'जेमिनी ने एक कोड बदलाव तैयार किया है।').toString();
+    final fileName = (files.single['path'] ?? 'कोड फाइल').toString().split('/').last;
+    await AdminDraftStore.instance.add(AdminDraft(
+      id: draftId,
+      title: title,
+      details: details + '\n\nबदली जाने वाली फाइल: ' + fileName +
+          '\nअभी GitHub पर कुछ नहीं भेजा गया। केवल Admin के Accept और सुरक्षा जाँच के बाद अलग शाखा और PR बनेगा।',
+      category: 'कोड बदलाव',
+      cost: 'कोई खर्च नहीं',
+      costType: 'मुफ्त',
+      createdAt: now,
+      status: 'pending',
+      agentName: 'जेमिनी',
+      actionPayload: {'type': 'github_patch', 'files': files},
+    ));
+    await IntelligentDiaryService.instance.record(
+      action: 'Gemini code Draft prepared',
+      how: 'Admin Worker → Gemini → one allow-listed source file → Draft Box',
+      why: title,
+      result: 'कोड Draft सुरक्षित हुआ; Admin Accept से पहले GitHub पर कोई शाखा या PR नहीं बनाया गया।',
+      status: 'success', workDone: 1, workRemaining: 1, actor: 'Gemini',
+      safeDetails: {'draftId': draftId, 'file': fileName},
+    );
   }
 
   Future<void> _send() async {
@@ -313,28 +322,43 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         }
       } else {
 
-        final appContext = await _readOnlyAppContext();
-        final answer = await GeminiApiService.instance.sendTextOnlyMessage(
-          'ऐप के अंदर से अभी पढ़ी गई जानकारी नीचे दी है। इसे केवल पढ़ने के लिए मानें; कोई बदलाव न करें। ' +
-          'जहाँ पढ़ने में असमर्थता लिखी है वहाँ अनुमान न लगाएँ। उपयोगकर्ता को केवल साफ हिंदी में जवाब दें। ' +
-          'यदि उपयोगकर्ता ने काम सूची/कार्ड बनाने को कहा है तो नीचे दी गई वास्तविक गिनती और स्थिति के आधार पर कार्ड सामग्री दें।\\n\\n' +
-          'ऐप की वास्तविक जानकारी:\\n' + const JsonEncoder.withIndent('  ').convert(appContext) +
-          '\\n\\nउपयोगकर्ता का सवाल:\\n' + prompt,
-        );
-        final wantsCard = RegExp(r'(काम\s*की\s*सूची|काम\s*सूची|कार्य\s*सूची|ड्राफ्ट|कार्ड|सूची\s*बनाओ|सूची\s*बनाएं|list|draft)', caseSensitive: false).hasMatch(prompt);
-        final claimsCard = RegExp(r'(ड्राफ्ट\s*बॉक्स|कार्ड\s*(बना|तैयार|भेज)|draft\s*box)', caseSensitive: false).hasMatch(answer);
-        var cardCreated = false;
-        if (wantsCard || claimsCard) {
-          await _createActualDraftCard(answer, appContext);
-          cardCreated = true;
+        final codeRequest = RegExp(
+          r'(कोड.*(बदल|बन|लिख|तैयार)|(?:बदल|बन|लिख).*कोड|github.*(draft|pr|बदल)|code.*(change|draft|edit)|pull request)',
+          caseSensitive: false,
+        ).hasMatch(prompt);
+        if (codeRequest) {
+          await _createGithubCodeDraft(prompt);
+          const answer = 'जेमिनी ने कोड बदलाव का कार्ड Draft Box में रख दिया है। अभी GitHub पर कोई बदलाव नहीं भेजा गया। Admin के Accept और PIN + Fingerprint पुष्टि के बाद ही अलग शाखा और PR बनेगा।';
+          await IntelligentDiaryService.instance.record(
+            action: 'Gemini code Draft shown in chat',
+            how: 'Server-side code draft prepared; no GitHub write before Admin acceptance',
+            why: 'Admin ने कोड बदलाव माँगा',
+            result: 'कोड Draft Box में भेजा गया।',
+            status: 'success', actor: 'Gemini');
+          if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
+        } else {
+          final appContext = await _readOnlyAppContext();
+          final answer = await GeminiApiService.instance.sendTextOnlyMessage(
+            'ऐप की उपलब्ध जानकारी केवल पढ़ें। मैनुअल सेटिंग, ऐप सेटिंग या उनके विभागों को न पढ़ें और न अनुमान लगाएँ। ' +
+            'उपयोगकर्ता को साफ हिंदी में जवाब दें। यदि कार्ड माँगा है तो केवल अपना असली जवाब कार्ड में रखें, पढ़ी हुई जानकारी की सूची नहीं।\n\n' +
+            'ऐप की पढ़ी गई जानकारी:\n' + const JsonEncoder.withIndent('  ').convert(appContext) +
+            '\n\nउपयोगकर्ता का सवाल:\n' + prompt,
+          );
+          final wantsCard = RegExp(r'(ड्राफ्ट|कार्ड|draft)', caseSensitive: false).hasMatch(prompt);
+          final claimsCard = RegExp(r'(ड्राफ्ट\s*बॉक्स|कार्ड\s*(बना|तैयार|भेज)|draft\s*box)', caseSensitive: false).hasMatch(answer);
+          var cardCreated = false;
+          if (wantsCard || claimsCard) {
+            await _createActualDraftCard(answer);
+            cardCreated = true;
+          }
+          await IntelligentDiaryService.instance.record(
+            action: 'Admin general chat answered',
+            how: 'PIN-free informational Gemini conversation; message content is not copied into diary',
+            why: 'Admin ने जानकारी / मार्गदर्शन माँगा',
+            result: 'जवाब तैयार करके चैट में दिखाया गया।',
+            status: 'success', workDone: 1, workRemaining: 0, actor: 'Gemini');
+          if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer + (cardCreated ? '\n\nजेमिनी का असली जवाब Draft Box में सुरक्षित है।' : '')}));
         }
-        await IntelligentDiaryService.instance.record(
-          action: 'Admin general chat answered',
-          how: 'PIN-free informational Gemini conversation; message content is not copied into diary',
-          why: 'Admin ने जानकारी / मार्गदर्शन माँगा',
-          result: 'जवाब तैयार करके चैट में दिखाया गया।',
-          status: 'success', workDone: 1, workRemaining: 0, actor: 'Intelligent');
-        if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer + (cardCreated ? '\n\nआज की तारीख का असली कार्ड Smart Draft Box में जोड़ दिया गया है।' : '')}));
       }
     } catch (error) {
       try {
