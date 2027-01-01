@@ -243,12 +243,23 @@ class AdminWorkRegistryScreen extends StatelessWidget {
           return created(ad).compareTo(created(bd));
         });
         final running=actual.where((d)=>_status(d.data())=='running').toList();
+        final green=actual.where((d)=>_status(d.data())=='done').length;
+        final yellow=running.length;
+        final red=actual.where((d)=>_status(d.data())=='blocked').length;
+        final waiting=actual.length-green-yellow-red;
+        final english=Localizations.localeOf(context).languageCode == 'en';
         final countFor=(String owner)=>actual.where((d)=>(d.data()['owner']??'Admin')==owner).length;
         return ListView(padding:const EdgeInsets.all(12),children:[
-          Text(Localizations.localeOf(context).languageCode == 'en'
-            ? 'Actual work ${actual.length} • Gemini: ${countFor('Gemini')} • Razia: ${countFor('रजिया')} • Admin: ${countFor('Admin')}'
-            : 'कुल असली काम ${actual.length} • जेमिनी: ${countFor('Gemini')} • रजिया: ${countFor('रजिया')} • एडमिन: ${countFor('Admin')}',style:const TextStyle(fontWeight:FontWeight.w900)),
-          if(running.isNotEmpty)Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Text(Localizations.localeOf(context).languageCode == 'en' ? 'Only “${_titleFor(running.first.data(),true)}” is running.' : 'अभी केवल “${_titleFor(running.first.data(),false)}” काम चल रहा है।',style:const TextStyle(fontWeight:FontWeight.w800))),
+          Text(english
+            ? 'Master Work List • Total ${actual.length} • Green: $green • Yellow: $yellow • Red: $red • Waiting: $waiting'
+            : 'Master Work List • कुल: ${actual.length} • हरे: $green • पीले: $yellow • लाल: $red • प्रतीक्षा: $waiting',
+            style:const TextStyle(fontWeight:FontWeight.w900)),
+          const SizedBox(height:6),
+          Text(english
+            ? 'Gemini: ${countFor('Gemini')} • Razia: ${countFor('रजिया')} • Admin: ${countFor('Admin')}'
+            : 'जेमिनी: ${countFor('Gemini')} • रजिया: ${countFor('रजिया')} • एडमिन: ${countFor('Admin')}',
+            style:const TextStyle(fontWeight:FontWeight.w700)),
+          if(running.isNotEmpty)Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Text(english ? 'Only “${_titleFor(running.first.data(),true)}” is running.' : 'अभी केवल “${_titleFor(running.first.data(),false)}” काम चल रहा है।',style:const TextStyle(fontWeight:FontWeight.w800))),
           for(var i=0;i<actual.length;i++) _taskCard(context,actual[i],i+1),
         ]);
       }),
