@@ -46,13 +46,12 @@ export async function createTaskSandbox({ approvedPaths, sourceRoot = root, targ
     manifest.push({ path: relative, sha256: createHash('sha256').update(bytes).digest('hex') });
   }
   const settings = {
+    general: { defaultApprovalMode: 'auto_edit' },
     tools: {
-      sandbox: true,
-      core: [
-        'read_file', 'replace', 'write_file',
-        'run_shell_command(node --check)',
-        'run_shell_command(node --test)',
-      ],
+      sandbox: 'docker',
+      sandboxAllowedPaths: [],
+      sandboxNetworkAccess: false,
+      core: ['read_file', 'replace', 'write_file'],
     },
     telemetry: { enabled: false },
   };
