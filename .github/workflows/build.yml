@@ -47,6 +47,8 @@ jobs:
         run: |
           node --check scripts/report_admin_work_registry_status.mjs
           node --check scripts/publish_build_failure_draft.mjs
+          node --check scripts/update_repo_inventory.mjs
+          node scripts/test_repo_inventory.mjs
       - name: Validate ordered Free Agent provider configuration
         run: |
           node --check scripts/agent_provider_config.mjs
