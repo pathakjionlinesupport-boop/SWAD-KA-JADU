@@ -136,7 +136,8 @@ class AdminDraftActionService {
       }
       return value.trim();
     }
-    String clipped(String value, int max) => value.length > max ? value.substring(0, max) : value;\n    final taskId = payload['taskId'] as String;
+    String clipped(String value, int max) => value.length > max ? value.substring(0, max) : value;
+    final taskId = payload['taskId'] as String;
     final file = requiredText('file', 300);
     final error = requiredText('error', 1000);
     final logEvidence = requiredText('logEvidence', 1000);
