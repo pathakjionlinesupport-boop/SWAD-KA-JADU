@@ -181,11 +181,16 @@ jobs:
           GITHUB_WORKSPACE: ${{ github.workspace }}
           RUNNER_TEMP: ${{ runner.temp }}
         run: node scripts/run_gemini_task_sandbox.mjs
+      - uses: subosito/flutter-action@v2
+        if: steps.gemini.outputs.changed == 'true'
+        with:
+          channel: stable
       - name: Verify only approved Task files changed and run fixed Host tests
         id: validate
+        if: steps.gemini.outputs.changed == 'true'
         run: |
           set -euo pipefail
-          test "${GITHUB_REF_NAME}" != "main"
+          test "$(git branch --show-current)" != "main"
           test "$(git branch --show-current)" = "${{ github.event.workflow_run.head_branch }}"
           test -s "$RUNNER_TEMP/gemini-approved-changes.txt"
           while IFS= read -r file; do
@@ -199,7 +204,7 @@ jobs:
           flutter analyze --no-pub
           flutter test --no-pub
       - name: Commit and push only validated changes to the same Task branch
-        if: success()
+        if: success() && steps.gemini.outputs.changed == 'true'
         env:
           TASK_BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
