@@ -13,7 +13,7 @@ assert.ok(!source.includes(String.raw`\\s*`), 'Conflict marker regex must not be
 assert.ok(source.includes("const placeholderMarkers = [['TODO', 'IMPLEMENT'].join('_'), ['Unimplemented', 'Error'].join('')];"), 'Placeholder detector must retain both incomplete-code markers.');
 assert.ok(source.includes('String.fromCharCode(92)'), 'Placeholder detector must build whitespace and parenthesis matchers without double escaping.');
 const slash = String.fromCharCode(92);
-const placeholderPattern = new RegExp(['TODO_IMPLEMENT', 'UnimplementedError'].join('|') + slash + 's*' + slash + '(');
+const placeholderPattern = new RegExp([[ 'TODO', 'IMPLEMENT' ].join('_'), [ 'Unimplemented', 'Error' ].join('')].join('|') + slash + 's*' + slash + '(');
 const todoFixture = ['TODO', 'IMPLEMENT'].join('_');
 const unimplementedFixture = ['Unimplemented', 'Error'].join('') + '   ' + '(';
 const similarFixture = ['Unimplemented', 'Error'].join('') + 'ish';
