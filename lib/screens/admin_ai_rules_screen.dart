@@ -96,7 +96,7 @@ SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
             'rulesText': _initialAdminRules,
             'version': 1,
             'updatedAt': FieldValue.serverTimestamp(),
-            'updatedBy': user.uid,
+            'updatedBy': user!.uid,
           });
           final verify = await ref.get();
           if (!verify.exists ||
@@ -121,7 +121,7 @@ SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
             await ref.update({
               'version': 1,
               'updatedAt': FieldValue.serverTimestamp(),
-              'updatedBy': user.uid,
+              'updatedBy': user!.uid,
             });
             final verify = await ref.get();
             if (!verify.exists ||
@@ -139,7 +139,12 @@ SEVA SANGAM ADMIN INTELLIGENCE RULES — version 1
         }
       }
     } catch (e) {
-      _adminMessage = english ? 'Admin rulebook error: ${e.toString()}' : 'नियम किताब की असली त्रुटि: ${e.toString()}';
+      final detail = e.toString();
+      if (e is FirebaseException && (e.code == 'permission-denied' || e.code == 'unauthenticated')) {
+        _adminMessage = 'अनुमति रुकी: Firestore ने इस सत्यापित Admin सत्र को अस्वीकार किया। कारण: ${e.code} — ${e.message ?? detail}';
+      } else {
+        _adminMessage = 'नियम किताब की असली त्रुटि: $detail';
+      }
     }
     try {
       final result = await AdminWorkerClient.instance.get('/admin/customer-chat-rules');
