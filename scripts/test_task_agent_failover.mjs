@@ -4,7 +4,7 @@ const source = await readFile(new URL('./run_task_agent_failover.mjs', import.me
 assert.match(source, /adminWorkRegistryControl\/current/);
 assert.match(source, /adminWorkRegistry'\)\.doc\(taskId\)/);
 assert.match(source, /collection\('checkpoints'\)/);
-assert.match(source, /Exactly one existing active Task/);
+assert.match(source, /waiting-for-active-task/);
 assert.match(source, /task\.status !== 'running'/);
 assert.match(source, /task\.owner !== 'Gemini'/);
 assert.match(source, /task\.permissionRequired === true/);
