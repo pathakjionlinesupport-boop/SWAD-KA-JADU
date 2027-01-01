@@ -37,6 +37,10 @@ jobs:
             echo "No Cloudflare Admin Control Room Worker source is tracked in this checkout; skipping this unrelated optional syntax check."
           fi
 
+      - name: Validate rule-block Draft Box decisions
+        run: |
+          node --check scripts/test_rule_blocked_draft_contract.mjs
+          node scripts/test_rule_blocked_draft_contract.mjs
       - name: Validate permanent Registry backup script syntax
         run: node --check scripts/export_admin_work_registry_backup.mjs
       - name: Validate Registry monitor and Build failure evidence scripts
