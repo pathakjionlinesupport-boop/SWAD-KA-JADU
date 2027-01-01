@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../widgets/brand_identity.dart';
 import 'package:flutter/services.dart';
 import '../services/admin_draft_store.dart';
+import '../services/admin_draft_action_service.dart';
 import '../services/trash_action_coordinator.dart';
 import '../services/firestore_trash_service.dart';
 import '../services/intelligent_diary_service.dart';
@@ -299,6 +300,13 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
     if (confirmed != true || !mounted) return;
     setState(() => _busyDraftIds.add(draft.id));
     try {
+      if (draft.actionPayload?['type'] == 'approve_rule_block_permission') {
+        final taskId = (draft.actionPayload?['taskId'] ?? '').toString();
+        await AdminDraftActionService.instance.apply({
+          'type': 'reject_rule_blocked_task',
+          'taskId': taskId,
+        });
+      }
       await FirestoreTrashService.instance.archiveLocalDraft(draft);
       await AdminDraftStore.instance.trash(draft.id);
       await IntelligentDiaryService.instance.record(
