@@ -115,4 +115,27 @@ void main() {
     expect(workflow, contains('REGISTRY_MODE: draft-only'));
     expect(workflow, isNot(contains("cron: '30 2 * * *'")));
   });
+  test('Admin Work Registry displays green, yellow, red and waiting aggregate counts', () {
+    final screen = File('lib/screens/admin_work_registry_screen.dart').readAsStringSync();
+    expect(screen, contains('Master Work List • कुल:'));
+    expect(screen, contains(r'हरे: $green'));
+    expect(screen, contains(r'पीले: $yellow'));
+    expect(screen, contains(r'लाल: $red'));
+    expect(screen, contains(r'प्रतीक्षा: $waiting'));
+  });
+
+  test('Build failure Draft action records evidence on the same locked Task', () {
+    final actions = File('lib/services/admin_draft_action_service.dart').readAsStringSync();
+    final workflow = File('.github/workflows/daily-admin-gemini-registry.yml').readAsStringSync();
+    final publisher = File('scripts/publish_build_failure_draft.mjs').readAsStringSync();
+    expect(actions, contains("case 'record_build_failure': return _recordBuildFailure(payload);"));
+    expect(actions, contains("active.values.any((value) => value == taskId)"));
+    expect(actions, contains("'status': 'blocked'"));
+    expect(actions, contains("'attempts': attempts"));
+    expect(workflow, contains('workflow_run:'));
+    expect(workflow, contains("Retrieve the completed Build's actual GitHub Actions log"));
+    expect(publisher, contains("type: 'record_build_failure'"));
+    expect(publisher, contains("No unique active Master Work List Task"));
+  });
+
 }
