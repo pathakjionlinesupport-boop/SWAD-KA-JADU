@@ -72,14 +72,14 @@ try {
       const full = path.join(directory, entry.name);
       if (entry.isDirectory()) {
         await lockSandboxDirectory(full, relative);
-        if (relative === '.gemini' || relative.startsWith('.gemini/')) await chmod(full, 0o555);
-        else await chmod(full, 0o755);
+        await chmod(full, 0o555);
       } else {
         await chmod(full, approvedSet.has(relative) ? 0o666 : 0o444);
       }
     }
   }
   await lockSandboxDirectory(sandbox);
+  await chmod(sandbox, 0o555);
   const settingsPath = path.join(sandbox, '.gemini', 'settings.json');
   const manifestPath = path.join(sandbox, 'approved-manifest.json');
   const instructionsPath = path.join(sandbox, 'TASK_INSTRUCTIONS.txt');
