@@ -127,7 +127,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
         );
         return;
       }
-      var owner=(initial['owner']??'Admin').toString();
+      final owner=(initial['owner']??'Admin').toString();
       final approvedSourcePaths = (initial['sourcePaths'] as List? ?? []).whereType<String>().toList();
       if (owner == 'Gemini' && (approvedSourcePaths.isEmpty || approvedSourcePaths.length > 30)) {
         throw StateError('Gemini Sandbox के लिए 1 से 30 स्वीकृत फाइलें जरूरी हैं।');
@@ -442,9 +442,8 @@ class AdminWorkRegistryScreen extends StatelessWidget {
             scopeCheck.data()?['agentSafeInstruction'] != safeInstruction) {
           throw StateError('Sandbox की सुरक्षित सीमा Firestore से दोबारा पढ़कर सत्यापित नहीं हुई।');
         }
-        owner = 'Gemini';
       }
-      owner = (doc.data()['owner']??'Admin').toString();
+
       final sameOwner=await db.collection('adminWorkRegistry').where('owner',isEqualTo:owner).where('status',isEqualTo:'running').limit(5).get();
       if(sameOwner.docs.any((item)=>item.id!=doc.id)) throw StateError(english?'This employee already has an open task.':'इस कर्मचारी का एक काम पहले से खुला है।');
       final latestCheckpoint=await task.collection('checkpoints').orderBy('sequence',descending:true).limit(1).get();
