@@ -101,3 +101,14 @@ A role must not be assigned to a model until the model's capabilities are verifi
 4. चार वास्तविक Free Agent providers, API credentials और quota telemetry उपलब्ध न होने पर Agent switching को सक्रिय नहीं बताया जाएगा।
 5. GitHub Actions schedule केवल समयबद्ध cloud job है; persistent server runner के बराबर नहीं माना जाएगा।
 6. हर चरण का test output और failure reason उसी Task की audit trail में दर्ज होगा।
+
+
+## 2027-01-01 — सुरक्षित Recovery और Free Agent तैयारी की वास्तविक स्थिति
+
+- Build failure handler अब केवल इसी PR Task branch `fix/rule27-work-registry-recovery` और इसी repository से आए failure पर चलता है। `main` पर Gemini recovery job नहीं चलेगा।
+- Gemini CLI को अभी भी read-only रखा गया है। इस workflow में सुरक्षित, Task-scoped filesystem sandbox और approved-path enforcement का सफल प्रमाण उपलब्ध नहीं है; इसलिए `replace`, `write_file` या `run_shell_command` खोलना अभी असुरक्षित होगा। कोई write permission सक्रिय नहीं की गई।
+- GitHub checkout में credentials persist नहीं होते। Firebase service-account, GitHub write token और अन्य deploy credentials Gemini step को नहीं दिए जाते। Build log का scrubbed excerpt ही failure diagnosis के लिए उपलब्ध है।
+- चार Providers का क्रम और Secret-name inventory `scripts/agent_provider_config.mjs` में परिभाषित है; उसका configuration test `scripts/test_agent_provider_config.mjs` में है। Missing key/account पर Provider `waiting-for-secret` रहता है; key presence को successful API/quota test नहीं माना जाता।
+- यह Provider inventory अभी API execution, quota handoff, checkpoint write या automatic Task continuation लागू नहीं करती। Quota exhaustion पर Agent switching तब तक सक्रिय नहीं मानी जाएगी जब तक real API calls, same-Task checkpoint persistence और fallback tests सफल न हों।
+- Required credentials (values कभी repository में नहीं): `GEMINI_API_KEY` (पहले से उपयोग में), `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `CLOUDFLARE_API_TOKEN`; Cloudflare के लिए `CLOUDFLARE_ACCOUNT_ID` भी आवश्यक है। Account ID credential नहीं, configuration identifier है।
+- D1 Database creation/deployment इस बदलाव का हिस्सा नहीं है; इसे Admin के निर्देश तक लंबित रखा गया है।
