@@ -91,6 +91,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
       final owner=(doc.data()['owner']??'Admin').toString();
       final sameOwner=await db.collection('adminWorkRegistry').where('owner',isEqualTo:owner).where('status',isEqualTo:'running').limit(5).get();
       if(sameOwner.docs.any((item)=>item.id!=doc.id)) throw StateError(english?'This employee already has an open task.':'इस कर्मचारी का एक काम पहले से खुला है।');
+      final latestCheckpoint=await task.collection('checkpoints').orderBy('sequence',descending:true).limit(1).get();
       await db.runTransaction((tx) async {
         final lock=await tx.get(control), current=await tx.get(task);
         if(!current.exists) throw StateError(english?'This task is no longer available.':'यह काम अब उपलब्ध नहीं है।');
@@ -102,7 +103,6 @@ class AdminWorkRegistryScreen extends StatelessWidget {
         if(active.isNotEmpty && !active.values.any((value)=>value==doc.id)) {
           throw StateError(english?'Another task is already active. Finish or checkpoint it before starting this task.':'दूसरा काम पहले से सक्रिय है। नया काम शुरू करने से पहले उसे पूरा या Checkpoint करके रोकें।');
         }
-        final latestCheckpoint=await tx.get(task.collection('checkpoints').orderBy('sequence',descending:true).limit(1));
         if(d['permissionRequired']==true) {
           final approvals=await db.collection('adminAiPermissions').where('taskId',isEqualTo:doc.id).limit(20).get();
           if(!approvals.docs.any((item)=>item.data()['approved']==true)) throw StateError(english?'Approval is required before this task can start.':'यह काम शुरू करने से पहले अनुमति मंजूर होना जरूरी है।');
