@@ -21,6 +21,7 @@ assert.match(runner, /proposalAdditions/);
 assert.match(runner, /verifiedProposalFiles/);
 assert.match(runner, /agentManagerReviewPending: false/);
 assert.match(taskScopeReader, /agentManagerReviewPending !== true/);
+assert.match(taskScopeReader, /proposalPaths\.some/);
 assert.match(taskScopeReader, /git', \['ls-remote'/);
 assert.match(buildFinalizer, /task\.sandboxPendingBuild !== true/);
 assert.match(buildFinalizer, /task\.agentManagerReviewPending !== false/);
