@@ -7,11 +7,17 @@ import { readFile as readSource } from 'node:fs/promises';
 
 const runner = await readSource(new URL('./run_gemini_task_sandbox.mjs', import.meta.url), 'utf8');
 const hostRecorder = await readSource(new URL('./record_gemini_sandbox_host_validation.mjs', import.meta.url), 'utf8');
+const taskScopeReader = await readSource(new URL('./get_active_task_branch.mjs', import.meta.url), 'utf8');
 assert.match(runner, /@google\/gemini-cli@latest/);
 assert.match(runner, /'--mount', 'type=bind,src=' \+ sandbox \+ ',dst=\/workspace'/);
 assert.match(runner, /EVENT_HEAD_BRANCH/);
 assert.match(runner, /task\.branch !== taskBranch/);
 assert.match(runner, /task\.sandboxPendingBuild === true/);
+assert.match(runner, /task\.agentManagerReviewPending !== true/);
+assert.match(runner, /WORKER_PROPOSAL\.txt/);
+assert.match(runner, /agentManagerReviewPending: false/);
+assert.match(taskScopeReader, /agentManagerReviewPending !== true/);
+assert.match(taskScopeReader, /git', \['ls-remote'/);
 assert.match(runner, /status: 'blocked'/);
 assert.ok(runner.includes("collection('checkpoints')"));
 assert.ok(hostRecorder.includes('sandboxPendingBuild !== true'));
