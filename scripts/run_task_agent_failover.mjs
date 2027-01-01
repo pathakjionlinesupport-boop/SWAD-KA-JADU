@@ -61,7 +61,7 @@ const context = [
 ].join('\n');
 const contextBytes = Buffer.byteLength(context, 'utf8');
 const packetBudget = 8000 - contextBytes - 100;
-if (packetBudget < 256) {
+if (packetBudget < 512) {
   console.log('TASK_AGENT_FAILOVER ' + JSON.stringify({ taskLinked: true, taskCreated: false, status: 'waiting-for-smaller-safe-packet' }));
   process.exit(0);
 }
