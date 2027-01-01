@@ -55,7 +55,7 @@ try {
   await writeFile(path.join(root, 'lib/services/safe_service.dart'), 'class SafeService {}');
   await writeFile(path.join(root, 'lib/screens/safe_screen.dart'), 'class SafeScreen {}');
   await writeFile(path.join(root, 'lib/widgets/safe_widget.dart'), 'class SafeWidget {}');
-  await writeFile(path.join(root, 'lib/screens/admin_manual_setting_screen.dart'), 'PRIVATE ADMIN SETTINGS');
+  await writeFile(path.join(root, 'lib/screens/admin_manual_settings_screen.dart'), 'PRIVATE ADMIN SETTINGS');
   const result = await createTaskSandbox({
     approvedPaths: ['lib/services/safe_service.dart', 'lib/screens/safe_screen.dart', 'lib/widgets/safe_widget.dart'],
     sourceRoot: root, target: path.join(target, 'isolated'),
@@ -64,7 +64,7 @@ try {
   assert.equal(await readFile(path.join(result.sandbox, 'lib/services/safe_service.dart'), 'utf8'), 'class SafeService {}');
   assert.equal(await readFile(path.join(result.sandbox, 'lib/screens/safe_screen.dart'), 'utf8'), 'class SafeScreen {}');
   assert.equal(await readFile(path.join(result.sandbox, 'lib/widgets/safe_widget.dart'), 'utf8'), 'class SafeWidget {}');
-  await assert.rejects(readFile(path.join(result.sandbox, 'lib/screens/admin_manual_setting_screen.dart')));
+  await assert.rejects(readFile(path.join(result.sandbox, 'lib/screens/admin_manual_settings_screen.dart')));
   const settings = JSON.parse(await readFile(path.join(result.sandbox, '.gemini/settings.json'), 'utf8'));
   assert.equal(settings.tools.sandbox, false);
   assert.deepEqual(settings.tools.sandboxAllowedPaths, []);
@@ -75,7 +75,7 @@ try {
   assert.equal(settings.tools.core.includes('run_shell_command'), false);
   assert(!settings.tools.core.some((tool) => tool.includes('git')));
   for (const bad of [
-    '../secrets.json', '.env', 'lib/screens/admin_manual_setting_screen.dart',
+    '../secrets.json', '.env', 'lib/screens/admin_manual_settings_screen.dart',
     'lib/services/admin_work_registry_service.dart', 'lib/services/customer_service.dart',
   ]) {
     await assert.rejects(createTaskSandbox({ approvedPaths: [bad], sourceRoot: root, target: path.join(target, 'reject-' + Math.random().toString(16).slice(2)) }));
