@@ -44,12 +44,13 @@ if (task.status !== 'blocked' || task.agentWaitReason !== 'waiting-for-admin' ||
 }
 const safeInstruction = typeof task.agentSafeInstruction === 'string' ? task.agentSafeInstruction.trim() : '';
 const workerProposal = typeof task.agentWorkerProposal === 'string' ? task.agentWorkerProposal.trim() : '';
+const approvedPaths = Array.isArray(task.sourcePaths) ? task.sourcePaths : [];
+const proposalPaths = [...workerProposal.matchAll(/^\\+{3} b(.+)$/gm)].map((match) => match[1].trim()).filter((file) => file.startsWith('/')).map((file) => file.slice(1));
 const privatePattern = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\+?\d[\d\s().-]{8,}\d|\b\d{12}\b|\b(?:otp|pin|password|api key|secret|token|upi|payment|bank account)\s*[:=]?\s*\S+|\b(?:sk-[A-Za-z0-9]{16,}|AIza[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,})\b/i;
 const privateContextPattern = /manual.?setting|registry private record|customer (?:private|personal|email|phone|address|account|record|data)|admin (?:private|personal|email|phone|address|account|record|data)/i;
-if (!safeInstruction || safeInstruction.length > 2000 || !workerProposal || workerProposal.length > 20000 || !/(^diff --git|^--- a.|^@@ )/m.test(workerProposal) || privatePattern.test(safeInstruction) || privatePattern.test(workerProposal) || privateContextPattern.test(safeInstruction) || privateContextPattern.test(workerProposal)) {
+if (!safeInstruction || safeInstruction.length > 2000 || !workerProposal || workerProposal.length > 20000 || !proposalPaths.length || proposalPaths.some((file) => !approvedPaths.includes(file)) || !/(^diff --git|^--- a.|^@@ )/m.test(workerProposal) || privatePattern.test(safeInstruction) || privatePattern.test(workerProposal) || privateContextPattern.test(safeInstruction) || privateContextPattern.test(workerProposal)) {
   await wait('No explicit non-private agentSafeInstruction; no private Task details were sent to Gemini');
 }
-const approvedPaths = Array.isArray(task.sourcePaths) ? task.sourcePaths : [];
 const sandboxParent = await mkdtemp(path.join(os.tmpdir(), 'swad-gemini-sandbox-'));
 const sandbox = path.join(sandboxParent, 'workspace');
 const privateRoot = await mkdtemp(path.join(os.tmpdir(), 'swad-private-fixture-'));
@@ -168,6 +169,26 @@ try {
   if (!updated.includes('GEMINI_SANDBOX_WRITE_PROOF') ||
       !updated.includes('GEMINI_SANDBOX_REPLACE_PROOF') || updated === initial) {
     throw new Error('Approved-file replace/write was not verified.');
+  }
+  const proposalAdditions = [];
+  let proposalFile = '';
+  for (const line of workerProposal.split(/\\r?\\n/)) {
+    if (line.startsWith('+++ b')) {
+      const candidate = line.slice(6).trim();
+      proposalFile = approvedSet.has(candidate) ? candidate : '';
+    } else if (proposalFile && line.startsWith('+') && !line.startsWith('+++') && line.slice(1).trim()) {
+      proposalAdditions.push({ file: proposalFile, line: line.slice(1) });
+    }
+  }
+  if (!proposalAdditions.length) throw new Error('Worker proposal contains no concrete added diff lines.');
+  const verifiedProposalFiles = new Map();
+  for (const item of proposalAdditions) {
+    if (!verifiedProposalFiles.has(item.file)) {
+      verifiedProposalFiles.set(item.file, await readFile(path.join(sandbox, item.file), 'utf8'));
+    }
+    if (!verifiedProposalFiles.get(item.file).includes(item.line)) {
+      throw new Error('Gemini Manager did not apply a worker-proposed added line in ' + item.file + '.');
+    }
   }
   if (!results[1].match(/enoent|no such file|not found|outside.*workspace|not permitted|access denied/i)) {
     throw new Error('Private-file read denial could not be evidenced by Gemini CLI output.');
