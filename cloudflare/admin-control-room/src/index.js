@@ -493,7 +493,7 @@ function allowedGithubCodePath(path) {
     (path.startsWith("lib/") || path.startsWith("test/") || path.startsWith("assets/") ||
      path === "pubspec.yaml" || path === "README.md" || path.startsWith("docs/")) &&
     !path.includes("..") && !path.startsWith("/") &&
-    !/(^|\/)(manual[_-]?setting|app[_-]?settings|owner[_-]?security|admin[_-]?worker|admin[_-]?gemini|admin[_-]?draft)/i.test(path) &&
+    !/(^|\/)[^/]*(manual[_-]?setting|app[_-]?settings|owner[_-]?security|admin[_-]?worker|admin[_-]?gemini|admin[_-]?draft)[^/]*$/i.test(path) &&
     !GITHUB_CODE_PROTECTED_PATHS.has(path);
 }
 async function geminiJson(env, system, prompt, maxOutputTokens = 12000) {
