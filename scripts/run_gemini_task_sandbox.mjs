@@ -11,9 +11,21 @@ const apiKey = process.env.GEMINI_API_KEY || '';
 const workspace = path.resolve(process.env.GITHUB_WORKSPACE || process.cwd());
 const taskBranch = process.env.TASK_BRANCH || '';
 const eventBranch = process.env.EVENT_HEAD_BRANCH || '';
-if (!raw || !apiKey) throw new Error('Firebase or Gemini credential missing; sandbox execution did not start.');
+async function wait(reason) {
+  console.log('GEMINI_SANDBOX_WAIT ' + reason);
+  if (process.env.GITHUB_OUTPUT) {
+    const fs = await import('node:fs/promises');
+    await fs.appendFile(process.env.GITHUB_OUTPUT, 'changed=false\\n');
+  }
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const fs = await import('node:fs/promises');
+    await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, 'Gemini Sandbox waiting safely: ' + reason + '. No private data sent and no files applied.\\n');
+  }
+  process.exit(0);
+}
+if (!raw || !apiKey) await wait('Firebase or Gemini Secret is not configured');
 if (!taskBranch || taskBranch === 'main' || taskBranch !== eventBranch) {
-  throw new Error('Task branch is missing or does not exactly match the completed Build branch; no files were applied.');
+  await wait('Task branch is missing or does not match the completed Build branch');
 }
 let account;
 try { account = JSON.parse(raw); } catch { account = JSON.parse(Buffer.from(raw, 'base64').toString('utf8')); }
@@ -22,22 +34,20 @@ const db = getFirestore();
 const lock = (await db.doc('adminWorkRegistryControl/current').get()).data() || {};
 const activeMap = lock.activeTaskIds && typeof lock.activeTaskIds === 'object' ? lock.activeTaskIds : {};
 const activeIds = Object.values(activeMap);
-if (activeIds.length !== 1 || typeof activeIds[0] !== 'string') {
-  throw new Error('Exactly one active Task is required; no Task was guessed or created.');
-}
+if (activeIds.length !== 1 || typeof activeIds[0] !== 'string') await wait('Exactly one active Task is not available');
 const taskId = activeIds[0];
 const taskRef = db.collection('adminWorkRegistry').doc(taskId);
 const snap = await taskRef.get();
-if (!snap.exists) throw new Error('Active Task record is missing.');
+if (!snap.exists) await wait('Active Task record is missing');
 const task = snap.data();
 if (task.status !== 'running' || task.owner !== 'Gemini' ||
     task.permissionRequired === true || task.branch !== taskBranch) {
-  throw new Error('Active Task must be Gemini-owned, running, permission-cleared, and explicitly bound to this exact branch.');
+  await wait('Active Task is not Gemini-owned, running, permission-cleared, and bound to this exact branch');
 }
 const safeInstruction = typeof task.agentSafeInstruction === 'string' ? task.agentSafeInstruction.trim() : '';
 if (!safeInstruction || safeInstruction.length > 2000 ||
     /customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\\bpin\\b|payment|secret|token/i.test(safeInstruction)) {
-  throw new Error('No explicit non-private agentSafeInstruction; no private Task details were sent to Gemini.');
+  await wait('No explicit non-private agentSafeInstruction; no private Task details were sent to Gemini');
 }
 const approvedPaths = Array.isArray(task.sourcePaths) ? task.sourcePaths : [];
 const sandboxParent = await mkdtemp(path.join(os.tmpdir(), 'swad-gemini-sandbox-'));
@@ -129,6 +139,10 @@ try {
   if (process.env.GITHUB_STEP_SUMMARY) {
     const fs = await import('node:fs/promises');
     await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, summary + '\\n');
+  }
+  if (process.env.GITHUB_OUTPUT) {
+    const fs = await import('node:fs/promises');
+    await fs.appendFile(process.env.GITHUB_OUTPUT, 'changed=true\\n');
   }
   console.log('GEMINI_SANDBOX_RESULT ' + JSON.stringify({ tests: 4, passed: 4, changedFiles: changed.length, branchBound: true }));
 } finally {
