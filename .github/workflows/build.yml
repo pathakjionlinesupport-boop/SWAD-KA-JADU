@@ -35,16 +35,20 @@ concurrency:
 jobs:
   build:
     needs: sandbox-gemini-task
-    if: always() && needs.sandbox-gemini-task.result != 'failure' && needs.sandbox-gemini-task.result != 'cancelled'
+    if: always()
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Repository
+        id: precheck_01
+        continue-on-error: true
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
       - name: Require exactly one declared reason for a Manual Build
+        id: precheck_02
+        continue-on-error: true
         if: github.event_name == 'workflow_dispatch'
         env:
           BUILD_REASON: ${{ inputs.build_reason }}
@@ -56,6 +60,8 @@ jobs:
           esac
 
       - name: Download Task Sandbox artifact from this Build run
+        id: precheck_03
+        continue-on-error: true
         if: needs.sandbox-gemini-task.outputs.changed == 'true'
         uses: actions/download-artifact@v4
         with:
@@ -63,6 +69,8 @@ jobs:
           path: ${{ runner.temp }}/gemini-task-artifact
 
       - name: Download Task Sandbox artifact from the Registry workflow
+        id: precheck_04
+        continue-on-error: true
         if: github.event_name == 'workflow_dispatch' && inputs.sandbox_run_id != ''
         uses: actions/download-artifact@v4
         with:
@@ -73,6 +81,8 @@ jobs:
           path: ${{ runner.temp }}/gemini-task-artifact
 
       - name: Apply only the approved Sandbox artifact before readiness audit
+        id: precheck_05
+        continue-on-error: true
         if: needs.sandbox-gemini-task.outputs.changed == 'true' || (github.event_name == 'workflow_dispatch' && inputs.sandbox_run_id != '')
         env:
           ARTIFACT_DIR: ${{ runner.temp }}/gemini-task-artifact
@@ -101,7 +111,16 @@ jobs:
           print("Applied " + str(len(paths)) + " approved Sandbox file(s) from the artifact.")
           PY
 
+      - name: Print early 95 percent readiness score
+        id: early_readiness_score
+        continue-on-error: true
+        env:
+          PREBUILD_AUDIT_PHASE: initial
+        run: node scripts/prebuild_readiness_audit.mjs
+
       - name: Validate Cloudflare Worker JavaScript syntax
+        id: precheck_07
+        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
@@ -113,70 +132,132 @@ jobs:
           fi
 
       - name: Validate rule-block Draft Box decisions
+        id: precheck_08
+        continue-on-error: true
         run: |
+          set +e
           node --check scripts/test_rule_blocked_draft_contract.mjs
+          a=$?
           node scripts/test_rule_blocked_draft_contract.mjs
+          b=$?
+          test "$a" -eq 0 && test "$b" -eq 0
       - name: Validate permanent Registry backup script syntax
+        id: precheck_09
+        continue-on-error: true
         run: node --check scripts/export_admin_work_registry_backup.mjs
       - name: Validate Registry monitor and Build failure evidence scripts
+        id: precheck_10
+        continue-on-error: true
         run: |
+          set +e
           node --check scripts/report_admin_work_registry_status.mjs
+          a=$?
           node --check scripts/publish_build_failure_draft.mjs
+          b=$?
           node --check scripts/update_repo_inventory.mjs
+          c=$?
           node scripts/test_repo_inventory.mjs
+          d=$?
+          test "$a" -eq 0 && test "$b" -eq 0 && test "$c" -eq 0 && test "$d" -eq 0
       - name: Validate ordered Free Agent provider configuration
+        id: precheck_11
+        continue-on-error: true
         run: |
+          set +e
           node --check scripts/agent_provider_config.mjs
+          a=$?
           node scripts/test_agent_provider_config.mjs
+          b=$?
+          test "$a" -eq 0 && test "$b" -eq 0
       - name: Validate Free Agent API failover runtime
+        id: precheck_12
+        continue-on-error: true
         run: |
+          set +e
           node --check scripts/agent_provider_runtime.mjs
+          a=$?
           node scripts/test_agent_provider_runtime.mjs
+          b=$?
+          test "$a" -eq 0 && test "$b" -eq 0
       - name: Validate existing Firestore Task checkpoint adapter
+        id: precheck_13
+        continue-on-error: true
         run: |
+          set +e
           node --check scripts/run_task_agent_failover.mjs
+          a=$?
           node --check scripts/get_active_task_branch.mjs
+          b=$?
           node --check scripts/finalize_gemini_task_build.mjs
+          c=$?
           node --check scripts/record_gemini_host_test_failure.mjs
+          d=$?
           node scripts/test_task_agent_failover.mjs
+          e=$?
+          test "$a" -eq 0 && test "$b" -eq 0 && test "$c" -eq 0 && test "$d" -eq 0 && test "$e" -eq 0
       - name: Validate isolated Gemini Task sandbox policy
+        id: precheck_14
+        continue-on-error: true
         run: |
+          set +e
           node --check scripts/audit_duplicate_ui.mjs
+          a=$?
           node --check scripts/test_prebuild_readiness_audit.mjs
+          b=$?
           node scripts/test_prebuild_readiness_audit.mjs
+          c=$?
           node --check scripts/test_gemini_task_sandbox.mjs
+          d=$?
           node --check scripts/prepare_gemini_task_sandbox.mjs
+          e=$?
           node --check scripts/run_gemini_task_sandbox.mjs
+          f=$?
           node --check scripts/record_gemini_sandbox_host_validation.mjs
+          g=$?
           node scripts/test_gemini_task_sandbox.mjs
+          h=$?
+          test "$a" -eq 0 && test "$b" -eq 0 && test "$c" -eq 0 && test "$d" -eq 0 && test "$e" -eq 0 && test "$f" -eq 0 && test "$g" -eq 0 && test "$h" -eq 0
 
       - name: Setup Java 25 for Firebase Emulator
+        id: precheck_15
+        continue-on-error: true
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '25'
 
       - name: Test verified legacy customer access in Firestore emulator (no production deployment)
+        continue-on-error: true
         id: firestore_emulator
         run: |
-          set -euo pipefail
+          set +e
           npm install --global firebase-tools
+          a=$?
           npm install --no-save firebase @firebase/rules-unit-testing
+          b=$?
           firebase emulators:exec --only firestore --project demo-seva-sangam "node scripts/test_customer_identity_rules.mjs"
+          c=$?
+          test "$a" -eq 0 && test "$b" -eq 0 && test "$c" -eq 0
 
       - name: Restore Java 17 for Android build
+        id: precheck_17
+        continue-on-error: true
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
       - name: Setup Flutter
+        id: precheck_18
+        continue-on-error: true
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.22.3'
           channel: stable
 
       - name: Generate Flutter Project
+        id: precheck_19
+        continue-on-error: true
         run: |
           cp lib/main.dart /tmp/main.dart
           flutter create --platforms=android --project-name swad_ka_jadu --org com.swadkajadu .
@@ -295,6 +376,8 @@ jobs:
           PY
 
       - name: Verify existing Android application identity
+        id: precheck_20
+        continue-on-error: true
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -310,6 +393,8 @@ jobs:
           PY
 
       - name: Configure Android Build Toolchain for Firebase
+        id: precheck_21
+        continue-on-error: true
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -408,6 +493,8 @@ jobs:
           PY
 
       - name: Configure Maven Central mirror fallback
+        id: precheck_22
+        continue-on-error: true
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -427,9 +514,13 @@ jobs:
           PY
 
       - name: Cache Gradle dependencies
+        id: precheck_23
+        continue-on-error: true
         uses: gradle/actions/setup-gradle@v4
 
       - name: Configure Firebase Android Plugin
+        id: precheck_24
+        continue-on-error: true
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -491,6 +582,8 @@ jobs:
           PY
 
       - name: Decode and Validate Release Keystore
+        id: precheck_25
+        continue-on-error: true
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -522,6 +615,8 @@ jobs:
           echo "Keystore password and alias verified."
 
       - name: Configure Android Release Signing
+        id: precheck_26
+        continue-on-error: true
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -583,31 +678,105 @@ jobs:
           PY
 
       - name: Install Dependencies
+        id: precheck_extra_01
+        continue-on-error: true
         run: flutter pub get
 
       - name: Analyze Dart Code
         id: analyze
+        continue-on-error: true
         run: flutter analyze --no-fatal-infos
 
       - name: Audit customer UI localization
+        id: precheck_extra_02
+        continue-on-error: true
         run: python3 scripts/audit_customer_localization.py
 
       - name: Validate Firebase Auth email automation
+        id: precheck_extra_03
+        continue-on-error: true
         run: python3 -m py_compile scripts/configure_firebase_auth_email.py
 
       - name: Audit Firestore match paths
+        id: precheck_extra_04
+        continue-on-error: true
         run: python3 scripts/audit_firestore_rule_paths.py
 
       - name: Run Widget Tests
         id: widget_tests
+        continue-on-error: true
         run: flutter test
 
-      - name: Enforce 95 percent pre-build readiness audit
+      - name: Enforce final 95 percent pre-build readiness audit
+        id: final_readiness_audit
+        continue-on-error: true
         env:
+          PREBUILD_AUDIT_PHASE: final
           PREBUILD_ANALYZE_PASSED: ${{ steps.analyze.outcome == 'success' }}
           PREBUILD_WIDGET_TESTS_PASSED: ${{ steps.widget_tests.outcome == 'success' }}
           PREBUILD_FIRESTORE_RULES_PASSED: ${{ steps.firestore_emulator.outcome == 'success' }}
         run: node scripts/prebuild_readiness_audit.mjs
+
+      - name: Aggregate all pre-build validation results
+        id: aggregate_validation
+        if: always()
+        env:
+          PRECHECK_RESULTS: |
+            sandbox=${{ needs.sandbox-gemini-task.result }}
+            precheck_01=${{ steps.precheck_01.outcome }}
+            precheck_02=${{ steps.precheck_02.outcome }}
+            precheck_03=${{ steps.precheck_03.outcome }}
+            precheck_04=${{ steps.precheck_04.outcome }}
+            precheck_05=${{ steps.precheck_05.outcome }}
+            early_readiness_score=${{ steps.early_readiness_score.outcome }}
+            precheck_07=${{ steps.precheck_07.outcome }}
+            precheck_08=${{ steps.precheck_08.outcome }}
+            precheck_09=${{ steps.precheck_09.outcome }}
+            precheck_10=${{ steps.precheck_10.outcome }}
+            precheck_11=${{ steps.precheck_11.outcome }}
+            precheck_12=${{ steps.precheck_12.outcome }}
+            precheck_13=${{ steps.precheck_13.outcome }}
+            precheck_14=${{ steps.precheck_14.outcome }}
+            precheck_15=${{ steps.precheck_15.outcome }}
+            firestore_emulator=${{ steps.firestore_emulator.outcome }}
+            precheck_17=${{ steps.precheck_17.outcome }}
+            precheck_18=${{ steps.precheck_18.outcome }}
+            precheck_19=${{ steps.precheck_19.outcome }}
+            precheck_20=${{ steps.precheck_20.outcome }}
+            precheck_21=${{ steps.precheck_21.outcome }}
+            precheck_22=${{ steps.precheck_22.outcome }}
+            precheck_23=${{ steps.precheck_23.outcome }}
+            precheck_24=${{ steps.precheck_24.outcome }}
+            precheck_25=${{ steps.precheck_25.outcome }}
+            precheck_26=${{ steps.precheck_26.outcome }}
+            precheck_extra_01=${{ steps.precheck_extra_01.outcome }}
+            analyze=${{ steps.analyze.outcome }}
+            precheck_extra_02=${{ steps.precheck_extra_02.outcome }}
+            precheck_extra_03=${{ steps.precheck_extra_03.outcome }}
+            precheck_extra_04=${{ steps.precheck_extra_04.outcome }}
+            widget_tests=${{ steps.widget_tests.outcome }}
+            final_readiness_audit=${{ steps.final_readiness_audit.outcome }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import sys
+          rows = []
+          for line in os.environ.get("PRECHECK_RESULTS", "").splitlines():
+              if "=" not in line:
+                  continue
+              name, result = line.split("=", 1)
+              rows.append((name, result.strip()))
+          failures = [(name, result) for name, result in rows if result not in ("success", "skipped")]
+          print("FINAL PRE-BUILD VALIDATION REPORT")
+          for name, result in rows:
+              print(f"{'FAIL' if (name, result) in failures else 'OK'}: {name} = {result}")
+          if failures:
+              print("\nAll validation failures:")
+              for name, result in failures:
+                  print(f"- {name}: {result}")
+              sys.exit(1)
+          print("All required pre-build checks passed.")
+          PY
 
       - name: Build Signed Release APK
         run: flutter build apk --release --build-number "${{ github.run_number }}" --dart-define=SEVA_ADMIN_WORKER_URL="${{ vars.SEVA_ADMIN_WORKER_URL }}"
