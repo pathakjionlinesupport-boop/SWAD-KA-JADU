@@ -323,7 +323,7 @@ class AdminDraftActionService {
       final value = payload[key];
       final max = key == 'agentSafePatch' ? 60000 : 20000;
       if (value != null && (value is! String || value.length > max ||
-          RegExp(r'[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}|\\+?\\d[\\d\\s().-]{8,}\\d|\\b\\d{12}\\b|\\b(?:otp|pin|password|api key|secret|token)\\s*[:=]\\s*\\S+|\\b(?:sk-[A-Za-z0-9]{16,}|AIza[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,})\\b', caseSensitive: false).hasMatch(value))) {
+          RegExp(r'[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\+?\d[\d\s().-]{8,}\d|\b\d{12}\b|\b(?:otp|pin|password|api key|secret|token)\s*[:=]\s*\S+|\b(?:sk-[A-Za-z0-9]{16,}|AIza[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,})\b', caseSensitive: false).hasMatch(value))) {
         throw ArgumentError('Agent patch/error में निजी जानकारी या असुरक्षित आकार है।');
       }
     }
