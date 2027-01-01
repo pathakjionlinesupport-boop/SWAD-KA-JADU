@@ -246,6 +246,8 @@ for(const task of normalizedTasks) {
         permissionRequired:task.permissionRequired===true,
         risk:String(task.risk||'').slice(0,1000),
         ...(typeof task.agentSafeInstruction === 'string' && task.agentSafeInstruction.length <= 2000 ? {agentSafeInstruction:task.agentSafeInstruction} : {}),
+        ...(typeof task.agentSafePatch === 'string' && task.agentSafePatch.length <= 60000 ? {agentSafePatch:task.agentSafePatch} : {}),
+        ...(typeof task.agentSafeError === 'string' && task.agentSafeError.length <= 20000 ? {agentSafeError:task.agentSafeError} : {}),
         ...(typeof task.requiredRuleId === 'string' ? {requiredRuleId:task.requiredRuleId.slice(0,80)} : {}),
         ...(typeof task.requiredRuleText === 'string' ? {requiredRuleText:task.requiredRuleText.slice(0,300)} : {}),
         ...(typeof task.permissionReason === 'string' ? {permissionReason:task.permissionReason.slice(0,1000)} : {}),
