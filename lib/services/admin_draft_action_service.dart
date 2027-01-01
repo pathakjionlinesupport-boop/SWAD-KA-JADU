@@ -183,12 +183,8 @@ class AdminDraftActionService {
       transaction.update(taskRef, {
         'status': 'blocked',
         'fileOpen': false,
-        'reason': ('Build #$runNumber: $error • रुकावट: $blocker • समाधान: $solution').substring(
-          0, ('Build #$runNumber: $error • रुकावट: $blocker • समाधान: $solution').length.clamp(0, 2000),
-        ),
-        'evidence': ('Run #$runNumber • $logEvidence').substring(
-          0, ('Run #$runNumber • $logEvidence').length.clamp(0, 3000),
-        ),
+        'reason': clipped('Build #$runNumber: $error • रुकावट: $blocker • समाधान: $solution', 2000),
+        'evidence': clipped('Run #$runNumber • $logEvidence', 3000),
         'attempts': attempts,
         'fileHistory': history,
         'firstBlockedAt': d['firstBlockedAt'] ?? FieldValue.serverTimestamp(),
