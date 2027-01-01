@@ -392,20 +392,60 @@ async function githubRequest(env, path, options = {}) {
 }
 async function githubBuilds(request, env) {
   await adminClaims(request, env);
-  const data = await githubRequest(env, "/actions/runs?per_page=15");
-  const runs = (data.workflow_runs || []).filter((run) =>
+  const data = await githubRequest(env, "/actions/runs?per_page=30");
+  const selected = (data.workflow_runs || []).filter((run) =>
     (run.name || "").toLowerCase().includes("build") || (run.path || "").includes("build.yml")
-  ).slice(0, 5).map((run) => ({
-    runNumber: run.run_number,
-    status: run.status,
-    conclusion: run.conclusion,
-    url: run.html_url,
-    sha: run.head_sha,
-    createdAt: run.created_at,
-    branch: run.head_branch,
-  }));
+  ).slice(0, 8);
+  const runs = [];
+  for (const run of selected) {
+    let prNumber = null;
+    if ((run.head_branch || "").startsWith("admin/draft-")) {
+      try {
+        const prs = await githubRequest(env, "/pulls?head=pathakjionlinesupport-boop:" +
+          encodeURIComponent(run.head_branch) + "&state=all&per_page=5");
+        const match = prs.find((pr) => pr.head?.sha === run.head_sha) || prs[0];
+        if (match) prNumber = match.number;
+      } catch (_) {}
+    }
+    runs.push({
+      runNumber: run.run_number, status: run.status, conclusion: run.conclusion,
+      url: run.html_url, sha: run.head_sha, createdAt: run.created_at,
+      branch: run.head_branch, prNumber,
+    });
+  }
   return json({ ok: true, runs });
 }
+async function mergeGithubDraftPr(request, env) {
+  await adminClaims(request, env);
+  const body = await parseBody(request);
+  const prNumber = Number(body.prNumber);
+  const headSha = typeof body.headSha === "string" ? body.headSha : "";
+  if (!Number.isInteger(prNumber) || prNumber < 1 || !/^[0-9a-f]{40}$/.test(headSha) || !validPin(body.pin)) {
+    return json({ error: "PR merge के लिए सही PR, Build commit और Admin PIN जरूरी है।" }, 400);
+  }
+  await verifyDeviceProof(body, env);
+  const checked = await verifyPinValue(body.pin, env);
+  if (checked.response) return checked.response;
+  const pr = await githubRequest(env, "/pulls/" + prNumber);
+  if (pr.state !== "open" || pr.merged || pr.base?.ref !== "main" ||
+      !(pr.head?.ref || "").startsWith("admin/draft-") || pr.head?.sha !== headSha) {
+    return json({ error: "PR की स्थिति या commit बदल गया है। ताज़ा Build और PR जाँचें; merge रोक दिया गया।" }, 409);
+  }
+  const checks = await githubRequest(env, "/actions/runs?head_sha=" + headSha + "&per_page=20");
+  const builds = (checks.workflow_runs || []).filter((run) =>
+    (run.name || "").toLowerCase().includes("build") || (run.path || "").includes("build.yml"));
+  const passed = builds.some((run) => run.status === "completed" && run.conclusion === "success");
+  if (!passed) return json({ error: "इस PR का Build सफल नहीं हुआ। Merge रोक दिया गया।" }, 409);
+  const merged = await githubRequest(env, "/pulls/" + prNumber + "/merge", {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ sha: headSha, merge_method: "squash" }),
+  });
+  if (merged.merged !== true) return json({ error: "GitHub ने PR merge की पुष्टि नहीं की।" }, 502);
+  await env.DB.prepare("UPDATE owner_security SET failed_attempts = 0 WHERE id = 1").run();
+  return json({ ok: true, prNumber, mergeCommit: merged.sha, message: "Admin की PIN और Fingerprint मंजूरी के बाद Build-पास PR merge हुआ।" });
+}
+
 async function githubRollback(request, env) {
   await adminClaims(request, env);
   if (!env.GITHUB_TOKEN) return json({ error: "Cloudflare Worker में GITHUB_TOKEN secret सेट नहीं है।" }, 503);
@@ -616,6 +656,7 @@ export default {
       if (request.method === "POST" && url.pathname === "/pin/reset") return await resetPin(request, env);
       if (request.method === "GET" && url.pathname === "/github/builds") return await githubBuilds(request, env);
       if (request.method === "POST" && url.pathname === "/github/rollback") return await githubRollback(request, env);
+      if (request.method === "POST" && url.pathname === "/github/pr/merge") return await mergeGithubDraftPr(request, env);
       if (request.method === "POST" && url.pathname === "/github/draft/prepare") return await prepareGithubCodeDraft(request, env);
       if (request.method === "POST" && url.pathname === "/github/draft/accept") return await createGithubDraftPr(request, env);
       return json({ error: "Not found" }, 404);
