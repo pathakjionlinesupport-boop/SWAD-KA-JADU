@@ -41,7 +41,7 @@ const snap = await taskRef.get();
 if (!snap.exists) await wait('Active Task record is missing');
 const task = snap.data();
 if (task.status !== 'running' || task.owner !== 'Gemini' ||
-    task.permissionRequired === true || task.branch !== taskBranch) {
+    task.permissionRequired === true || task.branch !== taskBranch || task.sandboxPendingBuild === true) {
   await wait('Active Task is not Gemini-owned, running, permission-cleared, and bound to this exact branch');
 }
 const safeInstruction = typeof task.agentSafeInstruction === 'string' ? task.agentSafeInstruction.trim() : '';
@@ -124,6 +124,29 @@ try {
     if (!before.equals(after)) changed.push(relative);
   }
   if (!changed.includes(firstPath)) throw new Error('No approved file change was detected by the Host Workflow.');
+  const previous = await taskRef.collection('checkpoints').orderBy('sequence', 'desc').limit(1).get();
+  const sequence = (previous.empty ? 0 : Number(previous.docs[0].data().sequence || 0)) + 1;
+  await taskRef.collection('checkpoints').add({
+    taskId,
+    sequence,
+    summary: 'Gemini CLI changed only approved source files inside the isolated Task Sandbox; Host validation is pending.',
+    nextStep: 'Host Workflow must run fixed Flutter tests and push only these approved files to the same Task branch.',
+    filesChanged: changed,
+    testsPassed: [],
+    testsFailed: [],
+    buildNumber: String(process.env.BUILD_RUN_NUMBER || 'not-run'),
+    buildStatus: 'not-run',
+    lastError: '',
+    currentAgent: 'Gemini',
+    nextAgent: 'Admin',
+    createdAt: (await import('firebase-admin/firestore')).FieldValue.serverTimestamp(),
+  });
+  await taskRef.update({
+    status: 'blocked',
+    sandboxPendingBuild: true,
+    reason: 'Gemini Sandbox बदलाव उसी Task Branch के लिए तैयार हैं। Host Tests और नया Build पूरा होने तक वही Task सुरक्षित प्रतीक्षा में है; नया Task नहीं बनाया गया।',
+    updatedAt: (await import('firebase-admin/firestore')).FieldValue.serverTimestamp(),
+  });
   if (process.env.RUNNER_TEMP) {
     await writeFile(path.join(process.env.RUNNER_TEMP, 'gemini-approved-changes.txt'), changed.join('\n') + '\n');
   }
@@ -142,7 +165,7 @@ try {
   }
   if (process.env.GITHUB_OUTPUT) {
     const fs = await import('node:fs/promises');
-    await fs.appendFile(process.env.GITHUB_OUTPUT, 'changed=true\n');
+    await fs.appendFile(process.env.GITHUB_OUTPUT, 'changed=true\n' + 'task_id=' + taskId + '\n');
   }
   console.log('GEMINI_SANDBOX_RESULT ' + JSON.stringify({ tests: 4, passed: 4, changedFiles: changed.length, branchBound: true }));
 } finally {
