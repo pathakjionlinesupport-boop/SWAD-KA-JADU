@@ -423,14 +423,21 @@ final manual = await rootBundle.loadString('assets/knowledge/SEVA_SANGAM_INTELLI
     }
     final now = DateTime.now();
     final draftId = 'github_code_' + now.microsecondsSinceEpoch.toString();
-    final title = (result['title'] ?? 'जेमिनी का कोड बदलाव').toString();
-    final details = (result['details'] ?? 'जेमिनी ने एक कोड बदलाव तैयार किया है।').toString();
-    final fileName = (files.single['path'] ?? 'कोड फाइल').toString().split('/').last;
+    const title = 'जेमिनी का कोड बदलाव';
+    final rawDetails = (result['details'] ?? 'जेमिनी ने कोड बदलाव का प्रस्ताव तैयार किया है।').toString();
+    final details = rawDetails
+        .split(RegExp(r'[\r\n]+'))
+        .where((line) => !RegExp(r'(मैनुअल सेटिंग|manual settings?|app settings?|\bJSON\b|\bDart\b|\bAPI\b|\bWorker\b|\bcommit\b|\bbranch\b|\bpath\b)', caseSensitive: false).hasMatch(line))
+        .map((line) => line.replaceAll(RegExp(r'(?:lib|assets|cloudflare|test)/[^\s]+'), '').trim())
+        .where((line) => line.isNotEmpty)
+        .join(' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    final safeDetails = details.isEmpty ? 'जेमिनी ने कोड बदलाव का प्रस्ताव तैयार किया है।' : (details.length > 1200 ? details.substring(0, 1200) : details);
     await AdminDraftStore.instance.add(AdminDraft(
       id: draftId,
       title: title,
-      details: details + '\n\nबदली जाने वाली फाइल: ' + fileName +
-          '\nअभी GitHub पर कुछ नहीं भेजा गया। केवल Admin के Accept और सुरक्षा जाँच के बाद अलग शाखा और PR बनेगा।',
+      details: safeDetails,
       category: 'कोड बदलाव',
       cost: 'कोई खर्च नहीं',
       costType: 'मुफ्त',
@@ -439,13 +446,17 @@ final manual = await rootBundle.loadString('assets/knowledge/SEVA_SANGAM_INTELLI
       agentName: 'जेमिनी',
       actionPayload: {'type': 'github_patch', 'files': files},
     ));
+    final savedDrafts = await AdminDraftStore.instance.load();
+    if (savedDrafts.isEmpty || savedDrafts.last.id != draftId) {
+      throw StateError('नया कोड Draft सेव हुआ, लेकिन सबसे नीचे होने की पुष्टि नहीं हुई।');
+    }
     await IntelligentDiaryService.instance.record(
       action: 'Gemini code Draft prepared',
-      how: 'Admin Worker → Gemini → one allow-listed source file → Draft Box',
+      how: 'PIN/code command → Gemini proposal → existing Draft Box → saved record read-back',
       why: title,
-      result: 'कोड Draft सुरक्षित हुआ; Admin Accept से पहले GitHub पर कोई शाखा या PR नहीं बनाया गया।',
+      result: 'नया कोड Draft सुरक्षित हुआ; समय और सबसे नीचे की स्थिति पढ़कर सत्यापित हुई।',
       status: 'success', workDone: 1, workRemaining: 1, actor: 'Gemini',
-      safeDetails: {'draftId': draftId, 'file': fileName},
+      safeDetails: {'draftId': draftId, 'createdAt': now.toIso8601String(), 'position': 'last'},
     );
   }
 
@@ -467,20 +478,33 @@ final manual = await rootBundle.loadString('assets/knowledge/SEVA_SANGAM_INTELLI
       if (_pinMode) {
         await OwnerSecurityService.instance.authorizeCommand(pin, prompt);
         final commandId = DateTime.now().microsecondsSinceEpoch.toString();
-        final results = await AiCommandOrchestrator.instance.dispatch(commandId: commandId, command: prompt);
-        if (results.isEmpty) throw StateError('कमांड से कोई परिणाम नहीं मिला।');
-        final result = results.first;
-        await IntelligentDiaryService.instance.record(
-          action: 'Manager handover: Admin command outcome',
-          how: 'PIN और fingerprint से सुरक्षित कमांड; परिणाम डायरी में दर्ज',
-          why: 'Admin का स्पष्ट आदेश',
-          result: result.success
-              ? (result.summary ?? (result.draftId == null ? 'कमांड पूरी हुई।' : 'मंजूरी वाला प्रस्ताव Draft Box में सुरक्षित हुआ।'))
-              : ('कमांड पूरी नहीं हुई: ' + (result.error ?? 'अज्ञात त्रुटि')),
-          status: result.success ? 'success' : 'failed',
-          workDone: result.success ? 1 : 0, workRemaining: result.success ? 0 : 1,
-          actor: 'Gemini', safeDetails: {'commandId': commandId, 'draftId': result.draftId},
-        );
+        final codeRequest = RegExp(r'(कोड.*(बदल|बन|लिख|तैयार)|(?:बदल|बन|लिख).*कोड|github.*(draft|pr|बदल)|code.*(change|draft|edit)|pull request)', caseSensitive: false).hasMatch(prompt);
+        if (codeRequest) {
+          await _createGithubCodeDraft(prompt);
+          await IntelligentDiaryService.instance.record(
+            action: 'Manager handover: PIN-authorized Gemini code Draft prepared',
+            how: 'PIN + fingerprint authorization → Gemini code proposal → Draft Box save and read-back verification',
+            why: 'Admin का स्पष्ट कोड बदलाव आदेश',
+            result: 'नया कोड Draft Box में सुरक्षित हुआ और सबसे नीचे पढ़कर सत्यापित किया गया।',
+            status: 'success', workDone: 1, workRemaining: 1, actor: 'Gemini',
+            safeDetails: {'commandId': commandId, 'draftPosition': 'last', 'createdAt': DateTime.now().toIso8601String()},
+          );
+        } else {
+          final results = await AiCommandOrchestrator.instance.dispatch(commandId: commandId, command: prompt);
+          if (results.isEmpty) throw StateError('कमांड से कोई परिणाम नहीं मिला।');
+          final result = results.first;
+          await IntelligentDiaryService.instance.record(
+            action: 'Manager handover: Admin command outcome',
+            how: 'PIN और fingerprint से सुरक्षित कमांड; परिणाम डायरी में दर्ज',
+            why: 'Admin का स्पष्ट आदेश',
+            result: result.success
+                ? (result.summary ?? (result.draftId == null ? 'कमांड पूरी हुई।' : 'मंजूरी वाला प्रस्ताव Draft Box में सुरक्षित हुआ।'))
+                : ('कमांड पूरी नहीं हुई: ' + (result.error ?? 'अज्ञात त्रुटि')),
+            status: result.success ? 'success' : 'failed',
+            workDone: result.success ? 1 : 0, workRemaining: result.success ? 0 : 1,
+            actor: 'Gemini', safeDetails: {'commandId': commandId, 'draftId': result.draftId},
+          );
+        }
       } else {
         final codeRequest = RegExp(r'(कोड.*(बदल|बन|लिख|तैयार)|(?:बदल|बन|लिख).*कोड|github.*(draft|pr|बदल)|code.*(change|draft|edit)|pull request)', caseSensitive: false).hasMatch(prompt);
         if (codeRequest) {

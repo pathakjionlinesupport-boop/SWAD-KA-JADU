@@ -121,8 +121,16 @@ class AdminDraftStore {
       }
       if (_canUseCloud) {
         final cloud = await _db.collection('localAdminDrafts').get();
-        final byId = <String, AdminDraft>{for (final draft in drafts) draft.id: draft};
-        for (final doc in cloud.docs) {
+        final cloudDocs = cloud.docs.toList()
+          ..sort((a, b) {
+            final aTime = DateTime.tryParse((a.data()['createdAt'] ?? '').toString()) ??
+                DateTime.fromMillisecondsSinceEpoch(0);
+            final bTime = DateTime.tryParse((b.data()['createdAt'] ?? '').toString()) ??
+                DateTime.fromMillisecondsSinceEpoch(0);
+            return aTime.compareTo(bTime);
+          });
+        final byId = <String, AdminDraft>{};
+        for (final doc in cloudDocs) {
           try {
             final data = Map<String, dynamic>.from(doc.data());
             data['id'] ??= doc.id;
@@ -131,11 +139,15 @@ class AdminDraftStore {
             throw StateError('Cloud Draft ${doc.id} सुरक्षित रूप से पढ़ा नहीं जा सका।');
           }
         }
+        // Cloud audit cards keep their chronological order; device Drafts follow
+        // in their saved order so every newly appended local Draft remains last.
+        for (final draft in drafts) {
+          byId[draft.id] = draft;
+        }
         drafts
           ..clear()
           ..addAll(byId.values);
       }
-      drafts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       return drafts;
     } catch (error) {
       if (error is StateError) rethrow;
@@ -153,7 +165,7 @@ class AdminDraftStore {
   Future<void> add(AdminDraft draft) async {
     final drafts = await load();
     if (drafts.any((item) => item.id == draft.id)) throw StateError('यह Draft ID पहले से मौजूद है।');
-    drafts.insert(0, draft);
+    drafts.add(draft);
     await save(drafts);
   }
 
@@ -196,7 +208,7 @@ class AdminDraftStore {
     final draft = AdminDraft.fromJson(json);
     final drafts = await load();
     if (drafts.any((item) => item.id == draft.id)) throw StateError('इसी ID का Draft पहले से मौजूद है; overwrite नहीं किया गया।');
-    drafts.insert(0, draft.copyWith(status: 'pending'));
+    drafts.add(draft.copyWith(status: 'pending'));
     await save(drafts);
     final entries = await _readTrash();
     entries.removeWhere((entry) => entry.id == draft.id);
@@ -210,7 +222,7 @@ class AdminDraftStore {
     if (matches.length != 1) throw StateError('यह रिकॉर्ड कूड़ादान में उपलब्ध नहीं है या 30 दिन पूरे हो चुके हैं।');
     final drafts = await load();
     if (drafts.any((draft) => draft.id == id)) throw StateError('इसी ID का Draft पहले से मौजूद है; overwrite नहीं किया गया।');
-    drafts.insert(0, matches.single.draft.copyWith(status: 'pending'));
+    drafts.add(matches.single.draft.copyWith(status: 'pending'));
     await save(drafts);
     entries.removeWhere((entry) => entry.id == id);
     await _saveTrash(entries);
