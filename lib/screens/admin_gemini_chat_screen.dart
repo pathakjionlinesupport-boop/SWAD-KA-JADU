@@ -403,6 +403,44 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
     return _workActionText(kind, titleForMessage);
   }
 
+  Future<void> _createGithubCodeDraft(String prompt) async {
+    final result = await OwnerSecurityService.instance.prepareGithubDraft(prompt);
+    final rawFiles = result['files'];
+    if (rawFiles is! List || rawFiles.isEmpty || rawFiles.length > 1) {
+      throw StateError('सर्वर से सुरक्षित कोड Draft नहीं मिला।');
+    }
+    final files = rawFiles.map((item) => Map<String, dynamic>.from(item as Map)).toList();
+    if (files.any((file) => file['path'] is! String || file['content'] is! String)) {
+      throw StateError('कोड Draft की फाइल जानकारी सही नहीं है।');
+    }
+    final now = DateTime.now();
+    final draftId = 'github_code_' + now.microsecondsSinceEpoch.toString();
+    final title = (result['title'] ?? 'जेमिनी का कोड बदलाव').toString();
+    final details = (result['details'] ?? 'जेमिनी ने एक कोड बदलाव तैयार किया है।').toString();
+    final fileName = (files.single['path'] ?? 'कोड फाइल').toString().split('/').last;
+    await AdminDraftStore.instance.add(AdminDraft(
+      id: draftId,
+      title: title,
+      details: details + '\n\nबदली जाने वाली फाइल: ' + fileName +
+          '\nअभी GitHub पर कुछ नहीं भेजा गया। केवल Admin के Accept और सुरक्षा जाँच के बाद अलग शाखा और PR बनेगा।',
+      category: 'कोड बदलाव',
+      cost: 'कोई खर्च नहीं',
+      costType: 'मुफ्त',
+      createdAt: now,
+      status: 'pending',
+      agentName: 'जेमिनी',
+      actionPayload: {'type': 'github_patch', 'files': files},
+    ));
+    await IntelligentDiaryService.instance.record(
+      action: 'Gemini code Draft prepared',
+      how: 'Admin Worker → Gemini → one allow-listed source file → Draft Box',
+      why: title,
+      result: 'कोड Draft सुरक्षित हुआ; Admin Accept से पहले GitHub पर कोई शाखा या PR नहीं बनाया गया।',
+      status: 'success', workDone: 1, workRemaining: 1, actor: 'Gemini',
+      safeDetails: {'draftId': draftId, 'file': fileName},
+    );
+  }
+
   Future<void> _send() async {
     final prompt = _input.text.trim();
     if (prompt.isEmpty || _sending || !_loaded) return;
@@ -439,8 +477,22 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
             'text': 'कमांड पूरी नहीं हुई: ' + (result.error ?? 'अज्ञात त्रुटि')}));
         }
       } else {
-
-        final appContext = await _readOnlyAppContext();
+        final codeRequest = RegExp(
+          r'(कोड.*(बदल|बन|लिख|तैयार)|(?:बदल|बन|लिख).*कोड|github.*(draft|pr|बदल)|code.*(change|draft|edit)|pull request)',
+          caseSensitive: false,
+        ).hasMatch(prompt);
+        if (codeRequest) {
+          await _createGithubCodeDraft(prompt);
+          const answer = 'जेमिनी ने कोड बदलाव का कार्ड Draft Box में रख दिया है। अभी GitHub पर कोई बदलाव नहीं भेजा गया। Admin के Accept और PIN + Fingerprint पुष्टि के बाद ही अलग शाखा और PR बनेगा।';
+          await IntelligentDiaryService.instance.record(
+            action: 'Gemini code Draft shown in chat',
+            how: 'Server-side code draft prepared; no GitHub write before Admin acceptance',
+            why: 'Admin ने कोड बदलाव माँगा',
+            result: 'कोड Draft Box में भेजा गया।',
+            status: 'success', actor: 'Gemini');
+          if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer}));
+        } else {
+          final appContext = await _readOnlyAppContext();
         final answerWithAction = await GeminiApiService.instance.sendTextOnlyMessage(
           'आपको काम सूची में सीमित अधिकार दिए गए हैं। केवल उपयोगकर्ता के स्पष्ट आदेश पर काम की फाइल बदलें। ' +
           'मैनुअल सेटिंग, ऐप सेटिंग या उनके विभागों की जानकारी आपको उपलब्ध नहीं है। ' +
@@ -481,6 +533,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
           status: 'success', workDone: 1, workRemaining: 0, actor: 'Intelligent');
         if (actionNotice.isNotEmpty) answer = answer.isEmpty ? actionNotice : answer + '\n\n' + actionNotice;
         if (mounted) setState(() => _messages.add({'role': 'model', 'text': answer + (cardCreated ? '\n\nआज की तारीख का जवाब Draft Box में सुरक्षित है।' : '')}));
+        }
       }
     } catch (error) {
       try {
@@ -518,7 +571,48 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
         final state = '${row['status']}|${row['conclusion']}|${row['sha']}';
         if (_knownBuildStates[id] != state) {
           _knownBuildStates[id] = state;
-          changed.add('Build #${row['runNumber']} · ${row['status']} · ${row['conclusion'] ?? 'चल रहा है'}\nCommit: ${row['sha']}\n${row['url']}');
+          changed.add('Build #${row['runNumber']} · ${row['status']} · ${row['conclusion'] ?? 'चल रहा है'}\nशाखा: ${row['branch'] ?? '—'}\n${row['url']}');
+        }
+        final branch = (row['branch'] ?? '').toString();
+        final conclusion = (row['conclusion'] ?? '').toString();
+        if (branch.startsWith('admin/draft-') && row['status'] == 'completed' &&
+            (conclusion == 'success' || conclusion == 'failure' || conclusion == 'cancelled')) {
+          final sha = (row['sha'] ?? '').toString();
+          final safeSha = sha.length >= 8 ? sha.substring(0, 8) : sha;
+          final draftId = 'build_result_${id}_${safeSha}_${conclusion}';
+          final existing = await AdminDraftStore.instance.load();
+          if (!existing.any((draft) => draft.id == draftId)) {
+            final passed = conclusion == 'success';
+            final resultHindi = passed ? 'पास' : (conclusion == 'cancelled' ? 'रुका' : 'फेल');
+            final created = DateTime.tryParse((row['createdAt'] ?? '').toString())?.toLocal() ?? DateTime.now();
+            final date = created.day.toString().padLeft(2, '0') + '-' +
+                created.month.toString().padLeft(2, '0') + '-' + created.year.toString();
+            await AdminDraftStore.instance.add(AdminDraft(
+              id: draftId,
+              title: 'GitHub Build #${id} — ${resultHindi}',
+              details: 'तारीख: ${date}\nनतीजा: Build ${resultHindi}\nशाखा: ${branch}\nCommit: ${safeSha}\nBuild खोलें: ${row['url'] ?? ''}',
+              category: 'Build परिणाम',
+              cost: 'कोई खर्च नहीं',
+              costType: 'मुफ्त',
+              createdAt: created,
+              status: 'pending',
+              agentName: 'GitHub',
+              actionPayload: passed && row['prNumber'] is num
+                  ? {'type': 'github_pr_merge', 'prNumber': (row['prNumber'] as num).toInt(), 'headSha': sha}
+                  : null,
+            ));
+            await IntelligentDiaryService.instance.record(
+              action: 'GitHub Build result',
+              how: 'GitHub Build status checked by Admin Chat',
+              why: 'जेमिनी कोड Draft की जाँच',
+              result: 'Build #${id} ${resultHindi}।',
+              status: passed ? 'success' : 'failed',
+              workDone: passed ? 1 : 0,
+              workRemaining: passed ? 0 : 1,
+              actor: 'GitHub',
+              safeDetails: {'buildNumber': id, 'branch': branch, 'commit': safeSha, 'conclusion': conclusion, 'url': (row['url'] ?? '').toString()},
+            );
+          }
         }
       }
       if (!mounted) return;
@@ -526,7 +620,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
       final message = silent
           ? 'GitHub Build में नया बदलाव:\n' + changed.join('\n\n')
           : 'GitHub Build स्थिति:\n' + (runs.map((row) =>
-              'Build #${row['runNumber']} · ${row['status']} · ${row['conclusion'] ?? 'चल रहा है'}\nCommit: ${row['sha']}\n${row['url']}').join('\n\n'));
+              'Build #${row['runNumber']} · ${row['status']} · ${row['conclusion'] ?? 'चल रहा है'}\nशाखा: ${row['branch'] ?? '—'}\n${row['url']}').join('\n\n'));
       setState(() => _messages.add({'role': 'model', 'text': message}));
       _saveHistory();
       _scrollToBottom();

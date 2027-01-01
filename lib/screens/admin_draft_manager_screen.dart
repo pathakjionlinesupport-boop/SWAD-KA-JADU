@@ -148,14 +148,49 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
           await IntelligentDiaryService.instance.record(
             action: 'Admin approved GitHub code Draft',
             how: 'Smart Draft Box → PIN + fingerprint → GitHub PR creation workflow',
-            why: draft.title, result: 'GitHub PR #${result['prNumber']} बनाया गया; merge नहीं किया गया।',
+            why: draft.title, result: 'GitHub PR #${result['prNumber']} बनाया गया; शाखा ${result['branch']} पर भेजा गया। Build पास होने तक merge बंद रहेगा।',
             status: 'success', workDone: 1, workRemaining: 1,
-            safeDetails: {'draftId': draft.id});
+            safeDetails: {'draftId': draft.id, 'prNumber': result['prNumber'], 'branch': result['branch'], 'commit': result['commit']});
           await _load();
           if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text('GitHub PR #${result['prNumber']} बन गया। Build सफल होने तक merge नहीं होगा।'),
             action: SnackBarAction(label: 'PR खोलें', onPressed: () => launchUrl(Uri.parse(result['prUrl'] as String))),
             duration: const Duration(seconds: 10),
+          ));
+        }
+        pin.dispose();
+      } else if (draft.actionPayload?['type'] == 'github_pr_merge') {
+        final pin = TextEditingController();
+        final prNumber = (draft.actionPayload?['prNumber'] as num?)?.toInt() ?? 0;
+        final headSha = (draft.actionPayload?['headSha'] ?? '').toString();
+        final accepted = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+          title: const Text('Build पास PR को Merge करने की मंजूरी'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('PR #$prNumber का Build पास है। PIN और Fingerprint मंजूरी के बाद ही इसे main में जोड़ा जाएगा।'),
+            const SizedBox(height: 12),
+            TextField(controller: pin, obscureText: true, keyboardType: TextInputType.number, maxLength: 12,
+              decoration: const InputDecoration(labelText: 'Admin PIN')),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('रद्द करें')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('PIN + Fingerprint से Merge')),
+          ],
+        ));
+        if (accepted == true) {
+          final result = await OwnerSecurityService.instance.mergeGithubDraftPr(
+            pin: pin.text.trim(), prNumber: prNumber, headSha: headSha);
+          await AdminDraftStore.instance.update(draft.copyWith(status: 'applied'));
+          await IntelligentDiaryService.instance.record(
+            action: 'Admin approved GitHub PR merge',
+            how: 'Smart Draft Box → Admin PIN + Fingerprint → Build-success verification → squash merge',
+            why: 'PR #' + prNumber.toString(),
+            result: (result['message'] ?? 'PR merge सफल').toString(),
+            status: 'success',
+            safeDetails: {'draftId': draft.id, 'prNumber': prNumber, 'headSha': headSha, 'mergeCommit': result['mergeCommit']},
+          );
+          await _load();
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('PR #$prNumber सफलतापूर्वक Merge हुआ।'),
           ));
         }
         pin.dispose();
