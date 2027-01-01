@@ -6,10 +6,12 @@ import { readFile } from 'node:fs/promises';
 import { findDuplicateUiIdentities } from './audit_duplicate_ui.mjs';
 
 const source = await readFile(new URL('./prebuild_readiness_audit.mjs', import.meta.url), 'utf8');
-assert.ok(source.includes('/(?:import|export|part)\\s+'), 'Dart import regex must use a real whitespace matcher.');
-assert.ok(source.includes('/^(<<<<<<<|=======|>>>>>>>)\\s*$/m'), 'Conflict marker regex must use a real whitespace matcher.');
-assert.ok(!source.includes('\\\\s+'), 'Dart import regex must not be double escaped.');
-assert.ok(!source.includes('\\\\s*'), 'Conflict marker regex must not be double escaped.');
+assert.ok(source.includes(String.raw`/(?:import|export|part)\s+`), 'Dart import regex must use a real whitespace matcher.');
+assert.ok(source.includes(String.raw`/^(<<<<<<<|=======|>>>>>>>)\s*$/m`), 'Conflict marker regex must use a real whitespace matcher.');
+assert.ok(!source.includes(String.raw`\\s+`), 'Dart import regex must not be double escaped.');
+assert.ok(!source.includes(String.raw`\\s*`), 'Conflict marker regex must not be double escaped.');
+assert.ok(source.includes(String.raw`UnimplementedError\s*\(`), 'UnimplementedError detector must use real whitespace and parenthesis matchers.');
+assert.ok(!source.includes(String.raw`UnimplementedError\\s`), 'UnimplementedError detector must not be double escaped.');
 const root = await mkdtemp(path.join(os.tmpdir(), 'duplicate-ui-audit-'));
 try {
   await mkdir(path.join(root, 'lib/screens'), { recursive: true });

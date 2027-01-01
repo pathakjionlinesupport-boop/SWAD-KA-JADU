@@ -22,11 +22,11 @@ function encode(value) {
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k,v]) => [k, encode(v)]));
   return value;
 }
-const norm = v => String(v || '').normalize('NFKC').toLocaleLowerCase('en').replace(/[^\\p{L}\\p{N}]+/gu,' ').trim().replace(/\\s+/g,' ');
-const paths = d => [...new Set((Array.isArray(d.sourcePaths) ? d.sourcePaths : []).map(x => String(x).replace(/\\\\/g,'/').toLowerCase()))].sort();
+const norm = v => String(v || '').normalize('NFKC').toLocaleLowerCase('en').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\s+/g, ' ');
+const paths = d => [...new Set((Array.isArray(d.sourcePaths) ? d.sourcePaths : []).map(x => String(x).replace(/\\/g,'/').toLowerCase()))].sort();
 const overlap = (a,b) => { const A=new Set(a),B=new Set(b); if(!A.size||!B.size)return 0; let n=0; for(const x of A)if(B.has(x))n++; return n/Math.min(A.size,B.size); };
 const titleVariants = d => [...new Set([d.title,...(Array.isArray(d.identityTitles)?d.identityTitles:[]),...(Array.isArray(d.titleAliases)?d.titleAliases:[])].map(norm).filter(Boolean))];
-const pathVariants = d => [...new Set([...paths(d),...(Array.isArray(d.identityPaths)?d.identityPaths:[]),...(Array.isArray(d.sourcePathAliases)?d.sourcePathAliases:[])].map(x=>String(x).replace(/\\\\/g,'/').toLowerCase()))];
+const pathVariants = d => [...new Set([...paths(d),...(Array.isArray(d.identityPaths)?d.identityPaths:[]),...(Array.isArray(d.sourcePathAliases)?d.sourcePathAliases:[])].map(x=>String(x).replace(/\\/g,'/').toLowerCase()))];
 const sameWork = (a,b) => {
   const A=titleVariants(a), B=titleVariants(b);
   if(A.some(x=>B.includes(x))) return true;
