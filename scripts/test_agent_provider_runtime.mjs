@@ -28,6 +28,8 @@ assert.equal(checkpoints[0].nextProviderIndex, 1);
 assert.equal(checkpoints[1].nextProviderIndex, 2);
 assert.equal(checkpoints.at(-1).history.at(-1).status, 'completed');
 assert.equal(checkpoints.at(-1).resultSummary, 'done');
+assert.equal(checkpoints.at(-1).status, 'waiting-for-admin');
+assert.equal(checkpoints.at(-1).nextProviderIndex, PROVIDER_ORDER.length);
 
 let saved = null;
 const waiting = await runAgentFailover({
@@ -46,4 +48,5 @@ const allQuota = await runAgentFailover({
 });
 assert.equal(allQuota.status, 'waiting-for-quota');
 assert.equal(allQuota.createsNewTask, false);
+assert.equal(checkpoints.at(-1).status, 'waiting-for-quota');
 console.log('Agent runtime tests passed: ordered APIs, checkpointed quota failover, missing-key wait, all-quota wait.');
