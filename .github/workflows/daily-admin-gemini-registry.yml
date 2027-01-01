@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   audit-stage-drafts:
-    if: github.actor == 'pathakjionlinesupport-boop' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '30 4 * * *')
+    if: github.actor == 'pathakjionlinesupport-boop' && ((github.event_name == 'workflow_dispatch' && github.ref_name != 'fix/rule27-work-registry-recovery') || github.event.schedule == '30 4 * * *')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -72,7 +72,7 @@ jobs:
           echo "Audit writes are restricted to localAdminDrafts; Work Registry changes require explicit Admin Accept." >> "$GITHUB_STEP_SUMMARY"
 
   registry-monitor:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref_name != 'fix/rule27-work-registry-recovery')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -87,15 +87,34 @@ jobs:
         run: |
           npm install --no-save firebase-admin
           node scripts/report_admin_work_registry_status.mjs
+      - name: Start Runner-local open-source fallback model
+        run: |
+          set -euo pipefail
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama serve > /tmp/swad-ollama.log 2>&1 &
+          for attempt in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then break; fi
+            sleep 3
+          done
+          curl -fsS http://127.0.0.1:11434/api/tags >/dev/null
+          ollama pull qwen2.5:0.5b
       - name: Run ordered Free Agents against only an Admin-approved safe instruction
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
           FIREBASE_PROJECT_ID: swad-ka-jadu
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
+          MODELSCOPE_API_KEY: ${{ secrets.MODELSCOPE_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          VERCEL_AI_GATEWAY_API_KEY: ${{ secrets.VERCEL_AI_GATEWAY_API_KEY }}
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
+          SILICONFLOW_API_KEY: ${{ secrets.SILICONFLOW_API_KEY }}
+          COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
+          RUNNER_LOCAL_MODEL_ENABLED: 'true'
+          RUNNER_LOCAL_MODEL: qwen2.5:0.5b
         run: node scripts/run_task_agent_failover.mjs
 
   build-failure-evidence:
