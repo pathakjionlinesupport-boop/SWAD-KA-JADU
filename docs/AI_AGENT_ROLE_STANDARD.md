@@ -34,7 +34,7 @@ Each agent record must specify:
 
 A role must not be assigned to a model until the model's capabilities are verified. A replacement must complete the handover protocol before receiving active work.
 
-## नया नियम संस्करण (नियम 1 से 12)
+## मौजूदा नियम संस्करण 1 (नियम 1 से 12)
 1. हर रुकावट, अनुमति और फैसला केवल Draft Box में पूरे सबूत के साथ आएगा, चैट में नहीं। फैसला केवल Accept, Reject, दूसरा विकल्प से होगा।
 2. रुकावट पर पहले खुद सुधार और दोबारा प्रयास होगा। फिर भी रुके तो कार्ड में लिखा जाएगा कहाँ रुकी, क्यों रुकी, क्या किया, सुधार क्या है, किसे करना है, और रजिया के लिए तैयार कॉपी वाला आदेश।
 3. I AM READY केवल Draft Box में आएगा। नियम किताब पहली बार और नियम बदलने पर ही पढ़ी जाएगी, रोज नहीं। बदलाव पर अपने आप पढ़कर कार्ड आएगा।
@@ -47,3 +47,50 @@ A role must not be assigned to a model until the model's capabilities are verifi
 10. Admin जरूरी काम दे तो बाकी काम सुरक्षित रुककर वही काम आगे रहेगा। बाद में रुका काम वहीं से शुरू होगा।
 11. Agent का कोड GitHub या server पर जाने से पहले पूरा पढ़कर पास किया जाएगा। कमी पर खुद सुधार होगा या agent से करवाया जाएगा।
 12. बिना सबूत अंदाजा नहीं। असली गलती, कारण और सुधार साफ हिंदी में आएगा।
+
+## नियम संस्करण 2 — नियम 27-A से 27-G
+
+### 27-A — मौजूदा Master Work List
+1. मौजूदा Firestore `adminWorkRegistry` ही Master Work List का एकमात्र स्रोत है। दूसरी सूची या duplicate Task नहीं बनेगा।
+2. प्रत्येक Task की मौजूदा स्थायी ID और इतिहास सुरक्षित रहेगा। Gemini का दैनिक Audit केवल मौजूदा Draft Box में प्रस्ताव रखेगा; Admin की स्वीकृति के बिना Registry में Task नहीं जोड़ेगा।
+3. एक समय में पूरे Registry के लिए केवल एक Task सक्रिय होगा। Task पूरा और प्रमाणित होने तक अगला Task नहीं खुलेगा।
+4. स्थिति केवल वास्तविक डेटा और प्रमाण के आधार पर तय होगी; अज्ञात संख्या या अनुमान को वास्तविक आँकड़ा नहीं बताया जाएगा।
+
+### 27-B — Checkpoint और Handoff
+1. Checkpoint उसी Task के `checkpoints` उप-संग्रह में क्रमांकित, append-only रिकॉर्ड होगा।
+2. Task रोकते समय प्रगति, अगला कदम, स्रोत फाइल पथ, Agent, Test/Build स्थिति और Error विवरण सेव होगा।
+3. Task दोबारा खोलते समय नवीनतम Checkpoint पढ़ा जाएगा और Handoff इतिहास में उसका संदर्भ जोड़ा जाएगा।
+4. Checkpoint में निजी ग्राहक/Admin जानकारी, Manual Setting या secrets कभी नहीं रखे जाएँगे।
+5. Checkpoint सेव न हो तो Task को सुरक्षित रूप से बंद/हैंडऑफ नहीं माना जाएगा।
+
+### 27-C — Build Failure Recovery
+1. Build failure उसी Task को रोकता है; नया Task शुरू नहीं होगा।
+2. Build Logs, असली कारण, बदलाव, Tests और प्रत्येक Build प्रयास उसी Task के इतिहास में दर्ज होंगे।
+3. स्वचालित सुधार केवल प्रमाणित, अनुमत repository कार्यक्षेत्र में होगा। अनुमति या सुविधा न हो तो Draft Box में प्रमाण सहित रुकावट दी जाएगी।
+4. केवल Build green होना पर्याप्त नहीं; संबंधित Tests और Feature verification भी जरूरी हैं।
+
+### 27-D — Scheduler / Runner
+1. मौजूदा `.github/workflows/daily-admin-gemini-registry.yml` ही दैनिक Audit workflow है; अलग duplicate workflow नहीं बनाया जाएगा।
+2. इसका schedule 10:00 AM IST (04:30 UTC) है। यह GitHub-hosted scheduled job है, हमेशा चालू रहने वाला server daemon नहीं।
+3. Workflow का audit read-only रहेगा और केवल existing Smart Draft Box में Admin-review drafts रखेगा। वह निजी Firestore records, Manual Setting या ग्राहक/Admin profile data नहीं पढ़ेगा।
+4. GitHub Actions की availability या failure पर रिपोर्ट में वास्तविक स्थिति ही दिखाई जाएगी; 24x7 निरंतरता का दावा नहीं होगा।
+
+### 27-E — Agent क्रम और सीमा
+1. Agent तभी सक्रिय घोषित होगा जब repository में वास्तविक provider/API configuration, अधिकृत credentials और सफल capability test मौजूद हो।
+2. अनुपलब्ध Agent की स्थिति प्रतीक्षा होगी; नाम गढ़ना, नकली API या quota-reset समय बनाना निषिद्ध है।
+3. उपलब्ध Agent को वही Task और उसका नवीनतम Checkpoint मिलेगा। Provider quota और अगली उपलब्धता का समय तभी दर्ज होगा जब सेवा वास्तविक जानकारी दे।
+
+### 27-F — दोहरा निष्पादन और सुरक्षा
+1. `adminWorkRegistryControl/current` एक वैश्विक Firestore lease है। `activeTaskIds` Map में अधिकतम एक owner/task entry स्वीकार होगी।
+2. Start transaction lock और Task दोनों पढ़कर जाँचेगी; दूसरे Task का lock रहते नया Task शुरू नहीं होगा।
+3. Checkpoint append-only रहेगा। पुराना Checkpoint update/delete नहीं होगा।
+4. Gemini केवल अनुमत repository source और न्यूनतम गैर-निजी task विवरण उपयोग करेगी। Manual Setting, customer/Admin identity, contact, DOB, PIN, payment और secrets तक Gemini की पहुँच निषिद्ध है।
+5. कोई पुरानी सेवा, Task history या security rule हटाया नहीं जाएगा।
+
+### 27-G — चरणबद्ध सत्यापन
+1. मौजूदा Registry और Audit workflow की जाँच पहले होगी; duplicate Master List नहीं बनेगी।
+2. इसके बाद global lock schema और client code एक ही `activeTaskIds` Map पर चलेंगे।
+3. Checkpoint save/resume, Agent handoff, Build recovery और scheduler का प्रत्येक दावा केवल सफल वास्तविक परीक्षण के बाद किया जाएगा।
+4. चार वास्तविक Free Agent providers, API credentials और quota telemetry उपलब्ध न होने पर Agent switching को सक्रिय नहीं बताया जाएगा।
+5. GitHub Actions schedule केवल समयबद्ध cloud job है; persistent server runner के बराबर नहीं माना जाएगा।
+6. हर चरण का test output और failure reason उसी Task की audit trail में दर्ज होगा।
