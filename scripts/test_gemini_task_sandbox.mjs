@@ -43,7 +43,9 @@ try {
   assert.equal(await readFile(path.join(result.sandbox, 'lib/widgets/safe_widget.dart'), 'utf8'), 'class SafeWidget {}');
   await assert.rejects(readFile(path.join(result.sandbox, 'lib/screens/admin_manual_setting_screen.dart')));
   const settings = JSON.parse(await readFile(path.join(result.sandbox, '.gemini/settings.json'), 'utf8'));
+  assert.equal(settings.tools.sandbox.enabled, true);
   assert.equal(settings.tools.sandbox.command, 'docker');
+  assert.deepEqual(settings.tools.sandbox.allowedPaths, []);
   assert(settings.tools.core.includes('replace'));
   assert(settings.tools.core.includes('write_file'));
   assert(!settings.tools.core.some((tool) => tool.startsWith('run_shell_command')));
