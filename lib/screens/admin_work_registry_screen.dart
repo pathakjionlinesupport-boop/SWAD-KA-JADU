@@ -128,8 +128,9 @@ class AdminWorkRegistryScreen extends StatelessWidget {
         return;
       }
       final owner=(initial['owner']??'Admin').toString();
-      final approvedSourcePaths = (initial['sourcePaths'] as List? ?? []).whereType<String>().toList();
-      if (owner == 'Gemini' && (approvedSourcePaths.isEmpty || approvedSourcePaths.length > 30)) {
+      final rawSourcePaths = initial['sourcePaths'] as List? ?? [];
+      final approvedSourcePaths = rawSourcePaths.whereType<String>().toList();
+      if (owner == 'Gemini' && (approvedSourcePaths.isEmpty || approvedSourcePaths.length > 30 || rawSourcePaths.length != approvedSourcePaths.length)) {
         throw StateError('Gemini Sandbox के लिए 1 से 30 स्वीकृत फाइलें जरूरी हैं।');
       }
       if (owner == 'Gemini' &&
