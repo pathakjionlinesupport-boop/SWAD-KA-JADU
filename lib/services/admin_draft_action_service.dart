@@ -59,6 +59,7 @@ class AdminDraftActionService {
       case 'record_build_failure': return _recordBuildFailure(payload);
       case 'approve_rule_block_permission': return _approveRuleBlockPermission(payload);
       case 'reject_rule_blocked_task': return _rejectRuleBlockedTask(payload);
+      case 'apply_rule_block_alternative': return _applyRuleBlockAlternative(payload);
       default: throw StateError('यह Action सुरक्षित सूची में उपलब्ध नहीं है। कोई बदलाव लागू नहीं हुआ।');
     }
   }
@@ -144,6 +145,50 @@ class AdminDraftActionService {
       });
     });
     return ['नियम अनुमति उसी Task $taskId के लिए दर्ज और सत्यापित; वही Task running हुआ।'];
+  }
+
+  Future<List<String>> _applyRuleBlockAlternative(Map<String, dynamic> payload) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || !user.emailVerified) throw StateError('सत्यापित Admin सत्र नहीं मिला।');
+    if (payload.keys.any((key) => !{'type','taskId','alternative'}.contains(key)) ||
+        payload['taskId'] is! String || (payload['taskId'] as String).isEmpty ||
+        payload['alternative'] is! String || (payload['alternative'] as String).trim().length < 20 ||
+        (payload['alternative'] as String).length > 3000) {
+      throw ArgumentError('बिना अनुमति वाले वैकल्पिक तरीके का विवरण अमान्य है।');
+    }
+    final taskId = payload['taskId'] as String;
+    final taskRef = _db.collection('adminWorkRegistry').doc(taskId);
+    final controlRef = _db.collection('adminWorkRegistryControl').doc('current');
+    await _db.runTransaction((tx) async {
+      final taskSnap = await tx.get(taskRef);
+      final controlSnap = await tx.get(controlRef);
+      if (!taskSnap.exists) throw StateError('वही Task अब Registry में नहीं है।');
+      final task = taskSnap.data()!;
+      if (task['permissionRequired'] != true ||
+          !{'pending','blocked'}.contains(task['status'])) {
+        throw StateError('Task अब नियम रुकावट की स्थिति में नहीं है।');
+      }
+      final active = Map<String, dynamic>.from(controlSnap.data()?['activeTaskIds'] as Map? ?? {});
+      if (active.isNotEmpty && !active.values.any((value) => value == taskId)) {
+        throw StateError('दूसरा Task सक्रिय है; वैकल्पिक Task शुरू नहीं किया गया।');
+      }
+      active
+        ..clear()
+        ..[(task['owner'] ?? 'Gemini').toString()] = taskId;
+      tx.set(controlRef, {
+        'activeTaskIds': active,
+        'activeTaskId': FieldValue.delete(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      tx.update(taskRef, {
+        'status': 'running',
+        'permissionRequired': false,
+        'reason': '',
+        'progressNote': payload['alternative'],
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    });
+    return ['बिना नियम अनुमति का विकल्प उसी Task $taskId में सेव; वही Task running हुआ।'];
   }
 
   Future<List<String>> _rejectRuleBlockedTask(Map<String, dynamic> payload) async {
