@@ -67,7 +67,8 @@ for (const item of changed) {
     catch { incomplete.push(item.file + ': node --check failed'); }
   }
 }
-add('कोड अधूरा/conflict-free और JS syntax-valid', 15, incomplete.length === 0, incomplete.length ? incomplete.slice(0, 10).join('; ') : 'कोई खाली फाइल, conflict marker, implementation placeholder या JS syntax error नहीं।');
+const flutterChecksPassed = process.env.PREBUILD_ANALYZE_PASSED === 'true' && process.env.PREBUILD_WIDGET_TESTS_PASSED === 'true';
+add('कोड अधूरा/conflict-free और JS/Flutter checks-valid', 15, incomplete.length === 0 && flutterChecksPassed, incomplete.length ? incomplete.slice(0, 10).join('; ') : (flutterChecksPassed ? 'Flutter Analyze, Widget Tests और JS syntax checks audit से पहले सफल हुए।' : 'Flutter Analyze या Widget Tests की सफलता का प्रमाण उपलब्ध नहीं।'));
 
 const deleted = changed.filter((item) => item.code.startsWith('D'));
 add('पुरानी सेवा/सुरक्षा/काम हटाया नहीं', 15, deleted.length === 0, deleted.length ? 'Deleted: ' + deleted.map((x) => x.file).join(', ') : 'इस Task diff में कोई file deletion नहीं।');
@@ -102,7 +103,8 @@ const security = [];
 for (const file of ['scripts/test_gemini_task_sandbox.mjs', 'scripts/test_task_agent_failover.mjs']) {
   if (!trackedSet.has(file)) security.push(file + ' missing');
 }
-add('सुरक्षा नियम नहीं टूटे', 5, security.length === 0, security.length ? security.join(', ') : 'Sandbox और same-Task checkpoint security contracts मौजूद।');
+const firestorePassed = process.env.PREBUILD_FIRESTORE_RULES_PASSED === 'true';
+add('सुरक्षा नियम नहीं टूटे', 5, security.length === 0 && firestorePassed, security.length ? security.join(', ') : (firestorePassed ? 'Firestore Emulator rules test, Sandbox और same-Task checkpoint contracts सफल।' : 'Firestore Emulator rules test की सफलता का प्रमाण उपलब्ध नहीं।'));
 
 const total = score.reduce((sum, item) => sum + item.points, 0);
 const maximum = score.reduce((sum, item) => sum + item.max, 0);
