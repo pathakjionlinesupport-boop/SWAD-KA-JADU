@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readFile, readdir, stat } from 'node:fs/promises';
+import path from 'node:path';
+
+const run = (args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+const tracked = run(['ls-files']).split('\n').filter(Boolean);
+const trackedSet = new Set(tracked);
+const status = run(['diff', '--name-status', 'origin/main...HEAD']).split('\n').filter(Boolean);
+const changed = status.map((line) => {
+  const parts = line.split('\t');
+  return { code: parts[0], file: parts.at(-1) };
+});
+if (!changed.length) {
+  const parent = run(['rev-parse', 'HEAD^']);
+  const local = run(['diff', '--name-status', parent, 'HEAD']).split('\n').filter(Boolean);
+  changed.push(...local.map((line) => { const p = line.split('\t'); return { code: p[0], file: p.at(-1) }; }));
+}
+
+const findings = [];
+const score = [];
+const add = (name, points, passed, evidence) => {
+  score.push({ name, points: passed ? points : 0, max: points, passed, evidence });
+  if (!passed) findings.push(name + ': ' + evidence);
+};
+async function existsWithExactCase(relative) {
+  const parts = relative.split('/').filter(Boolean);
+  let current = process.cwd();
+  for (let i = 0; i < parts.length; i += 1) {
+    const names = await readdir(current);
+    if (!names.includes(parts[i])) return false;
+    current = path.join(current, parts[i]);
+    if (i < parts.length - 1 && !(await stat(current)).isDirectory()) return false;
+  }
+  return true;
+}
+
+let importErrors = [];
+for (const file of tracked.filter((item) => item.endsWith('.dart'))) {
+  const source = await readFile(file, 'utf8');
+  const regex = /(?:import|export|part)\\s+['"]([^'"]+)['"]/g;
+  for (const match of source.matchAll(regex)) {
+    if (!match[1].startsWith('.')) continue;
+    const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), match[1]));
+    if (!await existsWithExactCase(target)) importErrors.push(file + ' -> ' + target);
+  }
+}
+const caseValid = importErrors.length === 0 && changed.every((item) => trackedSet.has(item.file) || item.code.startsWith('A'));
+add('लैबोरेट्री के exact case/path नाम', 20, caseValid, importErrors.length ? importErrors.slice(0, 10).join('; ') : 'सभी relative Dart imports और बदले paths exact-case में मिले।');
+
+const missing = [];
+for (const item of changed) {
+  if (item.code.startsWith('D')) continue;
+  if (!await existsWithExactCase(item.file)) missing.push(item.file);
+}
+add('सभी बदली फाइलें मौजूद', 15, missing.length === 0, missing.length ? missing.join(', ') : 'हर बदली फाइल working tree में मौजूद है।');
+
+let incomplete = [];
+for (const item of changed) {
+  if (item.code.startsWith('D')) continue;
+  const source = await readFile(item.file, 'utf8');
+  if (!source.trim()) incomplete.push(item.file + ': खाली');
+  if (/^(<<<<<<<|=======|>>>>>>>)\\s*$/m.test(source)) incomplete.push(item.file + ': conflict marker');
+  if (/TODO_IMPLEMENT|UnimplementedError\\s*\\(/.test(source)) incomplete.push(item.file + ': incomplete placeholder');
+  if (item.file.endsWith('.mjs')) {
+    try { execFileSync(process.execPath, ['--check', item.file], { stdio: 'pipe' }); }
+    catch { incomplete.push(item.file + ': node --check failed'); }
+  }
+}
+add('कोड अधूरा/conflict-free और JS syntax-valid', 15, incomplete.length === 0, incomplete.length ? incomplete.slice(0, 10).join('; ') : 'कोई खाली फाइल, conflict marker, implementation placeholder या JS syntax error नहीं।');
+
+const deleted = changed.filter((item) => item.code.startsWith('D'));
+add('पुरानी सेवा/सुरक्षा/काम हटाया नहीं', 15, deleted.length === 0, deleted.length ? 'Deleted: ' + deleted.map((x) => x.file).join(', ') : 'इस Task diff में कोई file deletion नहीं।');
+
+const duplicates = tracked.length !== new Set(tracked).size || changed.length !== new Set(changed.map((x) => x.file)).size;
+let providerUnique = true;
+try {
+  const config = await import('./agent_provider_config.mjs');
+  const ids = config.AGENT_PROVIDERS.map((p) => p.id);
+  providerUnique = ids.length === new Set(ids).size;
+} catch { providerUnique = false; }
+add('डुप्लीकेट फाइल/Agent ID नहीं', 10, !duplicates && providerUnique, duplicates || !providerUnique ? 'Duplicate path या Agent ID मिला।' : 'Tracked paths और configured Agent IDs unique हैं।');
+
+let buttonsConsistent = false;
+try { execFileSync(process.execPath, ['scripts/test_rule_blocked_draft_contract.mjs'], { stdio: 'pipe' }); buttonsConsistent = true; } catch {}
+add('Accept/Reject/दूसरा विकल्प नाम समान', 10, buttonsConsistent, buttonsConsistent ? 'मौजूदा Draft Box contract test पास।' : 'Draft Box contract test असफल।');
+
+const regressionTests = [
+  'scripts/test_gemini_task_sandbox.mjs',
+  'scripts/test_agent_provider_runtime.mjs',
+  'scripts/test_task_agent_failover.mjs',
+];
+const failedTests = [];
+for (const test of regressionTests) {
+  try { execFileSync(process.execPath, [test], { stdio: 'pipe' }); }
+  catch { failedTests.push(test); }
+}
+add('पुरानी गलतियाँ दोबारा नहीं', 10, failedTests.length === 0, failedTests.length ? 'Failed: ' + failedTests.join(', ') : 'Sandbox, Agent failover और Task checkpoint regression tests पास।');
+
+const security = [];
+for (const file of ['scripts/test_gemini_task_sandbox.mjs', 'scripts/test_task_agent_failover.mjs']) {
+  if (!trackedSet.has(file)) security.push(file + ' missing');
+}
+add('सुरक्षा नियम नहीं टूटे', 5, security.length === 0, security.length ? security.join(', ') : 'Sandbox और same-Task checkpoint security contracts मौजूद।');
+
+const total = score.reduce((sum, item) => sum + item.points, 0);
+const maximum = score.reduce((sum, item) => sum + item.max, 0);
+console.log(JSON.stringify({ score: total, maximum, threshold: 95, passed: total >= 95, criteria: score, findings }, null, 2));
+if (total < 95) process.exitCode = 1;
