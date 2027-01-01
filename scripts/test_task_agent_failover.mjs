@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const source = await readFile(new URL('./run_task_agent_failover.mjs', import.meta.url), 'utf8');
+assert.match(source, /adminWorkRegistryControl\/current/);
+assert.match(source, /adminWorkRegistry'\)\.doc\(taskId\)/);
+assert.match(source, /collection\('checkpoints'\)/);
+assert.match(source, /Exactly one existing active Task/);
+assert.match(source, /task\.status !== 'running'/);
+assert.match(source, /task\.owner !== 'Gemini'/);
+assert.match(source, /task\.permissionRequired === true/);
+assert.match(source, /taskCreated: false/);
+assert.match(source, /status: 'blocked'/);
+console.log('Firestore Task checkpoint adapter contract tests passed.');
