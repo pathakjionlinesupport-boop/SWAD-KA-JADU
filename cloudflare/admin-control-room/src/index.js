@@ -440,6 +440,85 @@ async function githubRollback(request, env) {
 }
 
 
+
+const GITHUB_CODE_PROTECTED_PATHS = new Set([
+  "lib/screens/customer_flow.dart", "lib/screens/customer_services_screen.dart",
+  "lib/screens/restaurant_marketplace_screen.dart", "lib/screens/catering_booking_screen.dart",
+  "lib/services/owner_security_service.dart", "lib/services/admin_worker_client.dart",
+  "lib/screens/admin_gemini_chat_screen.dart", "lib/screens/admin_draft_manager_screen.dart",
+  "lib/services/app_settings.dart", "lib/services/customer_order_submission_service.dart",
+]);
+function allowedGithubCodePath(path) {
+  return typeof path === "string" &&
+    (path.startsWith("lib/") || path.startsWith("test/") || path.startsWith("assets/") ||
+     path === "pubspec.yaml" || path === "README.md" || path.startsWith("docs/")) &&
+    !path.includes("..") && !path.startsWith("/") &&
+    !/(^|\/)(manual[_-]?setting|app[_-]?settings|owner[_-]?security|admin[_-]?worker|admin[_-]?gemini|admin[_-]?draft)/i.test(path) &&
+    !GITHUB_CODE_PROTECTED_PATHS.has(path);
+}
+async function geminiJson(env, system, prompt, maxOutputTokens = 12000) {
+  if (!env.GEMINI_API_KEY) throw new Error("सर्वर पर Gemini की चाबी उपलब्ध नहीं है।");
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" +
+    encodeURIComponent(env.GEMINI_MODEL || "gemini-3.5-flash-lite") + ":generateContent", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0, maxOutputTokens, responseMimeType: "application/json" },
+    }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error("Gemini अनुरोध असफल हुआ (" + response.status + ")।");
+  const candidate = data.candidates?.[0];
+  if (!candidate || !["STOP", undefined].includes(candidate.finishReason)) throw new Error("Gemini का उत्तर अधूरा है; कोई Draft नहीं बनाया।");
+  const raw = (candidate.content?.parts || []).map((part) => part.text || "").join("").trim();
+  try { return JSON.parse(raw); } catch (_) { throw new Error("Gemini ने सही Draft प्रारूप नहीं लौटाया।"); }
+}
+async function prepareGithubCodeDraft(request, env) {
+  await adminClaims(request, env);
+  const body = await parseBody(request);
+  const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+  if (!prompt || prompt.length > 5000) return json({ error: "कोड बदलाव का निर्देश खाली या बहुत लंबा है।" }, 400);
+  const repo = "pathakjionlinesupport-boop/SWAD-KA-JADU";
+  const tree = await githubRequest(env, "/git/trees/main?recursive=1");
+  const paths = (tree.tree || []).filter((item) => item.type === "blob" && allowedGithubCodePath(item.path) &&
+    (/\.(dart|yaml|md|json|xml|kt|gradle|js|ts)$/.test(item.path)) && item.size <= 70000)
+    .map((item) => item.path).slice(0, 1800);
+  const selection = await geminiJson(env,
+    "आप Flutter ऐप के लिए सावधान कोड-कार्य योजनाकार हैं। केवल दिए गए path में से ठीक एक फाइल चुनें। सुरक्षा, Admin login, PIN, Worker, manual settings, customer order/payment, membership और app settings वाली फाइल न चुनें। उपयोगकर्ता का काम उस फाइल में सुरक्षित रूप से न हो सके तो files खाली रखें। JSON में title, details, path, reason लौटाएँ। कोई कोड या बदलाव नहीं लिखना है।",
+    "काम: " + prompt + "\n\nउपलब्ध फाइलें:\n" + paths.join("\n") +
+    "\n\nकेवल JSON: {\"title\":\"...\",\"details\":\"...\",\"path\":\"एक exact path या खाली\",\"reason\":\"...\"}");
+  const target = typeof selection.path === "string" ? selection.path : "";
+  if (!allowedGithubCodePath(target) || !paths.includes(target)) {
+    return json({ error: "इस काम के लिए सुरक्षित संपादन योग्य फाइल नहीं मिली। कोई कोड नहीं बदला।" }, 422);
+  }
+  const encodedPath = target.split("/").map(encodeURIComponent).join("/");
+  const source = await githubRequest(env, "/contents/" + encodedPath + "?ref=main");
+  if (source.type !== "file" || typeof source.content !== "string" || source.encoding !== "base64") {
+    return json({ error: "चुनी गई फाइल सुरक्षित रूप से पढ़ी नहीं जा सकी।" }, 422);
+  }
+  const original = new TextDecoder().decode(Uint8Array.from(atob(source.content.replace(/\s/g, "")), (c) => c.charCodeAt(0)));
+  if (!original || original.length > 70000) return json({ error: "चुनी गई फाइल इस सुरक्षित सीमा में नहीं आती।" }, 422);
+  const generated = await geminiJson(env,
+    "आप सावधान वरिष्ठ Flutter/Dart कोड संपादक हैं। केवल दी गई एक फाइल का पूरा नया content लौटाएँ। दूसरी फाइल न बनाएँ। कोई मौजूदा सुविधा, सेवा, रिकॉर्ड, ग्राहक डेटा, सुरक्षा, login, payment, membership, manual settings या Worker न हटाएँ/न बदलें। कोई file delete या rename न करें। अनावश्यक refactor न करें। बदलाव छोटा रखें। पूरा source लौटाएँ, केवल patch नहीं। उत्तर JSON: {\"title\":\"...\",\"details\":\"साफ हिंदी में बदलाव और जोखिम\",\"files\":[{\"path\":\"exact path\",\"content\":\"पूरा source\"}]}।",
+    "उपयोगकर्ता का स्पष्ट निर्देश:\n" + prompt + "\n\nचुनी हुई फाइल: " + target +
+    "\n\nमूल फाइल का पूरा source:\n" + original, 16000);
+  if (!Array.isArray(generated.files) || generated.files.length !== 1 ||
+      generated.files[0]?.path !== target || typeof generated.files[0]?.content !== "string" ||
+      generated.files[0].content.length < 1 || generated.files[0].content.length > 180000) {
+    return json({ error: "Gemini का कोड अधूरा या निर्धारित फाइल से अलग है। Draft नहीं बनाया।" }, 422);
+  }
+  const content = generated.files[0].content;
+  if (/(AIza[0-9A-Za-z_-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|PIN_PEPPER|GITHUB_TOKEN|ADMIN_BOOTSTRAP_SECRET)/i.test(content)) {
+    return json({ error: "कोड में गोपनीय जानकारी जैसी सामग्री मिली। Draft रोक दिया गया।" }, 422);
+  }
+  if (content === original) return json({ error: "Gemini ने कोई वास्तविक कोड बदलाव नहीं किया। Draft नहीं बनाया।" }, 422);
+  return json({ ok: true, title: String(generated.title || selection.title || "जेमिनी का कोड बदलाव").slice(0, 70),
+    details: String(generated.details || selection.details || "जेमिनी ने कोड बदलाव तैयार किया। Admin की मंजूरी के बिना GitHub पर कुछ नहीं भेजा जाएगा।").slice(0, 5000),
+    files: [{ path: target, content }], message: "कोड बदलाव Draft Box के लिए तैयार है। GitHub पर अभी कुछ नहीं भेजा गया।" }, 200);
+}
+
 async function createGithubDraftPr(request, env) {
   await adminClaims(request, env);
   const body = await parseBody(request);
@@ -479,6 +558,18 @@ async function createGithubDraftPr(request, env) {
     if (!response.ok) throw new Error("GitHub API " + response.status + ": " + (value.message || "request failed"));
     return value;
   };
+  // One accepted automation task at a time: a later task is held until the previous PR's Build passes.
+  const openPulls = await gh("/pulls?state=open&base=main&per_page=100");
+  for (const previous of openPulls.filter((item) => (item.head?.ref || "").startsWith("admin/draft-"))) {
+    const checks = await gh("/actions/runs?head_sha=" + encodeURIComponent(previous.head?.sha || "") + "&per_page=20");
+    const builds = (checks.workflow_runs || []).filter((run) =>
+      (run.name || "").toLowerCase().includes("build") || (run.path || "").includes("build.yml"));
+    const latest = builds.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
+    if (!latest || latest.status !== "completed" || latest.conclusion !== "success") {
+      return json({ error: "पहले जेमिनी काम का Build पास होने तक नया काम रोका गया है। पिछला PR #" +
+        previous.number + " अभी पूरा पास नहीं हुआ।" }, 409);
+    }
+  }
   const main = await gh("/git/ref/heads/main");
   const parentSha = main.object.sha;
   const parentCommit = await gh("/git/commits/" + parentSha);
@@ -525,6 +616,7 @@ export default {
       if (request.method === "POST" && url.pathname === "/pin/reset") return await resetPin(request, env);
       if (request.method === "GET" && url.pathname === "/github/builds") return await githubBuilds(request, env);
       if (request.method === "POST" && url.pathname === "/github/rollback") return await githubRollback(request, env);
+      if (request.method === "POST" && url.pathname === "/github/draft/prepare") return await prepareGithubCodeDraft(request, env);
       if (request.method === "POST" && url.pathname === "/github/draft/accept") return await createGithubDraftPr(request, env);
       return json({ error: "Not found" }, 404);
     } catch (error) {
