@@ -26,7 +26,10 @@ if (active.length !== 1 || typeof active[0] !== 'string') {
 const taskId = active[0];
 const taskRef = db.collection('adminWorkRegistry').doc(taskId);
 const taskSnap = await taskRef.get();
-if (!taskSnap.exists) throw new Error('Same active Task record is missing.');
+if (!taskSnap.exists) {
+  console.log('TASK_BUILD_FINALIZE ' + JSON.stringify({ finalized: false, taskId, reason: 'active-task-record-missing' }));
+  process.exit(0);
+}
 const task = taskSnap.data();
 if (task.status !== 'blocked' || task.sandboxPendingBuild !== true || task.branch !== branch ||
     task.owner !== 'Gemini' || task.permissionRequired === true || task.agentManagerReviewPending !== false) {
@@ -34,11 +37,15 @@ if (task.status !== 'blocked' || task.sandboxPendingBuild !== true || task.branc
   process.exit(0);
 }
 const checkpoints = await taskRef.collection('checkpoints').orderBy('sequence', 'desc').limit(1).get();
-if (checkpoints.empty) throw new Error('Host validation checkpoint is missing.');
+if (checkpoints.empty) {
+  console.log('TASK_BUILD_FINALIZE ' + JSON.stringify({ finalized: false, taskId, reason: 'host-validation-checkpoint-missing' }));
+  process.exit(0);
+}
 const latest = checkpoints.docs[0].data();
 const tests = Array.isArray(latest.testsPassed) ? latest.testsPassed : [];
 if (!tests.includes('flutter analyze --no-pub') || !tests.includes('flutter test --no-pub')) {
-  throw new Error('The latest same-Task checkpoint does not prove both fixed Host tests.');
+  console.log('TASK_BUILD_FINALIZE ' + JSON.stringify({ finalized: false, taskId, reason: 'host-tests-not-proven-in-checkpoint' }));
+  process.exit(0);
 }
 const sequence = Number(latest.sequence || 0) + 1;
 await taskRef.collection('checkpoints').add({
