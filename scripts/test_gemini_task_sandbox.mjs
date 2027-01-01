@@ -22,6 +22,10 @@ assert.doesNotMatch(runner, /FIREBASE_SERVICE_ACCOUNT_JSON:\s*apiKey/);
 assert.match(runner, /git push origin main && git merge main/);
 assert.match(runner, /run_shell_command/);
 assert.match(runner, /copyFile\(path\.join\(sandbox, relative\), destination\)/);
+assert.match(runner, /GEMINI_SANDBOX_WRITE_PROOF/);
+assert.match(runner, /GEMINI_SANDBOX_REPLACE_PROOF/);
+assert.match(runner, /SANDBOX_ENV: ''/);
+assert.match(runner, /SANDBOX_SET_UID_GID: 'true'/);
 
 const root = await mkdtemp(path.join(os.tmpdir(), 'task-source-'));
 const target = await mkdtemp(path.join(os.tmpdir(), 'task-sandbox-'));
@@ -46,11 +50,11 @@ try {
   assert.equal(settings.tools.sandbox.enabled, true);
   assert.equal(settings.tools.sandbox.command, 'docker');
   assert.deepEqual(settings.tools.sandbox.allowedPaths, []);
-  assert(settings.tools.core.includes('replace'));
-  assert(settings.tools.core.includes('write_file'));
+  assert.deepEqual(settings.tools.core, ['read_file', 'replace', 'write_file']);
   assert(!settings.tools.core.some((tool) => tool.startsWith('run_shell_command')));
   assert.equal(settings.general.defaultApprovalMode, 'auto_edit');
   assert.equal(settings.tools.sandbox.networkAccess, false);
+  assert.match(runner, /chmod\(full, approvedSet\.has\(relative\) \? 0o666 : 0o444\)/);
   assert(!settings.tools.core.some((tool) => tool.includes('git')));
   for (const bad of [
     '../secrets.json', '.env', 'lib/screens/admin_manual_setting_screen.dart',
