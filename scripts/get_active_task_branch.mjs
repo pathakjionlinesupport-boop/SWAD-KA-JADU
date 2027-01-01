@@ -26,10 +26,12 @@ if (!snap.exists) {
 const task = snap.data();
 const taskBranch = typeof task.branch === 'string' ? task.branch : '';
 const proposal = typeof task.agentWorkerProposal === 'string' ? task.agentWorkerProposal.trim() : '';
+const approvedPaths = Array.isArray(task.sourcePaths) ? task.sourcePaths : [];
+const proposalPaths = [...proposal.matchAll(/^\\+\\+\\+ b\\/(.+)$/gm)].map((match) => match[1].trim());
 if (task.status !== 'blocked' || task.agentWaitReason !== 'waiting-for-admin' ||
     task.agentManagerReviewPending !== true || task.owner !== 'Gemini' ||
     task.permissionRequired === true || task.sandboxPendingBuild === true ||
-    !task.agentSafeInstruction || !proposal || proposal.length > 20000 || !/(^diff --git|^--- a.|^@@ )/m.test(proposal) ||
+    !task.agentSafeInstruction || !proposal || proposal.length > 20000 || !proposalPaths.length || proposalPaths.some((file) => !approvedPaths.includes(file)) || !/(^diff --git|^--- a.|^@@ )/m.test(proposal) ||
     !/^[A-Za-z0-9._/-]{1,120}$/.test(taskBranch) || taskBranch === 'main' ||
     taskBranch.split('/').includes('..')) {
   console.log('TASK_SCOPE_WAIT no-safe-worker-proposal');
