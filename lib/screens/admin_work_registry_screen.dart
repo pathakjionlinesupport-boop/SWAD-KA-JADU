@@ -182,8 +182,28 @@ class AdminWorkRegistryScreen extends StatelessWidget {
         if (scope == null) return;
         final taskBranch = scope['branch'] ?? '';
         final safeInstruction = scope['instruction'] ?? '';
-        if (taskBranch.isEmpty || taskBranch == 'main' ||
-            !RegExp(r'^[A-Za-z0-9._/-]{1,120}      final sameOwner=await db.collection('adminWorkRegistry').where('owner',isEqualTo:owner).where('status',isEqualTo:'running').limit(5).get();
+        final validBranch = RegExp(r'^[A-Za-z0-9._/-]{1,120}$').hasMatch(taskBranch);
+        final hasPrivateContent = RegExp(
+          r'customer|admin profile|manual.?setting|registry record|email|phone|date of birth|\bpin\b|payment|secret|token',
+          caseSensitive: false,
+        ).hasMatch(safeInstruction);
+        if (taskBranch.isEmpty || taskBranch == 'main' || !validBranch ||
+            safeInstruction.isEmpty || safeInstruction.length > 2000 || hasPrivateContent) {
+          throw StateError('Task Branch या सुरक्षित निर्देश अमान्य है। निजी जानकारी हटाकर सही सीमा सेव करें।');
+        }
+        await task.update({
+          'branch': taskBranch,
+          'agentSafeInstruction': safeInstruction,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+        final scopeCheck = await task.get();
+        if (scopeCheck.data()?['branch'] != taskBranch ||
+            scopeCheck.data()?['agentSafeInstruction'] != safeInstruction) {
+          throw StateError('Sandbox की सुरक्षित सीमा Firestore से दोबारा पढ़कर सत्यापित नहीं हुई।');
+        }
+        owner = 'Gemini';
+      }
+      final sameOwner=await db.collection('adminWorkRegistry').where('owner',isEqualTo:owner).where('status',isEqualTo:'running').limit(5).get();
       if(sameOwner.docs.any((item)=>item.id!=doc.id)) throw StateError(english?'This employee already has an open task.':'इस कर्मचारी का एक काम पहले से खुला है।');
       final latestCheckpoint=await task.collection('checkpoints').orderBy('sequence',descending:true).limit(1).get();
       await db.runTransaction((tx) async {
