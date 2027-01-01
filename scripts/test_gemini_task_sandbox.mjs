@@ -9,6 +9,7 @@ const runner = await readSource(new URL('./run_gemini_task_sandbox.mjs', import.
 const hostRecorder = await readSource(new URL('./record_gemini_sandbox_host_validation.mjs', import.meta.url), 'utf8');
 const taskScopeReader = await readSource(new URL('./get_active_task_branch.mjs', import.meta.url), 'utf8');
 const buildFinalizer = await readSource(new URL('./finalize_gemini_task_build.mjs', import.meta.url), 'utf8');
+const hostFailureRecovery = await readSource(new URL('./record_gemini_host_test_failure.mjs', import.meta.url), 'utf8');
 assert.match(runner, /@google\/gemini-cli@latest/);
 assert.match(runner, /'--mount', 'type=bind,src=' \+ sandbox \+ ',dst=\/workspace'/);
 assert.match(runner, /EVENT_HEAD_BRANCH/);
@@ -27,6 +28,9 @@ assert.match(taskScopeReader, /git', \['ls-remote'/);
 assert.match(buildFinalizer, /task\.sandboxPendingBuild !== true/);
 assert.match(buildFinalizer, /task\.agentManagerReviewPending !== false/);
 assert.match(buildFinalizer, /'full APK Build #'/);
+assert.match(hostFailureRecovery, /agentWaitReason: 'build-failure'/);
+assert.match(hostFailureRecovery, /agentSafeError: evidence/);
+assert.match(hostFailureRecovery, /active\.Gemini !== taskId/);
 assert.match(runner, /status: 'blocked'/);
 assert.ok(runner.includes("collection('checkpoints')"));
 assert.ok(hostRecorder.includes('sandboxPendingBuild !== true'));
