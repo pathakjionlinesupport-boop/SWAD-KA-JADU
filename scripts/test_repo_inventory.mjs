@@ -12,13 +12,10 @@ await mkdir(repo, { recursive: true });
 const git = (args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: 'pipe' }).trim();
 const script = new URL('./update_repo_inventory.mjs', import.meta.url);
 const env = { ...process.env, REPO_INVENTORY_DIR: cache, GITHUB_REF_NAME: 'main', GITHUB_OUTPUT: output, RUNNER_TEMP: root };
-function runInventory() {
+async function runInventory() {
   const result = spawnSync(process.execPath, [script.pathname], { cwd: repo, env, encoding: 'utf8' });
   if (result.status !== 0) throw new Error(result.stderr || result.stdout);
-  return JSON.parse(requireText(path.join(cache, 'inventory.json')));
-}
-function requireText(file) {
-  return readFile(file, 'utf8');
+  return JSON.parse(await readFile(path.join(cache, 'inventory.json'), 'utf8'));
 }
 try {
   git(['init']);
@@ -29,7 +26,7 @@ try {
   await writeFile(path.join(repo, 'lib/b.dart'), 'class B {}');
   git(['add', '.']);
   git(['commit', '-m', 'initial']);
-  let manifest = runInventory();
+  let manifest = await runInventory();
   assert.equal(manifest.initialInventory, true);
   assert.equal(manifest.pathCount, 2);
   assert.deepEqual(manifest.changedPaths, ['lib/a.dart', 'lib/b.dart']);
@@ -38,7 +35,7 @@ try {
   await writeFile(path.join(repo, 'lib/c.dart'), 'class C {}');
   git(['add', '.']);
   git(['commit', '-m', 'change two paths']);
-  manifest = runInventory();
+  manifest = await runInventory();
   assert.equal(manifest.initialInventory, false);
   assert.equal(manifest.pathCount, 3);
   assert.deepEqual(manifest.changedPaths, ['lib/a.dart', 'lib/c.dart']);
