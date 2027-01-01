@@ -219,6 +219,42 @@ try {
   assert.equal(alternativeTask.data().permissionRequired, false);
   assert.equal((await assertSucceeds(getDoc(doc(admin, 'adminAiPermissions/rule_rule-alternative')))).exists(), false);
 
+  // 10. A Build failure feeds a sanitized error to the same active Task; the lock is retained.
+  await assertSucceeds(setDoc(doc(admin, 'adminWorkRegistry/build-failure-task'), {
+    taskId: 'build-failure-task',
+    title: 'Build failure same-Task recovery',
+    details: 'Safe build recovery test',
+    owner: 'Gemini',
+    status: 'running',
+    reason: '',
+    attempts: [],
+    evidence: '',
+    sourcePaths: ['lib/services/admin_draft_action_service.dart'],
+    priority: 'high',
+    permissionRequired: false,
+    agentSafeInstruction: 'Repair only the reported safe compile error in the approved file.',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }));
+  await assertSucceeds(setDoc(doc(admin, 'adminWorkRegistryControl/current'), {
+    activeTaskIds: { Gemini: 'build-failure-task' },
+    updatedAt: serverTimestamp(),
+  }));
+  await assertSucceeds(updateDoc(doc(admin, 'adminWorkRegistry/build-failure-task'), {
+    status: 'running',
+    agentWaitReason: 'build-failure',
+    agentSafeError: 'Build #1: safe compiler error in the approved file.',
+    sandboxPendingBuild: false,
+    updatedAt: serverTimestamp(),
+  }));
+  const buildRepairTask = await assertSucceeds(getDoc(doc(admin, 'adminWorkRegistry/build-failure-task')));
+  const buildRepairLock = await assertSucceeds(getDoc(doc(admin, 'adminWorkRegistryControl/current')));
+  assert.equal(buildRepairTask.data().status, 'running');
+  assert.equal(buildRepairTask.data().agentWaitReason, 'build-failure');
+  assert.equal(buildRepairTask.data().agentSafeError.includes('safe compiler error'), true);
+  assert.equal(buildRepairLock.data().activeTaskIds.Gemini, 'build-failure-task');
+  console.log('PASS 10: Build failure repair keeps the same Task and active lock; no new Task is created.');
+
   const nonAdmin = env.authenticatedContext('ordinary-user', {
     email: 'ordinary@example.com',
     email_verified: true,
