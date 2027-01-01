@@ -521,9 +521,11 @@ async function prepareGithubCodeDraft(request, env) {
   const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
   if (!prompt || prompt.length > 5000) return json({ error: "कोड बदलाव का निर्देश खाली या बहुत लंबा है।" }, 400);
   const repo = "pathakjionlinesupport-boop/SWAD-KA-JADU";
-  const tree = await githubRequest(env, "/git/trees/main?recursive=1");
+  const mainRef = await githubRequest(env, "/git/ref/heads/main");
+  const mainCommit = await githubRequest(env, "/git/commits/" + mainRef.object.sha);
+  const tree = await githubRequest(env, "/git/trees/" + mainCommit.tree.sha + "?recursive=1");
   const paths = (tree.tree || []).filter((item) => item.type === "blob" && allowedGithubCodePath(item.path) &&
-    (/\.(dart|yaml|md|json|xml|kt|gradle|js|ts)$/.test(item.path)) && item.size <= 70000)
+    (/\.(dart|yaml|md|json|xml|kt|gradle|js|ts)$/.test(item.path)) && item.size <= 50000)
     .map((item) => item.path).slice(0, 1800);
   const selection = await geminiJson(env,
     "आप Flutter ऐप के लिए सावधान कोड-कार्य योजनाकार हैं। केवल दिए गए path में से ठीक एक फाइल चुनें। सुरक्षा, Admin login, PIN, Worker, manual settings, customer order/payment, membership और app settings वाली फाइल न चुनें। उपयोगकर्ता का काम उस फाइल में सुरक्षित रूप से न हो सके तो files खाली रखें। JSON में title, details, path, reason लौटाएँ। कोई कोड या बदलाव नहीं लिखना है।",
@@ -568,16 +570,15 @@ async function createGithubDraftPr(request, env) {
   if (checked.response) return checked.response;
   const files = body.files;
   if (!Array.isArray(files) || files.length < 1 || files.length > 12) return json({ error: "Draft में 1 से 12 code files जरूरी हैं।" }, 400);
-  const allowedPath = (path) => path === "pubspec.yaml" || path === "README.md" ||
-    path.startsWith("lib/") || path.startsWith("test/") || path.startsWith("assets/") || path.startsWith("docs/");
   const clean = [];
-  const protectedPaths = new Set(["lib/screens/customer_flow.dart", "lib/screens/customer_services_screen.dart", "lib/screens/restaurant_marketplace_screen.dart", "lib/screens/catering_booking_screen.dart", "lib/services/owner_security_service.dart", "lib/services/admin_worker_client.dart", "lib/screens/admin_gemini_chat_screen.dart", "lib/services/customer_order_submission_service.dart"]);
+  const seenPaths = new Set();
   for (const file of files) {
-    if (!file || typeof file.path !== "string" || !allowedPath(file.path) || protectedPaths.has(file.path) ||
-        file.path.includes("..") || file.path.startsWith("/") ||
+    if (!file || Object.keys(file).some((key) => !["path", "content"].includes(key)) ||
+        !allowedGithubCodePath(file.path) || seenPaths.has(file.path) ||
         typeof file.content !== "string" || file.content.length < 1 || file.content.length > 180000) {
-      return json({ error: "Draft में अमान्य file path या content है।" }, 400);
+      return json({ error: "Draft में अमान्य file path, दोहराई फाइल या content है।" }, 400);
     }
+    seenPaths.add(file.path);
     if (/(AIza[0-9A-Za-z_-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|PIN_PEPPER|GITHUB_TOKEN|ADMIN_BOOTSTRAP_SECRET)/i.test(file.content)) {
       return json({ error: "Draft content में secret-जैसा data मिला; PR रोक दिया गया।" }, 400);
     }
@@ -599,8 +600,10 @@ async function createGithubDraftPr(request, env) {
     return value;
   };
   // One accepted automation task at a time: a later task is held until the previous PR's Build passes.
-  const openPulls = await gh("/pulls?state=open&base=main&per_page=100");
-  for (const previous of openPulls.filter((item) => (item.head?.ref || "").startsWith("admin/draft-"))) {
+  const previousPulls = await gh("/pulls?state=all&base=main&per_page=100");
+  const previous = previousPulls.filter((item) => (item.head?.ref || "").startsWith("admin/draft-"))
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
+  if (previous) {
     const checks = await gh("/actions/runs?head_sha=" + encodeURIComponent(previous.head?.sha || "") + "&per_page=20");
     const builds = (checks.workflow_runs || []).filter((run) =>
       (run.name || "").toLowerCase().includes("build") || (run.path || "").includes("build.yml"));
