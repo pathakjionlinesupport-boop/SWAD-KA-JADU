@@ -85,7 +85,7 @@ export async function runAgentFailover({
     try { data = JSON.parse(body); } catch { return { status: 'blocked', provider: provider.id, reason: 'invalid-json', history }; }
     const output = request.extract(data);
     if (!String(output || '').trim()) return { status: 'blocked', provider: provider.id, reason: 'empty-response', history };
-    const done = { nextProviderIndex: 0, history: [...history, { provider: provider.id, status: 'completed' }] };
+    const done = { nextProviderIndex: 0, resultSummary: String(output).slice(0, 3000), history: [...history, { provider: provider.id, status: 'completed' }] };
     await saveCheckpoint(done);
     return { status: 'completed', provider: provider.id, output, history: done.history };
   }
