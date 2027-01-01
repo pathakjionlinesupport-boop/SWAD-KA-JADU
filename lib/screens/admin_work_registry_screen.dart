@@ -92,8 +92,8 @@ class AdminWorkRegistryScreen extends StatelessWidget {
       final initial = doc.data();
       if (initial['permissionRequired'] == true) {
         final taskId = doc.id;
-        final ruleId = (initial['requiredRuleId'] ?? 'ADMIN_RULE_REVIEW').toString();
-        final ruleText = (initial['requiredRuleText'] ?? 'Admin द्वारा लागू AI नियम').toString();
+        final ruleId = (initial['requiredRuleId'] ?? 'RULE_DETAILS_MISSING').toString();
+        final ruleText = (initial['requiredRuleText'] ?? 'इस Task में वास्तविक नियम ID/Text दर्ज नहीं है; Admin को पहले स्पष्ट करना होगा।').toString();
         final reason = (initial['permissionReason'] ?? initial['reason'] ?? 'काम लागू नियम से टकरा रहा है; इसलिए सुरक्षित रूप से रोक दिया गया।').toString();
         final purpose = (initial['permissionPurpose'] ?? initial['details'] ?? initial['title'] ?? 'उसी Task को नियम के अनुसार आगे बढ़ाना।').toString();
         final risk = (initial['permissionRisk'] ?? initial['risk'] ?? 'Admin की अनुमति के बिना आगे बढ़ने पर नियम उल्लंघन हो सकता है।').toString();
