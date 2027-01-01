@@ -29,7 +29,7 @@ const proposal = typeof task.agentWorkerProposal === 'string' ? task.agentWorker
 if (task.status !== 'blocked' || task.agentWaitReason !== 'waiting-for-admin' ||
     task.agentManagerReviewPending !== true || task.owner !== 'Gemini' ||
     task.permissionRequired === true || task.sandboxPendingBuild === true ||
-    !task.agentSafeInstruction || !proposal || proposal.length > 3000 || !/(^diff --git|^--- a\\/|^@@ )/m.test(proposal) ||
+    !task.agentSafeInstruction || !proposal || proposal.length > 3000 || !/(^diff --git|^--- a.|^@@ )/m.test(proposal) ||
     !/^[A-Za-z0-9._/-]{1,120}$/.test(taskBranch) || taskBranch === 'main' ||
     taskBranch.split('/').includes('..')) {
   console.log('TASK_SCOPE_WAIT no-safe-worker-proposal');
