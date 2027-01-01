@@ -287,7 +287,7 @@ jobs:
           raw = re.sub(r"(?<!\\d)(?:\\+?\\d[\\d\\s().-]{7,}\\d)(?!\\d)", "[REDACTED_NUMBER]", raw)
           raw = re.sub(r"(?i)(authorization\\s*:\\s*bearer\\s+)\\S+", r"\\1[REDACTED]", raw)
           raw = re.sub(r"(?i)((?:api[_-]?key|token|password|secret|private[_-]?key)\\s*[=:]\\s*)[^\\s,;]+", r"\\1[REDACTED]", raw)
-          Path("build-failure.log").write_text(raw[-500000:], encoding="utf-8")
+          Path("build-failure.log").write_text(raw, encoding="utf-8")
           PY
           test -s build-failure.log
           echo "Retrieved and privacy-scrubbed completed Build log for diagnosis." >> "$GITHUB_STEP_SUMMARY"
@@ -302,13 +302,13 @@ jobs:
           workflow_name: seva-sangam-build-failure-evidence
           settings: |-
             {
-              "model": {"name": "gemini-3.5-flash-lite", "maxSessionTurns": 12},
+              "model": {"name": "gemini-3.5-flash-lite", "maxSessionTurns": 40},
               "telemetry": {"enabled": false},
               "tools": {"core": ["read_file", "grep_search", "glob"]}
             }
           prompt: |-
             केवल build-failure.log की वास्तविक सामग्री पढ़ें। कोई फाइल edit, commit, push, deploy या नया Task न बनाएं।
-            केवल JSON लौटाएं: {"file":"failed source path or exact unknown","error":"exact error","logEvidence":"short exact log excerpt with step name","attempts":"what the completed Build already tried, from log only","blocker":"what prevents a safe automatic repair, if any","solution":"specific proposed next repair and test"}.
+            पूरी build-failure.log पढ़ें; grep_search से पूरे Log में हर अलग Error, failed Step, source file और related Test खोजें। पहला Error मिलने पर न रुकें। सभी अलग Errors को एक साथ समेटकर केवल JSON लौटाएं: {"file":"approved source path or exact unknown","error":"सभी अलग Errors, newline से अलग, अधिकतम 5000 characters","logEvidence":"हर Error के exact relevant excerpts और Step names, अधिकतम 6000 characters","attempts":"completed Build ने Log के अनुसार क्या-क्या चलाया","blocker":"कौन सी चीज repair रोकती है","solution":"सभी Errors का एक combined repair plan और संबंधित Tests"}।
             अनुमान न लगाएं। Log में जो नहीं है, उसे unknown लिखें। किसी secret, token, email, customer/Admin detail या private value को output में न दोहराएं।
       - name: Put evidence card in existing Smart Draft Box and link the active Task
         env:
