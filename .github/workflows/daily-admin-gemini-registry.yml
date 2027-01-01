@@ -283,10 +283,10 @@ jobs:
           import os, re
           from pathlib import Path
           raw = (Path(os.environ["RUNNER_TEMP"]) / "build-failure-raw.log").read_text(encoding="utf-8", errors="replace")
-          raw = re.sub(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", "[REDACTED_EMAIL]", raw)
-          raw = re.sub(r"(?<!\\d)(?:\\+?\\d[\\d\\s().-]{7,}\\d)(?!\\d)", "[REDACTED_NUMBER]", raw)
-          raw = re.sub(r"(?i)(authorization\\s*:\\s*bearer\\s+)\\S+", r"\\1[REDACTED]", raw)
-          raw = re.sub(r"(?i)((?:api[_-]?key|token|password|secret|private[_-]?key)\\s*[=:]\\s*)[^\\s,;]+", r"\\1[REDACTED]", raw)
+          raw = re.sub(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "[REDACTED_EMAIL]", raw)
+          raw = re.sub(r"(?<!\d)(?:\+?\d[\d\s().-]{7,}\d)(?!\d)", "[REDACTED_NUMBER]", raw)
+          raw = re.sub(r"(?i)(authorization\s*:\s*bearer\s+)\S+", r"\1[REDACTED]", raw)
+          raw = re.sub(r"(?i)((?:api[_-]?key|token|password|secret|private[_-]?key)\s*[=:]\s*)[^\s,;]+", r"\1[REDACTED]", raw)
           raw = re.sub(r"(?i)((?:service[_-]?account[_-]?json|client[_-]?secret|private[_-]?key)\s*[=:]\s*['"])[^'"]+", r"\1[REDACTED]", raw)
           raw = re.sub(r"\b(?:AIza[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{16,}|AKIA[A-Z0-9]{16})\b", "[REDACTED_SECRET]", raw)
           Path("build-failure.log").write_text(raw, encoding="utf-8")
