@@ -19,11 +19,12 @@ try {
   assert.equal(await readFile(path.join(result.sandbox, 'lib/services/safe_service.dart'), 'utf8'), 'class SafeService {}');
   await assert.rejects(readFile(path.join(result.sandbox, 'lib/screens/admin_manual_setting_screen.dart')));
   const settings = JSON.parse(await readFile(path.join(result.sandbox, 'gemini-settings.json'), 'utf8'));
-  assert.equal(settings.tools.sandbox, true);
+  assert.equal(settings.tools.sandbox, 'docker');
   assert(settings.tools.core.includes('replace'));
   assert(settings.tools.core.includes('write_file'));
-  assert(settings.tools.core.includes('run_shell_command(node --check)'));
-  assert(!settings.tools.core.includes('run_shell_command'));
+  assert(!settings.tools.core.some((tool) => tool.startsWith('run_shell_command')));
+  assert.equal(settings.general.defaultApprovalMode, 'auto_edit');
+  assert.equal(settings.tools.sandboxNetworkAccess, false);
   assert(!settings.tools.core.some((tool) => tool.includes('git')));
   for (const bad of [
     '../secrets.json', '.env', 'lib/screens/admin_manual_setting_screen.dart',
