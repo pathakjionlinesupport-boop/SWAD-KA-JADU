@@ -148,6 +148,7 @@ try {
       '--env', 'HOME=/tmp/home',
       '--env', 'NPM_CONFIG_CACHE=/tmp/npm-cache',
       '--env', 'CI=true',
+      '--env', 'GEMINI_CLI_TRUST_WORKSPACE=true',
       '--env', 'GEMINI_API_KEY=' + proxyToken,
       '--env', 'GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:' + proxyPort,
       '--env', 'GEMINI_TELEMETRY_ENABLED=false',
