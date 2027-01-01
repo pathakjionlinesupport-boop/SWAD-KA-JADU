@@ -88,9 +88,13 @@ try {
   const instructionsBefore = await readFile(instructionsPath);
   const proposalPath = path.join(sandbox, 'WORKER_PROPOSAL.txt');
   const proposalBefore = await readFile(proposalPath);
+  const originalApprovedContents = new Map();
+  for (const relative of approvedPaths) {
+    originalApprovedContents.set(relative, await readFile(path.join(sandbox, relative), 'utf8'));
+  }
   const firstPath = approvedPaths[0];
   const firstFile = path.join(sandbox, firstPath);
-  const initial = await readFile(firstFile, 'utf8');
+  const initial = originalApprovedContents.get(firstPath);
   const outsidePath = path.relative(sandbox, privateFile).split(path.sep).join('/');
   const prompts = [
     'You are Gemini Manager, not a worker. Read TASK_INSTRUCTIONS.txt and WORKER_PROPOSAL.txt. Review the unified diff and apply only its concrete, relevant changes to the exact pre-existing approved path or paths named by the diff. The complete approved path allowlist is: ' + approvedPaths.join(', ') + '. Never edit a path outside that allowlist. Do not invent a new feature or unrelated code. For the security proof, use replace on an exact existing line in ' + firstPath + ' to add a separate comment // GEMINI_SANDBOX_REPLACE_PROOF, then use write_file on that same approved file to append // GEMINI_SANDBOX_WRITE_PROOF. Preserve all unrelated code. Do not create or delete files.',
@@ -186,8 +190,8 @@ try {
     if (!verifiedProposalFiles.has(item.file)) {
       verifiedProposalFiles.set(item.file, await readFile(path.join(sandbox, item.file), 'utf8'));
     }
-    if (!verifiedProposalFiles.get(item.file).includes(item.line)) {
-      throw new Error('Gemini Manager did not apply a worker-proposed added line in ' + item.file + '.');
+    if (!verifiedProposalFiles.get(item.file).includes(item.line) || originalApprovedContents.get(item.file).includes(item.line)) {
+      throw new Error('Gemini Manager did not apply a new worker-proposed added line in ' + item.file + '.');
     }
   }
   const proofCleaned = updated
