@@ -287,6 +287,21 @@ try {
   console.log('GEMINI_SANDBOX_RESULT ' + JSON.stringify({ tests: 4, passed: 4, changedFiles: changed.length, branchBound: true }));
 } finally {
   if (proxy) await new Promise((resolve) => proxy.close(resolve));
+  async function unlockTree(directory) {
+    let entries = [];
+    try { entries = await readdir(directory, { withFileTypes: true }); } catch { return; }
+    for (const entry of entries) {
+      const full = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        await unlockTree(full);
+        await chmod(full, 0o755);
+      } else {
+        await chmod(full, 0o600).catch(() => {});
+      }
+    }
+    await chmod(directory, 0o755).catch(() => {});
+  }
+  await unlockTree(sandbox);
   await rm(sandboxParent, { recursive: true, force: true });
   await rm(privateRoot, { recursive: true, force: true });
 }
