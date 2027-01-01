@@ -26,7 +26,8 @@ const sanitize = (value) => value
   .replace(/\bupi\s*[:=]\s*\S+/gi, '[REDACTED_PAYMENT]')
   .replace(/\b(?:bank account|account number)\s*[:=]\s*\d{8,}/gi, '[REDACTED_ACCOUNT]')
   .replace(/\b(?:AIza[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{16,}|AKIA[A-Z0-9]{16})\b/g, '[REDACTED_SECRET]')
-  .replace(/(?:api[_-]?key|token|password|secret|private[_-]?key)\s*[=:]\s*\S+/gi, '[REDACTED_SECRET]');
+  .replace(/(?:api[_-]?key|token|password|secret|private[_-]?key|service[_-]?account[_-]?json)\s*[=:]\s*\S+/gi, '[REDACTED_SECRET]')
+  .replace(/["']?(?:private_key|client_secret|service_account_json)["']?\s*:\s*["'][^"']+["']/gi, '"[REDACTED_SECRET]"')
 const safeLog = sanitize(raw);
 const lines = safeLog.split(/\r?\n/);
 const selected = [];
