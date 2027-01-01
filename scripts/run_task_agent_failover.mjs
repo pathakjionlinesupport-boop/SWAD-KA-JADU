@@ -1,0 +1,79 @@
+import { initializeApp, cert } from 'firebase-admin/app';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { runAgentFailover, PROVIDER_ORDER } from './agent_provider_runtime.mjs';
+
+const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '';
+if (!raw) throw new Error('Firebase Admin credential missing; Agent execution stopped.');
+let account;
+try { account = JSON.parse(raw); } catch { account = JSON.parse(Buffer.from(raw, 'base64').toString('utf8')); }
+const projectId = process.env.FIREBASE_PROJECT_ID || 'swad-ka-jadu';
+if (account.project_id !== projectId) throw new Error('Firebase project mismatch.');
+initializeApp({ credential: cert(account), projectId });
+const db = getFirestore();
+
+const lockSnap = await db.doc('adminWorkRegistryControl/current').get();
+const activeMap = lockSnap.data()?.activeTaskIds;
+const activeIds = activeMap && typeof activeMap === 'object' ? Object.values(activeMap) : [];
+if (activeIds.length !== 1 || typeof activeIds[0] !== 'string') {
+  throw new Error('Exactly one existing active Task is required; no new Task will be created.');
+}
+const taskId = activeIds[0];
+const taskRef = db.collection('adminWorkRegistry').doc(taskId);
+const taskSnap = await taskRef.get();
+if (!taskSnap.exists) throw new Error('Active Task record is missing.');
+const task = taskSnap.data();
+if (task.status !== 'running' || task.owner !== 'Gemini' || task.permissionRequired === true) {
+  throw new Error('Task is not an unblocked Gemini-owned running Task; no Agent call was made.');
+}
+const approvedPaths = Array.isArray(task.sourcePaths) ? task.sourcePaths.filter((p) => typeof p === 'string') : [];
+if (!approvedPaths.length || approvedPaths.length > 30) throw new Error('Task has no bounded approved sourcePaths.');
+const latestSnap = await taskRef.collection('checkpoints').orderBy('sequence', 'desc').limit(1).get();
+const latest = latestSnap.empty ? null : latestSnap.docs[0].data();
+const startIndex = latest?.buildStatus === 'waiting-for-quota' ? Number(latest.nextAgentIndex || 0) : 0;
+const input = [
+  'Task title: ' + String(task.title || '').slice(0, 180),
+  'Task details: ' + String(task.details || '').slice(0, 2000),
+  'Approved source paths: ' + approvedPaths.join(', '),
+  'Previous checkpoint next step: ' + String(latest?.nextStep || '').slice(0, 1000),
+].join('\n');
+
+let sequence = Number(latest?.sequence || 0);
+const saveCheckpoint = async (state) => {
+  sequence += 1;
+  const nextIndex = Number(state.nextProviderIndex || 0);
+  const current = state.history?.at(-1)?.provider || 'none';
+  const next = nextIndex < PROVIDER_ORDER.length ? PROVIDER_ORDER[nextIndex].id : 'wait-for-admin';
+  const waiting = state.status === 'waiting-for-quota' || state.status === 'waiting-for-secret';
+  const checkpoint = {
+    taskId, sequence,
+    summary: 'Agent failover state saved for existing Task; no private record data copied.',
+    nextStep: waiting ? 'Task paused; resume the same Task when an eligible Agent credential/quota is available.' : 'Continue the same Task with the next configured Agent.',
+    filesChanged: [], testsPassed: [], testsFailed: [],
+    buildNumber: 'not-run', buildStatus: waiting ? 'waiting-for-quota' : 'not-run',
+    lastError: waiting ? String(state.status) : '',
+    currentAgent: 'Gemini', nextAgent: next,
+    nextAgentIndex: nextIndex,
+    history: (state.history || []).slice(-12),
+    createdAt: FieldValue.serverTimestamp(),
+  };
+  await taskRef.collection('checkpoints').add(checkpoint);
+  if (waiting) {
+    await taskRef.update({
+      status: 'blocked',
+      reason: 'सभी उपलब्ध Free Agents की API Key या सीमा उपलब्ध नहीं है। वही Task प्रतीक्षा में है; नया Task नहीं बनाया गया।',
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+  }
+};
+const result = await runAgentFailover({
+  input,
+  loadCheckpoint: async () => latest?.buildStatus === 'waiting-for-quota'
+    ? { nextProviderIndex: startIndex, history: Array.isArray(latest.history) ? latest.history : [] }
+    : null,
+  saveCheckpoint,
+});
+console.log('TASK_AGENT_FAILOVER ' + JSON.stringify({
+  taskLinked: true, taskCreated: false, approvedPathCount: approvedPaths.length,
+  status: result.status, provider: result.provider || null,
+  checkpointSequence: sequence,
+}));
