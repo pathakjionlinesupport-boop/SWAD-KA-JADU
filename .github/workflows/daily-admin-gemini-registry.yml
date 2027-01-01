@@ -102,9 +102,20 @@ jobs:
           RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
           set -euo pipefail
-          gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --log > build-failure.log
+          gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --log > "$RUNNER_TEMP/build-failure-raw.log"
+          test -s "$RUNNER_TEMP/build-failure-raw.log"
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          raw = Path("'"$RUNNER_TEMP"'/build-failure-raw.log").read_text(encoding="utf-8", errors="replace")
+          raw = re.sub(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", "[REDACTED_EMAIL]", raw)
+          raw = re.sub(r"(?<!\\d)(?:\\+?\\d[\\d\\s().-]{7,}\\d)(?!\\d)", "[REDACTED_NUMBER]", raw)
+          raw = re.sub(r"(?i)(authorization\\s*:\\s*bearer\\s+)\\S+", r"\\1[REDACTED]", raw)
+          raw = re.sub(r"(?i)((?:api[_-]?key|token|password|secret|private[_-]?key)\\s*[=:]\\s*)[^\\s,;]+", r"\\1[REDACTED]", raw)
+          Path("build-failure.log").write_text(raw[-500000:], encoding="utf-8")
+          PY
           test -s build-failure.log
-          echo "Retrieved completed Build log; bytes: $(wc -c < build-failure.log)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Retrieved and privacy-scrubbed completed Build log for diagnosis." >> "$GITHUB_STEP_SUMMARY"
       - name: Gemini read-only diagnosis of the actual Build log
         id: failure_gemini
         uses: google-github-actions/run-gemini-cli@v0
