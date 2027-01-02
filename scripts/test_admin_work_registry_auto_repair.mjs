@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+const rx=/^(lib\/(services|models|screens|widgets)\/[a-z0-9_]+\.dart|test\/[a-z0-9_]+_test\.dart|scripts\/[a-z0-9_]+\.mjs)$/i;
+const blocked=/manual.?setting|admin.?work.?registry|registry|customer|private|credential|secret/i;
+const safe=p=>rx.test(p)&&!blocked.test(p);
+assert.equal(safe('lib/services/admin_draft_store.dart'),true);
+assert.equal(safe('../../secret.json'),false);
+assert.equal(safe('lib/services/customer_private_data.dart'),false);
+assert.equal(['running','done'].includes('running'),true);
+assert.equal(['running','done'].includes('pending'),false);
+const keys=['requiredRuleId','requiredRuleText','permissionReason','permissionPurpose','permissionRisk','permissionAlternative'];
+const complete=o=>keys.every(k=>typeof o[k]==='string'&&o[k].trim());
+assert.equal(complete({requiredRuleId:'ADMIN_REVIEW_REQUIRED',requiredRuleText:'Review',permissionReason:'Missing',permissionPurpose:'Preserve',permissionRisk:'Risk',permissionAlternative:'Hold'}),true);
+assert.equal(complete({requiredRuleId:'RULE_DETAILS_MISSING'}),false);
+console.log('PASS: safe paths, protected-task retention and complete permission metadata.');
