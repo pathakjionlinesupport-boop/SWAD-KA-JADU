@@ -58,4 +58,7 @@ assert.match(manager, /createAlternative\(draft\)/);
 assert.match(orchestrator, /variantOfDraftId: original\.id/);
 assert.match(orchestrator, /type': 'apply_rule_block_alternative'/);
 assert.match(orchestrator, /Task अभी शुरू नहीं हुआ/);
+assert.match(orchestrator, /Gemini post-check/);
+assert.match(orchestrator, /Action service ने लागू करके read-back दिया/);
+assert.match(manager, /allow-listed action\/read-back \u2192 Gemini explanation/);
 console.log('PASS: Registry runner checkout, integrity counts, obsolete Build Draft cleanup, clean Chat session, and three-button Draft lifecycle contracts.');
