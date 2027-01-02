@@ -17,8 +17,8 @@ assert.equal(result,'ok');assert.equal(calls,3);assert.deepEqual(delays,[5,10]);
 let processed=[];for(const batch of [[1,2],[3,4],[5]]){try{if(batch[0]===1)throw Error('temporary batch failure');processed.push(...batch)}catch{for(const item of batch)processed.push(item)}}
 assert.deepEqual(processed,[1,2,3,4,5]);
 const first=selectFirstPendingGeminiTask([
- {id:'bad',title:'Broken',owner:'Gemini',status:'pending',permissionRequired:false,sourcePaths:[],agentSafeInstruction:''},
- {id:'good',title:'First safe task',owner:'Gemini',status:'pending',permissionRequired:false,sourcePaths:['lib/services/admin_draft_store.dart'],agentSafeInstruction:'Make a non-destructive focused test.'}
+ {id:'bad',title:'Shared task title',owner:'Gemini',status:'pending',permissionRequired:false,sourcePaths:[],agentSafeInstruction:'',updatedAt:new Date('2027-01-02T10:00:00Z')},
+ {id:'good',title:'Shared task title',owner:'Gemini',status:'pending',permissionRequired:false,sourcePaths:['lib/services/admin_draft_store.dart'],agentSafeInstruction:'Make a non-destructive focused test.',updatedAt:new Date('2027-01-01T10:00:00Z')}
 ]);
 assert.equal(first?.id,'good');
-console.log('PASS: 503 retry/backoff, non-retryable handling, failed-batch isolation, corrupt-record skipping, first valid Gemini Task selection and running/done protection.');
+console.log('PASS: 503 retry/backoff, non-retryable handling, failed-batch isolation, corrupt duplicate-title skipping, first valid Gemini Task selection and running/done protection.');
