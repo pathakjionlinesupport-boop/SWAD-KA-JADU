@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { dartMethodBody } from './test_contract_helpers.mjs';
 
 const [registry, manager, actions, orchestrator, rules, ruleEditor] = await Promise.all([
   readFile('lib/screens/admin_work_registry_screen.dart', 'utf8'),
@@ -20,9 +21,12 @@ assert.match(registry, /void _queueRuleBlockedDraftCard\(\s*QueryDocumentSnapsho
 assert.match(registry, /_queueRuleBlockedDraftCard\(blockedDoc\)/);
 assert.match(registry, /Future<void> _ensureRuleBlockedDraftCard\(\s*QueryDocumentSnapshot<Map<String, dynamic>> doc,\s*\) async/);
 assert.match(registry, /_ensureRuleBlockedDraftCard\(doc\)/);
-assert.ok(manager.includes("label: Text(busy ? 'प्रतीक्षा…' : (draft.status == 'applied' ? 'लागू हो चुका' : 'Accept'))"));
-assert.ok(manager.includes("label: Text('Reject')"));
-assert.ok(manager.includes("label: Text('दूसरा विकल्प')"));
+const acceptUi = dartMethodBody(manager, '_approve');
+const rejectUi = dartMethodBody(manager, '_reject');
+const alternativeUi = dartMethodBody(manager, '_alternative');
+assert.match(acceptUi, /recordDecision/);
+assert.match(rejectUi, /recordDecision/);
+assert.match(alternativeUi, /createAlternative/);
 assert.match(manager, /reject_rule_blocked_task/);
 const alternativeStart = manager.indexOf('Future<void> _alternative(AdminDraft draft)');
 const alternativeEnd = manager.indexOf('Future<void> _reject(AdminDraft draft)', alternativeStart);
@@ -35,25 +39,17 @@ assert.match(manager, /final confirmed = isRuleBlocked \? true/);
 assert.match(actions, /case 'approve_rule_block_permission'/);
 assert.match(actions, /case 'reject_rule_blocked_task'/);
 assert.match(actions, /case 'apply_rule_block_alternative'/);
-const approvalStart = actions.indexOf('Future<List<String>> _approveRuleBlockPermission(');
-const actionAlternativeStart = actions.indexOf('Future<List<String>> _applyRuleBlockAlternative(', approvalStart);
-assert.ok(approvalStart >= 0 && actionAlternativeStart > approvalStart, 'Accept method boundaries must be present.');
-const approvalMethod = actions.slice(approvalStart, actionAlternativeStart);
+const approvalMethod = dartMethodBody(actions, '_approveRuleBlockPermission');
 assert.match(approvalMethod, /RULE_DETAILS_MISSING/);
 assert.match(approvalMethod, /task\['requiredRuleId'\] != payload\['ruleId'\]/);
 assert.match(approvalMethod, /task\['permissionRequired'\] != true/);
 assert.match(approvalMethod, /'approved': true/);
 assert.match(approvalMethod, /'decision': 'approved'/);
 assert.match(approvalMethod, /'permissionRequired': false/);
-const actionAlternativeEnd = actions.indexOf('Future<List<String>> _rejectRuleBlockedTask(', actionAlternativeStart);
-assert.ok(actionAlternativeEnd > actionAlternativeStart, 'Alternative method boundaries must be present.');
-const alternativeMethod = actions.slice(actionAlternativeStart, actionAlternativeEnd);
+const alternativeMethod = dartMethodBody(actions, '_applyRuleBlockAlternative');
 assert.match(alternativeMethod, /'permissionRequired': false/);
 assert.match(alternativeMethod, /'agentSafeInstruction': alternativeInstruction/);
-const rejectStart = alternativeEnd;
-const rejectEnd = actions.indexOf('Future<List<String>> _addWorkRegistryTask(', rejectStart);
-assert.ok(rejectEnd > rejectStart, 'Reject method boundaries must be present.');
-const rejectMethod = actions.slice(rejectStart, rejectEnd);
+const rejectMethod = dartMethodBody(actions, '_rejectRuleBlockedTask');
 assert.match(rejectMethod, /'status': 'cancelled'/);
 assert.match(rejectMethod, /'permissionRequired': false/);
 assert.match(rejectMethod, /'decision': 'rejected'/);
