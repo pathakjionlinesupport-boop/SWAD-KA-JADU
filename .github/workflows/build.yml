@@ -5,7 +5,7 @@ on:
     branches: ["main", "prepare/google-play-release", "secure/cloudflare-admin-control-room", "fix/rule27-work-registry-recovery"]
   pull_request:
     branches: ["main"]
-    types: [opened, reopened, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review]
   workflow_dispatch:
     inputs:
       build_reason:
