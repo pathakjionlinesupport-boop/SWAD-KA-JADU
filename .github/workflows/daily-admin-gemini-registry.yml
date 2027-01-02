@@ -304,7 +304,7 @@ jobs:
             -f build_reason=full_task_ready -f sandbox_run_id="$SANDBOX_RUN_ID"
 
   build-failure-evidence:
-    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.head_branch == 'fix/rule27-work-registry-recovery' && github.event.workflow_run.head_repository.full_name == github.repository
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure' && (github.event.workflow_run.head_branch == 'fix/rule27-work-registry-recovery' || github.event.workflow_run.head_branch == 'main') && github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
