@@ -38,7 +38,7 @@ export function assertNoNode20Runtime(workflows) {
 }
 
 export function assertActionMajorAtLeast(workflow, action, minimum) {
-  const matches = [...workflow.matchAll(/uses\s*:\s*([A-Za-z0-9_.-]+)@v(\d+)/g)].filter(match => match[1] === action);
+  const matches = [...workflow.matchAll(/uses\s*:\s*([A-Za-z0-9_./-]+)@v(\d+)/g)].filter(match => match[1] === action);
   assert.ok(matches.length > 0, 'Workflow must use ' + action + '.');
   for (const match of matches) {
     assert.ok(Number(match[2]) >= minimum, action + ' must use a Node-24-compatible release; found v' + match[2]);
