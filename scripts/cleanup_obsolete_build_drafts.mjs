@@ -58,9 +58,20 @@ const targetEvidence = [2127, 2129].map(runNumber => ({
   found: false,
   records: [],
 }));
-const evidenceByDocumentId = new Map();
+const evidenceByDocumentPath = new Map();
+// Search every top-level Firestore collection plus every nested localAdminDrafts
+// collection. The cleanup itself remains narrowly scoped to pending Build-failure
+// Drafts in the existing top-level localAdminDrafts collection.
+const topLevelCollections = await db.listCollections();
+const topLevelSnapshots = await Promise.all(topLevelCollections.map(collection => collection.get()));
+const allEvidenceDocs = new Map();
+for (const collectionSnapshot of topLevelSnapshots) {
+  for (const doc of collectionSnapshot.docs) allEvidenceDocs.set(doc.ref.path, doc);
+}
+const nestedDraftSnapshot = await db.collectionGroup('localAdminDrafts').get();
+for (const doc of nestedDraftSnapshot.docs) allEvidenceDocs.set(doc.ref.path, doc);
 
-for (const doc of snapshot.docs) {
+for (const doc of allEvidenceDocs.values()) {
   const draft = doc.data();
   for (const target of targetEvidence) {
     const matchesDocumentId = doc.id === String(target.draftNumber);
@@ -68,18 +79,22 @@ for (const doc of snapshot.docs) {
     const fields = readBuildFailureDraftFields(draft);
     target.found = true;
     target.records.push({
+      documentPath: doc.ref.path,
       documentId: doc.id,
       type: String(fields.type || 'unknown'),
       status: String(draft.status || 'unknown'),
       runNumber: String(fields.runNumber),
       deleted: false,
       matchedBy: matchesDocumentId ? 'document-id' : 'build-run-number',
-      reason: 'Not classified for deletion yet',
+      reason: 'Found outside the cleanup scope; preserved unless separately verified in the canonical Draft collection.',
     });
-    evidenceByDocumentId.set(doc.id, target.records[target.records.length - 1]);
+    evidenceByDocumentPath.set(doc.ref.path, target.records[target.records.length - 1]);
   }
 }
-
+for (const doc of snapshot.docs) {
+  const evidence = evidenceByDocumentPath.get(doc.ref.path);
+  if (evidence) evidence.reason = 'Canonical localAdminDrafts record; awaiting obsolete Build-failure classification.';
+}
 let removed = 0;
 let retainedBuildFailureDrafts = 0;
 for (const doc of snapshot.docs) {
@@ -97,7 +112,7 @@ for (const doc of snapshot.docs) {
       isObsoleteBuildFailureDraft(draft, latestBuild)) {
     await doc.ref.delete();
     removed++;
-    const evidence = evidenceByDocumentId.get(doc.id);
+    const evidence = evidenceByDocumentPath.get(doc.ref.path);
     if (evidence) {
       evidence.deleted = true;
       evidence.reason = 'Obsolete ' + BUILD_FAILURE_DRAFT_TYPE + ' with Build runNumber #' +
@@ -119,7 +134,7 @@ for (const doc of snapshot.docs) {
 
 for (const target of targetEvidence) {
   target.reason = !target.found
-    ? 'No localAdminDrafts document ID or recognized Build runNumber field matches #' + target.draftNumber
+    ? 'No top-level or nested Firestore document ID or recognized Build runNumber field matches #' + target.draftNumber
     : target.records.map(record => record.reason).join('; ');
 }
 const result = {
