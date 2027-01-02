@@ -7,7 +7,7 @@ export function parseAdminAuditTasks(rawValue) {
       .replace(/\*\*\*(?=\s*[,\]}])/g, '}')
       .replace(/\*\*\*(?=\s*$)/g, '}');
   };
-  const repaired = repairMaskedDelimiters(raw).replace(/,\\s*([}\\]])/g, '$1');
+  const repaired = repairMaskedDelimiters(raw).replace(/,\s*([}\]])/g, '$1');
   const candidates = [repaired, repaired.match(/```(?:json)?\s*([\s\S]*?)\s*```/)?.[1]];
   for (const candidate of candidates) {
     if (!candidate) continue;
