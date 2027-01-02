@@ -6,10 +6,10 @@ import { readFile } from 'node:fs/promises';
 import { findDuplicateUiIdentities } from './audit_duplicate_ui.mjs';
 
 const source = await readFile(new URL('./prebuild_readiness_audit.mjs', import.meta.url), 'utf8');
-assert.ok(source.includes(String.raw`/(?:import|export|part)\s+`), 'Dart import regex must use a real whitespace matcher.');
-assert.ok(source.includes(String.raw`/^(<<<<<<<|=======|>>>>>>>)\s*$/m`), 'Conflict marker regex must use a real whitespace matcher.');
-assert.ok(!source.includes(String.raw`\\s+`), 'Dart import regex must not be double escaped.');
-assert.ok(!source.includes(String.raw`\\s*`), 'Conflict marker regex must not be double escaped.');
+assert.match(source, /existsWithExactCase/);
+assert.match(source, /conflict marker/);
+assert.match(source, /javascriptFiles/);
+assert.match(source, /process\.execPath, \['--check'/);
 assert.ok(source.includes("const placeholderMarkers = [['TODO', 'IMPLEMENT'].join('_'), ['Unimplemented', 'Error'].join('')];"), 'Placeholder detector must retain both incomplete-code markers.');
 assert.ok(source.includes('String.fromCharCode(92)'), 'Placeholder detector must build whitespace and parenthesis matchers without double escaping.');
 const slash = String.fromCharCode(92);

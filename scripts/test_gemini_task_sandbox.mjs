@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, rm, readdir } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { createTaskSandbox } from './prepare_gemini_task_sandbox.mjs';
@@ -101,14 +101,17 @@ try {
 
 assert.match(buildWorkflow, /needs: sandbox-gemini-task/);
 assert.match(buildWorkflow, /cancel-in-progress: false/);
-assertNoNode20Runtime(buildWorkflow + '\n' + dailyWorkflow);
-assertActionMajorAtLeast(buildWorkflow + '\n' + dailyWorkflow, 'actions/upload-artifact', 7);
+const workflowNames = await readdir(new URL('../.github/workflows/', import.meta.url));
+const workflowSources = await Promise.all(workflowNames.filter(name => /\\.ya?ml$/i.test(name)).map(name => readSource(new URL('../.github/workflows/' + name, import.meta.url))));
+const allWorkflowText = workflowSources.join('\\n');
+assertNoNode20Runtime(allWorkflowText);
+assertActionMajorAtLeast(allWorkflowText, 'actions/checkout', 5);
+assertActionMajorAtLeast(allWorkflowText, 'actions/setup-node', 6);
+assertActionMajorAtLeast(allWorkflowText, 'actions/cache', 5);
+assertActionMajorAtLeast(allWorkflowText, 'actions/upload-artifact', 7);
 assertActionMajorAtLeast(buildWorkflow, 'actions/download-artifact', 8);
 assertActionMajorAtLeast(buildWorkflow, 'actions/setup-python', 6);
 assertActionMajorAtLeast(buildWorkflow, 'softprops/action-gh-release', 3);
-assertActionMajorAtLeast(dailyWorkflow, 'actions/checkout', 5);
-assertActionMajorAtLeast(dailyWorkflow, 'actions/setup-node', 6);
-assertActionMajorAtLeast(dailyWorkflow, 'actions/cache', 5);
 assert.match(buildWorkflow, /build_reason:/);
 assert.match(buildWorkflow, /full_task_ready/);
 assert.match(buildWorkflow, /full_repair_ready/);

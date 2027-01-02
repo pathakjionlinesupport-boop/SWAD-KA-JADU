@@ -11,7 +11,7 @@ assert.equal(GEMINI_MANAGER.id, 'gemini-manager');
 assert.ok(AGENT_WORKERS.length > 0);
 assert.equal(new Set(AGENT_WORKERS.map(provider => provider.id)).size, AGENT_WORKERS.length);
 assert.deepEqual(PROVIDER_ORDER.map((provider) => provider.id), expected);
-assert.equal(AGENT_PROVIDERS.length, AGENT_WORKERS.length + 2);
+assert.equal(AGENT_PROVIDERS.length, PROVIDER_ORDER.length);
 assert.equal(new Set(PROVIDER_ORDER.map((provider) => provider.id)).size, PROVIDER_ORDER.length);
 
 const keys = {

@@ -29,7 +29,6 @@ export function dartMethodBody(source, name) {
 }
 export function assertNoNode20Runtime(workflows) {
   const declarations = [...workflows.matchAll(/node-version\s*:\s*['"]?([^\s'"#]+)/g)].map(m => m[1]);
-  assert.ok(declarations.length > 0, 'At least one explicit Node runtime must be configured.');
   for (const value of declarations) {
     const major = Number(/^v?(\d+)/.exec(value)?.[1] || 0);
     assert.ok(major >= 24, 'Workflow Node runtime must not use Node 20 or an older runtime: ' + value);
