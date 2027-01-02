@@ -58,7 +58,7 @@ assert.match(chat, /_dailyResetTimer\?\.cancel\(\)/);
 assert.match(chat, /_storage\.delete\(key: _historyKey\)/);
 assert.match(manager, /await AdminDraftStore\.instance\.remove\(draft\.id\)/);
 const rejectUiStart = manager.indexOf('Future<void> _reject(AdminDraft draft)');
-const rejectUiEnd = manager.indexOf('Future<void> _approveGovernmentDraft', rejectUiStart);
+const rejectUiEnd = manager.indexOf('Future<void> _acceptGovernmentDraft', rejectUiStart);
 assert.ok(rejectUiStart >= 0 && rejectUiEnd > rejectUiStart, 'Reject UI method boundaries must be present.');
 const rejectUiMethod = manager.slice(rejectUiStart, rejectUiEnd);
 assert.match(rejectUiMethod, /await AdminDraftStore\.instance\.remove\(draft\.id\)/);
