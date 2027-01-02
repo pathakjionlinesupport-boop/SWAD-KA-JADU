@@ -77,6 +77,7 @@ if (!taskSnap.exists) {
   process.exit(0);
 }
 const task = taskSnap.data();
+console.log('GEMINI_TASK_SELECTED ' + JSON.stringify({id:taskId,title:String(task.title||'').slice(0,180),status:task.status,owner:task.owner}));
 const resumableWait = ['waiting-for-quota','waiting-for-secret','waiting-for-provider'].includes(task.agentWaitReason);
 if (!(task.status === 'running' || (task.status === 'blocked' && resumableWait)) ||
     task.owner !== 'Gemini' || task.permissionRequired === true) {

@@ -15,7 +15,7 @@ const db = getFirestore();
 // Read-only aggregates. Never emit record titles, IDs, owner notes or checkpoint contents.
 const snapshot = await db.collection('adminWorkRegistry')
   .select('title', 'status', 'evidence', 'duplicateGroupId', 'workGroupId', 'canonicalWorkId',
-    'owner', 'sourcePaths', 'permissionRequired', 'requiredRuleId', 'requiredRuleText', 'permissionPurpose', 'permissionRisk', 'permissionAlternative', 'agentSafeInstruction', 'id', 'updatedAt', 'createdAt', 'priority', 'sequence', 'order', 'sortOrder')
+    'owner', 'sourcePaths', 'permissionRequired', 'agentWaitReason', 'requiredRuleId', 'requiredRuleText', 'permissionPurpose', 'permissionRisk', 'permissionAlternative', 'agentSafeInstruction', 'id', 'updatedAt', 'createdAt', 'priority', 'sequence', 'order', 'sortOrder')
   .get();
 const millis = value => value && typeof value.toMillis === 'function' ? value.toMillis() : (value instanceof Date ? value.getTime() : 0);
 const records = snapshot.docs.map(doc => ({ id: doc.id, data: doc.data() }))
@@ -83,18 +83,23 @@ const totalRecords = records.length;
 const uniqueWorkGroups = groups.size;
 const duplicateRecordCandidates = totalRecords - uniqueWorkGroups;
 const invalidRecords = records.filter(invalidRecord).length;
-const statusCounts = { green: 0, yellow: 0, red: 0, waiting: 0 };
+const statusCounts = { green: 0, yellow: 0, red: 0, waiting: 0, permissionBlocked: 0, ordinaryBlocked: 0, partial: 0 };
 for (const {data:d} of groups.values()) {
   const status = String(d.status || 'pending');
   if (status === 'done' && typeof d.evidence === 'string' && d.evidence.trim()) statusCounts.green++;
   else if (status === 'running') statusCounts.yellow++;
-  else if (status === 'blocked') statusCounts.red++;
+  else if (status === 'blocked' && d.permissionRequired === true) { statusCounts.red++; statusCounts.permissionBlocked++; }
+  else if (status === 'blocked') { statusCounts.ordinaryBlocked++; statusCounts.waiting++; }
+  else if (status === 'partial') { statusCounts.partial++; statusCounts.waiting++; }
   else statusCounts.waiting++;
 }
 
 const counts = { totalRecords, uniqueWorkGroups, duplicateRecordCandidates, invalidRecords, ...statusCounts };
 console.log('ADMIN_WORK_REGISTRY_INTEGRITY ' + JSON.stringify({counts, invalidReasons}));
 
+const { selectFirstPendingGeminiTask } = await import('./select_first_pending_gemini_task.mjs');
+const firstTask = selectFirstPendingGeminiTask(records.map(({id,data}) => ({...data,id})));
+console.log('ADMIN_WORK_REGISTRY_FIRST_TASK ' + JSON.stringify(firstTask ? {id:firstTask.id,title:String(firstTask.title||'').slice(0,180)} : {id:null,title:null}));
 const lock = await db.doc('adminWorkRegistryControl/current').get();
 const active = lock.exists && lock.data()?.activeTaskIds && typeof lock.data().activeTaskIds === 'object'
   ? Object.values(lock.data().activeTaskIds) : [];
@@ -114,7 +119,8 @@ const execution = active.length === 0
     ? 'Active Task and latest checkpoint found; no verified Free Agent provider is configured, so no code execution was attempted.'
     : 'Active Task found but no checkpoint exists; safe execution is paused.';
 console.log('ADMIN_WORK_REGISTRY_MONITOR ' + JSON.stringify({
-  activeTaskCount: active.length, checkpointFound: checkpoint.found, execution
+  activeTaskCount: active.length, checkpointFound: checkpoint.found, execution,
+  permissionBlocked: statusCounts.permissionBlocked, ordinaryBlocked: statusCounts.ordinaryBlocked, partial: statusCounts.partial
 }));
 if (process.env.GITHUB_STEP_SUMMARY) {
   appendFileSync(process.env.GITHUB_STEP_SUMMARY,
