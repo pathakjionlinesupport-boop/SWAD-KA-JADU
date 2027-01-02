@@ -4,6 +4,7 @@ import {retryGeminiOperation,isRetryableGeminiFailure,isProtectedWorkStatus,isRe
 import {selectFirstPendingGeminiTask} from './select_first_pending_gemini_task.mjs';
 
 assert.equal(isRetryableGeminiFailure(Object.assign(new Error('service unavailable'),{status:503})),true);
+assert.equal(isRetryableGeminiFailure(Object.assign(new Error('rate limited'),{status:429})),true);
 assert.equal(isRetryableGeminiFailure(Object.assign(new Error('bad request'),{status:400})),false);
 assert.equal(isProtectedWorkStatus('running'),true);
 assert.equal(isProtectedWorkStatus('done'),true);
@@ -12,6 +13,7 @@ const allowed=['lib/services/admin_draft_store.dart','scripts/safe_task.mjs'];
 assert.equal(isRepairCandidate({id:'x',title:'T',details:'D',owner:'Gemini',status:'pending',permissionRequired:false,sourcePaths:['lib/services/admin_draft_store.dart'],agentSafeInstruction:'safe'},allowed),false);
 assert.equal(isRepairCandidate({id:'x',title:'T',details:'D',owner:'Gemini',status:'pending',permissionRequired:false,sourcePaths:[],agentSafeInstruction:''},allowed),true);
 assert.equal(isRepairCandidate({id:'x',title:'T',details:'D',owner:'Gemini',status:'pending',permissionRequired:true,sourcePaths:['lib/services/admin_draft_store.dart'],requiredRuleId:'RULE_DETAILS_MISSING'},allowed),true);
+assert.equal(isRepairCandidate({id:'waiting',title:'T',details:'D',owner:'Admin',status:'blocked',permissionRequired:false,agentWaitReason:'waiting-for-safe-instruction'},allowed),false);
 let calls=0;const delays=[];
 const result=await retryGeminiOperation(async()=>{calls++;if(calls<3)throw Object.assign(new Error('503'),{status:503});return 'ok'},{attempts:4,baseDelayMs:5,wait:async ms=>delays.push(ms)});
 assert.equal(result,'ok');assert.equal(calls,3);assert.deepEqual(delays,[5,10]);
@@ -24,4 +26,5 @@ const first=selectFirstPendingGeminiTask([
 assert.equal(first?.id,'good');
 const runnerSource=await readFile(new URL('./run_task_agent_failover.mjs',import.meta.url),'utf8');
 assert.match(runnerSource,/registry\.docs\.map\(\(doc\) => \(\{ \.\.\.doc\.data\(\), id: doc\.id \}\)\)/);
+assert.match(runnerSource,/GEMINI_TASK_SELECTED/);
 console.log('PASS: 503 retry/backoff, non-retryable handling, failed-batch isolation, corrupt duplicate-title skipping, first valid Gemini Task selection with canonical document IDs and running/done protection.');
