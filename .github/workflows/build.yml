@@ -761,6 +761,7 @@ jobs:
           PRECHECK_RESULTS: |
             sandbox=${{ needs.sandbox-gemini-task.result }}
             precheck_01=${{ steps.precheck_01.outcome }}
+            precheck_node_runtime=${{ steps.precheck_node_runtime.outcome }}
             precheck_02=${{ steps.precheck_02.outcome }}
             precheck_03=${{ steps.precheck_03.outcome }}
             precheck_04=${{ steps.precheck_04.outcome }}
