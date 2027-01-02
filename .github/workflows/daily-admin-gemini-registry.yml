@@ -147,12 +147,6 @@ jobs:
 
   registry-agent-runner:
     needs: registry-monitor
-    steps:
-      - name: Checkout Repository for the Agent runner
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
-          persist-credentials: false
     if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -160,6 +154,11 @@ jobs:
       group: seva-admin-registry-agent-runner
       cancel-in-progress: false
     steps:
+      - name: Checkout Repository for the Agent runner
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
       - uses: actions/cache@v4
         with:
           path: ~/.ollama/models

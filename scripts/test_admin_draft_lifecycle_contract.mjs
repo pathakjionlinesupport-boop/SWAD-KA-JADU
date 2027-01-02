@@ -13,6 +13,7 @@ const [workflow, monitor, store, chat, manager, orchestrator, cleaner] = await P
 ]);
 const runner = workflow.slice(workflow.indexOf('  registry-agent-runner:'), workflow.indexOf('  sandbox-gemini-task:'));
 assert.match(runner, /actions\/checkout@v4/);
+assert.equal((runner.match(/^    steps:/gm) || []).length, 1, 'Registry Agent Runner must have exactly one steps block.');
 assert.match(runner, /node scripts\/run_task_agent_failover\.mjs/);
 assert.match(monitor, /ADMIN_WORK_REGISTRY_INTEGRITY/);
 assert.match(monitor, /totalRecords/);
