@@ -91,7 +91,7 @@ assert.match(workflow, /contents: write/);
 assert.ok(workflow.includes('actions/checkout@v5'));
 assert.ok(workflow.includes('actions/setup-node@v6'));
 assert.ok(workflow.includes('actions/cache@v5'));
-assert.match(buildWorkflow, /TOTAL=\$\{?total\}? PASS=\$\{?len\(passed\)\}? FAIL=\$\{?len\(failures\)\}? SKIP=\$\{?len\(skipped\)\}? PASS_PERCENT=/);
+assert.match(buildWorkflow, /TOTAL=\{total\} PASS=\{len\(passed\)\} FAIL=\{len\(failures\)\} SKIP=\{len\(skipped\)\} PASS_PERCENT=/);
 assert.match(buildWorkflow, /percentage < 95\.0/);
 assert.match(buildWorkflow, /PREBUILD_AUDIT_PHASE: final/);
 console.log('PASS: Registry runner checkout, integrity counts, obsolete Build Draft cleanup, clean Chat session, and three-button Draft lifecycle contracts.');
