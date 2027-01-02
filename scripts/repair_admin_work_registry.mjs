@@ -90,7 +90,10 @@ async function applyAnswers(items,answers){
    failed.delete(item.id);completed.add(item.id);await saveProgress();continue;
   }
   if(answer.action==='keep_blocked'){
-   const realPermission = data.permissionRequired === true || answer.permissionRequired === true;
+   const answerHasVerifiedRule = answer.permissionRequired === true &&
+    typeof answer.requiredRuleId === 'string' && answer.requiredRuleId.trim() && answer.requiredRuleId !== 'ADMIN_REVIEW_REQUIRED' &&
+    ['requiredRuleText','permissionReason','permissionPurpose','permissionRisk','permissionAlternative'].every(key => typeof answer[key] === 'string' && answer[key].trim());
+   const realPermission = data.permissionRequired === true || answerHasVerifiedRule;
    const waitPatch = realPermission
     ? {owner:'Admin',status:protectedTask?data.status:'blocked',permissionRequired:true,...permissionSafeFallback(data),agentWaitReason:'waiting-for-admin'}
     : {owner:'Admin',status:protectedTask?data.status:'blocked',permissionRequired:false,agentWaitReason:'waiting-for-safe-instruction',reason:'Ordinary incomplete work; no permission rule was identified. Waiting for a safe instruction/path, not Admin permission.'};
@@ -103,7 +106,7 @@ async function applyAnswers(items,answers){
    details:String(answer.details||data.details||'').trim().slice(0,1200),
    owner:['Gemini','रजिया','Admin'].includes(answer.owner)?answer.owner:'Admin',
    priority:['high','medium','low'].includes(answer.priority)?answer.priority:(data.priority||'medium'),
-   permissionRequired:data.permissionRequired===true||answer.permissionRequired===true,
+   permissionRequired:data.permissionRequired===true||(answer.permissionRequired===true&&typeof answer.requiredRuleId==='string'&&answer.requiredRuleId.trim()&&answer.requiredRuleId!=='ADMIN_REVIEW_REQUIRED'&&['requiredRuleText','permissionReason','permissionPurpose','permissionRisk','permissionAlternative'].every(key=>typeof answer[key]==='string'&&answer[key].trim())),
    agentSafeInstruction:String(answer.agentSafeInstruction||'').trim().slice(0,1800),
    sourcePaths:Array.isArray(answer.sourcePaths)?[...new Set(answer.sourcePaths.filter(path=>allowed.includes(path)))].slice(0,20):[],
    updatedAt:FieldValue.serverTimestamp()
