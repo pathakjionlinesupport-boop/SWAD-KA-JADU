@@ -178,7 +178,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
           final files = (draft.actionPayload!['files'] as List).map((item) => Map<String, dynamic>.from(item as Map)).toList();
           final result = await OwnerSecurityService.instance.acceptGithubDraft(
             pin: pin.text.trim(), draftId: draft.id, title: draft.title, details: draft.details, files: files);
-          await AdminDraftStore.instance.update(draft.copyWith(status: 'github_pr_created'));
+          await AdminDraftStore.instance.remove(draft.id);
           await IntelligentDiaryService.instance.record(
             action: 'Admin approved GitHub code Draft',
             how: 'Smart Draft Box → PIN + fingerprint → GitHub PR creation workflow',

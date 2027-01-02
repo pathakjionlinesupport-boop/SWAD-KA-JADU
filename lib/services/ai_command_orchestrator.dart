@@ -30,7 +30,6 @@ class AiCommandOrchestrator {
   Future<AiDraftApplyResult> applyApprovedDraft(AdminDraft draft) async {
     final payload = draft.actionPayload;
     if (payload == null || payload.isEmpty) {
-      const reason = 'इस प्रस्ताव में कोई सत्यापित समर्थित Action नहीं है। कोई बदलाव लागू नहीं हुआ।';
       return const AiDraftApplyResult(
         success: false,
         message: 'BLOCKED: इस प्रस्ताव में कोई सत्यापित समर्थित Action नहीं है। कोई बदलाव लागू नहीं हुआ। समर्थित Actions: मौजूदा उत्पाद बदलाव, Category visibility, ग्राहक contact settings और आकार-सीमा के भीतर poster publish।',
@@ -524,6 +523,12 @@ ${original.details}
 यह केवल नया Draft है; कोई Action JSON या live बदलाव न बनाएँ।
 ''';
       final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
+      final review = await GeminiApiService.instance.sendTextOnlyMessage(
+        'आप स्वतंत्र Draft गुणवत्ता और सुरक्षा परीक्षक हैं। मूल Draft और नया प्रस्ताव तुलना करें। जाँचें कि नया विकल्प वास्तविक रूप से अलग है, केवल शब्द/क्रम बदलकर कॉपी नहीं है, मूल विषय पर है, कोई नया जोखिम/अनुमति bypass नहीं सुझाता, और लागू करने योग्य चरण/सत्यापन बताता है। केवल "PASS" से शुरू करके संक्षिप्त कारण दें या "FAIL" से शुरू करके कमी बताएँ।\nमूल Draft:\n${original.details}\nनया Draft:\n$answer',
+      );
+      if (!review.trim().toUpperCase().startsWith('PASS')) {
+        throw StateError('Gemini ने नया विकल्प स्वीकार नहीं किया: $review');
+      }
       final id = DateTime.now().microsecondsSinceEpoch.toString();
       if (isRuleBlocked) {
         if (taskId.isEmpty || answer.trim().length < 20) {
