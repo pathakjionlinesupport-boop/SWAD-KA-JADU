@@ -34,6 +34,24 @@ if (!Number.isSafeInteger(latestBuild) || latestBuild <= 0) {
 
 initializeApp({ credential: cert(account), projectId });
 const db = getFirestore();
+const historyCutoff = new Date();
+const expiredHistory = await db.collection('adminDraftActionHistory')
+  .where('expiresAt', '<=', historyCutoff).limit(200).get();
+if (!expiredHistory.empty) {
+  const historyBatch = db.batch();
+  for (const doc of expiredHistory.docs) historyBatch.delete(doc.ref);
+  await historyBatch.commit();
+}
+const historyOverCap = await db.collection('adminDraftActionHistory')
+  .orderBy('createdAt', 'desc').offset(100).limit(200).get();
+if (!historyOverCap.empty) {
+  const capBatch = db.batch();
+  for (const doc of historyOverCap.docs) capBatch.delete(doc.ref);
+  await capBatch.commit();
+}
+console.log('ADMIN_DRAFT_HISTORY_CLEANUP ' + JSON.stringify({
+  expiredRemoved: expiredHistory.size, overCapRemoved: historyOverCap.size, retainedMaximum: 100
+}));
 const snapshot = await db.collection('localAdminDrafts').get();
 const targetEvidence = [2127, 2129].map(runNumber => ({
   draftNumber: runNumber,

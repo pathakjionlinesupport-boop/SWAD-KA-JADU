@@ -60,6 +60,30 @@ class AdminDraftStore {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
   bool get _canUseCloud => FirebaseAuth.instance.currentUser?.emailVerified == true;
 
+  Future<void> recordDecision({required AdminDraft draft, required String action, required String reason}) async {
+    if (!{'accept','reject','second_option'}.contains(action)) throw ArgumentError('अमान्य Draft निर्णय।');
+    if (!_canUseCloud) return;
+    final now = DateTime.now().toUtc();
+    final title = draft.title.trim();
+    final shortReason = reason.trim();
+    await _db.collection('adminDraftActionHistory').add({
+      'taskName': title.substring(0, title.length.clamp(0, 180)),
+      'action': action,
+      'reason': shortReason.substring(0, shortReason.length.clamp(0, 240)),
+      'createdAt': Timestamp.fromDate(now),
+      'expiresAt': Timestamp.fromDate(now.add(retention)),
+    });
+  }
+
+  Future<List<Map<String, dynamic>>> recentDecisionHistory({int limit = 20}) async {
+    if (!_canUseCloud) return const [];
+    final snapshot = await _db.collection('adminDraftActionHistory')
+        .where('expiresAt', isGreaterThan: Timestamp.now())
+        .orderBy('expiresAt').limit(limit.clamp(1, 30)).get();
+    return snapshot.docs.map((doc) => Map<String, dynamic>.from(doc.data())).toList();
+  }
+
+
 
   Future<List<AdminTrashEntry>> _readTrash() async {
     final raw = await _storage.read(key: _trashKey);
@@ -120,7 +144,7 @@ class AdminDraftStore {
       }
       if (_canUseCloud) {
         final cloud = await _db.collection('localAdminDrafts').get();
-        final cloudDocs = cloud.docs.toList()
+        final cloudDocs = cloud.docs.where((doc) => doc.data()['status'] == 'pending').toList()
           ..sort((a, b) {
             final aTime = DateTime.tryParse((a.data()['createdAt'] ?? '').toString()) ??
                 DateTime.fromMillisecondsSinceEpoch(0);
@@ -181,24 +205,18 @@ class AdminDraftStore {
     }
   }
 
-  /// Removes a decided Draft from the active inbox and cloud source without
-  /// creating a Trash/audit copy. Decision outcomes are recorded by the caller.
+  /// Close a Draft without deleting its source record.
   Future<void> remove(String id) async {
     final raw = await _storage.read(key: _key);
     if (raw != null && raw.isNotEmpty) {
       final decoded = jsonDecode(raw) as List<dynamic>;
-      final remaining = decoded
-          .map((item) => AdminDraft.fromJson(item as Map<String, dynamic>))
-          .where((draft) => draft.id != id)
-          .toList();
-      await _storage.write(
-        key: _key,
-        value: jsonEncode(remaining.map((draft) => draft.toJson()).toList()),
-      );
+      final remaining = decoded.map((item) => AdminDraft.fromJson(item as Map<String, dynamic>))
+          .where((draft) => draft.id != id).toList();
+      await _storage.write(key: _key, value: jsonEncode(remaining.map((draft) => draft.toJson()).toList()));
     }
     if (_canUseCloud) {
       final ref = _db.collection('localAdminDrafts').doc(id);
-      if ((await ref.get()).exists) await ref.delete();
+      if ((await ref.get()).exists) await ref.update({'status': 'rejected'});
     }
   }
 

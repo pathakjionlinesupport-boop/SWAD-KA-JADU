@@ -285,6 +285,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
       // does not grant permission or start the task.
       final result = await AiCommandOrchestrator.instance.createAlternative(draft);
       if (result.success) {
+        await AdminDraftStore.instance.recordDecision(draft: draft, action: 'second_option', reason: 'Gemini ने स्वतंत्र वैकल्पिक Draft बनाया।');
         await AdminDraftStore.instance.remove(draft.id);
         await IntelligentDiaryService.instance.record(
           action: 'Alternative Draft generated',
@@ -301,6 +302,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
         );
         await _load();
       } else {
+        await AdminDraftStore.instance.recordDecision(draft: draft, action: 'second_option', reason: result.error ?? 'विकल्प नहीं बन सका; मूल Draft खुला रखा।');
         await IntelligentDiaryService.instance.record(
           action: 'Alternative Draft generation failed',
           how: 'Smart Draft Box → दूसरा विकल्प → Gemini',
@@ -337,7 +339,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Draft हटाएँ?'),
-        content: const Text('Reject करने पर Draft तुरंत हटेगा और कोई Trash/Reject रिकॉर्ड नहीं बनेगा।'),
+        content: const Text('Reject करने पर Draft सूची से हटेगा, काम/अनुमति बंद होगी और छोटा रिकॉर्ड अलग History में रहेगा।'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('रद्द')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Reject')),
@@ -354,11 +356,12 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
           'taskId': taskId,
         });
       }
+      await AdminDraftStore.instance.recordDecision(draft: draft, action: 'reject', reason: 'Admin ने Draft अस्वीकार किया; आगे का काम रोक दिया गया।');
       await AdminDraftStore.instance.remove(draft.id);
       await _load();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Draft हट गया। कोई Reject रिकॉर्ड नहीं बनाया गया।')),
+          const SnackBar(content: Text('Draft rejected: सूची से हटाया, काम बंद और रिकॉर्ड History में सुरक्षित।')),
         );
       }
     } catch (error) {

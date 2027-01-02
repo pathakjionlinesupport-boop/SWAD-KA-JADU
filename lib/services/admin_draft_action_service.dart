@@ -253,15 +253,13 @@ class AdminDraftActionService {
     final taskRef = _db.collection('adminWorkRegistry').doc(taskId);
     final controlRef = _db.collection('adminWorkRegistryControl').doc('current');
     final permissionRef = _db.collection('adminAiPermissions').doc('rule_$taskId');
-    final checkpoints = await taskRef.collection('checkpoints').get();
     await _db.runTransaction((tx) async {
       final taskSnap = await tx.get(taskRef);
       final controlSnap = await tx.get(controlRef);
       final permissionSnap = await tx.get(permissionRef);
       if (!taskSnap.exists) throw StateError('वही Task अब Registry में नहीं है।');
       final task = taskSnap.data()!;
-      if (task['permissionRequired'] != true ||
-          !{'pending','blocked'}.contains(task['status'])) {
+      if (task['permissionRequired'] != true || !{'pending','blocked'}.contains(task['status'])) {
         throw StateError('Task अब नियम-अनुमति की प्रतीक्षा में नहीं है।');
       }
       if (permissionSnap.exists && permissionSnap.data()?['taskId'] != taskId) {
@@ -269,18 +267,18 @@ class AdminDraftActionService {
       }
       final active = Map<String, dynamic>.from(controlSnap.data()?['activeTaskIds'] as Map? ?? {});
       active.removeWhere((key, value) => value == taskId);
-      for (final checkpoint in checkpoints.docs) {
-        tx.delete(checkpoint.reference);
+      if (permissionSnap.exists) {
+        tx.update(permissionRef, {'approved': false, 'decision': 'rejected',
+          'approvedAt': FieldValue.serverTimestamp(), 'approvedBy': user.uid});
       }
-      if (permissionSnap.exists) tx.delete(permissionRef);
-      tx.delete(taskRef);
-      tx.set(controlRef, {
-        'activeTaskIds': active,
-        'activeTaskId': FieldValue.delete(),
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      tx.set(controlRef, {'activeTaskIds': active, 'activeTaskId': FieldValue.delete(),
+        'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
+      tx.update(taskRef, {'status': 'cancelled', 'permissionRequired': false,
+        'fileOpen': false, 'agentWaitReason': FieldValue.delete(),
+        'reason': 'Admin ने नियम अनुमति अस्वीकार की; Task cancelled है। कोई काम आगे नहीं चलेगा।',
+        'updatedAt': FieldValue.serverTimestamp()});
     });
-    return ['Task $taskId रद्द हुआ; कोई अनुमति नहीं दी गई।'];
+    return ['Task $taskId rejected/cancelled; permission revoked; active lock cleared; records retained.'];
   }
 
   Future<List<String>> _addWorkRegistryTask(Map<String, dynamic> payload) async {
