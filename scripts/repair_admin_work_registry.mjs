@@ -55,7 +55,8 @@ for(const item of ordered){
 }
 const stats={scanned:all.length,repaired:0,discarded:0,duplicatesRemoved:0,blockedForAdmin:0,unresolved:0,retriedRequests:0,failedBatchIds:[],discardReasons:{},repairReasons:{},firstEligibleTask:null};
 for(const item of duplicates){
- const canonical=seen.get((String(item.d.duplicateGroupId||item.d.canonicalWorkId||'').trim()?'g:'+String(item.d.duplicateGroupId||item.d.canonicalWorkId).trim()+':':'exact:')+duplicateFingerprint(item));
+ const explicit=String(item.d.duplicateGroupId||item.d.workGroupId||item.d.canonicalWorkId||'').trim();
+ const canonical=seen.get((explicit?'g:'+explicit+':':'exact:')+duplicateFingerprint(item));
  await item.ref.delete();stats.duplicatesRemoved++;
  console.log('REGISTRY_DUPLICATE_REMOVED '+JSON.stringify({id:item.id,canonicalId:canonical?.id||null,reason:'Exact normalized title/details/sourcePaths/permission/instruction fingerprint; canonical record retained.'}));
 }
@@ -64,6 +65,16 @@ const control=await controlRef.get(),priorProgress=control.data()?.autoRepairPro
 const priorFailed=new Set(Array.isArray(priorProgress.failedIds)?priorProgress.failedIds:[]);
 const failed=new Set(),completed=new Set(Array.isArray(priorProgress.completedIds)?priorProgress.completedIds:[]);
 const candidates=remaining.filter(item=>priorFailed.has(item.id)||!completed.has(item.id)||isRepairCandidate({...item.d,id:item.id},allowed));
+const invalidCandidates=remaining.filter(item=>isRepairCandidate({...item.d,id:item.id},allowed));
+const invalidReason=d=>[
+ !String(d.title||'').trim()?'missing-title':'',!String(d.details||'').trim()?'missing-details':'',
+ !['pending','running','partial','done','blocked','cancelled'].includes(String(d.status||'pending'))?'invalid-status':'',
+ !['Gemini','रजिया','Admin'].includes(String(d.owner||'Admin'))?'invalid-owner':'',
+ d.owner==='Gemini'&&(!Array.isArray(d.sourcePaths)||!d.sourcePaths.length||d.sourcePaths.some(path=>!allowed.includes(path)))?'unsafe-or-missing-source-paths':'',
+ d.permissionRequired===true&&perm.some(key=>typeof d[key]!=='string'||!d[key].trim())?'incomplete-permission-details':'',
+ d.owner==='Gemini'&&d.permissionRequired!==true&&['pending','running'].includes(String(d.status||'pending'))&&(!String(d.agentSafeInstruction||'').trim()||String(d.agentSafeInstruction).length>2000)?'missing-safe-instruction':''
+].filter(Boolean);
+console.log('REGISTRY_INVALID_CANDIDATES '+JSON.stringify(invalidCandidates.map(item=>({id:item.id,reasons:invalidReason(item.d)}))));
 const saveProgress=()=>controlRef.set({autoRepairProgress:{completedIds:[...completed].slice(-1000),failedIds:[...failed],lastAttemptAt:FieldValue.serverTimestamp()},updatedAt:FieldValue.serverTimestamp()},{merge:true});
 const makeRows=items=>items.map(item=>({id:item.id,title:scrub(item.d.title),details:scrub(item.d.details),reason:scrub(item.d.reason),risk:scrub(item.d.risk),owner:item.d.owner,status:item.d.status,priority:item.d.priority,permissionRequired:item.d.permissionRequired,sourcePaths:item.d.sourcePaths||[],agentSafeInstruction:scrub(item.d.agentSafeInstruction),requiredRuleId:scrub(item.d.requiredRuleId),requiredRuleText:scrub(item.d.requiredRuleText),permissionPurpose:scrub(item.d.permissionPurpose),permissionRisk:scrub(item.d.permissionRisk),permissionAlternative:scrub(item.d.permissionAlternative)}));
 async function applyAnswers(items,answers){
