@@ -808,7 +808,8 @@ jobs:
           skipped = [(name, result) for name, result in rows if result == "skipped"]
           failures = [(name, result) for name, result in rows if result not in ("success", "skipped")]
           total = len(rows)
-          percentage = (len(passed) * 100.0 / total) if total else 0.0
+          evaluated = total - len(skipped)
+          percentage = (len(passed) * 100.0 / evaluated) if evaluated else 0.0
           print("FINAL PRE-BUILD VALIDATION REPORT")
           print(f"TOTAL={total} PASS={len(passed)} FAIL={len(failures)} SKIP={len(skipped)} PASS_PERCENT={percentage:.2f}%")
           for name, result in rows:
