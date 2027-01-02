@@ -1,7 +1,7 @@
 export function parseAdminAuditTasks(rawValue) {
   const raw = String(rawValue || '').trim();
   const repairMaskedDelimiters = (value) => {
-    if (!value.includes('***') || /[{}]/.test(value)) return value;
+    if (!value.includes('***')) return value;
     return value
       .replace(/\*\*\*(?=\s*"(?:tasks|title)"\s*:)/g, '{')
       .replace(/\*\*\*(?=\s*[,\]}])/g, '}')
