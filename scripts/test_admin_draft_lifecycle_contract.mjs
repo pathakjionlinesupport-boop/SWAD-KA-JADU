@@ -102,7 +102,7 @@ assert.match(historyReader, /limit/);
 assert.match(orchestrator, /recentDecisionHistory/);
 assert.doesNotMatch(actionService, /needsSandboxScope/);
 assert.match(agentRunner, /TASK_BRANCH_READY/);
-assert.match(agentRunner, /refs\/heads\/main/);
+assert.match(agentRunner, /git\/ref\/heads\/main/);
 assert.match(rules, /match \/adminDraftActionHistory/);
 assert.match(rules, /allow update, delete: if false/);
 assert.match(store, /recentDecisionHistory/);
