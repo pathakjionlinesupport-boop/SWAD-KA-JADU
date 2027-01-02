@@ -29,6 +29,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
       - name: Validate Admin Audit response parser (read-only fixtures)
         id: audit_parser
         continue-on-error: true
@@ -128,6 +131,9 @@ jobs:
         with:
           ref: ${{ github.ref }}
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
       - name: Read Admin-only Master Work List aggregates and latest checkpoint
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
@@ -149,7 +155,7 @@ jobs:
 
   registry-auto-repair:
     needs: registry-monitor
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
+    if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     concurrency:
@@ -162,13 +168,16 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24.12.0'
       - name: Install Registry repair dependencies
         run: npm install --no-save --package-lock=false firebase-admin
       - name: Validate repair contracts
         id: repair_contract
         continue-on-error: true
-        run: node scripts/test_admin_work_registry_auto_repair.mjs
+        run: |
+          node --version
+          node -e "const [a,b,c]=process.versions.node.split('.').map(Number);if(a<24||(a===24&&(b<12)))process.exit(1)"
+          node scripts/test_admin_work_registry_auto_repair.mjs
       - name: Repair the existing Master Work List in place with Gemini
         id: repair
         if: always() && steps.repair_contract.outcome == 'success'
@@ -196,7 +205,7 @@ jobs:
 
   registry-agent-runner:
     needs: [registry-monitor, registry-auto-repair]
-    if: always() && needs.registry-monitor.result == 'success' && needs.registry-auto-repair.result == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository))
+    if: always() && needs.registry-auto-repair.result == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     concurrency:
@@ -208,6 +217,9 @@ jobs:
         with:
           ref: ${{ github.ref }}
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
       - name: Install Agent Runner Firebase dependency
         run: npm install --no-save --package-lock=false firebase-admin
       - uses: actions/cache@v4
@@ -265,7 +277,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24.12.0'
       - name: Install Registry scope lookup dependency
         run: npm install --no-save --package-lock=false firebase-admin
       - name: Resolve the single Task with a completed worker proposal
@@ -419,6 +431,9 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
       - name: Retrieve the completed Build's actual GitHub Actions log
         env:
           GH_TOKEN: ${{ github.token }}

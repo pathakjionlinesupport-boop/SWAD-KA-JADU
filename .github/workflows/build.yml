@@ -46,6 +46,13 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Setup Node.js 24.12 for repository validation
+        id: precheck_node_runtime
+        continue-on-error: true
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+
       - name: Require exactly one declared reason for a Manual Build
         id: precheck_02
         continue-on-error: true
@@ -164,6 +171,8 @@ jobs:
           k=$?
           node scripts/test_cleanup_obsolete_build_drafts.mjs
           l=$?
+          node --check scripts/gemini_batch_recovery.mjs
+          m=$?
           node --check scripts/repair_admin_work_registry.mjs
           h=$?
           node --check scripts/test_admin_work_registry_auto_repair.mjs
@@ -180,7 +189,7 @@ jobs:
           e=$?
           node scripts/test_release_build_number_contract.mjs
           f=$?
-          test "$z" -eq 0 && test "$g" -eq 0 && test "$k" -eq 0 && test "$l" -eq 0 && test "$h" -eq 0 && test "$i" -eq 0 && test "$j" -eq 0 && test "$b" -eq 0 && test "$c" -eq 0 && test "$d" -eq 0 && test "$e" -eq 0 && test "$f" -eq 0 && test "$q" -eq 0
+          test "$z" -eq 0 && test "$g" -eq 0 && test "$k" -eq 0 && test "$l" -eq 0 && test "$m" -eq 0 && test "$h" -eq 0 && test "$i" -eq 0 && test "$j" -eq 0 && test "$b" -eq 0 && test "$c" -eq 0 && test "$d" -eq 0 && test "$e" -eq 0 && test "$f" -eq 0 && test "$q" -eq 0
       - name: Validate ordered Free Agent provider configuration
         id: precheck_11
         continue-on-error: true
@@ -752,6 +761,7 @@ jobs:
           PRECHECK_RESULTS: |
             sandbox=${{ needs.sandbox-gemini-task.result }}
             precheck_01=${{ steps.precheck_01.outcome }}
+            precheck_node_runtime=${{ steps.precheck_node_runtime.outcome }}
             precheck_02=${{ steps.precheck_02.outcome }}
             precheck_03=${{ steps.precheck_03.outcome }}
             precheck_04=${{ steps.precheck_04.outcome }}
@@ -960,7 +970,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24.12.0'
 
       - name: Configure Firebase service account
         env:
@@ -1030,7 +1040,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24.12.0'
 
       - name: Configure Firebase service account
         env:
@@ -1127,7 +1137,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24.12.0'
       - name: Install Firebase Admin for Task-scoped sandbox preparation
         run: npm install --no-save --package-lock=false firebase-admin
       - name: Run Gemini CLI only in the isolated approved-file Sandbox
@@ -1213,7 +1223,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24.12.0'
       - name: Finalize same Task after its single successful full APK Build
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}

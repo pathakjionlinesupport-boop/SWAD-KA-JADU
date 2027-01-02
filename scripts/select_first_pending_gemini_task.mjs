@@ -18,16 +18,13 @@ const workKey = (record) => {
 
 export function selectFirstPendingGeminiTask(records) {
   const newestFirst = [...records].sort((a, b) => timestamp(b.updatedAt) - timestamp(a.updatedAt));
-  const unique = new Map();
-  for (const record of newestFirst) {
-    const key = workKey(record);
-    if (!unique.has(key)) unique.set(key, record);
-  }
   const priorityRank = (value) => value === 'high' ? 0 : value === 'low' ? 2 : 1;
   const safePath = value => typeof value === 'string' &&
     /^(lib\/(services|models|screens|widgets)\/[a-z0-9_]+\.dart|test\/[a-z0-9_]+_test\.dart|scripts\/[a-z0-9_]+\.mjs)$/i.test(value) &&
     (value === 'lib/screens/admin_work_registry_screen.dart' || !/manual.?setting|admin.?work.?registry|registry|customer|private|credential|secret/i.test(value));
-  const eligible = [...unique.values()].filter((record) => {
+  // Filter malformed/ineligible entries before de-duplicating. Otherwise a newer
+  // broken record with the same title can hide a valid Gemini task indefinitely.
+  const eligibleCandidates = newestFirst.filter((record) => {
     if (record.owner !== 'Gemini') return false;
     const status = String(record.status || 'pending');
     const normalizedStatus = status === 'done' &&
@@ -43,6 +40,12 @@ export function selectFirstPendingGeminiTask(records) {
     return typeof record.agentSafeInstruction === 'string' &&
       record.agentSafeInstruction.trim().length > 0 && record.agentSafeInstruction.length <= 2000;
   });
+  const unique = new Map();
+  for (const record of eligibleCandidates) {
+    const key = workKey(record);
+    if (!unique.has(key)) unique.set(key, record);
+  }
+  const eligible = [...unique.values()];
   eligible.sort((a, b) => {
     const priority = priorityRank(a.priority || 'medium') - priorityRank(b.priority || 'medium');
     if (priority) return priority;

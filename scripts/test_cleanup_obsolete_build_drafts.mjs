@@ -18,6 +18,8 @@ assert.match(cleanupSource, /payload\.type\s*===\s*'record_build_failure'/);
 assert.match(cleanupSource, /failedBuild\s*<\s*latestBuild/);
 assert.match(cleanupSource, /readBuildFailureDraftFields/);
 assert.match(cleanupSource, /matchesBuildFailureRunNumber/);
+assert.match(cleanupSource, /doc\.id === String\(target\.draftNumber\)/);
+assert.match(cleanupSource, /matchedBy: matchesDocumentId \? 'document-id' : 'build-run-number'/);
 assert.match(cleanupSource, /Authorization:\s*'Bearer ' \+ token/);
 assert.match(cleanupSource, /await fetch\(url,/);
 assert.match(registryWorkflow, /GH_TOKEN:\s*\$\{\{\s*github\.token\s*\}\}/);
@@ -63,5 +65,5 @@ assert.equal(isObsoleteBuildFailureDraft(makeDraft(2297, 'current'), 2297), fals
 assert.equal(isObsoleteBuildFailureDraft(invalidDraft, 2297), false);
 assert.equal(isObsoleteBuildFailureDraft(makeDraft(2000, 'invalid-latest'), 0), false);
 
-console.log('PASS: publisher writes the real actionPayload.type and actionPayload.runNumber contract; cleanup reads current and both legacy layouts; SHA document IDs are never treated as Build numbers.');
+console.log('PASS: publisher writes the real actionPayload.type and actionPayload.runNumber contract; cleanup searches both exact Draft document IDs and current/legacy Build run-number fields; SHA IDs are never treated as Build numbers.');
 console.log('PASS: only pending, obsolete record_build_failure Drafts qualify for deletion; accepted, other-type, current and invalid records are retained.');
