@@ -51,6 +51,9 @@ assert.match(loadMethod, /if \(_canUseCloud\)[\s\S]*?collection\('localAdminDraf
 assert.doesNotMatch(loadMethod, /if \(raw == null \|\| raw\.isEmpty\) return \[\];/);
 assert.match(chat, /_historyArchivePrefix/);
 assert.match(chat, /_messages\.clear\(\)/);
+assert.match(chat, /_scheduleDailyClear\(\)/);
+assert.match(chat, /DateTime\(now\.year, now\.month, now\.day \+ 1\)/);
+assert.match(chat, /_dailyResetTimer\?\.cancel\(\)/);
 assert.match(chat, /_storage\.delete\(key: _historyKey\)/);
 assert.match(manager, /await AdminDraftStore\.instance\.remove\(draft\.id\)/);
 assert.match(manager, /कोई Reject रिकॉर्ड नहीं बनाया गया/);
