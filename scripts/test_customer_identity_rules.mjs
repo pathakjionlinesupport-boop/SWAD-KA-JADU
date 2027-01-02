@@ -124,7 +124,7 @@ try {
     filesChanged: ['lib/screens/admin_work_registry_screen.dart', 'firestore.rules'],
     testsPassed: ['firestore emulator checkpoint persistence'],
     testsFailed: [],
-    buildNumber: '2136',
+    buildNumber: 'test-build-number',
     buildStatus: 'success',
     lastError: '',
     currentAgent: 'Gemini',
