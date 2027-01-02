@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { makeRulePermissionDraft, selectFirstPendingGeminiTask } from './select_first_pending_gemini_task.mjs';
 
 const base = (id, extra = {}) => ({
-  id, owner: 'Gemini', status: 'pending', priority: 'medium',
+  id, owner: 'Gemini', status: 'pending', priority: 'medium', permissionRequired: false,
+  agentSafeInstruction: 'Inspect approved source paths, run focused tests, and report evidence without editing protected files.',
   title: 'Task ' + id, createdAt: 1000, updatedAt: 1000,
   sourcePaths: ['scripts/run_task_agent_failover.mjs'], ...extra
 });

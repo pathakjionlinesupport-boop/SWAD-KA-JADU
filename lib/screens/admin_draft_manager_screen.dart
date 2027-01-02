@@ -8,7 +8,6 @@ import 'package:flutter/services.dart';
 import '../services/admin_draft_store.dart';
 import '../services/admin_draft_action_service.dart';
 import '../services/trash_action_coordinator.dart';
-import '../services/firestore_trash_service.dart';
 import '../services/intelligent_diary_service.dart';
 import '../services/ai_command_orchestrator.dart' show AiCommandOrchestrator;
 import '../services/owner_security_service.dart';
