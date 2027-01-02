@@ -28,7 +28,7 @@ if (activeIds.length === 0 && !legacyActiveId) {
 
     // Use the same ordering and deduplication key as the existing Admin Work List.
     const registry = await tx.get(db.collection('adminWorkRegistry'));
-    const records = registry.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    const records = registry.docs.map((doc) => ({ ...doc.data(), id: doc.id }));
     const first = selectFirstPendingGeminiTask(records);
     if (!first) return { status: 'no-pending-gemini-task' };
 
