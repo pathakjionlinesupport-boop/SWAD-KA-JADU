@@ -361,8 +361,8 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
           'taskId': taskId,
         });
       }
-      await AdminDraftStore.instance.recordDecision(draft: draft, action: 'reject', reason: 'Admin ने Draft अस्वीकार किया; आगे का काम रोक दिया गया।');
       await AdminDraftStore.instance.remove(draft.id);
+      await AdminDraftStore.instance.recordDecision(draft: draft, action: 'reject', reason: 'Admin ने Draft अस्वीकार किया; आगे का काम रोक दिया गया।');
       await _load();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

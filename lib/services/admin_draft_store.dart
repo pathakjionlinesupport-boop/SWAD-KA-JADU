@@ -70,7 +70,7 @@ class AdminDraftStore {
       'taskName': title.substring(0, title.length.clamp(0, 180)),
       'action': action,
       'reason': shortReason.substring(0, shortReason.length.clamp(0, 240)),
-      'createdAt': Timestamp.fromDate(now),
+      'createdAt': FieldValue.serverTimestamp(),
       'expiresAt': Timestamp.fromDate(now.add(retention)),
     });
   }
