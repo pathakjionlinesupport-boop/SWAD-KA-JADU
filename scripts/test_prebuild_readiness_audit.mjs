@@ -4,22 +4,18 @@ import os from 'node:os';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { findDuplicateUiIdentities } from './audit_duplicate_ui.mjs';
+import { hasIncompletePlaceholder, hasConflictMarkers } from './prebuild_audit_helpers.mjs';
 
 const source = await readFile(new URL('./prebuild_readiness_audit.mjs', import.meta.url), 'utf8');
 assert.match(source, /existsWithExactCase/);
 assert.match(source, /conflict marker/);
 assert.match(source, /tracked\.filter/);
 assert.match(source, /process\.execPath, \['--check'/);
-assert.ok(source.includes("const placeholderMarkers = [['TODO', 'IMPLEMENT'].join('_'), ['Unimplemented', 'Error'].join('')];"), 'Placeholder detector must retain both incomplete-code markers.');
-assert.ok(source.includes('String.fromCharCode(92)'), 'Placeholder detector must build whitespace and parenthesis matchers without double escaping.');
-const slash = String.fromCharCode(92);
-const placeholderPattern = new RegExp([[ 'TODO', 'IMPLEMENT' ].join('_'), [ 'Unimplemented', 'Error' ].join('')].join('|') + slash + 's*' + slash + '(');
-const todoFixture = ['TODO', 'IMPLEMENT'].join('_');
-const unimplementedFixture = ['Unimplemented', 'Error'].join('') + '   ' + '(';
-const similarFixture = ['Unimplemented', 'Error'].join('') + 'ish';
-assert.match(todoFixture, placeholderPattern);
-assert.match(unimplementedFixture, placeholderPattern);
-assert.doesNotMatch(similarFixture, placeholderPattern);
+assert.equal(hasIncompletePlaceholder(['TODO', 'IMPLEMENT'].join('_')), true);
+assert.equal(hasIncompletePlaceholder(['Unimplemented', 'Error'].join('') + '   ('), true);
+assert.equal(hasIncompletePlaceholder(['Unimplemented', 'Error'].join('') + 'ish'), false);
+assert.equal(hasConflictMarkers('<<<<<<< HEAD\\nconflict\\n>>>>>>> branch'), true);
+assert.equal(hasConflictMarkers('ordinary source text'), false);
 const root = await mkdtemp(path.join(os.tmpdir(), 'duplicate-ui-audit-'));
 try {
   await mkdir(path.join(root, 'lib/screens'), { recursive: true });

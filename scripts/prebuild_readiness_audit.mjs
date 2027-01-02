@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { appendFile, readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { hasIncompletePlaceholder, hasConflictMarkers } from './prebuild_audit_helpers.mjs';
 
 const run = (args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const tracked = run(['ls-files']).split('\n').filter(Boolean);
@@ -69,13 +70,8 @@ for (const item of changed) {
   if (item.code.startsWith('D')) continue;
   const source = await readFile(item.file, 'utf8');
   if (!source.trim()) incomplete.push(item.file + ': खाली');
-  if (/^(<<<<<<<|=======|>>>>>>>)\s*$/m.test(source)) incomplete.push(item.file + ': conflict marker');
-  const placeholderMarkers = [['TODO', 'IMPLEMENT'].join('_'), ['Unimplemented', 'Error'].join('')];
-  const regexEscape = String.fromCharCode(92);
-  const placeholderPattern = new RegExp(
-    placeholderMarkers[0] + '|' + placeholderMarkers[1] + regexEscape + 's*' + regexEscape + '(',
-  );
-  if (placeholderPattern.test(source)) incomplete.push(item.file + ': incomplete placeholder');
+  if (hasConflictMarkers(source)) incomplete.push(item.file + ': conflict marker');
+  if (hasIncompletePlaceholder(source)) incomplete.push(item.file + ': incomplete placeholder');
   if (item.file.endsWith('.mjs')) {
     try { execFileSync(process.execPath, ['--check', item.file], { stdio: 'pipe' }); }
     catch { incomplete.push(item.file + ': node --check failed'); }
