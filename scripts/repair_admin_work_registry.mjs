@@ -126,11 +126,11 @@ async function processBatch(items){
  }
  await applyAnswers(items,answers);
 }
-const firstBefore=selectFirstPendingGeminiTask(all.map(item=>({id:item.id,...item.d})));
+const firstBefore=selectFirstPendingGeminiTask(all.map(item=>({...item.d,id:item.id})));
 if(firstBefore)stats.firstEligibleTask={id:firstBefore.id,title:String(firstBefore.title||'').slice(0,180)};
 for(let index=0;index<candidates.length;index+=2)await processBatch(candidates.slice(index,index+2));
 const after=await db.collection('adminWorkRegistry').get();
-const finalRecords=after.docs.map(doc=>({id:doc.id,...doc.data()}));
+const finalRecords=after.docs.map(doc=>({...doc.data(),id:doc.id}));
 const firstAfter=selectFirstPendingGeminiTask(finalRecords);
 if(firstAfter)stats.firstEligibleTask={id:firstAfter.id,title:String(firstAfter.title||'').slice(0,180)};
 const groups=new Set(finalRecords.map(data=>String(data.duplicateGroupId||data.workGroupId||data.canonicalWorkId||norm(data.title)||data.id)));
