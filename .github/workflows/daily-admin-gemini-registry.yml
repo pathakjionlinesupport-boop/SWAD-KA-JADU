@@ -157,6 +157,9 @@ jobs:
 
 
   sandbox-gemini-task:
+    concurrency:
+      group: seva-admin-gemini-sandbox
+      cancel-in-progress: false
     needs: registry-monitor
     if: always() && ((github.event_name == 'schedule' && needs.registry-monitor.result == 'success') || (github.event_name == 'workflow_dispatch' && github.ref_name == 'fix/rule27-work-registry-recovery') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'fix/rule27-work-registry-recovery' && github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest

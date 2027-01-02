@@ -31,7 +31,7 @@ const invalidReasons = {
 const validStatuses = new Set(['pending', 'running', 'partial', 'done', 'blocked', 'cancelled']);
 const validOwners = new Set(['Gemini', 'रजिया', 'Admin']);
 const normalizeTitle = value => String(value || '').toLowerCase()
-  .replace(/[^a-z0-9\u0900-\u097f]+/g, ' ').trim().replace(/\s+/g, ' ');
+  .replace(/[^a-z0-9\u0900-\u097f]+/g, ' ').trim();
 const invalidRecord = ({id, data:d}) => {
   const title = normalizeTitle(d.title);
   const status = String(d.status || 'pending');
@@ -47,7 +47,9 @@ for (const {id, data:d} of records) {
   const explicit = String(d.duplicateGroupId || d.workGroupId || d.canonicalWorkId || '').trim();
   const normalizedTitle = normalizeTitle(d.title);
   const key = explicit ? 'group:' + explicit : (normalizedTitle ? 'title:' + normalizedTitle : 'record:' + id);
-  groups.set(key, (groups.get(key) || 0) + 1);
+  const priorGroup = groups.get(key);
+  if (priorGroup) priorGroup.count++;
+  else groups.set(key, { count: 1, data: d });
   if (!normalizedTitle || /(?:^|\s)(?:lib|test|scripts|docs|cloudflare)\//i.test(String(d.title || ''))) invalidReasons.invalidTitle++;
   const status = String(d.status || 'pending');
   if (!validStatuses.has(status)) invalidReasons.invalidStatus++;
@@ -62,6 +64,14 @@ const totalRecords = records.length;
 const uniqueWorkGroups = groups.size;
 const duplicateRecordCandidates = totalRecords - uniqueWorkGroups;
 const invalidRecords = records.filter(invalidRecord).length;
+const statusCounts = { green: 0, yellow: 0, red: 0, waiting: 0 };
+for (const {data:d} of groups.values()) {
+  const status = String(d.status || 'pending');
+  if (status === 'done' && typeof d.evidence === 'string' && d.evidence.trim()) statusCounts.green++;
+  else if (status === 'running') statusCounts.yellow++;
+  else if (status === 'blocked') statusCounts.red++;
+  else statusCounts.waiting++;
+}
 
 const lock = await db.doc('adminWorkRegistryControl/current').get();
 const active = lock.exists && lock.data()?.activeTaskIds && typeof lock.data().activeTaskIds === 'object'
@@ -76,7 +86,7 @@ if (active.length === 1 && typeof active[0] === 'string') {
     checkpoint = { found: true, sequence: Number(d.sequence) || 0, buildStatus: String(d.buildStatus || 'unknown') };
   }
 }
-const counts = { totalRecords, uniqueWorkGroups, duplicateRecordCandidates, invalidRecords };
+const counts = { totalRecords, uniqueWorkGroups, duplicateRecordCandidates, invalidRecords, ...statusCounts };
 const execution = active.length === 0
   ? 'No active Task; monitoring only.'
   : checkpoint.found
@@ -94,7 +104,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
     '| Work groups (app की मौजूदा dedupe key) | ' + uniqueWorkGroups + ' |\n' +
     '| Duplicate candidates | ' + duplicateRecordCandidates + ' |\n' +
     '| गलत/अधूरे रिकॉर्ड | ' + invalidRecords + ' |\n' +
-    '\n39-item report list comparison: exact original 39-item source is not present in the repository; no replacement list was created and no inferred matching was performed.\n' +
+    '\n39-item report list comparison: not evaluated because the exact canonical 39-item source was not available to this run; no replacement list was created and no inferred matching was performed.\n' +
     '\nInvalid record breakdown: ' + JSON.stringify(invalidReasons) + '\n'
   );
 }
