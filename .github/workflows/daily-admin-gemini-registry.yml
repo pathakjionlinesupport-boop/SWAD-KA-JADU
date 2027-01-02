@@ -176,6 +176,13 @@ jobs:
           FIREBASE_PROJECT_ID: swad-ka-jadu
           GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}
         run: node scripts/repair_admin_work_registry.mjs
+      - name: Read fresh post-repair Master Work List counts
+        if: always()
+        continue-on-error: true
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+          FIREBASE_PROJECT_ID: swad-ka-jadu
+        run: node scripts/report_admin_work_registry_status.mjs
       - name: Aggregate Registry repair checks
         if: always()
         env:

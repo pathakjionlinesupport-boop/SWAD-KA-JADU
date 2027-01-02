@@ -43,7 +43,7 @@ for(let i=0;i<todo.length;i+=5){
  }}
 const after=await db.collection('adminWorkRegistry').get(),records=after.docs.map(x=>({id:x.id,...x.data()}));
 const valid=records.filter(d=>d.owner==='Gemini'&&d.status==='pending'&&typeof d.permissionRequired==='boolean'&&Array.isArray(d.sourcePaths)&&d.sourcePaths.length&&d.sourcePaths.every(p=>allowed.includes(p))&&String(d.agentSafeInstruction||'').trim()&&(!d.permissionRequired||perm.every(k=>String(d[k]||'').trim())));
-valid.sort((a,b)=>({high:0,medium:1,low:2}[a.priority||'medium']-({high:0,medium:1,low:2}[b.priority||'medium'])||(Number(a.sequence||a.order||a.sortOrder||0)-Number(b.sequence||b.order||b.sortOrder||0)));
+valid.sort((a,b)=>{const rank={high:0,medium:1,low:2};return (rank[a.priority||'medium']??1)-(rank[b.priority||'medium']??1)||(Number(a.sequence||a.order||a.sortOrder||0)-Number(b.sequence||b.order||b.sortOrder||0));});
 if(valid[0])stats.firstGeminiTask={id:valid[0].id,title:String(valid[0].title||'').slice(0,180),permissionRequired:valid[0].permissionRequired,sourcePaths:valid[0].sourcePaths};
 stats.final={total:records.length,invalid:records.filter(d=>!d.title||!d.details||!String(d.agentSafeInstruction||'').trim()||!Array.isArray(d.sourcePaths)||!d.sourcePaths.length||typeof d.permissionRequired!=='boolean'||(d.permissionRequired&&!perm.every(k=>String(d[k]||'').trim()))).length,pending:records.filter(d=>d.status==='pending').length};
 await db.doc('adminWorkRegistryControl/current').set({lastAutoRepairAt:FieldValue.serverTimestamp(),lastAutoRepairStats:stats,updatedAt:FieldValue.serverTimestamp()},{merge:true});
