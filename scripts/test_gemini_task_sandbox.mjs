@@ -102,8 +102,8 @@ try {
 assert.match(buildWorkflow, /needs: sandbox-gemini-task/);
 assert.match(buildWorkflow, /cancel-in-progress: false/);
 const workflowNames = await readdir(new URL('../.github/workflows/', import.meta.url));
-const workflowSources = await Promise.all(workflowNames.filter(name => /\\.ya?ml$/i.test(name)).map(name => readSource(new URL('../.github/workflows/' + name, import.meta.url))));
-const allWorkflowText = workflowSources.join('\\n');
+const workflowSources = await Promise.all(workflowNames.filter(name => /\.ya?ml$/i.test(name)).map(name => readSource(new URL('../.github/workflows/' + name, import.meta.url))));
+const allWorkflowText = workflowSources.join('\n');
 assertNoNode20Runtime(allWorkflowText);
 assertActionMajorAtLeast(allWorkflowText, 'actions/checkout', 5);
 assertActionMajorAtLeast(allWorkflowText, 'actions/setup-node', 6);

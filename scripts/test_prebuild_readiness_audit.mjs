@@ -8,7 +8,7 @@ import { findDuplicateUiIdentities } from './audit_duplicate_ui.mjs';
 const source = await readFile(new URL('./prebuild_readiness_audit.mjs', import.meta.url), 'utf8');
 assert.match(source, /existsWithExactCase/);
 assert.match(source, /conflict marker/);
-assert.match(source, /javascriptFiles/);
+assert.match(source, /tracked\.filter/);
 assert.match(source, /process\.execPath, \['--check'/);
 assert.ok(source.includes("const placeholderMarkers = [['TODO', 'IMPLEMENT'].join('_'), ['Unimplemented', 'Error'].join('')];"), 'Placeholder detector must retain both incomplete-code markers.');
 assert.ok(source.includes('String.fromCharCode(92)'), 'Placeholder detector must build whitespace and parenthesis matchers without double escaping.');
