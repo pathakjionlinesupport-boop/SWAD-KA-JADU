@@ -78,7 +78,7 @@ const result = {
   latestSuccessfulMainBuild: latestBuild,
   obsoleteBuildFailureDraftsRemoved: removed,
   retainedUnverifiedOrCurrentBuildFailureDrafts: kept,
-  targetDrafts2127And2129: ['2127', '2129'].map(id => targetEvidence.find(x => x.draftNumber === id || x.documentId === id) || { draftNumber: id, found: false, deleted: false, reason: 'No matching record in localAdminDrafts' }),
+  targetDrafts2127And2129: ['2127', '2129'].map(id => targetEvidence.find(x => String(x.draftNumber).replace(/^#/, '').trim() === id || x.documentId === id) || { draftNumber: id, found: false, deleted: false, reason: 'No matching record in localAdminDrafts' }),
 };
 console.log('OBSOLETE_BUILD_DRAFT_CLEANUP ' + JSON.stringify(result));
 if (process.env.GITHUB_STEP_SUMMARY) {
