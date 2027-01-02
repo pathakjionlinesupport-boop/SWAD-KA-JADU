@@ -15,7 +15,7 @@ const db = getFirestore();
 // Read-only aggregates. Never emit record titles, IDs, owner notes or checkpoint contents.
 const snapshot = await db.collection('adminWorkRegistry')
   .select('title', 'status', 'evidence', 'duplicateGroupId', 'workGroupId', 'canonicalWorkId',
-    'owner', 'sourcePaths', 'permissionRequired', 'id', 'updatedAt', 'createdAt', 'priority', 'sequence', 'order', 'sortOrder')
+    'owner', 'sourcePaths', 'permissionRequired', 'requiredRuleId', 'requiredRuleText', 'permissionPurpose', 'permissionRisk', 'permissionAlternative', 'agentSafeInstruction', 'id', 'updatedAt', 'createdAt', 'priority', 'sequence', 'order', 'sortOrder')
   .get();
 const millis = value => value && typeof value.toMillis === 'function' ? value.toMillis() : (value instanceof Date ? value.getTime() : 0);
 const records = snapshot.docs.map(doc => ({ id: doc.id, data: doc.data() }))
@@ -26,6 +26,8 @@ const invalidReasons = {
   invalidStatus: 0,
   invalidOwner: 0,
   invalidSourcePaths: 0,
+  missingPermissionDetails: 0,
+  missingAgentInstruction: 0,
   invalidPermissionFlag: 0,
   completedWithoutEvidence: 0,
   mismatchedDocumentId: 0
@@ -34,13 +36,25 @@ const validStatuses = new Set(['pending', 'running', 'partial', 'done', 'blocked
 const validOwners = new Set(['Gemini', 'रजिया', 'Admin']);
 const normalizeTitle = value => String(value || '').toLowerCase()
   .replace(/[^a-z0-9\u0900-\u097f]+/g, ' ').trim();
+const safeAgentPath = value => typeof value === 'string' &&
+  /^(lib\/(services|models|screens|widgets)\/[a-z0-9_]+\.dart|test\/[a-z0-9_]+_test\.dart|scripts\/[a-z0-9_]+\.mjs)$/i.test(value) &&
+  (value === 'lib/screens/admin_work_registry_screen.dart' || !/manual.?setting|admin.?work.?registry|registry|customer|private|credential|secret/i.test(value));
+const missingPermissionDetails = d => d.permissionRequired === true &&
+  (['requiredRuleId', 'requiredRuleText', 'permissionPurpose', 'permissionRisk', 'permissionAlternative']
+    .some(key => typeof d[key] !== 'string' || !d[key].trim()) || d.requiredRuleId === 'RULE_DETAILS_MISSING');
 const invalidRecord = ({id, data:d}) => {
   const title = normalizeTitle(d.title);
   const status = String(d.status || 'pending');
   const owner = String(d.owner || 'Admin');
+  const permissionRequired = d.permissionRequired === true;
+  const invalidPaths = owner === 'Gemini' &&
+    (!Array.isArray(d.sourcePaths) || !d.sourcePaths.length || d.sourcePaths.some(p => !safeAgentPath(p)));
+  const missingInstruction = owner === 'Gemini' && !permissionRequired &&
+    ['pending', 'running', 'blocked'].includes(status) &&
+    (typeof d.agentSafeInstruction !== 'string' || !d.agentSafeInstruction.trim() || d.agentSafeInstruction.length > 2000);
   return !title || /(?:^|\s)(?:lib|test|scripts|docs|cloudflare)\//i.test(String(d.title || '')) ||
-    !validStatuses.has(status) || !validOwners.has(owner) ||
-    (owner === 'Gemini' && (!Array.isArray(d.sourcePaths) || !d.sourcePaths.length || d.sourcePaths.some(p => typeof p !== 'string' || !p.trim()))) ||
+    !validStatuses.has(status) || !validOwners.has(owner) || invalidPaths || missingPermissionDetails(d) ||
+    missingInstruction ||
     (Object.hasOwn(d, 'permissionRequired') && typeof d.permissionRequired !== 'boolean') ||
     (status === 'done' && (typeof d.evidence !== 'string' || !d.evidence.trim())) ||
     (typeof d.id === 'string' && d.id && d.id !== id);
@@ -57,7 +71,10 @@ for (const {id, data:d} of records) {
   if (!validStatuses.has(status)) invalidReasons.invalidStatus++;
   const owner = String(d.owner || 'Admin');
   if (!validOwners.has(owner)) invalidReasons.invalidOwner++;
-  if (owner === 'Gemini' && (!Array.isArray(d.sourcePaths) || !d.sourcePaths.length || d.sourcePaths.some(p => typeof p !== 'string' || !p.trim()))) invalidReasons.invalidSourcePaths++;
+  if (owner === 'Gemini' && (!Array.isArray(d.sourcePaths) || !d.sourcePaths.length || d.sourcePaths.some(p => !safeAgentPath(p)))) invalidReasons.invalidSourcePaths++;
+  if (missingPermissionDetails(d)) invalidReasons.missingPermissionDetails++;
+  if (owner === 'Gemini' && d.permissionRequired !== true && ['pending', 'running', 'blocked'].includes(status) &&
+      (typeof d.agentSafeInstruction !== 'string' || !d.agentSafeInstruction.trim() || d.agentSafeInstruction.length > 2000)) invalidReasons.missingAgentInstruction++;
   if (Object.hasOwn(d, 'permissionRequired') && typeof d.permissionRequired !== 'boolean') invalidReasons.invalidPermissionFlag++;
   if (status === 'done' && (typeof d.evidence !== 'string' || !d.evidence.trim())) invalidReasons.completedWithoutEvidence++;
   if (typeof d.id === 'string' && d.id && d.id !== id) invalidReasons.mismatchedDocumentId++;
