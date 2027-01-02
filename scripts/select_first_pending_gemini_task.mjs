@@ -24,12 +24,24 @@ export function selectFirstPendingGeminiTask(records) {
     if (!unique.has(key)) unique.set(key, record);
   }
   const priorityRank = (value) => value === 'high' ? 0 : value === 'low' ? 2 : 1;
+  const safePath = value => typeof value === 'string' &&
+    /^(lib\/(services|models|screens|widgets)\/[a-z0-9_]+\.dart|test\/[a-z0-9_]+_test\.dart|scripts\/[a-z0-9_]+\.mjs)$/i.test(value) &&
+    (value === 'lib/screens/admin_work_registry_screen.dart' || !/manual.?setting|admin.?work.?registry|registry|customer|private|credential|secret/i.test(value));
   const eligible = [...unique.values()].filter((record) => {
     if (record.owner !== 'Gemini') return false;
     const status = String(record.status || 'pending');
     const normalizedStatus = status === 'done' &&
       (typeof record.evidence !== 'string' || !record.evidence.trim()) ? 'pending' : status;
-    return normalizedStatus === 'pending';
+    if (normalizedStatus !== 'pending' || typeof record.permissionRequired !== 'boolean') return false;
+    if (!Array.isArray(record.sourcePaths) || !record.sourcePaths.length || record.sourcePaths.length > 30 ||
+        record.sourcePaths.some(path => !safePath(path))) return false;
+    if (record.permissionRequired) {
+      return ['requiredRuleId','requiredRuleText','permissionReason','permissionPurpose','permissionRisk','permissionAlternative']
+        .every(key => typeof record[key] === 'string' && record[key].trim()) &&
+        record.requiredRuleId !== 'RULE_DETAILS_MISSING';
+    }
+    return typeof record.agentSafeInstruction === 'string' &&
+      record.agentSafeInstruction.trim().length > 0 && record.agentSafeInstruction.length <= 2000;
   });
   eligible.sort((a, b) => {
     const priority = priorityRank(a.priority || 'medium') - priorityRank(b.priority || 'medium');

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { makeRulePermissionDraft, selectFirstPendingGeminiTask } from './select_first_pending_gemini_task.mjs';
 
 const base = (id, extra = {}) => ({
-  id, owner: 'Gemini', status: 'pending', priority: 'medium',
+  id, owner: 'Gemini', status: 'pending', priority: 'medium', permissionRequired: false,
+  agentSafeInstruction: 'Inspect approved source paths, run focused tests, and report evidence without editing protected files.',
   title: 'Task ' + id, createdAt: 1000, updatedAt: 1000,
   sourcePaths: ['scripts/run_task_agent_failover.mjs'], ...extra
 });
@@ -46,5 +47,14 @@ assert.equal(draft.actionPayload.type, 'approve_rule_block_permission');
 assert.equal(draft.actionPayload.taskId, permissionTask.id);
 assert.equal(draft.actionPayload.ruleId, 'RULE_27');
 assert.equal(draft.actionPayload.alternative, 'Find a no-permission safe route.');
+
+const noInstruction = base('no-instruction', { permissionRequired: false, agentSafeInstruction: '' });
+assert.equal(selectFirstPendingGeminiTask([noInstruction]), null);
+const unsafePath = base('unsafe-path', { permissionRequired: false, agentSafeInstruction: 'Inspect and test the approved existing code safely.', sourcePaths: ['../../secret.json'] });
+assert.equal(selectFirstPendingGeminiTask([unsafePath]), null);
+const missingRule = base('missing-rule', { permissionRequired: true, requiredRuleId: 'RULE_DETAILS_MISSING', requiredRuleText: '', permissionReason: '', permissionPurpose: '', permissionRisk: '', permissionAlternative: '' });
+assert.equal(selectFirstPendingGeminiTask([missingRule]), null);
+const completeRule = base('complete-rule', { permissionRequired: true, requiredRuleId: 'RULE_27', requiredRuleText: 'Exact rule text.', permissionReason: 'Reason given.', permissionPurpose: 'Purpose given.', permissionRisk: 'Risk given.', permissionAlternative: 'Alternative given.' });
+assert.equal(selectFirstPendingGeminiTask([completeRule])?.id, 'complete-rule');
 
 process.stdout.write('PASS: first pending Gemini task selection, app-equivalent ordering/deduplication, and existing three-way permission Draft payload.\n');

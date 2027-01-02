@@ -37,13 +37,31 @@ class AiCommandOrchestrator {
     }
     try {
       final actions = await AdminDraftActionService.instance.apply(payload);
+      final evidence = actions.join('\n');
+      var geminiCheck = 'Gemini post-check उपलब्ध नहीं हुआ।';
+      try {
+        geminiCheck = await GeminiApiService.instance.sendTextOnlyMessage(
+          'आप Admin action के post-action verifier हैं। केवल नीचे दिए वास्तविक action परिणाम/Firestore read-back evidence की जाँच करें। कोई नया action न करें। यदि evidence स्पष्ट रूप से पुष्टि करता है तो "सत्यापित" लिखें; यदि अधूरा/असफल है तो "असत्यापित" और सटीक कारण लिखें। अनुमान न लगाएँ।\nDraft: ${draft.title}\nAction evidence:\n$evidence',
+        );
+      } catch (verificationError) {
+        geminiCheck = 'Gemini जाँच पूरी नहीं हुई: $verificationError';
+      }
       return AiDraftApplyResult(
         success: true,
-        message: 'बदलाव लागू हुआ और Firestore से दोबारा पढ़कर सत्यापित किया गया।',
+        message: 'Action service ने लागू करके read-back दिया। Gemini post-check: $geminiCheck',
         appliedActions: actions,
       );
     } catch (error) {
-      return AiDraftApplyResult(success: false, message: 'कार्रवाई लागू/सत्यापित नहीं हुई: $error');
+      var explanation = 'कार्रवाई लागू/सत्यापित नहीं हुई: $error';
+      try {
+        final geminiReason = await GeminiApiService.instance.sendTextOnlyMessage(
+          'आप Admin action failure verifier हैं। नीचे के error को सरल हिंदी में समझाएँ। कोई workaround लागू न करें, अनुमान न लगाएँ; error में जो स्पष्ट है वही कारण बताएँ और क्या जानकारी/शर्त पूरी नहीं हुई वह बताएँ।\nDraft: ${draft.title}\nError: $error',
+        );
+        explanation = '$explanation\nGemini का कारण: $geminiReason';
+      } catch (verificationError) {
+        explanation = '$explanation\nGemini कारण-जाँच उपलब्ध नहीं: $verificationError';
+      }
+      return AiDraftApplyResult(success: false, message: explanation);
     }
   }
 
@@ -482,7 +500,8 @@ Payment/UTR verification, booking accept/reject, provider assignment, matching a
   Future<AiAgentRunResult> createAlternative(AdminDraft original) async {
     final agentName = original.agentName ?? 'Intelligent';
     try {
-      final isRuleBlocked = original.actionPayload?['type'] == 'approve_rule_block_permission';
+      final isRuleBlocked = original.actionPayload?['type'] == 'approve_rule_block_permission' ||
+          original.actionPayload?['type'] == 'apply_rule_block_alternative';
       final taskId = (original.actionPayload?['taskId'] ?? '').toString();
       final prompt = isRuleBlocked
           ? '''
@@ -505,34 +524,42 @@ ${original.details}
 यह केवल नया Draft है; कोई Action JSON या live बदलाव न बनाएँ।
 ''';
       final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
+      final review = await GeminiApiService.instance.sendTextOnlyMessage(
+        'आप स्वतंत्र Draft गुणवत्ता और सुरक्षा परीक्षक हैं। मूल Draft और नया प्रस्ताव तुलना करें। जाँचें कि नया विकल्प वास्तविक रूप से अलग है, केवल शब्द/क्रम बदलकर कॉपी नहीं है, मूल विषय पर है, कोई नया जोखिम/अनुमति bypass नहीं सुझाता, और लागू करने योग्य चरण/सत्यापन बताता है। केवल "PASS" से शुरू करके संक्षिप्त कारण दें या "FAIL" से शुरू करके कमी बताएँ।\nमूल Draft:\n${original.details}\nनया Draft:\n$answer',
+      );
+      if (!review.trim().toUpperCase().startsWith('PASS')) {
+        throw StateError('Gemini ने नया विकल्प स्वीकार नहीं किया: $review');
+      }
+      final id = DateTime.now().microsecondsSinceEpoch.toString();
       if (isRuleBlocked) {
         if (taskId.isEmpty || answer.trim().length < 20) {
           throw StateError('उसी Task का सुरक्षित वैकल्पिक तरीका तैयार नहीं हुआ।');
         }
-        await AdminDraftStore.instance.update(AdminDraft(
-          id: original.id,
-          title: 'दूसरा विकल्प — ${original.title}',
-          details: '${answer.trim()}\\n\\nTask ID: $taskId\\n\\nयह विकल्प नियम की अनुमति नहीं माँगता। Accept करने पर केवल यही वैकल्पिक तरीका उसी Task में लागू होगा।',
+        final alternative = answer.trim().length > 3000
+            ? answer.trim().substring(0, 3000)
+            : answer.trim();
+        await AdminDraftStore.instance.add(AdminDraft(
+          id: id,
+          title: 'बिना अनुमति विकल्प — ${original.title}',
+          details: '${answer.trim()}\n\nTask ID: $taskId\n\nयह विकल्प नियम की अनुमति नहीं माँगता। इसे Accept करने से पहले Admin की मंजूरी आवश्यक है।',
           category: original.category,
           cost: '0',
           costType: 'मुफ्त',
-          createdAt: original.createdAt,
+          createdAt: DateTime.now(),
           status: 'pending',
           sourceCommandId: original.sourceCommandId,
           agentName: '$agentName · बिना अनुमति विकल्प',
-          variantOfDraftId: original.variantOfDraftId,
+          variantOfDraftId: original.id,
           actionPayload: {
             'type': 'apply_rule_block_alternative',
             'taskId': taskId,
-            'alternative': answer.trim().length > 3000
-                ? answer.trim().substring(0, 3000)
-                : answer.trim(),
+            'alternative': alternative,
           },
         ));
-        return AiAgentRunResult(agentName: agentName, success: true, draftId: original.id,
-          summary: 'उसी Draft कार्ड में बिना अनुमति वाला विकल्प रखा गया; कोई नई कार्ड-कॉपी नहीं बनी।');
+        return AiAgentRunResult(agentName: agentName, success: true, draftId: id,
+          summary: 'बिना अनुमति वाला नया child Draft बनाया गया; Task अभी शुरू नहीं हुआ।');
       }
-      final id = DateTime.now().microsecondsSinceEpoch.toString();
+
       await AdminDraftStore.instance.add(AdminDraft(
         id: id,
         title: 'AI का नया विकल्प — ${original.title}',

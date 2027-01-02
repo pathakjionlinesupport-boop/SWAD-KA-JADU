@@ -100,9 +100,8 @@ class AdminDraftStore {
   Future<List<AdminDraft>> load() async {
     await purgeExpired();
     final raw = await _storage.read(key: _key);
-    if (raw == null || raw.isEmpty) return [];
     try {
-      final decoded = jsonDecode(raw) as List<dynamic>;
+      final decoded = raw == null || raw.isEmpty ? <dynamic>[] : jsonDecode(raw) as List<dynamic>;
       final allDrafts = decoded.map((item) => AdminDraft.fromJson(item as Map<String, dynamic>)).toList();
       // Migrate old rejected records into Trash rather than permanently dropping them.
       final rejected = allDrafts.where((draft) => draft.status == 'rejected').toList();
@@ -179,6 +178,27 @@ class AdminDraftStore {
     if (_canUseCloud) {
       final ref = _db.collection('localAdminDrafts').doc(updated.id);
       if ((await ref.get()).exists) await ref.update({'status': updated.status});
+    }
+  }
+
+  /// Removes a decided Draft from the active inbox and cloud source without
+  /// creating a Trash/audit copy. Decision outcomes are recorded by the caller.
+  Future<void> remove(String id) async {
+    final raw = await _storage.read(key: _key);
+    if (raw != null && raw.isNotEmpty) {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      final remaining = decoded
+          .map((item) => AdminDraft.fromJson(item as Map<String, dynamic>))
+          .where((draft) => draft.id != id)
+          .toList();
+      await _storage.write(
+        key: _key,
+        value: jsonEncode(remaining.map((draft) => draft.toJson()).toList()),
+      );
+    }
+    if (_canUseCloud) {
+      final ref = _db.collection('localAdminDrafts').doc(id);
+      if ((await ref.get()).exists) await ref.delete();
     }
   }
 
