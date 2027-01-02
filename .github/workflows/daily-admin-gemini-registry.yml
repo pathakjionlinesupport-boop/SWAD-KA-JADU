@@ -35,6 +35,7 @@ jobs:
         run: node scripts/test_admin_audit_task_parser.mjs
 
       - uses: actions/cache@v4
+        continue-on-error: true
         with:
           path: ${{ runner.temp }}/repo-inventory
           key: repo-inventory-${{ github.repository }}-${{ github.ref_name }}-${{ github.sha }}
@@ -42,6 +43,8 @@ jobs:
             repo-inventory-${{ github.repository }}-${{ github.ref_name }}-
 
       - name: Update saved incremental repository inventory
+        id: repo_inventory
+        continue-on-error: true
         env:
           REPO_INVENTORY_DIR: ${{ runner.temp }}/repo-inventory
           GITHUB_REF_NAME: ${{ github.ref_name }}
@@ -95,6 +98,7 @@ jobs:
         if: always()
         run: |
           echo "Audit parser test outcome: ${{ steps.audit_parser.outcome }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Repository inventory outcome: ${{ steps.repo_inventory.outcome }}" >> "$GITHUB_STEP_SUMMARY"
           echo "Gemini step outcome: ${{ steps.gemini.outcome }}" >> "$GITHUB_STEP_SUMMARY"
           echo "Draft staging outcome: ${{ steps.stage_drafts.outcome }}" >> "$GITHUB_STEP_SUMMARY"
           echo "Audit writes are restricted to localAdminDrafts; Work Registry changes require explicit Admin Accept." >> "$GITHUB_STEP_SUMMARY"
@@ -103,12 +107,13 @@ jobs:
         if: always()
         env:
           PARSER_OUTCOME: ${{ steps.audit_parser.outcome }}
+          INVENTORY_OUTCOME: ${{ steps.repo_inventory.outcome }}
           GEMINI_OUTCOME: ${{ steps.gemini.outcome }}
           STAGE_OUTCOME: ${{ steps.stage_drafts.outcome }}
         run: |
           set -euo pipefail
-          printf 'Daily Audit outcomes: parser=%s gemini=%s draft_stage=%s\n' "$PARSER_OUTCOME" "$GEMINI_OUTCOME" "$STAGE_OUTCOME"
-          if [[ "$PARSER_OUTCOME" != "success" || "$GEMINI_OUTCOME" != "success" || "$STAGE_OUTCOME" != "success" ]]; then
+          printf 'Daily Audit outcomes: parser=%s inventory=%s gemini=%s draft_stage=%s\n' "$PARSER_OUTCOME" "$INVENTORY_OUTCOME" "$GEMINI_OUTCOME" "$STAGE_OUTCOME"
+          if [[ "$PARSER_OUTCOME" != "success" || "$INVENTORY_OUTCOME" != "success" || "$GEMINI_OUTCOME" != "success" || "$STAGE_OUTCOME" != "success" ]]; then
             echo "One or more Audit checks failed; all independent steps were allowed to finish."
             exit 1
           fi
