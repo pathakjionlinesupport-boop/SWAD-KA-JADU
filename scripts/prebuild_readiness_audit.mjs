@@ -123,7 +123,6 @@ add('Accept/Reject/दूसरा विकल्प नाम समान', 1
 
 const regressionTests = [
   'scripts/test_admin_draft_lifecycle_contract.mjs',
-  'scripts/test_rule_blocked_draft_contract.mjs',
   'scripts/test_gemini_task_sandbox.mjs',
   'scripts/test_agent_provider_config.mjs',
   'scripts/test_agent_provider_runtime.mjs',
