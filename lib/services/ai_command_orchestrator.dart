@@ -500,7 +500,8 @@ Payment/UTR verification, booking accept/reject, provider assignment, matching a
   Future<AiAgentRunResult> createAlternative(AdminDraft original) async {
     final agentName = original.agentName ?? 'Intelligent';
     try {
-      final isRuleBlocked = original.actionPayload?['type'] == 'approve_rule_block_permission';
+      final isRuleBlocked = original.actionPayload?['type'] == 'approve_rule_block_permission' ||
+          original.actionPayload?['type'] == 'apply_rule_block_alternative';
       final taskId = (original.actionPayload?['taskId'] ?? '').toString();
       final prompt = isRuleBlocked
           ? '''
