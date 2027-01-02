@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {retryGeminiOperation,isRetryableGeminiFailure,isProtectedWorkStatus,isRepairCandidate} from './gemini_batch_recovery.mjs';
+import {selectFirstPendingGeminiTask} from './select_first_pending_gemini_task.mjs';
 
 assert.equal(isRetryableGeminiFailure(Object.assign(new Error('service unavailable'),{status:503})),true);
 assert.equal(isRetryableGeminiFailure(Object.assign(new Error('bad request'),{status:400})),false);
@@ -15,4 +16,9 @@ const result=await retryGeminiOperation(async()=>{calls++;if(calls<3)throw Objec
 assert.equal(result,'ok');assert.equal(calls,3);assert.deepEqual(delays,[5,10]);
 let processed=[];for(const batch of [[1,2],[3,4],[5]]){try{if(batch[0]===1)throw Error('temporary batch failure');processed.push(...batch)}catch{for(const item of batch)processed.push(item)}}
 assert.deepEqual(processed,[1,2,3,4,5]);
-console.log('PASS: 503 retry/backoff, non-retryable handling, failed-batch isolation, malformed-record detection and running/done protection.');
+const first=selectFirstPendingGeminiTask([
+ {id:'bad',title:'Broken',owner:'Gemini',status:'pending',permissionRequired:false,sourcePaths:[],agentSafeInstruction:''},
+ {id:'good',title:'First safe task',owner:'Gemini',status:'pending',permissionRequired:false,sourcePaths:['lib/services/admin_draft_store.dart'],agentSafeInstruction:'Make a non-destructive focused test.'}
+]);
+assert.equal(first?.id,'good');
+console.log('PASS: 503 retry/backoff, non-retryable handling, failed-batch isolation, corrupt-record skipping, first valid Gemini Task selection and running/done protection.');
