@@ -92,6 +92,7 @@ for (const {data:d} of groups.values()) {
   else statusCounts.waiting++;
 }
 
+const counts = { totalRecords, uniqueWorkGroups, duplicateRecordCandidates, invalidRecords, ...statusCounts };
 console.log('ADMIN_WORK_REGISTRY_INTEGRITY ' + JSON.stringify({counts, invalidReasons}));
 
 const lock = await db.doc('adminWorkRegistryControl/current').get();
@@ -107,7 +108,6 @@ if (active.length === 1 && typeof active[0] === 'string') {
     checkpoint = { found: true, sequence: Number(d.sequence) || 0, buildStatus: String(d.buildStatus || 'unknown') };
   }
 }
-const counts = { totalRecords, uniqueWorkGroups, duplicateRecordCandidates, invalidRecords, ...statusCounts };
 const execution = active.length === 0
   ? 'No active Task; monitoring only.'
   : checkpoint.found

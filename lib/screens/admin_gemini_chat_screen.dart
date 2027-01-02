@@ -41,6 +41,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   String get _readyKey => 'seva_sangam_intelligent_ready_${AiHandoverContext.version}_diary_v1';
   static const _storage = FlutterSecureStorage();
   static const _historyKey = 'swad_admin_chat_history_v1';
+  static const _historyArchivePrefix = 'swad_admin_chat_archive_v1_';
   Future<void> _writes = Future<void>.value();
 
   @override
