@@ -20,7 +20,7 @@ const snapshot = await db.collection('adminWorkRegistry')
 const records = snapshot.docs.map(doc => ({ id: doc.id, data: doc.data() }));
 const groups = new Map();
 const invalidReasons = {
-  missingTitle: 0,
+  invalidTitle: 0,
   invalidStatus: 0,
   invalidOwner: 0,
   invalidSourcePaths: 0,
@@ -42,7 +42,7 @@ for (const {id, data:d} of records) {
   if (!validStatuses.has(status)) invalidReasons.invalidStatus++;
   const owner = String(d.owner || 'Admin');
   if (!validOwners.has(owner)) invalidReasons.invalidOwner++;
-  if (!Array.isArray(d.sourcePaths) || d.sourcePaths.some(p => typeof p !== 'string' || !p.trim())) invalidReasons.invalidSourcePaths++;
+  if (owner === 'Gemini' && (!Array.isArray(d.sourcePaths) || !d.sourcePaths.length || d.sourcePaths.some(p => typeof p !== 'string' || !p.trim()))) invalidReasons.invalidSourcePaths++;
   if (Object.hasOwn(d, 'permissionRequired') && typeof d.permissionRequired !== 'boolean') invalidReasons.invalidPermissionFlag++;
   if (status === 'done' && (typeof d.evidence !== 'string' || !d.evidence.trim())) invalidReasons.completedWithoutEvidence++;
   if (typeof d.id === 'string' && d.id && d.id !== id) invalidReasons.mismatchedDocumentId++;
@@ -56,7 +56,7 @@ const invalidRecords = records.filter(({id,data:d}) => {
   const owner = String(d.owner || 'Admin');
   return !title || /(?:^|\s)(?:lib|test|scripts|docs|cloudflare)\//i.test(String(d.title || '')) ||
     !validStatuses.has(status) || !validOwners.has(owner) ||
-    !Array.isArray(d.sourcePaths) || d.sourcePaths.some(p => typeof p !== 'string' || !p.trim()) ||
+    (owner === 'Gemini' && (!Array.isArray(d.sourcePaths) || !d.sourcePaths.length || d.sourcePaths.some(p => typeof p !== 'string' || !p.trim()))) ||
     (Object.hasOwn(d, 'permissionRequired') && typeof d.permissionRequired !== 'boolean') ||
     (status === 'done' && (typeof d.evidence !== 'string' || !d.evidence.trim())) ||
     (typeof d.id === 'string' && d.id && d.id !== id);
