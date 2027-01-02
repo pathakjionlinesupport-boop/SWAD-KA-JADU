@@ -102,6 +102,8 @@ assert.match(buildWorkflow, /needs: sandbox-gemini-task/);
 assert.match(buildWorkflow, /cancel-in-progress: false/);
 assert.match(buildWorkflow, /actions\/upload-artifact@v7/);
 assert.match(buildWorkflow, /actions\/download-artifact@v8/);
+assert.match(buildWorkflow, /actions\/setup-python@v6/);
+assert.match(buildWorkflow, /softprops\/action-gh-release@v3/);
 assert.match(buildWorkflow, /build_reason:/);
 assert.match(buildWorkflow, /full_task_ready/);
 assert.match(buildWorkflow, /full_repair_ready/);
