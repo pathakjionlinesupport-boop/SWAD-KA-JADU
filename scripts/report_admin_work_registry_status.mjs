@@ -50,7 +50,7 @@ const invalidRecord = ({id, data:d}) => {
   const invalidPaths = owner === 'Gemini' &&
     (!Array.isArray(d.sourcePaths) || !d.sourcePaths.length || d.sourcePaths.some(p => !safeAgentPath(p)));
   const missingInstruction = owner === 'Gemini' && !permissionRequired &&
-    ['pending', 'running', 'blocked'].includes(status) &&
+    ['pending', 'running'].includes(status) &&
     (typeof d.agentSafeInstruction !== 'string' || !d.agentSafeInstruction.trim() || d.agentSafeInstruction.length > 2000);
   return !title || /(?:^|\s)(?:lib|test|scripts|docs|cloudflare)\//i.test(String(d.title || '')) ||
     !validStatuses.has(status) || !validOwners.has(owner) || invalidPaths || missingPermissionDetails(d) ||
@@ -73,7 +73,7 @@ for (const {id, data:d} of records) {
   if (!validOwners.has(owner)) invalidReasons.invalidOwner++;
   if (owner === 'Gemini' && (!Array.isArray(d.sourcePaths) || !d.sourcePaths.length || d.sourcePaths.some(p => !safeAgentPath(p)))) invalidReasons.invalidSourcePaths++;
   if (missingPermissionDetails(d)) invalidReasons.missingPermissionDetails++;
-  if (owner === 'Gemini' && d.permissionRequired !== true && ['pending', 'running', 'blocked'].includes(status) &&
+  if (owner === 'Gemini' && d.permissionRequired !== true && ['pending', 'running'].includes(status) &&
       (typeof d.agentSafeInstruction !== 'string' || !d.agentSafeInstruction.trim() || d.agentSafeInstruction.length > 2000)) invalidReasons.missingAgentInstruction++;
   if (Object.hasOwn(d, 'permissionRequired') && typeof d.permissionRequired !== 'boolean') invalidReasons.invalidPermissionFlag++;
   if (status === 'done' && (typeof d.evidence !== 'string' || !d.evidence.trim())) invalidReasons.completedWithoutEvidence++;

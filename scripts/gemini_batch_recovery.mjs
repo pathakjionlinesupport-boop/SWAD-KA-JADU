@@ -44,7 +44,7 @@ export function isRepairCandidate(record, allowedPaths) {
   const missingPermission = d.permissionRequired === true &&
     (permissionKeys.some(key => typeof d[key] !== 'string' || !d[key].trim()) || d.requiredRuleId === 'RULE_DETAILS_MISSING');
   const missingInstruction = owner === 'Gemini' && d.permissionRequired !== true &&
-    ['pending','running','blocked'].includes(status) &&
+    ['pending','running'].includes(status) &&
     (typeof d.agentSafeInstruction !== 'string' || !d.agentSafeInstruction.trim() || d.agentSafeInstruction.length > 2000);
   return !String(d.title || '').trim() || !String(d.details || '').trim() ||
     !['pending','running','partial','done','blocked','cancelled'].includes(status) ||

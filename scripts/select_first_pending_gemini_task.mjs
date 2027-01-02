@@ -31,7 +31,7 @@ export function selectFirstPendingGeminiTask(records) {
       (typeof record.evidence !== 'string' || !record.evidence.trim()) ? 'pending' : status;
     if (!['pending','blocked'].includes(normalizedStatus) || typeof record.permissionRequired !== 'boolean') return false;
     if (normalizedStatus === 'blocked' && record.permissionRequired !== true &&
-        !['waiting-for-quota','waiting-for-secret','waiting-for-provider','waiting-for-safe-instruction'].includes(record.agentWaitReason)) return false;
+        !['waiting-for-quota','waiting-for-secret','waiting-for-provider'].includes(record.agentWaitReason)) return false;
     if (!Array.isArray(record.sourcePaths) || !record.sourcePaths.length || record.sourcePaths.length > 30 ||
         record.sourcePaths.some(path => !safePath(path))) return false;
     if (record.permissionRequired) {
