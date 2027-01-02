@@ -35,10 +35,10 @@ let tasks = parsedTasks.filter(t =>
   Array.isArray(t.sourcePaths) && t.sourcePaths.some(p => typeof p === 'string' && trackedSourcePaths.has(p) && fs.existsSync(p) && fs.statSync(p).isFile())
 ).slice(0,80);
 let source = 'admin-gemini-daily-audit';
+console.log('ADMIN_AUDIT_PARSE_COUNTS ' + JSON.stringify({ parsedTasks: parsedTasks.length, validTasks: tasks.length, rejectedTasks: parsedTasks.length - tasks.length }));
 if (!tasks.length) {
   throw new Error('No valid actionable Audit tasks were returned (parsed=' + parsedTasks.length + '); no Drafts or Registry records were written.');
 }
-console.log('ADMIN_AUDIT_PARSE_COUNTS ' + JSON.stringify({ parsedTasks: parsedTasks.length, validTasks: tasks.length, rejectedTasks: parsedTasks.length - tasks.length }));
 
 const norm = value => String(value||'').toLocaleLowerCase('en').normalize('NFKC')
   .replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
