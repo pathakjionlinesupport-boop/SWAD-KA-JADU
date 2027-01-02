@@ -14,7 +14,7 @@ jobs:
           ref: feat/government-schemes-firestore-worker
       - uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24.12.0'
       - name: Crawl official sources without database access
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
