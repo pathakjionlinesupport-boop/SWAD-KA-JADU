@@ -816,7 +816,7 @@ jobs:
               label = "FAIL" if (name, result) in failures else ("SKIP" if result == "skipped" else "PASS")
               print(f"{label}: {name} = {result}")
           if failures:
-              print("\\nAll validation failures:")
+              print("\nAll validation failures:")
               for name, result in failures:
                   print(f"- {name}: {result}")
               sys.exit(1)
