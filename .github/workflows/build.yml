@@ -155,6 +155,9 @@ jobs:
         run: |
           set +e
           node --check scripts/report_admin_work_registry_status.mjs
+          z=$?
+          node --check scripts/cleanup_obsolete_build_drafts.mjs
+          y=$?
           a=$?
           node --check scripts/publish_build_failure_draft.mjs
           b=$?
@@ -166,7 +169,7 @@ jobs:
           e=$?
           node scripts/test_release_build_number_contract.mjs
           f=$?
-          test "$a" -eq 0 && test "$b" -eq 0 && test "$c" -eq 0 && test "$d" -eq 0 && test "$e" -eq 0 && test "$f" -eq 0
+          test "$z" -eq 0 && test "$y" -eq 0 && test "$a" -eq 0 && test "$b" -eq 0 && test "$c" -eq 0 && test "$d" -eq 0 && test "$e" -eq 0 && test "$f" -eq 0
       - name: Validate ordered Free Agent provider configuration
         id: precheck_11
         continue-on-error: true
