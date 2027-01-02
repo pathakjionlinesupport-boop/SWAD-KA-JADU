@@ -206,7 +206,7 @@ class AdminDraftStore {
   }
 
   /// Close a Draft without deleting its source record.
-  Future<void> remove(String id) async {
+  Future<void> remove(String id, {String status = 'rejected'}) async {
     final raw = await _storage.read(key: _key);
     if (raw != null && raw.isNotEmpty) {
       final decoded = jsonDecode(raw) as List<dynamic>;
@@ -216,7 +216,7 @@ class AdminDraftStore {
     }
     if (_canUseCloud) {
       final ref = _db.collection('localAdminDrafts').doc(id);
-      if ((await ref.get()).exists) await ref.update({'status': 'rejected'});
+      if ((await ref.get()).exists) await ref.update({'status': status});
     }
   }
 

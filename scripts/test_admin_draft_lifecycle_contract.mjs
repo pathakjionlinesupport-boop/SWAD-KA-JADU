@@ -63,6 +63,7 @@ assert.match(orchestrator, /Action service ने लागू करके read
 assert.match(manager, /allow-listed action\/read-back \u2192 Gemini explanation/);
 const actionService = await read('lib/services/admin_draft_action_service.dart');
 const store = await read('lib/services/admin_draft_store.dart');
+const manager = await read('lib/screens/admin_draft_manager_screen.dart');
 const rules = await read('firestore.rules');
 assert.match(actionService, /'status': canStartNow \? 'running' : 'pending',[\s\S]*?'permissionRequired': false,[\s\S]*?'branch': taskBranch/);
 assert.match(actionService, /'status': 'cancelled'/);
@@ -70,6 +71,9 @@ assert.match(actionService, /'permissionRequired': false/);
 assert.match(actionService, /'decision': 'rejected'/);
 assert.doesNotMatch(actionService, /tx\.delete\(taskRef\)|tx\.delete\(permissionRef\)|checkpoints\.docs/);
 assert.match(store, /status.*rejected/);
+assert.match(manager, /action: 'accept'/);
+assert.match(manager, /status: 'applied'/);
+assert.match(manager, /status: 'second_option'/);
 assert.match(store, /adminDraftActionHistory/);
 assert.doesNotMatch(actionService, /needsSandboxScope/);
 assert.match(runner, /TASK_BRANCH_READY/);

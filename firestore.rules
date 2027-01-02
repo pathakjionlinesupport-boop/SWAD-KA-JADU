@@ -1306,7 +1306,7 @@ service cloud.firestore {
         && request.resource.data.auditIdentity is string && request.resource.data.auditIdentity == draftId;
       allow update: if isApprovedAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-        && request.resource.data.status in ['pending','rejected','applied','github_pr_created'];
+        && request.resource.data.status in ['pending','rejected','second_option','applied','github_pr_created'];
       allow delete: if isApprovedAdmin() && hasTrashRecord('localAdminDrafts', draftId);
     }
     match /adminDraftActionHistory/{historyId} {
