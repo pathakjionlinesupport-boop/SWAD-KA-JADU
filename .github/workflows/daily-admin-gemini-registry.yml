@@ -141,6 +141,7 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
           FIREBASE_PROJECT_ID: swad-ka-jadu
           GITHUB_REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           npm install --no-save firebase-admin
           node scripts/cleanup_obsolete_build_drafts.mjs
@@ -157,7 +158,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: \${{ github.ref }}
+          ref: ${{ github.ref }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -172,9 +173,9 @@ jobs:
         id: repair
         if: always() && steps.repair_contract.outcome == 'success'
         env:
-          FIREBASE_SERVICE_ACCOUNT_JSON: \${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
           FIREBASE_PROJECT_ID: swad-ka-jadu
-          GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: node scripts/repair_admin_work_registry.mjs
       - name: Read fresh post-repair Master Work List counts
         if: always()
@@ -186,8 +187,8 @@ jobs:
       - name: Aggregate Registry repair checks
         if: always()
         env:
-          CONTRACT_OUTCOME: \${{ steps.repair_contract.outcome }}
-          REPAIR_OUTCOME: \${{ steps.repair.outcome }}
+          CONTRACT_OUTCOME: ${{ steps.repair_contract.outcome }}
+          REPAIR_OUTCOME: ${{ steps.repair.outcome }}
         run: |
           echo "Registry repair contract: $CONTRACT_OUTCOME" >> "$GITHUB_STEP_SUMMARY"
           echo "Registry repair execution: $REPAIR_OUTCOME" >> "$GITHUB_STEP_SUMMARY"
@@ -207,6 +208,8 @@ jobs:
         with:
           ref: ${{ github.ref }}
           persist-credentials: false
+      - name: Install Agent Runner Firebase dependency
+        run: npm install --no-save --package-lock=false firebase-admin
       - uses: actions/cache@v4
         with:
           path: ~/.ollama/models
