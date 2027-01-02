@@ -89,10 +89,10 @@ class AdminDraftActionService {
       final task = taskSnap.data()!;
       if (task['requiredRuleId'] == 'RULE_DETAILS_MISSING' ||
           task['requiredRuleId'] != payload['ruleId'] ||
-          task['requiredRuleText'] != payload['ruleText'] ||
-          task['permissionPurpose'] != payload['purpose'] ||
-          task['permissionRisk'] != payload['risk'] ||
-          task['permissionAlternative'] != payload['alternative']) {
+          String(task['requiredRuleText'] ?? '').substring(0, 300) != payload['ruleText'] ||
+          String(task['permissionPurpose'] ?? '').substring(0, 1000) != payload['purpose'] ||
+          String(task['permissionRisk'] ?? '').substring(0, 1000) != payload['risk'] ||
+          String(task['permissionAlternative'] ?? '').substring(0, 1000) != payload['alternative']) {
         throw StateError('इस Task में वास्तविक नियम ID/Text उपलब्ध नहीं है या कार्ड का नियम Task से मेल नहीं खाता। अनुमति नहीं दी गई।');
       }
       if (task['permissionRequired'] != true ||

@@ -198,7 +198,13 @@ jobs:
           d=$?
           node scripts/test_task_agent_failover.mjs
           e=$?
-          test "$a" -eq 0 && test "$b" -eq 0 && test "$c" -eq 0 && test "$d" -eq 0 && test "$e" -eq 0
+          node --check scripts/select_first_pending_gemini_task.mjs
+          f=$?
+          node --check scripts/test_select_first_pending_gemini_task.mjs
+          g=$?
+          node scripts/test_select_first_pending_gemini_task.mjs
+          h=$?
+          test "$a" -eq 0 && test "$b" -eq 0 && test "$c" -eq 0 && test "$d" -eq 0 && test "$e" -eq 0 && test "$f" -eq 0 && test "$g" -eq 0 && test "$h" -eq 0
       - name: Validate isolated Gemini Task sandbox policy
         id: precheck_14
         continue-on-error: true

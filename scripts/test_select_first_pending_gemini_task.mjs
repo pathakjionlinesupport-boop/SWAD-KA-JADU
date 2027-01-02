@@ -29,7 +29,7 @@ assert.equal(duplicate.id, 'canonical', 'duplicate group is selected only once, 
 assert.equal(selectFirstPendingGeminiTask([
   base('done', { status: 'done', evidence: 'verified' }),
   base('cancelled', { status: 'cancelled' }),
-]).id, undefined, 'completed and cancelled tasks are not selected');
+])?.id, undefined, 'completed and cancelled tasks are not selected');
 
 const permissionTask = base('needs-permission', {
   permissionRequired: true,

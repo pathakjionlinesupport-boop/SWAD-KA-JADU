@@ -53,11 +53,11 @@ export function makeRulePermissionDraft(taskId, task) {
     id: 'rule_block_' + taskId,
     title: 'नियम रुकावट — ' + ruleId,
     details: 'नियम: ' + ruleId + ' — ' + ruleText +
-      '\\n\\nकाम क्यों रुका: ' + reason +
-      '\\n\\nपरमिशन देने से क्या होगा: ' + purpose +
-      '\\n\\nजोखिम: ' + risk +
-      '\\n\\nबिना अनुमति विकल्प: ' + alternative +
-      '\\n\\nTask ID: ' + taskId,
+      '\n\nकाम क्यों रुका: ' + reason +
+      '\n\nपरमिशन देने से क्या होगा: ' + purpose +
+      '\n\nजोखिम: ' + risk +
+      '\n\nबिना अनुमति विकल्प: ' + alternative +
+      '\n\nTask ID: ' + taskId,
     category: 'नियम अनुमति',
     cost: '0',
     costType: 'मुफ्त',
