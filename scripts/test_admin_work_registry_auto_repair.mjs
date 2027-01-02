@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {retryGeminiOperation,isRetryableGeminiFailure,isProtectedWorkStatus,isRepairCandidate} from './gemini_batch_recovery.mjs';
 import {selectFirstPendingGeminiTask} from './select_first_pending_gemini_task.mjs';
 
@@ -21,4 +22,6 @@ const first=selectFirstPendingGeminiTask([
  {id:'good',title:'Shared task title',owner:'Gemini',status:'pending',permissionRequired:false,sourcePaths:['lib/services/admin_draft_store.dart'],agentSafeInstruction:'Make a non-destructive focused test.',updatedAt:new Date('2027-01-01T10:00:00Z')}
 ]);
 assert.equal(first?.id,'good');
-console.log('PASS: 503 retry/backoff, non-retryable handling, failed-batch isolation, corrupt duplicate-title skipping, first valid Gemini Task selection and running/done protection.');
+const runnerSource=await readFile(new URL('./run_task_agent_failover.mjs',import.meta.url),'utf8');
+assert.match(runnerSource,/registry\.docs\.map\(\(doc\) => \(\{ \.\.\.doc\.data\(\), id: doc\.id \}\)\)/);
+console.log('PASS: 503 retry/backoff, non-retryable handling, failed-batch isolation, corrupt duplicate-title skipping, first valid Gemini Task selection with canonical document IDs and running/done protection.');
