@@ -505,34 +505,36 @@ ${original.details}
 यह केवल नया Draft है; कोई Action JSON या live बदलाव न बनाएँ।
 ''';
       final answer = await GeminiApiService.instance.sendTextOnlyMessage(prompt);
+      final id = DateTime.now().microsecondsSinceEpoch.toString();
       if (isRuleBlocked) {
         if (taskId.isEmpty || answer.trim().length < 20) {
           throw StateError('उसी Task का सुरक्षित वैकल्पिक तरीका तैयार नहीं हुआ।');
         }
-        await AdminDraftStore.instance.update(AdminDraft(
-          id: original.id,
-          title: 'दूसरा विकल्प — ${original.title}',
-          details: '${answer.trim()}\\n\\nTask ID: $taskId\\n\\nयह विकल्प नियम की अनुमति नहीं माँगता। Accept करने पर केवल यही वैकल्पिक तरीका उसी Task में लागू होगा।',
+        final alternative = answer.trim().length > 3000
+            ? answer.trim().substring(0, 3000)
+            : answer.trim();
+        await AdminDraftStore.instance.add(AdminDraft(
+          id: id,
+          title: 'बिना अनुमति विकल्प — ${original.title}',
+          details: '${answer.trim()}\n\nTask ID: $taskId\n\nयह विकल्प नियम की अनुमति नहीं माँगता। इसे Accept करने से पहले Admin की मंजूरी आवश्यक है।',
           category: original.category,
           cost: '0',
           costType: 'मुफ्त',
-          createdAt: original.createdAt,
+          createdAt: DateTime.now(),
           status: 'pending',
           sourceCommandId: original.sourceCommandId,
           agentName: '$agentName · बिना अनुमति विकल्प',
-          variantOfDraftId: original.variantOfDraftId,
+          variantOfDraftId: original.id,
           actionPayload: {
             'type': 'apply_rule_block_alternative',
             'taskId': taskId,
-            'alternative': answer.trim().length > 3000
-                ? answer.trim().substring(0, 3000)
-                : answer.trim(),
+            'alternative': alternative,
           },
         ));
-        return AiAgentRunResult(agentName: agentName, success: true, draftId: original.id,
-          summary: 'उसी Draft कार्ड में बिना अनुमति वाला विकल्प रखा गया; कोई नई कार्ड-कॉपी नहीं बनी।');
+        return AiAgentRunResult(agentName: agentName, success: true, draftId: id,
+          summary: 'बिना अनुमति वाला नया child Draft बनाया गया; Task अभी शुरू नहीं हुआ।');
       }
-      final id = DateTime.now().microsecondsSinceEpoch.toString();
+
       await AdminDraftStore.instance.add(AdminDraft(
         id: id,
         title: 'AI का नया विकल्प — ${original.title}',

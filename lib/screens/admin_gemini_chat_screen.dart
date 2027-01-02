@@ -67,23 +67,26 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   Future<void> _loadHistory() async {
     try {
       final raw = await _storage.read(key: _historyKey);
-      final entries = raw == null ? <dynamic>[] : jsonDecode(raw) as List<dynamic>;
+      if (raw != null && raw.trim().isNotEmpty && raw.trim() != '[]') {
+        // Archive the previous session separately; never repopulate the live Chat Box.
+        final archiveKey = '$_historyArchivePrefix${DateTime.now().microsecondsSinceEpoch}';
+        await _storage.write(key: archiveKey, value: raw);
+      }
+      await _storage.delete(key: _historyKey);
       if (!mounted) return;
       setState(() {
-        _messages.addAll(entries.map((e) {
-          final item = Map<String, String>.from(e as Map);
-          final value = item['text'];
-          if (value != null) item['text'] = value.replaceAll(RegExp(r'\b\d{6}\b'), '[गोपनीय कोड हटाया]');
-          return item;
-        }).where(_isUserOrAnswer));
+        _messages.clear();
         _loaded = true;
       });
-      _saveHistory();
-      _scrollToBottom();
     } catch (_) {
       if (mounted) {
-        setState(() => _loaded = true);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('चैट इतिहास लोड नहीं हुआ। नया चैट सत्र शुरू किया जा रहा है।')));
+        setState(() {
+          _messages.clear();
+          _loaded = true;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('पुराना चैट सत्र अलग सुरक्षित नहीं हो सका; वर्तमान चैट साफ रखा गया।')),
+        );
       }
     }
   }
@@ -162,18 +165,15 @@ final manual = await rootBundle.loadString('assets/knowledge/SEVA_SANGAM_INTELLI
   }
 
   void _saveHistory() {
-    final safeMessages = _messages.where(_isUserOrAnswer).map((message) {
-      final copy = Map<String, String>.from(message);
-      final value = copy['text'];
-      if (value != null) copy['text'] = value.replaceAll(RegExp(r'\b\d{6}\b'), '[गोपनीय कोड हटाया]');
-      return copy;
-    }).toList();
-    final data = jsonEncode(safeMessages);
-    _writes = _writes.then((_) => _storage.write(key: _historyKey, value: data)).catchError((Object error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('चैट इतिहास सेव नहीं हुआ।')));
+    // Chat Box is a session-only surface. Prior sessions are archived on open.
+    _writes = _writes.then((_) => _storage.delete(key: _historyKey)).catchError((Object error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('चैट बॉक्स साफ नहीं किया जा सका।')),
+        );
+      }
     });
   }
-
 
 
   Future<Map<String, dynamic>> _readOnlyAppContext() async {

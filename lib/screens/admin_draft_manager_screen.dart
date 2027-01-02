@@ -213,7 +213,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
         if (accepted == true) {
           final result = await OwnerSecurityService.instance.mergeGithubDraftPr(
             pin: pin.text.trim(), prNumber: prNumber, headSha: headSha);
-          await AdminDraftStore.instance.update(draft.copyWith(status: 'applied'));
+          await AdminDraftStore.instance.remove(draft.id);
           await IntelligentDiaryService.instance.record(
             action: 'Admin approved GitHub PR merge',
             how: 'Smart Draft Box → Admin PIN + Fingerprint → Build-success verification → squash merge',
@@ -233,7 +233,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
         final result = await AiCommandOrchestrator.instance.applyApprovedDraft(draft);
         if (!mounted) return;
         if (result.success) {
-          await AdminDraftStore.instance.update(draft.copyWith(status: 'applied'));
+          await AdminDraftStore.instance.remove(draft.id);
           await IntelligentDiaryService.instance.record(
             action: 'Admin accepted and applied Draft',
             how: 'Smart Draft Box → owner security confirmation → allow-listed action → read-back',
@@ -262,100 +262,97 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
 
   Future<void> _alternative(AdminDraft draft) async {
     if (_busyDraftIds.contains(draft.id)) return;
-    if (draft.actionPayload?['type'] == 'approve_rule_block_permission') {
-      setState(() => _busyDraftIds.add(draft.id));
-      try {
-        final taskId = (draft.actionPayload?['taskId'] ?? '').toString();
-        final alternative = (draft.actionPayload?['alternative'] ?? '').toString();
-        final result = await AdminDraftActionService.instance.apply({
-          'type': 'apply_rule_block_alternative',
-          'taskId': taskId,
-          'alternative': alternative,
-        });
-        await AdminDraftStore.instance.update(draft.copyWith(status: 'applied'));
+    setState(() => _busyDraftIds.add(draft.id));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('एक बिल्कुल नया विकल्प तैयार हो रहा है…')),
+    );
+    try {
+      // Gemini creates a new child Draft. For a permission-blocked task this
+      // does not grant permission or start the task.
+      final result = await AiCommandOrchestrator.instance.createAlternative(draft);
+      if (result.success) {
+        await AdminDraftStore.instance.remove(draft.id);
         await IntelligentDiaryService.instance.record(
-          action: 'Admin selected no-permission alternative for blocked Task',
-          how: 'Smart Draft Box → दूसरा विकल्प → same-Task safe alternative',
-          why: draft.title,
-          result: result.join(' '),
+          action: 'Alternative Draft generated',
+          how: 'Smart Draft Box → दूसरा विकल्प → Gemini → new child Draft',
+          why: 'Admin ने मूल प्रस्ताव का दूसरा विकल्प माँगा',
+          result: 'नया Draft ID ${result.draftId ?? 'unavailable'} बनाया गया; मूल Draft Inbox से हटाया गया।',
           status: 'success',
-          safeDetails: {'draftId': draft.id, 'taskId': taskId},
+          workDone: 1,
+          workRemaining: 0,
+          safeDetails: {
+            'draftId': draft.id,
+            if (result.draftId != null) 'alternativeDraftId': result.draftId,
+          },
         );
         await _load();
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(result.join(' '))),
+      } else {
+        await IntelligentDiaryService.instance.record(
+          action: 'Alternative Draft generation failed',
+          how: 'Smart Draft Box → दूसरा विकल्प → Gemini',
+          why: 'Admin ने नया विकल्प माँगा',
+          result: result.error ?? 'Gemini ने नया Draft नहीं बनाया।',
+          status: 'failed',
+          workDone: 0,
+          workRemaining: 1,
+          safeDetails: {'draftId': draft.id},
         );
-      } catch (error) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('बिना अनुमति वाला विकल्प लागू नहीं हुआ: $error')),
-        );
-      } finally {
-        if (mounted) setState(() => _busyDraftIds.remove(draft.id));
       }
-      return;
-    }
-    setState(() => _busyDraftIds.add(draft.id));
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('एक बिल्कुल नया विकल्प तैयार हो रहा है…')));
-    try {
-      final result = await AiCommandOrchestrator.instance.createAlternative(draft);
-      await IntelligentDiaryService.instance.record(
-        action: 'Alternative Draft generated',
-        how: 'Smart Draft Box → Gemini alternative generation',
-        why: 'Admin ने मूल प्रस्ताव का दूसरा विकल्प माँगा',
-        result: result.success ? 'नया विकल्प Draft में सेव हुआ।' : 'विकल्प असफल: ${result.error ?? 'अज्ञात त्रुटि'}',
-        status: result.success ? 'success' : 'failed',
-        workDone: result.success ? 1 : 0, workRemaining: result.success ? 0 : 1,
-        safeDetails: {'draftId': draft.id});
       if (!mounted) return;
-      if (result.success) await _load();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result.success ? 'नया स्वतंत्र विकल्प Draft Manager में सेव हुआ।' : 'विकल्प नहीं बन सका: ${result.error ?? 'अज्ञात त्रुटि'}')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result.success
+            ? 'नया स्वतंत्र Draft तैयार हुआ।'
+            : 'विकल्प नहीं बन सका: ${result.error ?? 'अज्ञात त्रुटि'}')),
+      );
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('विकल्प बनाने में त्रुटि: $error')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('विकल्प बनाने में त्रुटि: $error')),
+        );
+      }
     } finally {
       if (mounted) setState(() => _busyDraftIds.remove(draft.id));
     }
   }
 
   Future<void> _reject(AdminDraft draft) async {
+    if (_busyDraftIds.contains(draft.id)) return;
     final isRuleBlocked = draft.actionPayload?['type'] == 'approve_rule_block_permission' ||
         draft.actionPayload?['type'] == 'apply_rule_block_alternative';
     final confirmed = isRuleBlocked ? true : await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Draft को कूड़ादान में भेजें?'),
-        content: const Text('Draft 30 दिन तक Restore किया जा सकेगा। अभी स्थायी रूप से नहीं मिटेगा।'),
+        title: const Text('Draft हटाएँ?'),
+        content: const Text('Reject करने पर Draft तुरंत हटेगा और कोई Trash/Reject रिकॉर्ड नहीं बनेगा।'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('रद्द')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('कूड़ादान में भेजें')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Reject')),
         ],
       ),
     );
     if (confirmed != true || !mounted) return;
     setState(() => _busyDraftIds.add(draft.id));
     try {
-      if (draft.actionPayload?['type'] == 'approve_rule_block_permission' ||
-          draft.actionPayload?['type'] == 'apply_rule_block_alternative') {
+      if (isRuleBlocked) {
         final taskId = (draft.actionPayload?['taskId'] ?? '').toString();
         await AdminDraftActionService.instance.apply({
           'type': 'reject_rule_blocked_task',
           'taskId': taskId,
         });
       }
-      await FirestoreTrashService.instance.archiveLocalDraft(draft);
-      await AdminDraftStore.instance.trash(draft.id);
-      await IntelligentDiaryService.instance.record(
-        action: 'Admin rejected Draft',
-        how: 'Smart Draft Box Reject → local 30-day Trash',
-        why: draft.title,
-        result: 'Draft 30 दिन के लिए Trash में सुरक्षित; Restore उपलब्ध।',
-        status: 'success',
-        safeDetails: {'draftId': draft.id},
-      );
+      await AdminDraftStore.instance.remove(draft.id);
       await _load();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Draft 30 दिन के लिए कूड़ादान में सुरक्षित है।')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Draft हट गया। कोई Reject रिकॉर्ड नहीं बनाया गया।')),
+        );
+      }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Draft कूड़ादान में नहीं गया: $error')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Reject पूरा नहीं हुआ: $error')),
+        );
+      }
     } finally {
       if (mounted) setState(() => _busyDraftIds.remove(draft.id));
     }
