@@ -1,5 +1,5 @@
 export function hasConflictMarkers(source) {
-  return /^(<<<<<<<|=======|>>>>>>>)(?:\\s.*)?$/m.test(source);
+  return /^(<<<<<<< |=======$|>>>>>>> )/m.test(source);
 }
 
 export function hasIncompletePlaceholder(source) {
