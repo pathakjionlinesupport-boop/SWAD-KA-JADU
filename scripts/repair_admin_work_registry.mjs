@@ -65,6 +65,7 @@ const makeRows=items=>items.map(item=>({id:item.id,title:scrub(item.d.title),det
 async function applyAnswers(items,answers){
  const answerMap=new Map(answers.map(answer=>[String(answer.id),answer]));
  for(const item of items){
+  try {
   const answer=answerMap.get(item.id),data=item.d;
   if(!answer||!['repair','discard','keep_blocked'].includes(answer.action))throw new Error('Missing/invalid Gemini action for '+item.id);
   const protectedTask=isProtectedWorkStatus(data.status);
@@ -101,6 +102,10 @@ async function applyAnswers(items,answers){
    stats.repairReasons[reason]=(stats.repairReasons[reason]||0)+1;
   }
   await item.ref.set(patch,{merge:true});failed.delete(item.id);completed.add(item.id);await saveProgress();
+  }catch(error){
+   failed.add(item.id);stats.failedBatchIds.push(item.id);stats.unresolved++;await saveProgress();
+   console.log('REGISTRY_RECORD_DEFERRED '+JSON.stringify({id:item.id,error:String(error.message||error),checkpointSaved:true,otherRecordsContinue:true}));
+  }
  }
 }
 async function processBatch(items){
