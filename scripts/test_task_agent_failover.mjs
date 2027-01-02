@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+
 const source = await readFile(new URL('./run_task_agent_failover.mjs', import.meta.url), 'utf8');
 assert.match(source, /adminWorkRegistryControl\/current/);
 assert.match(source, /adminWorkRegistry'\)\.doc\(taskId\)/);
@@ -19,7 +20,9 @@ assert.match(source, /agentWaitReason/);
 assert.match(source, /waiting-for-quota/);
 assert.match(source, /waiting-for-secret/);
 assert.match(source, /agent-handoff/);
-assert.match(source, /GEMINI_TASK_SELECTED/);\nassert.match(source, /title:String\(task\.title\|\|''\)/);\nassert.doesNotMatch(source, /task\.details|task\.risk|task\.permissionReason/);
+assert.match(source, /GEMINI_TASK_SELECTED/);
+assert.match(source, /title:String\(task\.title\|\|''\)\.slice\(0,180\)/);
+assert.doesNotMatch(source, /task\.details|task\.risk|task\.permissionReason/);
 assert.doesNotMatch(source, /FIREBASE_SERVICE_ACCOUNT_JSON.*input|input.*FIREBASE_SERVICE_ACCOUNT_JSON/);
 assert.match(source, /status: 'blocked'/);
 assert.match(source, /taskRef\.collection\('checkpoints'\)\.add/);
@@ -28,4 +31,4 @@ assert.match(source, /makeRulePermissionDraft/);
 assert.match(source, /waiting-for-admin-permission/);
 assert.match(source, /activeTaskIds: \{ Gemini: first\.id \}/);
 
-console.log('PASS: one active Task only; first pending Gemini task selection; permission Draft handoff; private Registry fields excluded; 8,000-byte safe packets; same-Task checkpoint handoff and waiting states.');
+console.log('PASS: one active Task only; first pending Gemini task selection; safe task-title selection log; permission Draft handoff; private Registry fields excluded; 8,000-byte safe packets; same-Task checkpoint handoff and waiting states.');
