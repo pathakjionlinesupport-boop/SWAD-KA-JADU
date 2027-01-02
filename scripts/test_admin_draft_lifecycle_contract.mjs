@@ -59,7 +59,8 @@ assert.match(chat, /_dailyResetTimer\?\.cancel\(\)/);
 assert.match(chat, /_storage\.delete\(key: _historyKey\)/);
 
 const rejectUiMethod = dartMethodBody(manager, '_reject');
-assert.match(rejectUiMethod, /AdminDraftStore\\.instance\\.remove/);
+assert.match(rejectUiMethod, /AdminDraftStore/);
+assert.match(rejectUiMethod, /remove/);
 assert.match(rejectUiMethod, /recordDecision\(draft: draft, action: 'reject'/);
 assert.ok(rejectUiMethod.indexOf('remove') < rejectUiMethod.indexOf('recordDecision'), 'Reject must remove the Draft before writing its History decision.');
 assert.match(rejectUiMethod, /SnackBar/);

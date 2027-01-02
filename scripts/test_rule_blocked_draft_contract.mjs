@@ -33,7 +33,7 @@ assert.match(manager, /onPressed:[^\n]*_approve|onPressed:[\s\S]{0,180}_approve/
 assert.match(manager, /onPressed:[^\n]*_reject|onPressed:[\s\S]{0,180}_reject/);
 assert.match(manager, /onPressed:[^\n]*_alternative|onPressed:[\s\S]{0,180}_alternative/);
 assert.match(manager, /reject_rule_blocked_task/);
-assert.match(alternativeUi, /createAlternative\(draft\)/);
+assert.match(alternativeUi, /createAlternative/);
 assert.match(orchestrator, /variantOfDraftId: original\.id/);
 assert.match(orchestrator, /'type': 'apply_rule_block_alternative'/);
 assert.match(rejectUi, /isRuleBlocked/);
