@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(path, 'utf8');
-import { dartMethodBody, assertNoNode20Runtime } from './test_contract_helpers.mjs';
+import { dartMethodBody, assertNoNode20Runtime, assertActionMajorAtLeast } from './test_contract_helpers.mjs';
 const [workflow, monitor, store, chat, manager, orchestrator, cleaner, repair, recovery] = await Promise.all([
   read('.github/workflows/daily-admin-gemini-registry.yml'),
   read('scripts/report_admin_work_registry_status.mjs'),
@@ -92,9 +92,9 @@ assert.match(rules, /match \/adminDraftActionHistory/);
 assert.match(rules, /allow update, delete: if false/);
 assert.match(store, /recentDecisionHistory/);
 assert.match(workflow, /contents: write/);
-assert.match(workflow, /uses:\s*actions\/checkout@v\d+/);
-assert.match(workflow, /uses:\s*actions\/setup-node@v\d+/);
-assert.match(workflow, /uses:\s*actions\/cache@v\d+/);
+assertActionMajorAtLeast(workflow, 'actions/checkout', 5);
+assertActionMajorAtLeast(workflow, 'actions/setup-node', 6);
+assertActionMajorAtLeast(workflow, 'actions/cache', 5);
 assert.match(buildWorkflow, /TOTAL=\{total\} PASS=\{len\(passed\)\} FAIL=\{len\(failures\)\} SKIP=\{len\(skipped\)\} PASS_PERCENT=/);
 assert.match(buildWorkflow, /percentage < 95\.0/);
 assert.match(buildWorkflow, /PREBUILD_AUDIT_PHASE: final/);

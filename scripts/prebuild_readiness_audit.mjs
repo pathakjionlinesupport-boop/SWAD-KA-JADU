@@ -81,6 +81,12 @@ for (const item of changed) {
     catch { incomplete.push(item.file + ': node --check failed'); }
   }
 }
+for (const file of tracked.filter((item) => /\.(?:mjs|cjs|js)$/.test(item))) {
+  if (changed.some((change) => change.file === file)) continue;
+  try { execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' }); }
+  catch (error) { incomplete.push(file + ': ' + String(error.stderr || error.message || 'syntax error').trim().slice(0, 300)); }
+}
+
 const flutterChecksPassed = process.env.PREBUILD_ANALYZE_PASSED === 'true' && process.env.PREBUILD_WIDGET_TESTS_PASSED === 'true';
 add(
   'कोड अधूरा/conflict-free और JS/Flutter checks-valid',
@@ -118,11 +124,6 @@ let buttonsConsistent = false;
 try { execFileSync(process.execPath, ['scripts/test_rule_blocked_draft_contract.mjs'], { stdio: 'pipe' }); buttonsConsistent = true; } catch {}
 add('Accept/Reject/दूसरा विकल्प नाम समान', 10, buttonsConsistent, buttonsConsistent ? 'मौजूदा Draft Box contract test पास।' : 'Draft Box contract test असफल।');
 
-for (const file of tracked.filter((item) => /\.(?:mjs|cjs|js)$/.test(item))) {
-  if (changed.some((change) => change.file === file)) continue;
-  try { execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' }); }
-  catch (error) { incomplete.push(file + ': ' + String(error.stderr || error.message || 'syntax error').trim().slice(0, 300)); }
-}
 
 const regressionTests = [
   'scripts/test_admin_draft_lifecycle_contract.mjs',
