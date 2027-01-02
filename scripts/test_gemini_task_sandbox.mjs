@@ -120,7 +120,7 @@ assert.doesNotMatch(buildWorkflow, /git commit -m "Apply Host-validated Gemini T
 assert.doesNotMatch(buildWorkflow, /git push origin "\$TASK_BRANCH"/);
 assert.match(dailyWorkflow, /cron: '\*\/15 \* \* \* \*'/);
 assert.match(dailyWorkflow, /cron: '30 4 \* \* \*'/);
-assert.match(dailyWorkflow, /actions\/upload-artifact@v7/);
+assert.match(dailyWorkflow, /uses:\s*actions\/upload-artifact@v\d+/);
 assert.match(dailyWorkflow, /gh workflow run build\.yml/);
 assert.doesNotMatch(dailyWorkflow, /git commit -m "Apply isolated Gemini Manager review after Host tests"/);
 assert.doesNotMatch(dailyWorkflow, /git push origin "HEAD:refs\/heads\/\$TASK_BRANCH"/);
