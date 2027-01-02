@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const read = path => readFile(path, 'utf8');
+const [workflow, monitor, store, chat, manager, orchestrator, cleaner] = await Promise.all([
+  read('.github/workflows/daily-admin-gemini-registry.yml'),
+  read('scripts/report_admin_work_registry_status.mjs'),
+  read('lib/services/admin_draft_store.dart'),
+  read('lib/screens/admin_gemini_chat_screen.dart'),
+  read('lib/screens/admin_draft_manager_screen.dart'),
+  read('lib/services/ai_command_orchestrator.dart'),
+  read('scripts/cleanup_obsolete_build_drafts.mjs'),
+]);
+const runner = workflow.slice(workflow.indexOf('  registry-agent-runner:'), workflow.indexOf('  sandbox-gemini-task:'));
+assert.match(runner, /actions\/checkout@v4/);
+assert.match(runner, /node scripts\/run_task_agent_failover\.mjs/);
+assert.match(monitor, /ADMIN_WORK_REGISTRY_INTEGRITY/);
+assert.match(monitor, /totalRecords/);
+assert.match(monitor, /duplicateRecordCandidates/);
+assert.match(monitor, /invalidRecords/);
+assert.ok(monitor.indexOf('ADMIN_WORK_REGISTRY_INTEGRITY') < monitor.indexOf("const lock = await db.doc('adminWorkRegistryControl/current').get()"));
+assert.match(cleaner, /actionPayload\.type/);
+assert.match(cleaner, /failedBuild < latestBuild/);
+assert.match(workflow, /cleanup_obsolete_build_drafts\.mjs/);
+assert.match(store, /Future<void> remove\(String id\)/);
+assert.doesNotMatch(store, /if \(raw == null \|\| raw\.isEmpty\) return \[\];/);
+assert.match(chat, /_historyArchivePrefix/);
+assert.match(chat, /_messages\.clear\(\)/);
+assert.match(chat, /_storage\.delete\(key: _historyKey\)/);
+assert.match(manager, /await AdminDraftStore\.instance\.remove\(draft\.id\)/);
+assert.match(manager, /कोई Reject रिकॉर्ड नहीं बनाया गया/);
+assert.doesNotMatch(manager, /archiveLocalDraft\(draft\)/);
+assert.match(manager, /createAlternative\(draft\)/);
+assert.match(orchestrator, /variantOfDraftId: original\.id/);
+assert.match(orchestrator, /type': 'apply_rule_block_alternative'/);
+assert.match(orchestrator, /Task अभी शुरू नहीं हुआ/);
+console.log('PASS: Registry runner checkout, integrity counts, obsolete Build Draft cleanup, clean Chat session, and three-button Draft lifecycle contracts.');

@@ -135,6 +135,15 @@ jobs:
         run: |
           npm install --no-save firebase-admin
           node scripts/report_admin_work_registry_status.mjs
+      - name: Remove obsolete Build-failure Drafts after a verified successful main Build
+        continue-on-error: true
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+          FIREBASE_PROJECT_ID: swad-ka-jadu
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          npm install --no-save firebase-admin
+          node scripts/cleanup_obsolete_build_drafts.mjs
 
   registry-agent-runner:
     needs: registry-monitor
