@@ -32,8 +32,9 @@ assert.throws(() => providerRequest(PROVIDER_ORDER[0], 'x'.repeat(MAX_PACKET_BYT
 
 const checkpoints = [];
 const calls = [];
+const failoverInput = ['packet one', 'packet two'];
 const failover = await runAgentFailover({
-  input: ['packet one', 'packet two'], env: keys,
+  input: failoverInput, env: keys,
   fetchImpl: async (url) => {
     calls.push(url);
     if (calls.length <= 9) return new Response('quota exceeded', { status: 429 });
@@ -48,7 +49,7 @@ const failover = await runAgentFailover({
   saveCheckpoint: async (state) => checkpoints.push(state),
 });
 assert.equal(failover.status, 'completed');
-assert.equal(failover.packetCount, packets.length);
+assert.equal(failover.packetCount, failoverInput.length);
 assert.ok(calls.length >= AGENT_WORKERS.length);
 assert.ok(checkpoints.some((state) => state.nextProviderIndex >= AGENT_WORKERS.length && state.nextPacketIndex === 0));
 assert.ok(checkpoints.some((state) => state.nextPacketIndex === 1 && state.nextProviderIndex === 0));
