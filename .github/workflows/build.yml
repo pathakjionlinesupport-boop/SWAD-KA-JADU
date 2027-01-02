@@ -5,7 +5,7 @@ on:
     branches: ["main", "prepare/google-play-release", "secure/cloudflare-admin-control-room", "fix/rule27-work-registry-recovery"]
   pull_request:
     branches: ["main"]
-    types: [opened, reopened, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review]
   workflow_dispatch:
     inputs:
       build_reason:
@@ -158,7 +158,11 @@ jobs:
           c=$?
           node scripts/test_repo_inventory.mjs
           d=$?
-          test "$a" -eq 0 && test "$b" -eq 0 && test "$c" -eq 0 && test "$d" -eq 0
+          node --check scripts/test_release_build_number_contract.mjs
+          e=$?
+          node scripts/test_release_build_number_contract.mjs
+          f=$?
+          test "$a" -eq 0 && test "$b" -eq 0 && test "$c" -eq 0 && test "$d" -eq 0 && test "$e" -eq 0 && test "$f" -eq 0
       - name: Validate ordered Free Agent provider configuration
         id: precheck_11
         continue-on-error: true
@@ -194,7 +198,13 @@ jobs:
           d=$?
           node scripts/test_task_agent_failover.mjs
           e=$?
-          test "$a" -eq 0 && test "$b" -eq 0 && test "$c" -eq 0 && test "$d" -eq 0 && test "$e" -eq 0
+          node --check scripts/select_first_pending_gemini_task.mjs
+          f=$?
+          node --check scripts/test_select_first_pending_gemini_task.mjs
+          g=$?
+          node scripts/test_select_first_pending_gemini_task.mjs
+          h=$?
+          test "$a" -eq 0 && test "$b" -eq 0 && test "$c" -eq 0 && test "$d" -eq 0 && test "$e" -eq 0 && test "$f" -eq 0 && test "$g" -eq 0 && test "$h" -eq 0
       - name: Validate isolated Gemini Task sandbox policy
         id: precheck_14
         continue-on-error: true
@@ -923,7 +933,7 @@ jobs:
   deploy-firestore-rules:
     name: Deploy Firestore Rules
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -971,7 +981,7 @@ jobs:
   verify-firebase-auth-email-sender:
     name: Verify Firebase Auth email sender configuration (read-only)
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -993,7 +1003,7 @@ jobs:
   deploy-firebase-hosting:
     name: Deploy public Privacy Policy and account deletion pages
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -1041,7 +1051,7 @@ jobs:
   publish-release:
     name: Publish customer update only after every required job passes
     needs: [build, deploy-firestore-rules, verify-firebase-auth-email-sender, deploy-firebase-hosting]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.result == 'success' && needs.deploy-firestore-rules.result == 'success' && needs.verify-firebase-auth-email-sender.result == 'success' && needs.deploy-firebase-hosting.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write

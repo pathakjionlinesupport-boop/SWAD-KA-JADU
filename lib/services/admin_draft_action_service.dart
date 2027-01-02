@@ -16,6 +16,9 @@ class AdminDraftActionService {
   static final instance = AdminDraftActionService._();
   final _db = FirebaseFirestore.instance;
 
+  static String _safeRulePrefix(String value, int limit) =>
+      value.length <= limit ? value : value.substring(0, limit);
+
   static const categoryIds = <String>{
     'breakfast', 'indian', 'fast_food', 'chinese', 'south_indian',
     'snacks', 'chaat_street_food', 'paratha_kulcha',
@@ -89,10 +92,10 @@ class AdminDraftActionService {
       final task = taskSnap.data()!;
       if (task['requiredRuleId'] == 'RULE_DETAILS_MISSING' ||
           task['requiredRuleId'] != payload['ruleId'] ||
-          task['requiredRuleText'] != payload['ruleText'] ||
-          task['permissionPurpose'] != payload['purpose'] ||
-          task['permissionRisk'] != payload['risk'] ||
-          task['permissionAlternative'] != payload['alternative']) {
+          _safeRulePrefix((task['requiredRuleText'] ?? '').toString(), 300) != payload['ruleText'] ||
+          _safeRulePrefix((task['permissionPurpose'] ?? '').toString(), 1000) != payload['purpose'] ||
+          _safeRulePrefix((task['permissionRisk'] ?? '').toString(), 1000) != payload['risk'] ||
+          _safeRulePrefix((task['permissionAlternative'] ?? '').toString(), 1000) != payload['alternative']) {
         throw StateError('इस Task में वास्तविक नियम ID/Text उपलब्ध नहीं है या कार्ड का नियम Task से मेल नहीं खाता। अनुमति नहीं दी गई।');
       }
       if (task['permissionRequired'] != true ||
@@ -173,7 +176,7 @@ class AdminDraftActionService {
       final task = taskSnap.data()!;
       if (task['permissionRequired'] != true ||
           !{'pending','blocked'}.contains(task['status']) ||
-          task['permissionAlternative'] != payload['alternative']) {
+          _safeRulePrefix((task['permissionAlternative'] ?? '').toString(), 1000) != payload['alternative']) {
         throw StateError('Task अब नियम-अनुमति की प्रतीक्षा में नहीं है या वैकल्पिक तरीका उसी Task से मेल नहीं खाता।');
       }
       if (permissionSnap.exists && permissionSnap.data()?['taskId'] != taskId) {

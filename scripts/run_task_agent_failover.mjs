@@ -1,6 +1,7 @@
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { runAgentFailover, PROVIDER_ORDER, packetizeSafeParts } from './agent_provider_runtime.mjs';
+import { selectFirstPendingGeminiTask, makeRulePermissionDraft } from './select_first_pending_gemini_task.mjs';
 
 const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '';
 if (!raw) throw new Error('Firebase Admin credential missing; Agent execution stopped.');
@@ -11,9 +12,59 @@ if (account.project_id !== projectId) throw new Error('Firebase project mismatch
 initializeApp({ credential: cert(account), projectId });
 const db = getFirestore();
 
-const lockSnap = await db.doc('adminWorkRegistryControl/current').get();
-const activeMap = lockSnap.data()?.activeTaskIds;
-const activeIds = activeMap && typeof activeMap === 'object' ? Object.values(activeMap) : [];
+const controlRef = db.doc('adminWorkRegistryControl/current');
+let lockSnap = await controlRef.get();
+let activeMap = lockSnap.data()?.activeTaskIds;
+let activeIds = activeMap && typeof activeMap === 'object' ? Object.values(activeMap) : [];
+const legacyActiveId = String(lockSnap.data()?.activeTaskId || '');
+if (activeIds.length === 0 && !legacyActiveId) {
+  const selection = await db.runTransaction(async (tx) => {
+    const control = await tx.get(controlRef);
+    const controlData = control.data() || {};
+    const currentMap = controlData.activeTaskIds;
+    const currentIds = currentMap && typeof currentMap === 'object' ? Object.values(currentMap) : [];
+    const currentLegacy = String(controlData.activeTaskId || '');
+    if (currentIds.length !== 0 || currentLegacy) return { status: 'busy' };
+
+    // Use the same ordering and deduplication key as the existing Admin Work List.
+    const registry = await tx.get(db.collection('adminWorkRegistry'));
+    const records = registry.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    const first = selectFirstPendingGeminiTask(records);
+    if (!first) return { status: 'no-pending-gemini-task' };
+
+    const taskRef = db.collection('adminWorkRegistry').doc(first.id);
+    if (first.permissionRequired === true) {
+      const draftRef = db.collection('localAdminDrafts').doc('rule_block_' + first.id);
+      const draftSnap = await tx.get(draftRef);
+      if (!draftSnap.exists) tx.create(draftRef, makeRulePermissionDraft(first.id, first));
+      return { status: 'waiting-for-admin-permission', taskId: first.id, draftCreated: !draftSnap.exists };
+    }
+
+    tx.set(controlRef, {
+      activeTaskIds: { Gemini: first.id },
+      activeTaskId: FieldValue.delete(),
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    tx.update(taskRef, {
+      status: 'running',
+      fileOpen: true,
+      startedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+      reason: 'Gemini Manager ने मौजूदा Master Work List का पहला Pending काम अपने-आप चुना।',
+    });
+    return { status: 'claimed-first-pending-task', taskId: first.id };
+  });
+  if (selection.status !== 'claimed-first-pending-task') {
+    console.log('TASK_AGENT_FAILOVER ' + JSON.stringify({
+      taskLinked: Boolean(selection.taskId), taskCreated: false,
+      status: selection.status, draftCreated: selection.draftCreated === true
+    }));
+    process.exit(0);
+  }
+  lockSnap = await controlRef.get();
+  activeMap = lockSnap.data()?.activeTaskIds;
+  activeIds = activeMap && typeof activeMap === 'object' ? Object.values(activeMap) : [];
+}
 if (activeIds.length !== 1 || typeof activeIds[0] !== 'string') {
   console.log('TASK_AGENT_FAILOVER ' + JSON.stringify({ taskLinked: false, taskCreated: false, status: 'waiting-for-active-task' }));
   process.exit(0);

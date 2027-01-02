@@ -13,13 +13,13 @@ permissions:
   contents: read
   actions: read
 
-concurrency:
-  group: seva-admin-registry-audit
-  cancel-in-progress: false
 
 jobs:
   audit-stage-drafts:
-    if: github.actor == 'pathakjionlinesupport-boop' && ((github.event_name == 'workflow_dispatch' && github.ref_name != 'fix/rule27-work-registry-recovery') || github.event.schedule == '30 4 * * *')
+    if: (github.event_name == 'workflow_dispatch' && github.ref_name == 'main') || (github.event_name == 'schedule' && github.event.schedule == '30 4 * * *')
+    concurrency:
+      group: seva-admin-daily-audit
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -29,7 +29,13 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Validate Admin Audit response parser (read-only fixtures)
+        id: audit_parser
+        continue-on-error: true
+        run: node scripts/test_admin_audit_task_parser.mjs
+
       - uses: actions/cache@v4
+        continue-on-error: true
         with:
           path: ${{ runner.temp }}/repo-inventory
           key: repo-inventory-${{ github.repository }}-${{ github.ref_name }}-${{ github.sha }}
@@ -37,6 +43,8 @@ jobs:
             repo-inventory-${{ github.repository }}-${{ github.ref_name }}-
 
       - name: Update saved incremental repository inventory
+        id: repo_inventory
+        continue-on-error: true
         env:
           REPO_INVENTORY_DIR: ${{ runner.temp }}/repo-inventory
           GITHUB_REF_NAME: ${{ github.ref_name }}
@@ -75,6 +83,7 @@ jobs:
         run: rm -f "$GITHUB_WORKSPACE/repo-inventory.json"
 
       - name: Stage new findings in Smart Draft Box only (never write Work Registry)
+        id: stage_drafts
         env:
           GEMINI_SUMMARY: ${{ steps.gemini.outputs.summary }}
           GEMINI_OUTCOME: ${{ steps.gemini.outcome }}
@@ -88,11 +97,30 @@ jobs:
       - name: Record fallback outcome
         if: always()
         run: |
+          echo "Audit parser test outcome: ${{ steps.audit_parser.outcome }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Repository inventory outcome: ${{ steps.repo_inventory.outcome }}" >> "$GITHUB_STEP_SUMMARY"
           echo "Gemini step outcome: ${{ steps.gemini.outcome }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Draft staging outcome: ${{ steps.stage_drafts.outcome }}" >> "$GITHUB_STEP_SUMMARY"
           echo "Audit writes are restricted to localAdminDrafts; Work Registry changes require explicit Admin Accept." >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Aggregate daily Audit checks after all steps finish
+        if: always()
+        env:
+          PARSER_OUTCOME: ${{ steps.audit_parser.outcome }}
+          INVENTORY_OUTCOME: ${{ steps.repo_inventory.outcome }}
+          GEMINI_OUTCOME: ${{ steps.gemini.outcome }}
+          STAGE_OUTCOME: ${{ steps.stage_drafts.outcome }}
+        run: |
+          set -euo pipefail
+          printf 'Daily Audit outcomes: parser=%s inventory=%s gemini=%s draft_stage=%s\n' "$PARSER_OUTCOME" "$INVENTORY_OUTCOME" "$GEMINI_OUTCOME" "$STAGE_OUTCOME"
+          if [[ "$PARSER_OUTCOME" != "success" || "$INVENTORY_OUTCOME" != "success" || "$GEMINI_OUTCOME" != "success" || "$STAGE_OUTCOME" != "success" ]]; then
+            echo "One or more Audit checks failed; all independent steps were allowed to finish."
+            exit 1
+          fi
+          echo "All Daily Audit checks passed." >> "$GITHUB_STEP_SUMMARY"
+
   registry-monitor:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -107,6 +135,16 @@ jobs:
         run: |
           npm install --no-save firebase-admin
           node scripts/report_admin_work_registry_status.mjs
+
+  registry-agent-runner:
+    needs: registry-monitor
+    if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: seva-admin-registry-agent-runner
+      cancel-in-progress: false
+    steps:
       - uses: actions/cache@v4
         with:
           path: ~/.ollama/models
@@ -142,9 +180,13 @@ jobs:
           RUNNER_LOCAL_MODEL: qwen2.5:0.5b
         run: node scripts/run_task_agent_failover.mjs
 
+
   sandbox-gemini-task:
+    concurrency:
+      group: seva-admin-gemini-sandbox
+      cancel-in-progress: false
     needs: registry-monitor
-    if: always() && ((github.event_name == 'schedule' && needs.registry-monitor.result == 'success') || (github.event_name == 'workflow_dispatch' && github.ref_name == 'fix/rule27-work-registry-recovery') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'fix/rule27-work-registry-recovery' && github.event.workflow_run.head_repository.full_name == github.repository))
+    if: always() && ((github.event_name == 'schedule') || (github.event_name == 'workflow_dispatch' && github.ref_name == 'fix/rule27-work-registry-recovery') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'fix/rule27-work-registry-recovery' && github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 50
     permissions:
