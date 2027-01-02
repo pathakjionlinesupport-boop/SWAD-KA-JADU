@@ -61,4 +61,16 @@ assert.match(orchestrator, /Task अभी शुरू नहीं हुआ/)
 assert.match(orchestrator, /Gemini post-check/);
 assert.match(orchestrator, /Action service ने लागू करके read-back दिया/);
 assert.match(manager, /allow-listed action\/read-back \u2192 Gemini explanation/);
+const actionService = await read('lib/services/admin_draft_action_service.dart');
+assert.match(actionService, /'status': canStartNow \? 'running' : 'pending',[\s\S]*?'permissionRequired': false,[\s\S]*?'branch': taskBranch/);
+assert.ok(actionService.includes('tx.delete(taskRef)'));
+assert.ok(actionService.includes('tx.delete(permissionRef)'));
+assert.match(actionService, /taskRef\.collection\('checkpoints'\)\.get\(\)/);
+assert.doesNotMatch(actionService, /needsSandboxScope/);
+assert.match(runner, /TASK_BRANCH_READY/);
+assert.ok(runner.includes('refs/heads/main'));
+assert.match(workflow, /contents: write/);
+assert.ok(workflow.includes('actions/checkout@v5'));
+assert.ok(workflow.includes('actions/setup-node@v6'));
+assert.ok(workflow.includes('actions/cache@v5'));
 console.log('PASS: Registry runner checkout, integrity counts, obsolete Build Draft cleanup, clean Chat session, and three-button Draft lifecycle contracts.');

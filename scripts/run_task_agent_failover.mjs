@@ -93,6 +93,35 @@ if (!approvedPaths.length || approvedPaths.length > 30 || approvedPaths.some((it
   process.exit(0);
 }
 
+const branchToken = process.env.GH_TOKEN || '';
+const repository = process.env.GITHUB_REPOSITORY || '';
+if (!branchToken || !repository) {
+  console.log('TASK_AGENT_FAILOVER ' + JSON.stringify({ taskLinked: true, taskCreated: false, status: 'waiting-for-github-branch-permission' }));
+  process.exit(0);
+}
+let taskBranch = String(task.branch || '').trim();
+if (!taskBranch) taskBranch = 'gemini-task-' + taskId.slice(0, 12);
+const api = 'https://api.github.com/repos/' + repository;
+const headers = { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + branchToken, 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' };
+let branchResponse = await fetch(api + '/branches/' + encodeURIComponent(taskBranch), { headers });
+if (branchResponse.status === 404) {
+  const mainResponse = await fetch(api + '/git/ref/heads/main', { headers });
+  if (!mainResponse.ok) throw new Error('Cannot resolve main SHA for the approved Task branch.');
+  const mainRef = await mainResponse.json();
+  branchResponse = await fetch(api + '/git/refs', { method: 'POST', headers, body: JSON.stringify({ ref: 'refs/heads/' + taskBranch, sha: mainRef.object.sha }) });
+  if (!branchResponse.ok && branchResponse.status !== 422) throw new Error('Cannot create the approved isolated Task branch.');
+  if (branchResponse.status === 422) {
+    const verify = await fetch(api + '/branches/' + encodeURIComponent(taskBranch), { headers });
+    if (!verify.ok) throw new Error('Task branch creation collided and could not be verified.');
+  }
+  console.log('TASK_BRANCH_READY ' + JSON.stringify({ taskId, branch: taskBranch, created: branchResponse.status !== 422 }));
+} else if (!branchResponse.ok) {
+  throw new Error('Cannot verify the existing approved Task branch.');
+} else {
+  console.log('TASK_BRANCH_READY ' + JSON.stringify({ taskId, branch: taskBranch, created: false }));
+}
+await taskRef.update({ branch: taskBranch, updatedAt: FieldValue.serverTimestamp() });
+
 const privatePattern = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\+?\d[\d\s().-]{8,}\d|\b\d{12}\b|\b(?:otp|pin|password|api key|secret|token|service account json|service[_-]?account[_-]?json|private[_-]?key|upi|payment|bank account)\s*[:=]?\s*\S+|\b(?:sk-[A-Za-z0-9]{16,}|AIza[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,})\b/i;
 const privateContextPattern = /manual.?setting|registry private record|customer (?:private|personal|email|phone|address|account|record|data)|admin (?:private|personal|email|phone|address|account|record|data)/i;
 const safeInstruction = typeof task.agentSafeInstruction === 'string' ? task.agentSafeInstruction.trim() : '';
