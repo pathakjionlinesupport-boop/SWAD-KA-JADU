@@ -45,7 +45,8 @@ const evidenceByDocumentId = new Map();
 for (const doc of snapshot.docs) {
   const draft = doc.data();
   for (const target of targetEvidence) {
-    if (!matchesBuildFailureRunNumber(draft, target.draftNumber)) continue;
+    const matchesDocumentId = doc.id === String(target.draftNumber);
+    if (!matchesDocumentId && !matchesBuildFailureRunNumber(draft, target.draftNumber)) continue;
     const fields = readBuildFailureDraftFields(draft);
     target.found = true;
     target.records.push({
@@ -54,6 +55,7 @@ for (const doc of snapshot.docs) {
       status: String(draft.status || 'unknown'),
       runNumber: String(fields.runNumber),
       deleted: false,
+      matchedBy: matchesDocumentId ? 'document-id' : 'build-run-number',
       reason: 'Not classified for deletion yet',
     });
     evidenceByDocumentId.set(doc.id, target.records[target.records.length - 1]);
@@ -99,7 +101,7 @@ for (const doc of snapshot.docs) {
 
 for (const target of targetEvidence) {
   target.reason = !target.found
-    ? 'No localAdminDrafts record has Build runNumber #' + target.draftNumber
+    ? 'No localAdminDrafts document ID or recognized Build runNumber field matches #' + target.draftNumber
     : target.records.map(record => record.reason).join('; ');
 }
 const result = {
