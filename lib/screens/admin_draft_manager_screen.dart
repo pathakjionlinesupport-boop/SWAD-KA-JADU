@@ -243,17 +243,32 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('बदलाव लागू और सत्यापित हुआ: ${result.appliedActions.join(', ')}')));
         } else {
+          await AdminDraftStore.instance.remove(draft.id);
           await IntelligentDiaryService.instance.record(
-            action: 'Admin Draft apply failed',
-            how: 'Smart Draft Box → secure approval → action validation/apply',
+            action: 'Admin accepted Draft but application failed',
+            how: 'Smart Draft Box → Accept → allow-listed action/read-back → Gemini explanation',
             why: draft.title, result: result.message, status: 'failed',
-            workDone: 0, workRemaining: 1, safeDetails: {'draftId': draft.id});
+            workDone: 0, workRemaining: 1, safeDetails: {'draftId': draft.id, 'accepted': true, 'applied': false});
           await _load();
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result.message), duration: const Duration(seconds: 7)));
         }
       }
     } catch (error) {
+      try {
+        await AdminDraftStore.instance.remove(draft.id);
+        await IntelligentDiaryService.instance.record(
+          action: 'Admin accepted Draft but application failed',
+          how: 'Smart Draft Box → Accept → action failure',
+          why: draft.title,
+          result: 'लागू नहीं हुआ: $error',
+          status: 'failed',
+          workDone: 0,
+          workRemaining: 1,
+          safeDetails: {'draftId': draft.id, 'accepted': true, 'applied': false},
+        );
+        await _load();
+      } catch (_) {}
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('कार्रवाई विफल: $error')));
     } finally {
       if (mounted) setState(() => _busyDraftIds.remove(draft.id));

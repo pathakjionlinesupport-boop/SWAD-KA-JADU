@@ -30,6 +30,7 @@ class AiCommandOrchestrator {
   Future<AiDraftApplyResult> applyApprovedDraft(AdminDraft draft) async {
     final payload = draft.actionPayload;
     if (payload == null || payload.isEmpty) {
+      const reason = 'इस प्रस्ताव में कोई सत्यापित समर्थित Action नहीं है। कोई बदलाव लागू नहीं हुआ।';
       return const AiDraftApplyResult(
         success: false,
         message: 'BLOCKED: इस प्रस्ताव में कोई सत्यापित समर्थित Action नहीं है। कोई बदलाव लागू नहीं हुआ। समर्थित Actions: मौजूदा उत्पाद बदलाव, Category visibility, ग्राहक contact settings और आकार-सीमा के भीतर poster publish।',
@@ -37,13 +38,31 @@ class AiCommandOrchestrator {
     }
     try {
       final actions = await AdminDraftActionService.instance.apply(payload);
+      final evidence = actions.join('\n');
+      var geminiCheck = 'Gemini post-check उपलब्ध नहीं हुआ।';
+      try {
+        geminiCheck = await GeminiApiService.instance.sendTextOnlyMessage(
+          'आप Admin action के post-action verifier हैं। केवल नीचे दिए वास्तविक action परिणाम/Firestore read-back evidence की जाँच करें। कोई नया action न करें। यदि evidence स्पष्ट रूप से पुष्टि करता है तो "सत्यापित" लिखें; यदि अधूरा/असफल है तो "असत्यापित" और सटीक कारण लिखें। अनुमान न लगाएँ।\nDraft: ${draft.title}\nAction evidence:\n$evidence',
+        );
+      } catch (verificationError) {
+        geminiCheck = 'Gemini जाँच पूरी नहीं हुई: $verificationError';
+      }
       return AiDraftApplyResult(
         success: true,
-        message: 'बदलाव लागू हुआ और Firestore से दोबारा पढ़कर सत्यापित किया गया।',
+        message: 'Action service ने लागू करके read-back दिया। Gemini post-check: $geminiCheck',
         appliedActions: actions,
       );
     } catch (error) {
-      return AiDraftApplyResult(success: false, message: 'कार्रवाई लागू/सत्यापित नहीं हुई: $error');
+      var explanation = 'कार्रवाई लागू/सत्यापित नहीं हुई: $error';
+      try {
+        final geminiReason = await GeminiApiService.instance.sendTextOnlyMessage(
+          'आप Admin action failure verifier हैं। नीचे के error को सरल हिंदी में समझाएँ। कोई workaround लागू न करें, अनुमान न लगाएँ; error में जो स्पष्ट है वही कारण बताएँ और क्या जानकारी/शर्त पूरी नहीं हुई वह बताएँ।\nDraft: ${draft.title}\nError: $error',
+        );
+        explanation = '$explanation\nGemini का कारण: $geminiReason';
+      } catch (verificationError) {
+        explanation = '$explanation\nGemini कारण-जाँच उपलब्ध नहीं: $verificationError';
+      }
+      return AiDraftApplyResult(success: false, message: explanation);
     }
   }
 
