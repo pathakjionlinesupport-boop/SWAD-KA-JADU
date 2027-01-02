@@ -89,7 +89,7 @@ class _SwadAppState extends State<SwadApp> {
         builder: (context, selectedTheme, _) => MaterialApp(
           debugShowCheckedModeBanner: false,
           navigatorKey: AppUpdateService.navigatorKey,
-          title: 'SEVA SANGAM',
+          title: 'SWAD KA JADU',
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           builder: (context, child) {

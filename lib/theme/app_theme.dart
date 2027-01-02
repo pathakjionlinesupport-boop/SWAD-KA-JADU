@@ -4,25 +4,25 @@ class AppTheme {
   // Updated by the root MaterialApp builder whenever the active brightness changes.
   static bool isDarkMode = false;
   static Color adaptiveTextColor(Color lightModeColor) => isDarkMode ? Colors.white : lightModeColor;
-  static Color get adaptiveSurfaceColor => isDarkMode ? const Color(0xFF14211B) : cream;
+  static Color get adaptiveSurfaceColor => isDarkMode ? const Color(0xFF202929) : cream;
 
   // SEVA SANGAM's shared premium forest, emerald, gold and cream brand palette.
-  static const Color forest = Color(0xFF123D32);
-  static const Color emerald = Color(0xFF16815E);
-  static const Color crimson = Color(0xFFC62828);
-  static const Color gold = Color(0xFFD6A63A);
-  static const Color cream = Color(0xFFF7F2E8);
-  static const Color ivory = Color(0xFFFFFEFC);
-  static const Color ink = Color(0xFF17231D);
-  static const Color muted = Color(0xFF5E6B63);
-  static const Color border = Color(0xFFE5E0D5);
+  static const Color forest = Color(0xFF8F2638);
+  static const Color emerald = Color(0xFF176B52);
+  static const Color crimson = Color(0xFFB83242);
+  static const Color gold = Color(0xFFC99A3B);
+  static const Color cream = Color(0xFFFBF4E8);
+  static const Color ivory = Color(0xFFFFFDF8);
+  static const Color ink = Color(0xFF29231F);
+  static const Color muted = Color(0xFF756B62);
+  static const Color border = Color(0xFFE9DDCB);
 
   static ThemeData get darkTheme {
-    const black = Color(0xFF0B1210);
-    const surface = Color(0xFF14211B);
-    const white = Color(0xFFF7FFF9);
-    const mutedText = Color(0xFFB7C9BE);
-    const outline = Color(0xFF31463A);
+    const black = Color(0xFF151B1B);
+    const surface = Color(0xFF202929);
+    const white = Color(0xFFF8F2E8);
+    const mutedText = Color(0xFFC4B9AA);
+    const outline = Color(0xFF3C4844);
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
@@ -78,9 +78,9 @@ class AppTheme {
         labelStyle: const TextStyle(color: white, fontSize: 14),
         prefixIconColor: white,
         suffixIconColor: white,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: outline)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: outline)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: white, width: 1.6)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: outline)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: outline)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: white, width: 1.6)),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -91,7 +91,7 @@ class AppTheme {
           minimumSize: const Size(48, 50),
           elevation: 0,
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -100,7 +100,7 @@ class AppTheme {
           side: const BorderSide(color: outline, width: 1.2),
           minimumSize: const Size(44, 48),
           textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
       ),
       textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: gold)),
@@ -111,7 +111,7 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: surface,
-        selectedColor: const Color(0xFF244B38),
+        selectedColor: const Color(0xFF54333A),
         side: const BorderSide(color: outline),
         labelStyle: const TextStyle(color: white, fontWeight: FontWeight.w700),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
@@ -131,7 +131,7 @@ class AppTheme {
       dividerTheme: const DividerThemeData(color: outline, thickness: 1),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: black,
-        indicatorColor: const Color(0xFF244B38),
+        indicatorColor: const Color(0xFF54333A),
         elevation: 8,
         height: 70,
         labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
@@ -191,7 +191,7 @@ class AppTheme {
           minimumSize: const Size(48, 50), elevation: 1,
           shadowColor: forest.withOpacity(.18),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -199,7 +199,7 @@ class AppTheme {
           foregroundColor: forest, side: const BorderSide(color: border, width: 1.2),
           minimumSize: const Size(44, 48),
           textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
       ),
       textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: forest)),
@@ -209,9 +209,9 @@ class AppTheme {
         hintStyle: const TextStyle(color: muted, fontSize: 14),
         labelStyle: const TextStyle(color: muted, fontSize: 14),
         prefixIconColor: emerald, suffixIconColor: emerald,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: border)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: border)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: emerald, width: 1.6)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: border)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: border)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: emerald, width: 1.6)),
       ),
       iconTheme: const IconThemeData(color: forest, size: 23),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(

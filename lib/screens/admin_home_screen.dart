@@ -206,46 +206,66 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     }
   }
 
+  Widget _adminQuickAction(BuildContext context, {required IconData icon, required String title, required String subtitle, required Color accent, required VoidCallback onTap}) {
+    return Expanded(child: Material(
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(17),
+      child: InkWell(
+        onTap: onTap, borderRadius: BorderRadius.circular(17),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(17), border: Border.all(color: accent.withOpacity(.28))),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(width: 38, height: 38, decoration: BoxDecoration(color: accent.withOpacity(.12), borderRadius: BorderRadius.circular(13)), child: Icon(icon, color: accent, size: 21)),
+            const SizedBox(height: 7),
+            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 2),
+            Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9, color: Theme.of(context).colorScheme.onSurface.withOpacity(.62))),
+          ]),
+        ),
+      ),
+    ));
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Row(mainAxisSize: MainAxisSize.min, children: [BrandEmblem(size: 34), const SizedBox(width: 9), Flexible(child: BrandWordmark(compact: true))]),
-      actions: [
-        IconButton(
-          tooltip: 'लॉगआउट करें',
-          onPressed: _locking ? null : _lockAdmin,
-          icon: const Icon(Icons.logout_rounded),
-        ),
-      ],
+      title: Row(mainAxisSize: MainAxisSize.min, children: [const BrandEmblem(size: 36), const SizedBox(width: 9), const Flexible(child: BrandWordmark(compact: true))]),
+      actions: [IconButton(tooltip: 'लॉगआउट करें', onPressed: _locking ? null : _lockAdmin, icon: const Icon(Icons.logout_rounded))],
     ),
     body: SafeArea(child: Column(children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('OWNER WORKSPACE', style: TextStyle(color: Theme.of(context).colorScheme.secondary, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+          const SizedBox(height: 4),
+          const Text('आपका नियंत्रण केंद्र', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 11),
+          Row(children: [
+            _adminQuickAction(context, icon: Icons.inbox_rounded, title: 'Draft Box', subtitle: 'प्रस्ताव देखें', accent: AppTheme.crimson, onTap: () => _open(const AdminSmartDraftBoxScreen())),
+            const SizedBox(width: 8),
+            _adminQuickAction(context, icon: Icons.receipt_long_rounded, title: 'Order Box', subtitle: 'ऑर्डर देखें', accent: AppTheme.emerald, onTap: () => _open(const AdminSmartOrderBoxScreen())),
+            const SizedBox(width: 8),
+            _adminQuickAction(context, icon: Icons.tune_rounded, title: 'Manual Setting', subtitle: 'नियंत्रण', accent: AppTheme.gold, onTap: () => _open(const AdminManualSettingsScreen())),
+          ]),
+        ]),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(14, 2, 14, 8),
         child: Row(children: [
-          const Expanded(child: Text('SMART CHAT BOX', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
-          IconButton(
-            tooltip: 'Smart Draft Box',
-            visualDensity: VisualDensity.compact,
-            onPressed: () => _open(const AdminSmartDraftBoxScreen()),
-            icon: const Icon(Icons.inventory_2_outlined),
-          ),
-          IconButton(
-            tooltip: 'Smart Order Box',
-            visualDensity: VisualDensity.compact,
-            onPressed: () => _open(const AdminSmartOrderBoxScreen()),
-            icon: const Icon(Icons.receipt_long_outlined),
-          ),
-          IconButton(
-            tooltip: 'Manual Setting',
-            visualDensity: VisualDensity.compact,
-            onPressed: () => _open(const AdminManualSettingsScreen()),
-            icon: const Icon(Icons.settings_outlined),
-          ),
+          Container(width: 34, height: 34, decoration: BoxDecoration(color: AppTheme.forest.withOpacity(.10), borderRadius: BorderRadius.circular(11)), child: Icon(Icons.forum_rounded, color: AppTheme.forest, size: 19)),
+          const SizedBox(width: 9),
+          const Expanded(child: Text('SMART CHAT BOX', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: .35))),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: AppTheme.emerald.withOpacity(.10), borderRadius: BorderRadius.circular(20)), child: Text('OWNER ONLY', style: TextStyle(color: AppTheme.emerald, fontSize: 9, fontWeight: FontWeight.w900))),
         ]),
       ),
       const Divider(height: 1),
-      Expanded(child: AdminGeminiChatScreen(embedded: true)),
+      Expanded(child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+        child: ClipRRect(borderRadius: BorderRadius.circular(18), child: AdminGeminiChatScreen(embedded: true)),
+      )),
     ])),
   );
+
 }
 

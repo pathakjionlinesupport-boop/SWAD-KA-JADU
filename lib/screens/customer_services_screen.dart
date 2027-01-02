@@ -53,7 +53,7 @@ class _CustomerServicesScreenState extends State<CustomerServicesScreen> {
   }
 
   static const _services = <({IconData icon, String title, String subtitle, String tag, String brand, String taglineHi, String taglineEn, Color accent})>[
-    (icon: Icons.restaurant_menu_rounded, title: 'शुद्ध शाकाहारी भोजन', subtitle: 'देश और शहर के अनुसार भोजन अनुरोध।', tag: 'भोजन सेवा', brand: 'Swad Ka Jadu', taglineHi: 'शुद्ध स्वाद, हर निवाले में', taglineEn: 'Pure Taste In Every Bite', accent: Color(0xFF8B4DB8)),
+    (icon: Icons.restaurant_menu_rounded, title: 'शुद्ध शाकाहारी भोजन', subtitle: 'देश और शहर के अनुसार भोजन अनुरोध।', tag: 'भोजन सेवा', brand: 'Swad Ka Jadu', taglineHi: 'शुद्ध स्वाद, हर निवाले में', taglineEn: 'Pure Taste In Every Bite', accent: AppTheme.crimson),
     (icon: Icons.handyman_rounded, title: 'घर और दुकान के काम', subtitle: 'बढ़ई, प्लंबर, इलेक्ट्रिशियन, पेंटर और अन्य कारीगर बुक करें।', tag: 'काम करवाएँ / काम पाएँ', brand: 'Ghar Seva', taglineHi: 'भरोसे के कारीगर, आपके द्वार', taglineEn: 'Trusted Experts At Your Door', accent: Color(0xFF16845B)),
     (icon: Icons.temple_hindu_rounded, title: 'पंडित एवं धार्मिक सेवाएँ', subtitle: 'पूजा, हवन, विवाह संस्कार, कथा और अन्य धार्मिक आयोजन।', tag: 'धार्मिक सेवाएँ', brand: 'Sanskar Seva', taglineHi: 'हर संस्कार, सही विधि के साथ', taglineEn: 'Every Ritual, Done The Right Way', accent: Color(0xFFB77919)),
     (icon: Icons.favorite_rounded, title: 'विवाह परिचय', subtitle: 'वर-वधू का निजी परिचय पंजीकरण और सुरक्षित संपर्क प्रक्रिया।', tag: 'निजी परिचय', brand: 'Vivah Sangam', taglineHi: 'जहाँ रिश्ते दिल से बनते हैं', taglineEn: 'Where Hearts Find Their Match', accent: Color(0xFFB64A61)),

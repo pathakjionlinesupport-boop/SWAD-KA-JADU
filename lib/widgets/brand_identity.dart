@@ -36,7 +36,7 @@ class BrandEmblem extends StatelessWidget {
           height: 1,
         )),
         Positioned(right: size * .10, top: size * .09,
-          child: Icon(Icons.eco_rounded, color: AppTheme.forest, size: size * .19)),
+          child: Icon(Icons.auto_awesome_rounded, color: AppTheme.forest, size: size * .19)),
       ]),
     ),
   );
@@ -52,12 +52,12 @@ class BrandWordmark extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text('SEVA SANGAM', maxLines: 1, overflow: TextOverflow.ellipsis,
+      Text('SWAD KA JADU', maxLines: 1, overflow: TextOverflow.ellipsis,
         style: TextStyle(color: light ? Colors.white : AppTheme.adaptiveTextColor(AppTheme.forest),
           fontSize: compact ? 16 : 19, fontWeight: FontWeight.w900,
           letterSpacing: compact ? .7 : 1.15)),
       const SizedBox(height: 3),
-      Text(Localizations.localeOf(context).languageCode == 'en' ? 'Every Service, One Destination' : 'हर सेवा, एक ही जगह', maxLines: 1, overflow: TextOverflow.ellipsis,
+      Text(Localizations.localeOf(context).languageCode == 'en' ? 'Taste • Trust • Every Service' : 'स्वाद • भरोसा • हर सेवा', maxLines: 1, overflow: TextOverflow.ellipsis,
         style: TextStyle(color: light ? Colors.white70 : AppTheme.adaptiveTextColor(AppTheme.muted), fontSize: compact ? 9 : 11, fontWeight: FontWeight.w600)),
     ],
   );
