@@ -30,6 +30,8 @@ jobs:
           persist-credentials: false
 
       - name: Validate Admin Audit response parser (read-only fixtures)
+        id: audit_parser
+        continue-on-error: true
         run: node scripts/test_admin_audit_task_parser.mjs
 
       - uses: actions/cache@v4
@@ -78,6 +80,7 @@ jobs:
         run: rm -f "$GITHUB_WORKSPACE/repo-inventory.json"
 
       - name: Stage new findings in Smart Draft Box only (never write Work Registry)
+        id: stage_drafts
         env:
           GEMINI_SUMMARY: ${{ steps.gemini.outputs.summary }}
           GEMINI_OUTCOME: ${{ steps.gemini.outcome }}
@@ -91,8 +94,25 @@ jobs:
       - name: Record fallback outcome
         if: always()
         run: |
+          echo "Audit parser test outcome: ${{ steps.audit_parser.outcome }}" >> "$GITHUB_STEP_SUMMARY"
           echo "Gemini step outcome: ${{ steps.gemini.outcome }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Draft staging outcome: ${{ steps.stage_drafts.outcome }}" >> "$GITHUB_STEP_SUMMARY"
           echo "Audit writes are restricted to localAdminDrafts; Work Registry changes require explicit Admin Accept." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Aggregate daily Audit checks after all steps finish
+        if: always()
+        env:
+          PARSER_OUTCOME: ${{ steps.audit_parser.outcome }}
+          GEMINI_OUTCOME: ${{ steps.gemini.outcome }}
+          STAGE_OUTCOME: ${{ steps.stage_drafts.outcome }}
+        run: |
+          set -euo pipefail
+          printf 'Daily Audit outcomes: parser=%s gemini=%s draft_stage=%s\n' "$PARSER_OUTCOME" "$GEMINI_OUTCOME" "$STAGE_OUTCOME"
+          if [[ "$PARSER_OUTCOME" != "success" || "$GEMINI_OUTCOME" != "success" || "$STAGE_OUTCOME" != "success" ]]; then
+            echo "One or more Audit checks failed; all independent steps were allowed to finish."
+            exit 1
+          fi
+          echo "All Daily Audit checks passed." >> "$GITHUB_STEP_SUMMARY"
 
   registry-monitor:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
