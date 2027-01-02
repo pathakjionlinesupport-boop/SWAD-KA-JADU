@@ -38,7 +38,7 @@ assert.match(actions, /case 'apply_rule_block_alternative'/);
 assert.match(actions, /'status': 'cancelled'/);
 assert.match(actions, /'permissionRequired': false/);
 const rejectStart = actions.indexOf('Future<List<String>> _rejectRuleBlockedTask(');
-const rejectEnd = actions.indexOf('Future<List<String>> _applyRuleBlockAlternative(', rejectStart);
+const rejectEnd = actions.indexOf('Future<List<String>> _addWorkRegistryTask(', rejectStart);
 assert.ok(rejectStart >= 0 && rejectEnd > rejectStart, 'Reject method boundaries must be present.');
 assert.doesNotMatch(actions.slice(rejectStart, rejectEnd), /tx\.delete\(taskRef\)|tx\.delete\(permissionRef\)/);
 assert.match(actions, /RULE_DETAILS_MISSING/);
