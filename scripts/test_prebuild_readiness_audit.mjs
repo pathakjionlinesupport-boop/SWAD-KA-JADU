@@ -14,7 +14,7 @@ assert.match(source, /process\.execPath, \['--check'/);
 assert.equal(hasIncompletePlaceholder(['TODO', 'IMPLEMENT'].join('_')), true);
 assert.equal(hasIncompletePlaceholder(['Unimplemented', 'Error'].join('') + '   ('), true);
 assert.equal(hasIncompletePlaceholder(['Unimplemented', 'Error'].join('') + 'ish'), false);
-assert.equal(hasConflictMarkers('<<<<<<< HEAD\\nconflict\\n>>>>>>> branch'), true);
+assert.equal(hasConflictMarkers('<<<<<<< HEAD\nconflict\n>>>>>>> branch'), true);
 assert.equal(hasConflictMarkers('ordinary source text'), false);
 const root = await mkdtemp(path.join(os.tmpdir(), 'duplicate-ui-audit-'));
 try {
