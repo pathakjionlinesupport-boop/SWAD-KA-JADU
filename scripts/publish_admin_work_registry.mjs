@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+import { parseAdminAuditTasks } from './admin_audit_task_parser.mjs';
 
 const summary = (process.env.GEMINI_SUMMARY || '').trim();
 const outcome = process.env.GEMINI_OUTCOME || 'unknown';
@@ -17,16 +18,7 @@ try { serviceAccount = JSON.parse(serviceAccountRaw); }
 catch { try { serviceAccount = JSON.parse(Buffer.from(serviceAccountRaw, 'base64').toString('utf8')); } catch { throw new Error('Firebase service account secret is invalid; registry was not modified.'); } }
 if (serviceAccount.project_id !== projectId) throw new Error('Firebase service account project mismatch; registry was not modified.');
 
-function parseTasks(raw) {
-  const candidates = [raw, raw.match(/```(?:json)?\s*([\s\S]*?)\s*```/)?.[1]];
-  for (const candidate of candidates) {
-    if (!candidate) continue;
-    const start = candidate.indexOf('{'), end = candidate.lastIndexOf('}');
-    if (start < 0 || end <= start) continue;
-    try { const parsed = JSON.parse(candidate.slice(start, end + 1)); if (Array.isArray(parsed.tasks)) return parsed.tasks; } catch {}
-  }
-  return [];
-}
+const parsedTasks = parseAdminAuditTasks(summary);
 const allFiles = [];
 function walk(dir) {
   for (const entry of fs.readdirSync(dir, {withFileTypes:true})) {
@@ -37,15 +29,16 @@ function walk(dir) {
 }
 walk('.');
 const sourceFiles = allFiles.filter(p => /^(lib|cloudflare|functions|android|test|docs|\.github|firestore)/.test(p));
-let tasks = parseTasks(summary).filter(t =>
+let tasks = parsedTasks.filter(t =>
   t && typeof t.title === 'string' && t.title.trim() &&
   ['Gemini','रजिया','Admin'].includes(t.owner) &&
   Array.isArray(t.sourcePaths) && t.sourcePaths.some(p => typeof p === 'string' && trackedSourcePaths.has(p) && fs.existsSync(p) && fs.statSync(p).isFile())
 ).slice(0,80);
 let source = 'admin-gemini-daily-audit';
 if (!tasks.length) {
-  throw new Error('No valid actionable Audit tasks were returned; no Drafts or Registry records were written.');
+  throw new Error('No valid actionable Audit tasks were returned (parsed=' + parsedTasks.length + '); no Drafts or Registry records were written.');
 }
+console.log('ADMIN_AUDIT_PARSE_COUNTS ' + JSON.stringify({ parsedTasks: parsedTasks.length, validTasks: tasks.length, rejectedTasks: parsedTasks.length - tasks.length }));
 
 const norm = value => String(value||'').toLocaleLowerCase('en').normalize('NFKC')
   .replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
