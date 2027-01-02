@@ -173,7 +173,7 @@ class AdminDraftActionService {
       final task = taskSnap.data()!;
       if (task['permissionRequired'] != true ||
           !{'pending','blocked'}.contains(task['status']) ||
-          task['permissionAlternative'] != payload['alternative']) {
+          String(task['permissionAlternative'] ?? '').substring(0, 1000) != payload['alternative']) {
         throw StateError('Task अब नियम-अनुमति की प्रतीक्षा में नहीं है या वैकल्पिक तरीका उसी Task से मेल नहीं खाता।');
       }
       if (permissionSnap.exists && permissionSnap.data()?['taskId'] != taskId) {

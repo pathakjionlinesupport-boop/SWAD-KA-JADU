@@ -24,3 +24,8 @@ assert.doesNotMatch(source, /FIREBASE_SERVICE_ACCOUNT_JSON.*input|input.*FIREBAS
 assert.match(source, /status: 'blocked'/);
 assert.match(source, /taskRef\.collection\('checkpoints'\)\.add/);
 console.log('PASS: one active Task only; private Registry fields excluded; 8,000-byte safe packets; same-Task checkpoint handoff and waiting states.');
+
+assert.match(source, /selectFirstPendingGeminiTask/);
+assert.match(source, /makeRulePermissionDraft/);
+assert.match(source, /waiting-for-admin-permission/);
+assert.match(source, /activeTaskIds: \{ Gemini: first\.id \}/);
