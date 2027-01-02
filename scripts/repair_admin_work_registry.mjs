@@ -58,8 +58,8 @@ for(const item of duplicates){await item.ref.delete();stats.duplicatesRemoved++}
 const remaining=all.filter(item=>!duplicates.some(duplicate=>duplicate.id===item.id));
 const control=await controlRef.get(),priorProgress=control.data()?.autoRepairProgress||{};
 const priorFailed=new Set(Array.isArray(priorProgress.failedIds)?priorProgress.failedIds:[]);
-const candidates=remaining.filter(item=>priorFailed.has(item.id)||isRepairCandidate({...item.d,id:item.id},allowed));
 const failed=new Set(),completed=new Set(Array.isArray(priorProgress.completedIds)?priorProgress.completedIds:[]);
+const candidates=remaining.filter(item=>priorFailed.has(item.id)||!completed.has(item.id)||isRepairCandidate({...item.d,id:item.id},allowed));
 const saveProgress=()=>controlRef.set({autoRepairProgress:{completedIds:[...completed].slice(-1000),failedIds:[...failed],lastAttemptAt:FieldValue.serverTimestamp()},updatedAt:FieldValue.serverTimestamp()},{merge:true});
 const makeRows=items=>items.map(item=>({id:item.id,title:scrub(item.d.title),details:scrub(item.d.details),reason:scrub(item.d.reason),risk:scrub(item.d.risk),owner:item.d.owner,status:item.d.status,priority:item.d.priority,permissionRequired:item.d.permissionRequired,sourcePaths:item.d.sourcePaths||[],agentSafeInstruction:scrub(item.d.agentSafeInstruction),requiredRuleId:scrub(item.d.requiredRuleId),requiredRuleText:scrub(item.d.requiredRuleText),permissionPurpose:scrub(item.d.permissionPurpose),permissionRisk:scrub(item.d.permissionRisk),permissionAlternative:scrub(item.d.permissionAlternative)}));
 async function applyAnswers(items,answers){
