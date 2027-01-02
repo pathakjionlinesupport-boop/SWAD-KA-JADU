@@ -84,6 +84,7 @@ class AdminDraftActionService {
     final taskRef = _db.collection('adminWorkRegistry').doc(taskId);
     final controlRef = _db.collection('adminWorkRegistryControl').doc('current');
     final permissionRef = _db.collection('adminAiPermissions').doc('rule_$taskId');
+    var startedImmediately = false;
     await _db.runTransaction((tx) async {
       final taskSnap = await tx.get(taskRef);
       final controlSnap = await tx.get(controlRef);
@@ -115,15 +116,24 @@ class AdminDraftActionService {
       final active = Map<String, dynamic>.from(
         controlSnap.data()?['activeTaskIds'] as Map? ?? {},
       );
-      if (active.isNotEmpty && !active.values.any((value) => value == taskId)) {
-        throw StateError('दूसरा Task सक्रिय है; इस Task को शुरू नहीं किया गया।');
+      final canStartNow = active.isEmpty || active.values.any((value) => value == taskId);
+      startedImmediately = canStartNow;
+      final taskBranch = (task['branch'] ?? '').toString().trim().isNotEmpty
+          ? (task['branch'] as String).trim()
+          : 'gemini-task-${taskId.substring(0, 12)}';
+      final safeInstruction = (task['agentSafeInstruction'] ?? '').toString().trim().isNotEmpty
+          ? (task['agentSafeInstruction'] as String).trim()
+          : 'Admin ने Task ${taskId} स्वीकार किया: ${(task['title'] ?? 'स्वीकृत कार्य').toString().trim()}\n'
+            'सीमा: ${(task['details'] ?? task['reason'] ?? task['title'] ?? 'मौजूदा Task के विवरण के अनुसार काम करें।').toString().trim()}\n'
+            'केवल पहले से स्वीकृत sourcePaths में न्यूनतम आवश्यक बदलाव करें; secrets, customer data, permissions या सुरक्षा नियम न बदलें। सभी लागू जाँच चलाएँ और वास्तविक परिणाम उसी Task checkpoint में लिखें।';
+      if (safeInstruction.length > 2000) {
+        throw StateError('सुरक्षित Task निर्देश की सीमा 2,000 अक्षर से अधिक है।');
       }
-      final needsSandboxScope = task['owner'] == 'Gemini' &&
-          ((task['branch'] ?? '').toString().isEmpty ||
-           (task['agentSafeInstruction'] ?? '').toString().isEmpty);
-      active
-        ..clear()
-        ..[(task['owner'] ?? 'Gemini').toString()] = taskId;
+      if (canStartNow) {
+        active
+          ..clear()
+          ..[(task['owner'] ?? 'Gemini').toString()] = taskId;
+      }
       tx.set(permissionRef, {
         'permissionId': 'rule_$taskId',
         'permission': payload['ruleText'],
@@ -144,15 +154,20 @@ class AdminDraftActionService {
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       tx.update(taskRef, {
-        'status': needsSandboxScope ? 'blocked' : 'running',
+        'status': canStartNow ? 'running' : 'pending',
         'permissionRequired': false,
-        'reason': needsSandboxScope
-            ? 'नियम अनुमति उसी Task के लिए मिली। सुरक्षित Sandbox Branch और गैर-निजी निर्देश दर्ज होने तक वही Task रुका है।'
-            : '',
+        'branch': taskBranch,
+        'agentSafeInstruction': safeInstruction,
+        'agentWaitReason': FieldValue.delete(),
+        'reason': canStartNow
+            ? 'Admin की स्पष्ट Accept अनुमति उसी Task पर लागू; Gemini के लिए सुरक्षित branch और निर्देश तैयार।'
+            : 'Admin की Accept अनुमति पूरी; वर्तमान सक्रिय Task समाप्त होते ही यही Task क्रम से शुरू होगा।',
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });
-    return ['नियम अनुमति उसी Task $taskId के लिए atomic रूप से दर्ज और सत्यापित; वही Task आगे बढ़ा।'];
+    return [startedImmediately
+        ? 'नियम अनुमति उसी Task $taskId के लिए दर्ज; Task running है।'
+        : 'नियम अनुमति उसी Task $taskId के लिए दर्ज; दूसरा Task सक्रिय है, इसलिए इसे pending queue में रखा गया है।'];
   }
 
   Future<List<String>> _applyRuleBlockAlternative(Map<String, dynamic> payload) async {
@@ -168,6 +183,7 @@ class AdminDraftActionService {
     final taskRef = _db.collection('adminWorkRegistry').doc(taskId);
     final controlRef = _db.collection('adminWorkRegistryControl').doc('current');
     final permissionRef = _db.collection('adminAiPermissions').doc('rule_$taskId');
+    var startedImmediately = false;
     await _db.runTransaction((tx) async {
       final taskSnap = await tx.get(taskRef);
       final controlSnap = await tx.get(controlRef);
@@ -183,47 +199,47 @@ class AdminDraftActionService {
         throw StateError('मौजूदा अनुमति रिकॉर्ड किसी दूसरे Task से जुड़ा है।');
       }
       final active = Map<String, dynamic>.from(controlSnap.data()?['activeTaskIds'] as Map? ?? {});
-      if (active.isNotEmpty && !active.values.any((value) => value == taskId)) {
-        throw StateError('दूसरा Task सक्रिय है; वैकल्पिक Task शुरू नहीं किया गया।');
-      }
+      final canStartNow = active.isEmpty || active.values.any((value) => value == taskId);
+      startedImmediately = canStartNow;
       final existingInstruction = (task['agentSafeInstruction'] ?? '').toString().trim();
       final alternativeInstruction = existingInstruction.isEmpty
-          ? payload['alternative'] as String
+          ? 'Admin ने बिना नियम-अनुमति वाला विकल्प चुना: ${payload['alternative']}\n'
+            'केवल स्वीकृत sourcePaths पर काम करें; मूल नियम-प्रतिबंध को bypass न करें।'
           : '$existingInstruction\n\nबिना अनुमति विकल्प: ${payload['alternative']}';
-      final needsSandboxScope = task['owner'] == 'Gemini' &&
-          ((task['branch'] ?? '').toString().isEmpty || alternativeInstruction.isEmpty);
+      final taskBranch = (task['branch'] ?? '').toString().trim().isNotEmpty
+          ? (task['branch'] as String).trim()
+          : 'gemini-task-${taskId.substring(0, 12)}';
       if (alternativeInstruction.length > 2000 ||
           RegExp(r'[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\+?\d[\d\s().-]{8,}\d|\b\d{12}\b|\b(?:otp|pin|password|api key|secret|token|service[_-]?account[_-]?json|private[_-]?key)\s*[:=]\s*\S+', caseSensitive: false).hasMatch(alternativeInstruction)) {
         throw StateError('वैकल्पिक निर्देश में निजी जानकारी या असुरक्षित आकार है।');
       }
-      active
-        ..clear()
-        ..[(task['owner'] ?? 'Gemini').toString()] = taskId;
-      if (permissionSnap.exists) {
-        tx.update(permissionRef, {
-          'approved': false,
-          'decision': 'rejected',
-          'approvedAt': FieldValue.serverTimestamp(),
-          'approvedBy': user.uid,
-        });
+      if (canStartNow) {
+        active
+          ..clear()
+          ..[(task['owner'] ?? 'Gemini').toString()] = taskId;
       }
+      if (permissionSnap.exists) tx.delete(permissionRef);
       tx.set(controlRef, {
         'activeTaskIds': active,
         'activeTaskId': FieldValue.delete(),
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       tx.update(taskRef, {
-        'status': needsSandboxScope ? 'blocked' : 'running',
+        'status': canStartNow ? 'running' : 'pending',
         'permissionRequired': false,
-        'reason': needsSandboxScope
-            ? 'बिना अनुमति वाला विकल्प चुना गया। वही Task सुरक्षित Sandbox Branch और गैर-निजी निर्देश दर्ज होने तक रुका है।'
-            : '',
+        'branch': taskBranch,
+        'agentWaitReason': FieldValue.delete(),
+        'reason': canStartNow
+            ? 'Admin ने बिना नियम-अनुमति वाला वैकल्पिक रास्ता चुना; उसी Task पर काम आगे बढ़ेगा।'
+            : 'बिना अनुमति वाला विकल्प सेव; वर्तमान सक्रिय Task समाप्त होते ही यही Task क्रम से शुरू होगा।',
         'progressNote': payload['alternative'],
         'agentSafeInstruction': alternativeInstruction,
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });
-    return ['बिना नियम अनुमति वाला विकल्प उसी Task $taskId में सेव; वही Task आगे बढ़ा।'];
+    return [startedImmediately
+        ? 'बिना नियम अनुमति वाला विकल्प उसी Task $taskId में सेव; Task running है।'
+        : 'बिना नियम अनुमति वाला विकल्प उसी Task $taskId में सेव; Task pending queue में रखा गया है।'];
   }
 
   Future<List<String>> _rejectRuleBlockedTask(Map<String, dynamic> payload) async {
@@ -243,8 +259,7 @@ class AdminDraftActionService {
       final permissionSnap = await tx.get(permissionRef);
       if (!taskSnap.exists) throw StateError('वही Task अब Registry में नहीं है।');
       final task = taskSnap.data()!;
-      if (task['permissionRequired'] != true ||
-          !{'pending','blocked'}.contains(task['status'])) {
+      if (task['permissionRequired'] != true || !{'pending','blocked'}.contains(task['status'])) {
         throw StateError('Task अब नियम-अनुमति की प्रतीक्षा में नहीं है।');
       }
       if (permissionSnap.exists && permissionSnap.data()?['taskId'] != taskId) {
@@ -253,27 +268,17 @@ class AdminDraftActionService {
       final active = Map<String, dynamic>.from(controlSnap.data()?['activeTaskIds'] as Map? ?? {});
       active.removeWhere((key, value) => value == taskId);
       if (permissionSnap.exists) {
-        tx.update(permissionRef, {
-          'approved': false,
-          'decision': 'rejected',
-          'approvedAt': FieldValue.serverTimestamp(),
-          'approvedBy': user.uid,
-        });
+        tx.update(permissionRef, {'approved': false, 'decision': 'rejected',
+          'approvedAt': FieldValue.serverTimestamp(), 'approvedBy': user.uid});
       }
-      tx.update(taskRef, {
-        'status': 'cancelled',
-        'permissionRequired': true,
-        'fileOpen': false,
-        'reason': 'Admin ने नियम अनुमति अस्वीकार की; Task रद्द और समाप्त। कोई अनुमति नहीं दी गई।',
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
-      tx.set(controlRef, {
-        'activeTaskIds': active,
-        'activeTaskId': FieldValue.delete(),
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      tx.set(controlRef, {'activeTaskIds': active, 'activeTaskId': FieldValue.delete(),
+        'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
+      tx.update(taskRef, {'status': 'cancelled', 'permissionRequired': false,
+        'fileOpen': false, 'agentWaitReason': FieldValue.delete(),
+        'reason': 'Admin ने नियम अनुमति अस्वीकार की; Task cancelled है। कोई काम आगे नहीं चलेगा।',
+        'updatedAt': FieldValue.serverTimestamp()});
     });
-    return ['Task $taskId रद्द हुआ; कोई अनुमति नहीं दी गई।'];
+    return ['Task $taskId rejected/cancelled; permission revoked; active lock cleared; records retained.'];
   }
 
   Future<List<String>> _addWorkRegistryTask(Map<String, dynamic> payload) async {

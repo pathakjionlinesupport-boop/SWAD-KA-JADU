@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, rm, readdir } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { createTaskSandbox } from './prepare_gemini_task_sandbox.mjs';
+import { assertNoNode20Runtime, assertActionMajorAtLeast } from './test_contract_helpers.mjs';
 import { readFile as readSource } from 'node:fs/promises';
 
 const runner = await readSource(new URL('./run_gemini_task_sandbox.mjs', import.meta.url), 'utf8');
@@ -100,8 +101,17 @@ try {
 
 assert.match(buildWorkflow, /needs: sandbox-gemini-task/);
 assert.match(buildWorkflow, /cancel-in-progress: false/);
-assert.match(buildWorkflow, /actions\/upload-artifact@v4/);
-assert.match(buildWorkflow, /actions\/download-artifact@v4/);
+const workflowNames = await readdir(new URL('../.github/workflows/', import.meta.url));
+const workflowSources = await Promise.all(workflowNames.filter(name => /\.ya?ml$/i.test(name)).map(name => readSource(new URL('../.github/workflows/' + name, import.meta.url))));
+const allWorkflowText = workflowSources.join('\n');
+assertNoNode20Runtime(allWorkflowText);
+assertActionMajorAtLeast(allWorkflowText, 'actions/checkout', 5);
+assertActionMajorAtLeast(allWorkflowText, 'actions/setup-node', 6);
+assertActionMajorAtLeast(allWorkflowText, 'actions/cache', 5);
+assertActionMajorAtLeast(allWorkflowText, 'actions/upload-artifact', 7);
+assertActionMajorAtLeast(buildWorkflow, 'actions/download-artifact', 8);
+assertActionMajorAtLeast(buildWorkflow, 'actions/setup-python', 6);
+assertActionMajorAtLeast(buildWorkflow, 'softprops/action-gh-release', 3);
 assert.match(buildWorkflow, /build_reason:/);
 assert.match(buildWorkflow, /full_task_ready/);
 assert.match(buildWorkflow, /full_repair_ready/);
@@ -115,7 +125,7 @@ assert.doesNotMatch(buildWorkflow, /git commit -m "Apply Host-validated Gemini T
 assert.doesNotMatch(buildWorkflow, /git push origin "\$TASK_BRANCH"/);
 assert.match(dailyWorkflow, /cron: '\*\/15 \* \* \* \*'/);
 assert.match(dailyWorkflow, /cron: '30 4 \* \* \*'/);
-assert.match(dailyWorkflow, /actions\/upload-artifact@v4/);
+assert.match(dailyWorkflow, /uses:\s*actions\/upload-artifact@v\d+/);
 assert.match(dailyWorkflow, /gh workflow run build\.yml/);
 assert.doesNotMatch(dailyWorkflow, /git commit -m "Apply isolated Gemini Manager review after Host tests"/);
 assert.doesNotMatch(dailyWorkflow, /git push origin "HEAD:refs\/heads\/\$TASK_BRANCH"/);

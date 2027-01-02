@@ -29,6 +29,7 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
   final _pinInput = TextEditingController();
   StreamSubscription<Uri>? _authLinkSubscription;
   Timer? _buildPollTimer;
+  Timer? _dailyResetTimer;
   bool _pinMode = false;
   bool _showPin = false;
   final _scroll = ScrollController();
@@ -52,8 +53,31 @@ class _AdminGeminiChatScreenState extends State<AdminGeminiChatScreen> {
     _authLinkSubscription = AuthLinkInbox.instance.links.listen(_handleUnlockLink);
     final pendingLink = AuthLinkInbox.instance.takePending();
     if (pendingLink != null) WidgetsBinding.instance.addPostFrameCallback((_) => _handleUnlockLink(pendingLink));
+    _scheduleDailyClear();
     _loadHistory().then((_) => _initializeIntelligent());
     _startBuildPolling();
+  }
+
+  void _scheduleDailyClear() {
+    _dailyResetTimer?.cancel();
+    final now = DateTime.now();
+    final nextMidnight = DateTime(now.year, now.month, now.day + 1);
+    _dailyResetTimer = Timer(nextMidnight.difference(now), () async {
+      if (!mounted) return;
+      final previousSession = jsonEncode(_messages);
+      if (_messages.isNotEmpty) {
+        final archiveKey = '$_historyArchivePrefix${DateTime.now().microsecondsSinceEpoch}';
+        try {
+          await _storage.write(key: archiveKey, value: previousSession);
+        } catch (_) {
+          // Keep the live chat clear even if archive storage is unavailable.
+        }
+      }
+      await _storage.delete(key: _historyKey);
+      if (!mounted) return;
+      setState(_messages.clear);
+      _scheduleDailyClear();
+    });
   }
 
   bool _isUserOrAnswer(Map<String, String> item) {
@@ -802,6 +826,7 @@ final manual = await rootBundle.loadString('assets/knowledge/SEVA_SANGAM_INTELLI
   @override
   void dispose() {
     _buildPollTimer?.cancel();
+    _dailyResetTimer?.cancel();
     _authLinkSubscription?.cancel();
     _input.dispose();
     _pinInput.dispose();

@@ -29,7 +29,9 @@ export function selectFirstPendingGeminiTask(records) {
     const status = String(record.status || 'pending');
     const normalizedStatus = status === 'done' &&
       (typeof record.evidence !== 'string' || !record.evidence.trim()) ? 'pending' : status;
-    if (normalizedStatus !== 'pending' || typeof record.permissionRequired !== 'boolean') return false;
+    if (!['pending','blocked'].includes(normalizedStatus) || typeof record.permissionRequired !== 'boolean') return false;
+    if (normalizedStatus === 'blocked' && record.permissionRequired !== true &&
+        !['waiting-for-quota','waiting-for-secret','waiting-for-provider'].includes(record.agentWaitReason)) return false;
     if (!Array.isArray(record.sourcePaths) || !record.sourcePaths.length || record.sourcePaths.length > 30 ||
         record.sourcePaths.some(path => !safePath(path))) return false;
     if (record.permissionRequired) {

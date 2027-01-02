@@ -50,6 +50,8 @@ assert.equal(draft.actionPayload.alternative, 'Find a no-permission safe route.'
 
 const noInstruction = base('no-instruction', { permissionRequired: false, agentSafeInstruction: '' });
 assert.equal(selectFirstPendingGeminiTask([noInstruction]), null);
+assert.equal(selectFirstPendingGeminiTask([base('waiting-safe', {status:'blocked',agentWaitReason:'waiting-for-safe-instruction'})]), null);
+assert.equal(selectFirstPendingGeminiTask([base('waiting-provider', {status:'blocked',agentWaitReason:'waiting-for-provider'})])?.id, 'waiting-provider');
 const unsafePath = base('unsafe-path', { permissionRequired: false, agentSafeInstruction: 'Inspect and test the approved existing code safely.', sourcePaths: ['../../secret.json'] });
 assert.equal(selectFirstPendingGeminiTask([unsafePath]), null);
 const missingRule = base('missing-rule', { permissionRequired: true, requiredRuleId: 'RULE_DETAILS_MISSING', requiredRuleText: '', permissionReason: '', permissionPurpose: '', permissionRisk: '', permissionAlternative: '' });

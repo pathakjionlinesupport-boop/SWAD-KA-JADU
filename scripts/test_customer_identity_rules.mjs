@@ -124,7 +124,7 @@ try {
     filesChanged: ['lib/screens/admin_work_registry_screen.dart', 'firestore.rules'],
     testsPassed: ['firestore emulator checkpoint persistence'],
     testsFailed: [],
-    buildNumber: '2136',
+    buildNumber: 'test-build-number',
     buildStatus: 'success',
     lastError: '',
     currentAgent: 'Gemini',
@@ -193,18 +193,18 @@ try {
   assert.equal(acceptedTask.data().permissionRequired, false);
   assert.equal((await assertSucceeds(getDoc(acceptPermission))).data().taskId, 'rule-accept');
 
-  // 8. Reject is terminal: cancelled, permission remains required, and no permission record exists.
+  // 8. Reject is terminal: cancelled, permission is revoked, and no permission record exists.
   await createRuleBlockedTask('rule-reject');
   await assertSucceeds(updateDoc(doc(admin, 'adminWorkRegistry/rule-reject'), {
     status: 'cancelled',
-    permissionRequired: true,
+    permissionRequired: false,
     fileOpen: false,
     reason: 'Admin rejected this rule permission; Task cancelled.',
     updatedAt: serverTimestamp(),
   }));
   const rejectedTask = await assertSucceeds(getDoc(doc(admin, 'adminWorkRegistry/rule-reject')));
   assert.equal(rejectedTask.data().status, 'cancelled');
-  assert.equal(rejectedTask.data().permissionRequired, true);
+  assert.equal(rejectedTask.data().permissionRequired, false);
   assert.equal((await assertSucceeds(getDoc(doc(admin, 'adminAiPermissions/rule_rule-reject')))).exists(), false);
 
   // 9. The separate alternative resumes the same Task without creating permission.

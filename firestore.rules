@@ -1306,8 +1306,21 @@ service cloud.firestore {
         && request.resource.data.auditIdentity is string && request.resource.data.auditIdentity == draftId;
       allow update: if isApprovedAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-        && request.resource.data.status in ['pending','applied','github_pr_created'];
+        && request.resource.data.status in ['pending','rejected','second_option','applied','github_pr_created'];
       allow delete: if isApprovedAdmin() && hasTrashRecord('localAdminDrafts', draftId);
+    }
+    match /adminDraftActionHistory/{historyId} {
+      allow get, list: if isApprovedAdmin();
+      allow create: if isApprovedAdmin()
+        && request.resource.data.keys().hasOnly(['taskName','action','reason','createdAt','expiresAt'])
+        && request.resource.data.taskName is string && request.resource.data.taskName.size() > 0 && request.resource.data.taskName.size() <= 180
+        && request.resource.data.action in ['accept','reject','second_option']
+        && request.resource.data.reason is string && request.resource.data.reason.size() <= 240
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(31, 'd');
+      allow update, delete: if false;
     }
     match /adminWorkRegistry/{taskId} {
       allow get, list: if isApprovedAdmin();

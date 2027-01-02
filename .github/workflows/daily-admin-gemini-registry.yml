@@ -23,13 +23,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.ref }}
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24.12.0'
       - name: Validate Admin Audit response parser (read-only fixtures)
@@ -37,7 +37,7 @@ jobs:
         continue-on-error: true
         run: node scripts/test_admin_audit_task_parser.mjs
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         continue-on-error: true
         with:
           path: ${{ runner.temp }}/repo-inventory
@@ -127,11 +127,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.ref }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24.12.0'
       - name: Read Admin-only Master Work List aggregates and latest checkpoint
@@ -162,11 +162,11 @@ jobs:
       group: seva-admin-registry-auto-repair
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.ref }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24.12.0'
       - name: Install Registry repair dependencies
@@ -204,6 +204,9 @@ jobs:
           [[ "$CONTRACT_OUTCOME" == success && "$REPAIR_OUTCOME" == success ]]
 
   registry-agent-runner:
+    permissions:
+      contents: write
+      actions: read
     needs: [registry-monitor, registry-auto-repair]
     if: always() && needs.registry-auto-repair.result == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
@@ -213,16 +216,16 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Checkout Repository for the Agent runner
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: ${{ github.ref }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24.12.0'
       - name: Install Agent Runner Firebase dependency
         run: npm install --no-save --package-lock=false firebase-admin
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: ~/.ollama/models
           key: runner-ollama-qwen2.5-0.5b-v1
@@ -253,6 +256,8 @@ jobs:
           POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
           SILICONFLOW_API_KEY: ${{ secrets.SILICONFLOW_API_KEY }}
           COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
           RUNNER_LOCAL_MODEL_ENABLED: 'true'
           RUNNER_LOCAL_MODEL: qwen2.5:0.5b
         run: node scripts/run_task_agent_failover.mjs
@@ -270,12 +275,12 @@ jobs:
       contents: read
       actions: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24.12.0'
       - name: Install Registry scope lookup dependency
@@ -286,7 +291,7 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
           FIREBASE_PROJECT_ID: swad-ka-jadu
         run: node scripts/get_active_task_branch.mjs
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         if: steps.scope.outputs.task_branch != ''
         with:
           ref: ${{ steps.scope.outputs.task_branch }}
@@ -403,7 +408,7 @@ jobs:
           done < "$RUNNER_TEMP/gemini-approved-changes.txt"
       - name: Upload approved Sandbox artifact for the Build workflow
         if: steps.sandbox.outputs.changed == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: gemini-task-changes
           path: ${{ runner.temp }}/gemini-task-artifact
@@ -427,11 +432,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24.12.0'
       - name: Retrieve the completed Build's actual GitHub Actions log

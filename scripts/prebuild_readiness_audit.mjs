@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { appendFile, readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { hasIncompletePlaceholder, hasConflictMarkers } from './prebuild_audit_helpers.mjs';
 
 const run = (args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const tracked = run(['ls-files']).split('\n').filter(Boolean);
@@ -69,18 +70,19 @@ for (const item of changed) {
   if (item.code.startsWith('D')) continue;
   const source = await readFile(item.file, 'utf8');
   if (!source.trim()) incomplete.push(item.file + ': खाली');
-  if (/^(<<<<<<<|=======|>>>>>>>)\s*$/m.test(source)) incomplete.push(item.file + ': conflict marker');
-  const placeholderMarkers = [['TODO', 'IMPLEMENT'].join('_'), ['Unimplemented', 'Error'].join('')];
-  const regexEscape = String.fromCharCode(92);
-  const placeholderPattern = new RegExp(
-    placeholderMarkers[0] + '|' + placeholderMarkers[1] + regexEscape + 's*' + regexEscape + '(',
-  );
-  if (placeholderPattern.test(source)) incomplete.push(item.file + ': incomplete placeholder');
+  if (hasConflictMarkers(source)) incomplete.push(item.file + ': conflict marker');
+  if (hasIncompletePlaceholder(source)) incomplete.push(item.file + ': incomplete placeholder');
   if (item.file.endsWith('.mjs')) {
     try { execFileSync(process.execPath, ['--check', item.file], { stdio: 'pipe' }); }
     catch { incomplete.push(item.file + ': node --check failed'); }
   }
 }
+for (const file of tracked.filter((item) => /\.(?:mjs|cjs|js)$/.test(item))) {
+  if (changed.some((change) => change.file === file)) continue;
+  try { execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' }); }
+  catch (error) { incomplete.push(file + ': ' + String(error.stderr || error.message || 'syntax error').trim().slice(0, 300)); }
+}
+
 const flutterChecksPassed = process.env.PREBUILD_ANALYZE_PASSED === 'true' && process.env.PREBUILD_WIDGET_TESTS_PASSED === 'true';
 add(
   'कोड अधूरा/conflict-free और JS/Flutter checks-valid',
@@ -118,7 +120,9 @@ let buttonsConsistent = false;
 try { execFileSync(process.execPath, ['scripts/test_rule_blocked_draft_contract.mjs'], { stdio: 'pipe' }); buttonsConsistent = true; } catch {}
 add('Accept/Reject/दूसरा विकल्प नाम समान', 10, buttonsConsistent, buttonsConsistent ? 'मौजूदा Draft Box contract test पास।' : 'Draft Box contract test असफल।');
 
+
 const regressionTests = [
+  'scripts/test_admin_draft_lifecycle_contract.mjs',
   'scripts/test_gemini_task_sandbox.mjs',
   'scripts/test_agent_provider_config.mjs',
   'scripts/test_agent_provider_runtime.mjs',

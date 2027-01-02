@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/admin_draft_store.dart';
 import 'admin_draft_action_service.dart';
 import 'intelligent_diary_service.dart';
@@ -271,7 +272,15 @@ class AiCommandOrchestrator {
       final serviceCatalog = await PlatformCatalogueService.instance.watchServices().first;
       final categoryCatalog = await ProductCategoryCatalogService.instance.watchCategories().first;
       final topicCatalog = dailyServiceCatalogue.map((t) => '${t.id}: ${t.name}').join('\\n');
+      final history = await AdminDraftStore.instance.recentDecisionHistory(limit: 20);
+      final historyContext = history.map((item) => {
+        'काम': item['taskName'], 'निर्णय': item['action'], 'कारण': item['reason'],
+        'तारीख': item['createdAt'] is Timestamp ? (item['createdAt'] as Timestamp).toDate().toIso8601String() : item['createdAt'],
+      }).toList();
       final answer = await GeminiApiService.instance.sendTextOnlyMessage('''
+हाल के Admin निर्णय History (केवल सीखने हेतु, इन्हें कभी Task/Draft के रूप में दोबारा न उठाएँ):
+$historyContext
+Reject हुए काम को उसी रूप में दोबारा प्रस्तावित न करें। दूसरे विकल्प वाले विषय में स्पष्ट रूप से बेहतर और अलग समाधान दें।
 आप SEVA SANGAM के Admin Intelligent सहायक हैं। यह मालिक का PIN + device authorization के बाद अधिकृत कमांड है।
 आदेश:
 $command
@@ -503,12 +512,16 @@ Payment/UTR verification, booking accept/reject, provider assignment, matching a
       final isRuleBlocked = original.actionPayload?['type'] == 'approve_rule_block_permission' ||
           original.actionPayload?['type'] == 'apply_rule_block_alternative';
       final taskId = (original.actionPayload?['taskId'] ?? '').toString();
+      final history = await AdminDraftStore.instance.recentDecisionHistory(limit: 20);
       final prompt = isRuleBlocked
           ? '''
 नियम रुकावट वाले उसी Task के लिए ऐसा व्यावहारिक तरीका खोजो जो इस नियम को तोड़े बिना काम पूरा करे।
 Task ID: $taskId
 मूल रुकावट का पूरा विवरण:
 ${original.details}
+हाल के निर्णय (सीखें, दोहराएँ नहीं):
+$history
+Reject हुए काम को दोबारा न लाएँ; यह विकल्प नियम का bypass न करे।
 किसी भी नियम को ढीला, हटाना, अनदेखा या bypass नहीं करना।
 कोई अनुमति नहीं माँगनी और कोई अनुमति देने का सुझाव नहीं देना।
 केवल ऐसा वैकल्पिक कार्य-तरीका लिखो जिसे Admin जाँचकर उसी Task में लागू कर सके।
@@ -520,6 +533,8 @@ ${original.details}
 मूल कमांड ID: ${original.sourceCommandId ?? original.title}
 पहले ड्राफ्ट का विषय/सार: ${original.details}
 पहले Draft की भाषा/संरचना/रंग/layout की नकल न करें। केवल शब्द बदलकर पुराना प्रस्ताव न दोहराएँ।
+हाल के निर्णय History: $history
+Reject हुए काम को उसी रूप में दोबारा न लाएँ; दूसरा विकल्प वास्तविक रूप से बेहतर और अलग हो।
 मौजूदा सुविधाएँ, सुरक्षा और ग्राहक डेटा सुरक्षित रखें। आसान हिंदी में शीर्षक, क्या, क्यों, लाभ, जोखिम, परीक्षण और rollback लिखें।
 यह केवल नया Draft है; कोई Action JSON या live बदलाव न बनाएँ।
 ''';

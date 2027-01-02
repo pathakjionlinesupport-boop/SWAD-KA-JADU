@@ -54,12 +54,27 @@ for(const item of ordered){
  if(!isProtectedWorkStatus(item.d.status)&&!isProtectedWorkStatus(prior.d.status))duplicates.push(item);
 }
 const stats={scanned:all.length,repaired:0,discarded:0,duplicatesRemoved:0,blockedForAdmin:0,unresolved:0,retriedRequests:0,failedBatchIds:[],discardReasons:{},repairReasons:{},firstEligibleTask:null};
-for(const item of duplicates){await item.ref.delete();stats.duplicatesRemoved++}
+for(const item of duplicates){
+ const explicit=String(item.d.duplicateGroupId||item.d.workGroupId||item.d.canonicalWorkId||'').trim();
+ const canonical=seen.get((explicit?'g:'+explicit+':':'exact:')+duplicateFingerprint(item));
+ await item.ref.delete();stats.duplicatesRemoved++;
+ console.log('REGISTRY_DUPLICATE_REMOVED '+JSON.stringify({id:item.id,canonicalId:canonical?.id||null,reason:'Exact normalized title/details/sourcePaths/permission/instruction fingerprint; canonical record retained.'}));
+}
 const remaining=all.filter(item=>!duplicates.some(duplicate=>duplicate.id===item.id));
 const control=await controlRef.get(),priorProgress=control.data()?.autoRepairProgress||{};
 const priorFailed=new Set(Array.isArray(priorProgress.failedIds)?priorProgress.failedIds:[]);
 const failed=new Set(),completed=new Set(Array.isArray(priorProgress.completedIds)?priorProgress.completedIds:[]);
 const candidates=remaining.filter(item=>priorFailed.has(item.id)||!completed.has(item.id)||isRepairCandidate({...item.d,id:item.id},allowed));
+const invalidCandidates=remaining.filter(item=>isRepairCandidate({...item.d,id:item.id},allowed));
+const invalidReason=d=>[
+ !String(d.title||'').trim()?'missing-title':'',!String(d.details||'').trim()?'missing-details':'',
+ !['pending','running','partial','done','blocked','cancelled'].includes(String(d.status||'pending'))?'invalid-status':'',
+ !['Gemini','रजिया','Admin'].includes(String(d.owner||'Admin'))?'invalid-owner':'',
+ d.owner==='Gemini'&&(!Array.isArray(d.sourcePaths)||!d.sourcePaths.length||d.sourcePaths.some(path=>!allowed.includes(path)))?'unsafe-or-missing-source-paths':'',
+ d.permissionRequired===true&&perm.some(key=>typeof d[key]!=='string'||!d[key].trim())?'incomplete-permission-details':'',
+ d.owner==='Gemini'&&d.permissionRequired!==true&&['pending','running'].includes(String(d.status||'pending'))&&(!String(d.agentSafeInstruction||'').trim()||String(d.agentSafeInstruction).length>2000)?'missing-safe-instruction':''
+].filter(Boolean);
+console.log('REGISTRY_INVALID_CANDIDATES '+JSON.stringify(invalidCandidates.map(item=>({id:item.id,reasons:invalidReason(item.d)}))));
 const saveProgress=()=>controlRef.set({autoRepairProgress:{completedIds:[...completed].slice(-1000),failedIds:[...failed],lastAttemptAt:FieldValue.serverTimestamp()},updatedAt:FieldValue.serverTimestamp()},{merge:true});
 const makeRows=items=>items.map(item=>({id:item.id,title:scrub(item.d.title),details:scrub(item.d.details),reason:scrub(item.d.reason),risk:scrub(item.d.risk),owner:item.d.owner,status:item.d.status,priority:item.d.priority,permissionRequired:item.d.permissionRequired,sourcePaths:item.d.sourcePaths||[],agentSafeInstruction:scrub(item.d.agentSafeInstruction),requiredRuleId:scrub(item.d.requiredRuleId),requiredRuleText:scrub(item.d.requiredRuleText),permissionPurpose:scrub(item.d.permissionPurpose),permissionRisk:scrub(item.d.permissionRisk),permissionAlternative:scrub(item.d.permissionAlternative)}));
 async function applyAnswers(items,answers){
@@ -75,15 +90,23 @@ async function applyAnswers(items,answers){
    failed.delete(item.id);completed.add(item.id);await saveProgress();continue;
   }
   if(answer.action==='keep_blocked'){
-   await item.ref.set({owner:'Admin',status:protectedTask?data.status:'blocked',permissionRequired:true,...permissionSafeFallback(data),updatedAt:FieldValue.serverTimestamp()},{merge:true});
-   stats.blockedForAdmin++;stats.unresolved++;failed.delete(item.id);completed.add(item.id);await saveProgress();continue;
+   const answerHasVerifiedRule = answer.permissionRequired === true &&
+    typeof answer.requiredRuleId === 'string' && answer.requiredRuleId.trim() && answer.requiredRuleId !== 'ADMIN_REVIEW_REQUIRED' &&
+    ['requiredRuleText','permissionReason','permissionPurpose','permissionRisk','permissionAlternative'].every(key => typeof answer[key] === 'string' && answer[key].trim());
+   const realPermission = data.permissionRequired === true || answerHasVerifiedRule;
+   const waitPatch = realPermission
+    ? {owner:'Admin',status:protectedTask?data.status:'blocked',permissionRequired:true,...permissionSafeFallback(data),agentWaitReason:'waiting-for-admin'}
+    : {owner:'Admin',status:protectedTask?data.status:'blocked',permissionRequired:false,agentWaitReason:'waiting-for-safe-instruction',reason:'Ordinary incomplete work; no permission rule was identified. Waiting for a safe instruction/path, not Admin permission.'};
+   await item.ref.set({...waitPatch,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+   if(realPermission)stats.blockedForAdmin++;else stats.unresolved++;
+   failed.delete(item.id);completed.add(item.id);await saveProgress();continue;
   }
   const patch={
    title:String(answer.title||data.title||'').trim().slice(0,180),
    details:String(answer.details||data.details||'').trim().slice(0,1200),
    owner:['Gemini','रजिया','Admin'].includes(answer.owner)?answer.owner:'Admin',
    priority:['high','medium','low'].includes(answer.priority)?answer.priority:(data.priority||'medium'),
-   permissionRequired:data.permissionRequired===true||answer.permissionRequired===true,
+   permissionRequired:data.permissionRequired===true||(answer.permissionRequired===true&&typeof answer.requiredRuleId==='string'&&answer.requiredRuleId.trim()&&answer.requiredRuleId!=='ADMIN_REVIEW_REQUIRED'&&['requiredRuleText','permissionReason','permissionPurpose','permissionRisk','permissionAlternative'].every(key=>typeof answer[key]==='string'&&answer[key].trim())),
    agentSafeInstruction:String(answer.agentSafeInstruction||'').trim().slice(0,1800),
    sourcePaths:Array.isArray(answer.sourcePaths)?[...new Set(answer.sourcePaths.filter(path=>allowed.includes(path)))].slice(0,20):[],
    updatedAt:FieldValue.serverTimestamp()
@@ -94,8 +117,11 @@ async function applyAnswers(items,answers){
   }
   const complete=patch.title&&patch.details&&patch.agentSafeInstruction&&patch.sourcePaths.length&&(!patch.permissionRequired||(perm.every(key=>patch[key])&&patch.requiredRuleId!=='ADMIN_REVIEW_REQUIRED'));
   if(!complete){
-   Object.assign(patch,{owner:'Admin',status:protectedTask?data.status:'blocked',permissionRequired:true,...permissionSafeFallback(data)});
-   stats.blockedForAdmin++;stats.unresolved++;
+   const realPermission = patch.permissionRequired === true;
+   Object.assign(patch, realPermission
+    ? {owner:'Admin',status:protectedTask?data.status:'blocked',permissionRequired:true,...permissionSafeFallback(data),agentWaitReason:'waiting-for-admin'}
+    : {owner:'Admin',status:protectedTask?data.status:'blocked',permissionRequired:false,agentWaitReason:'waiting-for-safe-instruction',reason:'Ordinary incomplete work; waiting for a safe instruction/path, not Admin permission.'});
+   if(realPermission)stats.blockedForAdmin++;else stats.unresolved++;
   }else{
    patch.status=protectedTask?data.status:'pending';stats.repaired++;
    const reason=String(answer.repairReason||'Instructions, paths and permissions completed').slice(0,180);
@@ -113,7 +139,7 @@ async function processBatch(items){
  let answers;
  try{
   answers=await retryGeminiOperation(()=>callGemini(rows),{
-   attempts:2,baseDelayMs:1500,
+   attempts:4,baseDelayMs:1500,
    onRetry:({attempt,delayMs,error})=>{stats.retriedRequests++;console.log('GEMINI_RETRY '+JSON.stringify({ids:items.map(x=>x.id),attempt,nextDelayMs:delayMs,error:String(error.message||error)}))}
   });
  }catch(error){
@@ -127,7 +153,7 @@ async function processBatch(items){
  await applyAnswers(items,answers);
 }
 const firstBefore=selectFirstPendingGeminiTask(all.map(item=>({...item.d,id:item.id})));
-if(firstBefore)stats.firstEligibleTask={id:firstBefore.id,title:String(firstBefore.title||'').slice(0,180)};
+if(firstBefore){stats.firstEligibleTask={id:firstBefore.id,title:String(firstBefore.title||'').slice(0,180)};console.log('ADMIN_WORK_REGISTRY_FIRST_TASK '+JSON.stringify(stats.firstEligibleTask));}
 for(let index=0;index<candidates.length;index+=2)await processBatch(candidates.slice(index,index+2));
 const after=await db.collection('adminWorkRegistry').get();
 const finalRecords=after.docs.map(doc=>({...doc.data(),id:doc.id}));

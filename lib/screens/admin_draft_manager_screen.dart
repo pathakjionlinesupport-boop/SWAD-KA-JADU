@@ -177,7 +177,8 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
           final files = (draft.actionPayload!['files'] as List).map((item) => Map<String, dynamic>.from(item as Map)).toList();
           final result = await OwnerSecurityService.instance.acceptGithubDraft(
             pin: pin.text.trim(), draftId: draft.id, title: draft.title, details: draft.details, files: files);
-          await AdminDraftStore.instance.remove(draft.id);
+          await AdminDraftStore.instance.recordDecision(draft: draft, action: 'accept', reason: 'Admin ने प्रस्ताव स्वीकार किया; Action परिणाम नीचे Diary में दर्ज है।');
+          await AdminDraftStore.instance.remove(draft.id, status: 'applied');
           await IntelligentDiaryService.instance.record(
             action: 'Admin approved GitHub code Draft',
             how: 'Smart Draft Box → PIN + fingerprint → GitHub PR creation workflow',
@@ -212,7 +213,8 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
         if (accepted == true) {
           final result = await OwnerSecurityService.instance.mergeGithubDraftPr(
             pin: pin.text.trim(), prNumber: prNumber, headSha: headSha);
-          await AdminDraftStore.instance.remove(draft.id);
+          await AdminDraftStore.instance.recordDecision(draft: draft, action: 'accept', reason: 'Admin ने प्रस्ताव स्वीकार किया; Action परिणाम नीचे Diary में दर्ज है।');
+          await AdminDraftStore.instance.remove(draft.id, status: 'applied');
           await IntelligentDiaryService.instance.record(
             action: 'Admin approved GitHub PR merge',
             how: 'Smart Draft Box → Admin PIN + Fingerprint → Build-success verification → squash merge',
@@ -232,7 +234,8 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
         final result = await AiCommandOrchestrator.instance.applyApprovedDraft(draft);
         if (!mounted) return;
         if (result.success) {
-          await AdminDraftStore.instance.remove(draft.id);
+          await AdminDraftStore.instance.recordDecision(draft: draft, action: 'accept', reason: 'Admin ने प्रस्ताव स्वीकार किया; Action परिणाम नीचे Diary में दर्ज है।');
+          await AdminDraftStore.instance.remove(draft.id, status: 'applied');
           await IntelligentDiaryService.instance.record(
             action: 'Admin accepted and applied Draft',
             how: 'Smart Draft Box → owner security confirmation → allow-listed action → read-back',
@@ -242,7 +245,8 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('बदलाव लागू और सत्यापित हुआ: ${result.appliedActions.join(', ')}')));
         } else {
-          await AdminDraftStore.instance.remove(draft.id);
+          await AdminDraftStore.instance.recordDecision(draft: draft, action: 'accept', reason: 'Admin ने प्रस्ताव स्वीकार किया; Action परिणाम नीचे Diary में दर्ज है।');
+          await AdminDraftStore.instance.remove(draft.id, status: 'applied');
           await IntelligentDiaryService.instance.record(
             action: 'Admin accepted Draft but application failed',
             how: 'Smart Draft Box → Accept → allow-listed action/read-back → Gemini explanation',
@@ -255,7 +259,8 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
       }
     } catch (error) {
       try {
-        await AdminDraftStore.instance.remove(draft.id);
+        await AdminDraftStore.instance.recordDecision(draft: draft, action: 'accept', reason: 'Admin ने प्रस्ताव स्वीकार किया; Action परिणाम नीचे Diary में दर्ज है।');
+          await AdminDraftStore.instance.remove(draft.id, status: 'applied');
         await IntelligentDiaryService.instance.record(
           action: 'Admin accepted Draft but application failed',
           how: 'Smart Draft Box → Accept → action failure',
@@ -285,7 +290,8 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
       // does not grant permission or start the task.
       final result = await AiCommandOrchestrator.instance.createAlternative(draft);
       if (result.success) {
-        await AdminDraftStore.instance.remove(draft.id);
+        await AdminDraftStore.instance.recordDecision(draft: draft, action: 'second_option', reason: 'Gemini ने स्वतंत्र वैकल्पिक Draft बनाया।');
+        await AdminDraftStore.instance.remove(draft.id, status: 'second_option');
         await IntelligentDiaryService.instance.record(
           action: 'Alternative Draft generated',
           how: 'Smart Draft Box → दूसरा विकल्प → Gemini → new child Draft',
@@ -301,6 +307,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
         );
         await _load();
       } else {
+        await AdminDraftStore.instance.recordDecision(draft: draft, action: 'second_option', reason: result.error ?? 'विकल्प नहीं बन सका; मूल Draft खुला रखा।');
         await IntelligentDiaryService.instance.record(
           action: 'Alternative Draft generation failed',
           how: 'Smart Draft Box → दूसरा विकल्प → Gemini',
@@ -337,7 +344,7 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Draft हटाएँ?'),
-        content: const Text('Reject करने पर Draft तुरंत हटेगा और कोई Trash/Reject रिकॉर्ड नहीं बनेगा।'),
+        content: const Text('Reject करने पर Draft सूची से हटेगा, काम/अनुमति बंद होगी और छोटा रिकॉर्ड अलग History में रहेगा।'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('रद्द')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Reject')),
@@ -355,10 +362,11 @@ class _AdminDraftManagerScreenState extends State<AdminDraftManagerScreen> {
         });
       }
       await AdminDraftStore.instance.remove(draft.id);
+      await AdminDraftStore.instance.recordDecision(draft: draft, action: 'reject', reason: 'Admin ने Draft अस्वीकार किया; आगे का काम रोक दिया गया।');
       await _load();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Draft हट गया। कोई Reject रिकॉर्ड नहीं बनाया गया।')),
+          const SnackBar(content: Text('Draft rejected: सूची से हटाया, काम बंद और रिकॉर्ड History में सुरक्षित।')),
         );
       }
     } catch (error) {
