@@ -1,6 +1,6 @@
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import { BUILD_FAILURE_DRAFT_TYPE, isObsoleteBuildFailureDraft, matchesBuildFailureRunNumber } from './build_failure_draft_contract.mjs';
+import { BUILD_FAILURE_DRAFT_TYPE, isObsoleteBuildFailureDraft, matchesBuildFailureRunNumber, readBuildFailureDraftFields } from './build_failure_draft_contract.mjs';
 
 const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '';
 const repository = process.env.GITHUB_REPOSITORY || '';
@@ -44,20 +44,19 @@ const evidenceByDocumentId = new Map();
 
 for (const doc of snapshot.docs) {
   const draft = doc.data();
-  const actionPayload = draft.actionPayload || {};
   for (const target of targetEvidence) {
-    if (!matchesBuildFailureRunNumber(actionPayload, target.draftNumber)) continue;
+    if (!matchesBuildFailureRunNumber(draft, target.draftNumber)) continue;
+    const fields = readBuildFailureDraftFields(draft);
     target.found = true;
-    const evidence = {
+    target.records.push({
       documentId: doc.id,
-      type: String(actionPayload.type || 'unknown'),
+      type: String(fields.type || 'unknown'),
       status: String(draft.status || 'unknown'),
-      runNumber: String(actionPayload.runNumber),
+      runNumber: String(fields.runNumber),
       deleted: false,
       reason: 'Not classified for deletion yet',
-    };
-    target.records.push(evidence);
-    evidenceByDocumentId.set(doc.id, evidence);
+    });
+    evidenceByDocumentId.set(doc.id, target.records[target.records.length - 1]);
   }
 }
 
@@ -65,36 +64,43 @@ let removed = 0;
 let retainedBuildFailureDrafts = 0;
 for (const doc of snapshot.docs) {
   const draft = doc.data();
-  const actionPayload = draft.actionPayload || {};
-  if (isObsoleteBuildFailureDraft(draft, latestBuild)) {
+  const payload = draft.actionPayload || draft.payload || {};
+  const legacyPayload = draft.payload || {};
+  const rawFailedBuild = payload.runNumber ?? legacyPayload.runNumber ?? draft.runNumber;
+  const failedBuild = Number(rawFailedBuild || 0);
+  const isBuildFailure = payload.type === 'record_build_failure' ||
+    legacyPayload.type === 'record_build_failure' || draft.type === 'record_build_failure';
+  const validBuildNumber = /^\d+$/.test(String(rawFailedBuild ?? '').trim());
+
+  if (draft.status === 'pending' && isBuildFailure && validBuildNumber &&
+      Number.isSafeInteger(failedBuild) && failedBuild > 0 && failedBuild < latestBuild &&
+      isObsoleteBuildFailureDraft(draft, latestBuild)) {
     await doc.ref.delete();
     removed++;
     const evidence = evidenceByDocumentId.get(doc.id);
     if (evidence) {
       evidence.deleted = true;
-      evidence.reason = 'Obsolete ' + BUILD_FAILURE_DRAFT_TYPE + ' with actionPayload.runNumber #' +
+      evidence.reason = 'Obsolete ' + BUILD_FAILURE_DRAFT_TYPE + ' with Build runNumber #' +
         evidence.runNumber + ' and pending status is older than verified successful main Build #' + latestBuild;
     }
-  } else if (actionPayload.type === BUILD_FAILURE_DRAFT_TYPE) {
+  } else if (isBuildFailure) {
     retainedBuildFailureDrafts++;
     const evidence = evidenceByDocumentId.get(doc.id);
     if (evidence) {
-      evidence.reason = 'Preserved: status is not pending or runNumber is missing, invalid, current or newer than latest successful main Build #' + latestBuild;
+      evidence.reason = 'Preserved: not pending or runNumber is missing, invalid, current or newer than latest successful main Build #' + latestBuild;
     }
   } else {
     const evidence = evidenceByDocumentId.get(doc.id);
     if (evidence) {
-      evidence.reason = 'Preserved: actionPayload.type is not ' + BUILD_FAILURE_DRAFT_TYPE;
+      evidence.reason = 'Preserved: record type is not ' + BUILD_FAILURE_DRAFT_TYPE;
     }
   }
 }
 
 for (const target of targetEvidence) {
-  if (!target.found) {
-    target.reason = 'No localAdminDrafts record has actionPayload.runNumber #' + target.draftNumber;
-  } else {
-    target.reason = target.records.map(record => record.reason).join('; ');
-  }
+  target.reason = !target.found
+    ? 'No localAdminDrafts record has Build runNumber #' + target.draftNumber
+    : target.records.map(record => record.reason).join('; ');
 }
 const result = {
   latestSuccessfulMainBuild: latestBuild,
@@ -109,5 +115,5 @@ if (process.env.GITHUB_STEP_SUMMARY) {
     '\n## Obsolete Build-failure Draft cleanup\n- Latest successful main Build: #' + latestBuild +
     '\n- Obsolete Build-failure Drafts removed: ' + removed +
     '\n- Current/unverified Build-failure Drafts retained: ' + retainedBuildFailureDrafts +
-    '\n- Draft #2127/#2129 by actionPayload.runNumber: ' + JSON.stringify(targetEvidence) + '\n');
+    '\n- Draft #2127/#2129 by actual Build runNumber fields: ' + JSON.stringify(targetEvidence) + '\n');
 }

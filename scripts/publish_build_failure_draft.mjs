@@ -77,9 +77,12 @@ const draft = {
   priority: 'high',
   permissionRequired: false,
   risk: 'यह Draft केवल प्रमाण/समीक्षा है; कोई source file या Build अपने-आप नहीं बदला गया।',
-  actionPayload: buildFailureDraftPayload({
-    taskId, runId, runNumber, file, error, logEvidence, attempts, blocker, solution,
-  }),
+  actionPayload: {
+    type: 'record_build_failure',
+    ...buildFailureDraftPayload({
+      taskId, runId, runNumber, file, error, logEvidence, attempts, blocker, solution,
+    }),
+  },
 };
 await db.collection('localAdminDrafts').doc(draftId).create(draft);
 console.log('BUILD_FAILURE_DRAFT_CREATED ' + JSON.stringify({
