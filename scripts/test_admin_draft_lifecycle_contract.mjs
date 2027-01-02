@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(path, 'utf8');
-const [workflow, monitor, store, chat, manager, orchestrator, cleaner] = await Promise.all([
+const [workflow, monitor, store, chat, manager, orchestrator, cleaner, repair, recovery] = await Promise.all([
   read('.github/workflows/daily-admin-gemini-registry.yml'),
   read('scripts/report_admin_work_registry_status.mjs'),
   read('lib/services/admin_draft_store.dart'),
@@ -10,6 +10,8 @@ const [workflow, monitor, store, chat, manager, orchestrator, cleaner] = await P
   read('lib/screens/admin_draft_manager_screen.dart'),
   read('lib/services/ai_command_orchestrator.dart'),
   read('scripts/cleanup_obsolete_build_drafts.mjs'),
+  read('scripts/repair_admin_work_registry.mjs'),
+  read('scripts/gemini_batch_recovery.mjs'),
 ]);
 const runner = workflow.slice(workflow.indexOf('  registry-agent-runner:'), workflow.indexOf('  sandbox-gemini-task:'));
 assert.match(runner, /actions\/checkout@v4/);
@@ -27,6 +29,16 @@ assert.match(cleaner, /failedBuild < latestBuild/);
 assert.match(cleaner, /collection\('localAdminDrafts'\)\.get\(\)/);
 assert.match(cleaner, /targetDrafts2127And2129/);
 assert.match(workflow, /GH_TOKEN:\s*\$\{\{ github\.token \}\}/);
+assert.match(workflow, /cron: '\*\/15 \* \* \* \*'/);
+assert.match(workflow, /cron: '30 4 \* \* \*'/, 'Daily audit remains scheduled for 10:00 AM IST.');
+assert.match(workflow, /node-version: '24\.12\.0'/);
+const autoRepair = workflow.slice(workflow.indexOf('  registry-auto-repair:'), workflow.indexOf('  registry-agent-runner:'));
+assert.match(autoRepair, /if: always\(\)/);
+assert.match(repair, /failedIds/);
+assert.match(repair, /checkpointSaved:true/);
+assert.match(repair, /for\(let index=0;index<candidates\.length;index\+=2\)/);
+assert.match(recovery, /attempts = 4/);
+assert.match(recovery, /baseDelayMs \* \(2 \*\* \(attempt - 1\)\)/);
 assert.match(cleaner, /failedBuild < latestBuild/);
 assert.match(workflow, /cleanup_obsolete_build_drafts\.mjs/);
 assert.match(store, /Future<void> remove\(String id\)/);
