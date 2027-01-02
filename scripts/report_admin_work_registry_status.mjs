@@ -92,6 +92,8 @@ for (const {data:d} of groups.values()) {
   else statusCounts.waiting++;
 }
 
+console.log('ADMIN_WORK_REGISTRY_INTEGRITY ' + JSON.stringify({counts, invalidReasons}));
+
 const lock = await db.doc('adminWorkRegistryControl/current').get();
 const active = lock.exists && lock.data()?.activeTaskIds && typeof lock.data().activeTaskIds === 'object'
   ? Object.values(lock.data().activeTaskIds) : [];
@@ -111,7 +113,6 @@ const execution = active.length === 0
   : checkpoint.found
     ? 'Active Task and latest checkpoint found; no verified Free Agent provider is configured, so no code execution was attempted.'
     : 'Active Task found but no checkpoint exists; safe execution is paused.';
-console.log('ADMIN_WORK_REGISTRY_INTEGRITY ' + JSON.stringify({counts, invalidReasons}));
 console.log('ADMIN_WORK_REGISTRY_MONITOR ' + JSON.stringify({
   activeTaskCount: active.length, checkpointFound: checkpoint.found, execution
 }));
