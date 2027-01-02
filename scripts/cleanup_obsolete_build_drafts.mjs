@@ -13,15 +13,16 @@ catch { account = JSON.parse(Buffer.from(raw, 'base64').toString('utf8')); }
 const projectId = process.env.FIREBASE_PROJECT_ID || 'swad-ka-jadu';
 if (account.project_id !== projectId) throw new Error('Firebase project mismatch; no Draft was deleted.');
 
-const response = await fetch(\`https://api.github.com/repos/\${repository}/actions/workflows/build.yml/runs?branch=main&status=success&per_page=1\`, {
+const url = 'https://api.github.com/repos/' + repository + '/actions/workflows/build.yml/runs?branch=main&status=success&per_page=1';
+const response = await fetch(url, {
   headers: {
     Accept: 'application/vnd.github+json',
-    Authorization: \`Bearer \${token}\`,
+    Authorization: 'Bearer ' + token,
     'X-GitHub-Api-Version': '2022-11-28',
     'User-Agent': 'SWAD-KA-JADU-obsolete-draft-cleaner',
   },
 });
-if (!response.ok) throw new Error(\`Could not verify latest successful main Build: HTTP \${response.status}\`);
+if (!response.ok) throw new Error('Could not verify latest successful main Build: HTTP ' + response.status);
 const body = await response.json();
 const latestBuild = Number(body.workflow_runs?.[0]?.run_number || 0);
 if (!Number.isSafeInteger(latestBuild) || latestBuild <= 0) {
