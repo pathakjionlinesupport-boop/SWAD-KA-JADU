@@ -1,5 +1,6 @@
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+import { BUILD_FAILURE_DRAFT_TYPE, isObsoleteBuildFailureDraft, matchesBuildFailureRunNumber } from './build_failure_draft_contract.mjs';
 
 const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '';
 const repository = process.env.GITHUB_REPOSITORY || '';
@@ -22,7 +23,9 @@ const response = await fetch(url, {
     'User-Agent': 'SWAD-KA-JADU-obsolete-draft-cleaner',
   },
 });
-if (!response.ok) throw new Error('Could not verify latest successful main Build: HTTP ' + response.status);
+if (!response.ok) {
+  throw new Error('Could not verify latest successful main Build: HTTP ' + response.status + '; no Draft was deleted.');
+}
 const body = await response.json();
 const latestBuild = Number(body.workflow_runs?.[0]?.run_number || 0);
 if (!Number.isSafeInteger(latestBuild) || latestBuild <= 0) {
@@ -32,53 +35,72 @@ if (!Number.isSafeInteger(latestBuild) || latestBuild <= 0) {
 initializeApp({ credential: cert(account), projectId });
 const db = getFirestore();
 const snapshot = await db.collection('localAdminDrafts').get();
-const targetIds = new Set(['2127', '2129']);
-const targets = snapshot.docs.filter(doc => {
-  const d = doc.data(), p = d.actionPayload || {};
-  return [doc.id, d.id, d.draftId, d.draftNumber, d.sequence, p.id, p.draftId, p.draftNumber]
-    .some(value => targetIds.has(String(value ?? '').replace(/^#/, '').trim()));
-});
-const targetEvidence = targets.map(doc => {
-  const d = doc.data(), p = d.actionPayload || {};
-  return {
-    documentId: doc.id,
-    draftNumber: String(d.draftNumber ?? d.draftId ?? p.draftNumber ?? p.draftId ?? d.id ?? ''),
-    type: String(p.type ?? d.type ?? d.kind ?? d.category ?? 'unknown'),
-    status: String(d.status ?? p.status ?? 'unknown'),
-    runNumber: Number(p.runNumber || d.runNumber || 0) || null,
-    deleted: false,
-    reason: 'Not classified for deletion yet',
-  };
-});
+const targetEvidence = [2127, 2129].map(runNumber => ({
+  draftNumber: runNumber,
+  found: false,
+  records: [],
+}));
+const evidenceByDocumentId = new Map();
 
-let removed = 0, kept = 0;
-const deletedIds = new Set();
 for (const doc of snapshot.docs) {
-  const d = doc.data(), payload = d.actionPayload || {};
-  const failedBuild = Number(payload.runNumber || 0);
-  if (payload.type === 'record_build_failure' && Number.isSafeInteger(failedBuild) && failedBuild > 0 && failedBuild < latestBuild) {
-    await doc.ref.delete();
-    deletedIds.add(doc.id);
-    removed++;
-  } else if (payload.type === 'record_build_failure') {
-    kept++;
+  const draft = doc.data();
+  const actionPayload = draft.actionPayload || {};
+  for (const target of targetEvidence) {
+    if (!matchesBuildFailureRunNumber(actionPayload, target.draftNumber)) continue;
+    target.found = true;
+    const evidence = {
+      documentId: doc.id,
+      type: String(actionPayload.type || 'unknown'),
+      status: String(draft.status || 'unknown'),
+      runNumber: String(actionPayload.runNumber),
+      deleted: false,
+      reason: 'Not classified for deletion yet',
+    };
+    target.records.push(evidence);
+    evidenceByDocumentId.set(doc.id, evidence);
   }
 }
-for (const target of targetEvidence) {
-  if (deletedIds.has(target.documentId)) {
-    target.deleted = true;
-    target.reason = 'Old record_build_failure Draft; failed Build #' + target.runNumber + ' is older than verified successful main Build #' + latestBuild;
-  } else if (target.type !== 'record_build_failure') {
-    target.reason = 'Preserved: not a Build-failure Draft';
+
+let removed = 0;
+let retainedBuildFailureDrafts = 0;
+for (const doc of snapshot.docs) {
+  const draft = doc.data();
+  const actionPayload = draft.actionPayload || {};
+  if (isObsoleteBuildFailureDraft(draft, latestBuild)) {
+    await doc.ref.delete();
+    removed++;
+    const evidence = evidenceByDocumentId.get(doc.id);
+    if (evidence) {
+      evidence.deleted = true;
+      evidence.reason = 'Obsolete ' + BUILD_FAILURE_DRAFT_TYPE + ' with actionPayload.runNumber #' +
+        evidence.runNumber + ' and pending status is older than verified successful main Build #' + latestBuild;
+    }
+  } else if (actionPayload.type === BUILD_FAILURE_DRAFT_TYPE) {
+    retainedBuildFailureDrafts++;
+    const evidence = evidenceByDocumentId.get(doc.id);
+    if (evidence) {
+      evidence.reason = 'Preserved: status is not pending or runNumber is missing, invalid, current or newer than latest successful main Build #' + latestBuild;
+    }
   } else {
-    target.reason = 'Preserved: Build number missing, invalid or not older than latest successful main Build';
+    const evidence = evidenceByDocumentId.get(doc.id);
+    if (evidence) {
+      evidence.reason = 'Preserved: actionPayload.type is not ' + BUILD_FAILURE_DRAFT_TYPE;
+    }
+  }
+}
+
+for (const target of targetEvidence) {
+  if (!target.found) {
+    target.reason = 'No localAdminDrafts record has actionPayload.runNumber #' + target.draftNumber;
+  } else {
+    target.reason = target.records.map(record => record.reason).join('; ');
   }
 }
 const result = {
   latestSuccessfulMainBuild: latestBuild,
   obsoleteBuildFailureDraftsRemoved: removed,
-  retainedUnverifiedOrCurrentBuildFailureDrafts: kept,
-  targetDrafts2127And2129: ['2127', '2129'].map(id => targetEvidence.find(x => String(x.draftNumber).replace(/^#/, '').trim() === id || x.documentId === id) || { draftNumber: id, found: false, deleted: false, reason: 'No matching record in localAdminDrafts' }),
+  retainedUnverifiedOrCurrentBuildFailureDrafts: retainedBuildFailureDrafts,
+  targetDrafts2127And2129: targetEvidence,
 };
 console.log('OBSOLETE_BUILD_DRAFT_CLEANUP ' + JSON.stringify(result));
 if (process.env.GITHUB_STEP_SUMMARY) {
@@ -86,6 +108,6 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
     '\n## Obsolete Build-failure Draft cleanup\n- Latest successful main Build: #' + latestBuild +
     '\n- Obsolete Build-failure Drafts removed: ' + removed +
-    '\n- Current/unverified Build-failure Drafts retained: ' + kept +
-    '\n- Draft #2127/#2129 evidence: ' + JSON.stringify(result.targetDrafts2127And2129) + '\n');
+    '\n- Current/unverified Build-failure Drafts retained: ' + retainedBuildFailureDrafts +
+    '\n- Draft #2127/#2129 by actionPayload.runNumber: ' + JSON.stringify(targetEvidence) + '\n');
 }
