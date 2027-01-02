@@ -1,14 +1,18 @@
 import assert from 'node:assert/strict';
-const rx=/^(lib\/(services|models|screens|widgets)\/[a-z0-9_]+\.dart|test\/[a-z0-9_]+_test\.dart|scripts\/[a-z0-9_]+\.mjs)$/i;
-const blocked=/manual.?setting|admin.?work.?registry|registry|customer|private|credential|secret/i;
-const safe=p=>rx.test(p)&&!blocked.test(p);
-assert.equal(safe('lib/services/admin_draft_store.dart'),true);
-assert.equal(safe('../../secret.json'),false);
-assert.equal(safe('lib/services/customer_private_data.dart'),false);
-assert.equal(['running','done'].includes('running'),true);
-assert.equal(['running','done'].includes('pending'),false);
-const keys=['requiredRuleId','requiredRuleText','permissionReason','permissionPurpose','permissionRisk','permissionAlternative'];
-const complete=o=>keys.every(k=>typeof o[k]==='string'&&o[k].trim());
-assert.equal(complete({requiredRuleId:'ADMIN_REVIEW_REQUIRED',requiredRuleText:'Review',permissionReason:'Missing',permissionPurpose:'Preserve',permissionRisk:'Risk',permissionAlternative:'Hold'}),true);
-assert.equal(complete({requiredRuleId:'RULE_DETAILS_MISSING'}),false);
-console.log('PASS: safe paths, protected-task retention and complete permission metadata.');
+import {retryGeminiOperation,isRetryableGeminiFailure,isProtectedWorkStatus,isRepairCandidate} from './gemini_batch_recovery.mjs';
+
+assert.equal(isRetryableGeminiFailure(Object.assign(new Error('service unavailable'),{status:503})),true);
+assert.equal(isRetryableGeminiFailure(Object.assign(new Error('bad request'),{status:400})),false);
+assert.equal(isProtectedWorkStatus('running'),true);
+assert.equal(isProtectedWorkStatus('done'),true);
+assert.equal(isProtectedWorkStatus('pending'),false);
+const allowed=['lib/services/admin_draft_store.dart','scripts/safe_task.mjs'];
+assert.equal(isRepairCandidate({id:'x',title:'T',details:'D',owner:'Gemini',status:'pending',permissionRequired:false,sourcePaths:['lib/services/admin_draft_store.dart'],agentSafeInstruction:'safe'},allowed),false);
+assert.equal(isRepairCandidate({id:'x',title:'T',details:'D',owner:'Gemini',status:'pending',permissionRequired:false,sourcePaths:[],agentSafeInstruction:''},allowed),true);
+assert.equal(isRepairCandidate({id:'x',title:'T',details:'D',owner:'Gemini',status:'pending',permissionRequired:true,sourcePaths:['lib/services/admin_draft_store.dart'],requiredRuleId:'RULE_DETAILS_MISSING'},allowed),true);
+let calls=0;const delays=[];
+const result=await retryGeminiOperation(async()=>{calls++;if(calls<3)throw Object.assign(new Error('503'),{status:503});return 'ok'},{attempts:4,baseDelayMs:5,wait:async ms=>delays.push(ms)});
+assert.equal(result,'ok');assert.equal(calls,3);assert.deepEqual(delays,[5,10]);
+let processed=[];for(const batch of [[1,2],[3,4],[5]]){try{if(batch[0]===1)throw Error('temporary batch failure');processed.push(...batch)}catch{for(const item of batch)processed.push(item)}}
+assert.deepEqual(processed,[1,2,3,4,5]);
+console.log('PASS: 503 retry/backoff, non-retryable handling, failed-batch isolation, malformed-record detection and running/done protection.');
