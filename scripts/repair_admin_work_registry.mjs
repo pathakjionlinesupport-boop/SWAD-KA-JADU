@@ -113,7 +113,7 @@ async function processBatch(items){
  let answers;
  try{
   answers=await retryGeminiOperation(()=>callGemini(rows),{
-   attempts:4,baseDelayMs:1500,
+   attempts:2,baseDelayMs:1500,
    onRetry:({attempt,delayMs,error})=>{stats.retriedRequests++;console.log('GEMINI_RETRY '+JSON.stringify({ids:items.map(x=>x.id),attempt,nextDelayMs:delayMs,error:String(error.message||error)}))}
   });
  }catch(error){
