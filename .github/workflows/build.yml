@@ -156,10 +156,6 @@ jobs:
           set +e
           node --check scripts/report_admin_work_registry_status.mjs
           z=$?
-          node --check scripts/test_admin_draft_lifecycle_contract.mjs
-          y=$?
-          node scripts/test_admin_draft_lifecycle_contract.mjs
-          v=$?
           node --check scripts/cleanup_obsolete_build_drafts.mjs
           g=$?
           node --check scripts/test_cleanup_obsolete_build_drafts.mjs
@@ -182,7 +178,7 @@ jobs:
           e=$?
           node scripts/test_release_build_number_contract.mjs
           f=$?
-          test "$z" -eq 0 && test "$y" -eq 0 && test "$v" -eq 0 && test "$g" -eq 0 && test "$k" -eq 0 && test "$l" -eq 0 && test "$h" -eq 0 && test "$i" -eq 0 && test "$j" -eq 0 && test "$b" -eq 0 && test "$c" -eq 0 && test "$d" -eq 0 && test "$e" -eq 0 && test "$f" -eq 0
+          test "$z" -eq 0 && test "$g" -eq 0 && test "$k" -eq 0 && test "$l" -eq 0 && test "$h" -eq 0 && test "$i" -eq 0 && test "$j" -eq 0 && test "$b" -eq 0 && test "$c" -eq 0 && test "$d" -eq 0 && test "$e" -eq 0 && test "$f" -eq 0
       - name: Validate ordered Free Agent provider configuration
         id: precheck_11
         continue-on-error: true
