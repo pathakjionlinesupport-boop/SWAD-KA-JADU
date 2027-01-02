@@ -15,9 +15,11 @@ const db = getFirestore();
 // Read-only aggregates. Never emit record titles, IDs, owner notes or checkpoint contents.
 const snapshot = await db.collection('adminWorkRegistry')
   .select('title', 'status', 'evidence', 'duplicateGroupId', 'workGroupId', 'canonicalWorkId',
-    'owner', 'sourcePaths', 'permissionRequired', 'id')
+    'owner', 'sourcePaths', 'permissionRequired', 'id', 'updatedAt', 'createdAt', 'priority', 'sequence', 'order', 'sortOrder')
   .get();
-const records = snapshot.docs.map(doc => ({ id: doc.id, data: doc.data() }));
+const millis = value => value && typeof value.toMillis === 'function' ? value.toMillis() : (value instanceof Date ? value.getTime() : 0);
+const records = snapshot.docs.map(doc => ({ id: doc.id, data: doc.data() }))
+  .sort((a, b) => millis(b.data.updatedAt) - millis(a.data.updatedAt));
 const groups = new Map();
 const invalidReasons = {
   invalidTitle: 0,
