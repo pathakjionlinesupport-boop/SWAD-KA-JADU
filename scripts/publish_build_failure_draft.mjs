@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+import { buildFailureDraftPayload } from './build_failure_draft_contract.mjs';
 
 const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '';
 if (!raw) throw new Error('Firebase Admin credential missing; no Draft was written.');
@@ -78,15 +79,9 @@ const draft = {
   risk: 'यह Draft केवल प्रमाण/समीक्षा है; कोई source file या Build अपने-आप नहीं बदला गया।',
   actionPayload: {
     type: 'record_build_failure',
-    taskId,
-    runId,
-    runNumber,
-    file,
-    error,
-    logEvidence,
-    attempts,
-    blocker,
-    solution,
+    ...buildFailureDraftPayload({
+      taskId, runId, runNumber, file, error, logEvidence, attempts, blocker, solution,
+    }),
   },
 };
 await db.collection('localAdminDrafts').doc(draftId).create(draft);

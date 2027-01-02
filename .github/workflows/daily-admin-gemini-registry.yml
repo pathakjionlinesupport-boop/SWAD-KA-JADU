@@ -141,13 +141,62 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
           FIREBASE_PROJECT_ID: swad-ka-jadu
           GITHUB_REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           npm install --no-save firebase-admin
           node scripts/cleanup_obsolete_build_drafts.mjs
 
-  registry-agent-runner:
+
+  registry-auto-repair:
     needs: registry-monitor
-    if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository))
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: seva-admin-registry-auto-repair
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Registry repair dependencies
+        run: npm install --no-save --package-lock=false firebase-admin
+      - name: Validate repair contracts
+        id: repair_contract
+        continue-on-error: true
+        run: node scripts/test_admin_work_registry_auto_repair.mjs
+      - name: Repair the existing Master Work List in place with Gemini
+        id: repair
+        if: always() && steps.repair_contract.outcome == 'success'
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+          FIREBASE_PROJECT_ID: swad-ka-jadu
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node scripts/repair_admin_work_registry.mjs
+      - name: Read fresh post-repair Master Work List counts
+        if: always()
+        continue-on-error: true
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+          FIREBASE_PROJECT_ID: swad-ka-jadu
+        run: node scripts/report_admin_work_registry_status.mjs
+      - name: Aggregate Registry repair checks
+        if: always()
+        env:
+          CONTRACT_OUTCOME: ${{ steps.repair_contract.outcome }}
+          REPAIR_OUTCOME: ${{ steps.repair.outcome }}
+        run: |
+          echo "Registry repair contract: $CONTRACT_OUTCOME" >> "$GITHUB_STEP_SUMMARY"
+          echo "Registry repair execution: $REPAIR_OUTCOME" >> "$GITHUB_STEP_SUMMARY"
+          [[ "$CONTRACT_OUTCOME" == success && "$REPAIR_OUTCOME" == success ]]
+
+  registry-agent-runner:
+    needs: [registry-monitor, registry-auto-repair]
+    if: always() && needs.registry-monitor.result == 'success' && needs.registry-auto-repair.result == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     concurrency:
@@ -159,6 +208,8 @@ jobs:
         with:
           ref: ${{ github.ref }}
           persist-credentials: false
+      - name: Install Agent Runner Firebase dependency
+        run: npm install --no-save --package-lock=false firebase-admin
       - uses: actions/cache@v4
         with:
           path: ~/.ollama/models
