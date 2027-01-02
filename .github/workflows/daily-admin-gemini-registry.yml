@@ -2,11 +2,16 @@ name: Daily Admin Gemini Work Registry Audit
 
 on:
   schedule:
-    - cron: '30 2 * * *'
+    - cron: '*/15 * * * *'
+    - cron: '30 4 * * *'
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Build APK"]
+    types: [completed]
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: seva-admin-registry-audit
@@ -14,14 +19,30 @@ concurrency:
 
 jobs:
   audit-stage-drafts:
-    if: github.actor == 'pathakjionlinesupport-boop'
+    if: github.actor == 'pathakjionlinesupport-boop' && ((github.event_name == 'workflow_dispatch' && github.ref_name != 'fix/rule27-work-registry-recovery') || github.event.schedule == '30 4 * * *')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref }}
+          fetch-depth: 0
           persist-credentials: false
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/repo-inventory
+          key: repo-inventory-${{ github.repository }}-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            repo-inventory-${{ github.repository }}-${{ github.ref_name }}-
+
+      - name: Update saved incremental repository inventory
+        env:
+          REPO_INVENTORY_DIR: ${{ runner.temp }}/repo-inventory
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+        run: |
+          node scripts/update_repo_inventory.mjs
+          cp "${{ runner.temp }}/repo-inventory/inventory.json" "$GITHUB_WORKSPACE/repo-inventory.json"
 
       - name: Read-only repository analysis with Admin Gemini
         id: gemini
@@ -41,13 +62,18 @@ jobs:
             }
           prompt: |-
             यह Admin-only, READ-ONLY repository audit है। कोई file edit, commit, deploy या action न करें।
-            GEMINI.md और assets/knowledge/SEVA_SANGAM_INTELLIGENT_MANUAL.md पढ़ें। Repository की पूरी file tree देखें।
+            GEMINI.md और assets/knowledge/SEVA_SANGAM_INTELLIGENT_MANUAL.md पढ़ें। repo-inventory.json में सुरक्षित की गई file सूची और changedPaths पढ़ें। Initial inventory न हो तो केवल नामों की सूची बनाएं; बाद के runs में पूरी file tree या unchanged files दोबारा न पढ़ें। केवल changedPaths और उनसे सीधे जुड़ी जरूरी files जाँचें।
             सभी Flutter screens/routes/navigation/buttons, services, models, Firebase Auth/Firestore rules/indexes, Cloudflare Worker, Android config, GitHub workflows/tests/docs और सातों services की coverage audit करें।
             वास्तविक actionable tasks ही बनाएं; duplicate tasks न बनाएं। Existing functioning features को हटाने/replace करने का सुझाव न दें।
             हर task में title, details, owner (केवल Gemini/रजिया/Admin), status=pending, reason (यदि blocked नहीं तो खाली), sourcePaths (वास्तविक repository paths), evidence (नई जाँच के लिए खाली), priority (high/medium/low), permissionRequired (true/false) और risk शामिल करें।
+            यदि permissionRequired=true हो तो requiredRuleId, requiredRuleText, permissionReason, permissionPurpose, permissionRisk और permissionAlternative भी सटीक लिखें; नियम पहचान अनुमान से न बनाएं। हर Gemini Task के लिए agentSafeInstruction में केवल गैर-निजी काम का निर्देश दें; agentSafePatch में केवल बदला हुआ छोटा code hunk और agentSafeError में केवल sanitized error दें। ग्राहक/Admin निजी डेटा, Manual Setting, Registry रिकॉर्ड, ईमेल, फोन, भुगतान या Secrets शामिल न करें।
             Owner policy: read-only analysis, test writing and safe non-destructive code changes = Gemini; integration requiring judgement/coordination = रजिया; phone UI testing, owner decision, secrets, destructive/payment/security/access changes = Admin.
             केवल valid JSON लौटाएं: {"tasks":[...]}। अधिकतम 80 tasks। कोई defect न मिले तो invent न करें; वास्तविक coverage/verification tasks बनाएं।
             Repository path अस्तित्व में होना चाहिए। No code changes.
+      - name: Remove ephemeral inventory view from repository workspace
+        if: always()
+        run: rm -f "$GITHUB_WORKSPACE/repo-inventory.json"
+
       - name: Stage new findings in Smart Draft Box only (never write Work Registry)
         env:
           GEMINI_SUMMARY: ${{ steps.gemini.outputs.summary }}
@@ -64,3 +90,276 @@ jobs:
         run: |
           echo "Gemini step outcome: ${{ steps.gemini.outcome }}" >> "$GITHUB_STEP_SUMMARY"
           echo "Audit writes are restricted to localAdminDrafts; Work Registry changes require explicit Admin Accept." >> "$GITHUB_STEP_SUMMARY"
+
+  registry-monitor:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+      - name: Read Admin-only Master Work List aggregates and latest checkpoint
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+          FIREBASE_PROJECT_ID: swad-ka-jadu
+        run: |
+          npm install --no-save firebase-admin
+          node scripts/report_admin_work_registry_status.mjs
+      - uses: actions/cache@v4
+        with:
+          path: ~/.ollama/models
+          key: runner-ollama-qwen2.5-0.5b-v1
+
+      - name: Start Runner-local open-source fallback model
+        run: |
+          set -euo pipefail
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama serve > /tmp/swad-ollama.log 2>&1 &
+          for attempt in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then break; fi
+            sleep 3
+          done
+          curl -fsS http://127.0.0.1:11434/api/tags >/dev/null
+          ollama pull qwen2.5:0.5b
+      - name: Run ordered Free Agents against only an Admin-approved safe instruction
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+          FIREBASE_PROJECT_ID: swad-ka-jadu
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
+          MODELSCOPE_API_KEY: ${{ secrets.MODELSCOPE_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          VERCEL_AI_GATEWAY_API_KEY: ${{ secrets.VERCEL_AI_GATEWAY_API_KEY }}
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
+          SILICONFLOW_API_KEY: ${{ secrets.SILICONFLOW_API_KEY }}
+          COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
+          RUNNER_LOCAL_MODEL_ENABLED: 'true'
+          RUNNER_LOCAL_MODEL: qwen2.5:0.5b
+        run: node scripts/run_task_agent_failover.mjs
+
+  sandbox-gemini-task:
+    needs: registry-monitor
+    if: always() && ((github.event_name == 'schedule' && needs.registry-monitor.result == 'success') || (github.event_name == 'workflow_dispatch' && github.ref_name == 'fix/rule27-work-registry-recovery') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'fix/rule27-work-registry-recovery' && github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Registry scope lookup dependency
+        run: npm install --no-save --package-lock=false firebase-admin
+      - name: Resolve the single Task with a completed worker proposal
+        id: scope
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+          FIREBASE_PROJECT_ID: swad-ka-jadu
+        run: node scripts/get_active_task_branch.mjs
+      - uses: actions/checkout@v4
+        if: steps.scope.outputs.task_branch != ''
+        with:
+          ref: ${{ steps.scope.outputs.task_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install isolated Sandbox host dependency
+        if: steps.scope.outputs.task_branch != ''
+        run: npm install --no-save --package-lock=false firebase-admin
+      - name: Run Gemini Manager inside the approved Task Sandbox
+        id: sandbox
+        if: steps.scope.outputs.task_branch != ''
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+          FIREBASE_PROJECT_ID: swad-ka-jadu
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TASK_BRANCH: ${{ steps.scope.outputs.task_branch }}
+          EVENT_HEAD_BRANCH: ${{ steps.scope.outputs.task_branch }}
+          BUILD_RUN_NUMBER: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.run_number || 'not-run' }}
+          GITHUB_WORKSPACE: ${{ github.workspace }}
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: node scripts/run_gemini_task_sandbox.mjs
+      - name: Setup Flutter for fixed Host tests
+        if: steps.sandbox.outputs.changed == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.22.3'
+          channel: stable
+      - name: Verify Task branch, head SHA and approved changed paths
+        if: steps.sandbox.outputs.changed == 'true'
+        env:
+          TASK_BRANCH: ${{ steps.scope.outputs.task_branch }}
+          EVENT_HEAD_SHA: ${{ steps.scope.outputs.task_head_sha }}
+          CHANGED_FILES_FILE: ${{ runner.temp }}/gemini-approved-changes.txt
+          DIFF_HASH_FILE: ${{ runner.temp }}/gemini-approved-diff.sha256
+        run: |
+          set -euo pipefail
+          [[ "$TASK_BRANCH" != "main" && "$TASK_BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]]
+          [[ "$(git rev-parse HEAD)" == "$EVENT_HEAD_SHA" ]]
+          git fetch origin "$TASK_BRANCH"
+          [[ "$(git rev-parse FETCH_HEAD)" == "$EVENT_HEAD_SHA" ]]
+          python3 - <<'PY'
+          import hashlib, os, re, subprocess
+          from pathlib import Path
+          expected = {line.strip() for line in Path(os.environ["CHANGED_FILES_FILE"]).read_text().splitlines() if line.strip()}
+          actual = set(subprocess.check_output(["git", "diff", "--name-only", "HEAD"], text=True).splitlines())
+          safe = re.compile(r"^(lib/(services|models|screens|widgets)/[a-z0-9_]+\.dart|test/[a-z0-9_]+_test\.dart|scripts/[a-z0-9_]+\.mjs)$", re.I)
+          if not expected or expected != actual or any(not safe.fullmatch(p) or (p != "lib/screens/admin_work_registry_screen.dart" and re.search(r"manual.?setting|admin.?work.?registry|registry|customer|private|credential|secret", p, re.I)) for p in expected):
+              raise SystemExit("Host diff is not exactly the same Task's approved file list.")
+          diff = subprocess.check_output(["git", "diff", "--binary", "HEAD", "--", *sorted(expected)])
+          Path(os.environ["DIFF_HASH_FILE"]).write_text(hashlib.sha256(diff).hexdigest())
+          PY
+          git diff --check
+      - name: Run fixed Flutter analysis and tests on Host
+        id: host_tests
+        if: steps.sandbox.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          : > "${{ runner.temp }}/host-validation.log"
+          flutter pub get 2>&1 | tee -a "${{ runner.temp }}/host-validation.log"
+          flutter analyze --no-pub 2>&1 | tee -a "${{ runner.temp }}/host-validation.log"
+          flutter test --no-pub 2>&1 | tee -a "${{ runner.temp }}/host-validation.log"
+      - name: Return Host test failures to the same Task Checkpoint
+        if: always() && steps.host_tests.outcome == 'failure'
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+          FIREBASE_PROJECT_ID: swad-ka-jadu
+          TASK_ID: ${{ steps.sandbox.outputs.task_id }}
+          TASK_BRANCH: ${{ steps.scope.outputs.task_branch }}
+          EVENT_HEAD_BRANCH: ${{ steps.scope.outputs.task_branch }}
+          ERROR_LOG_FILE: ${{ runner.temp }}/host-validation.log
+        run: node scripts/record_gemini_host_test_failure.mjs
+      - name: Recheck exact approved paths after Host tests
+        if: steps.sandbox.outputs.changed == 'true'
+        env:
+          CHANGED_FILES_FILE: ${{ runner.temp }}/gemini-approved-changes.txt
+          DIFF_HASH_FILE: ${{ runner.temp }}/gemini-approved-diff.sha256
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, os, subprocess
+          from pathlib import Path
+          expected = {line.strip() for line in Path(os.environ["CHANGED_FILES_FILE"]).read_text().splitlines() if line.strip()}
+          actual = set(subprocess.check_output(["git", "diff", "--name-only", "HEAD"], text=True).splitlines())
+          if not expected or expected != actual:
+              raise SystemExit("Host tests changed a path outside the approved Task manifest.")
+          diff = subprocess.check_output(["git", "diff", "--binary", "HEAD", "--", *sorted(expected)])
+          current = hashlib.sha256(diff).hexdigest()
+          if current != Path(os.environ["DIFF_HASH_FILE"]).read_text().strip():
+              raise SystemExit("Host tests changed approved source contents; no Task files will be committed.")
+          PY
+          git diff --check
+      - name: Record Host test evidence in the same Task Checkpoint
+        if: steps.sandbox.outputs.changed == 'true'
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+          FIREBASE_PROJECT_ID: swad-ka-jadu
+          TASK_ID: ${{ steps.sandbox.outputs.task_id }}
+          TASK_BRANCH: ${{ steps.scope.outputs.task_branch }}
+          EVENT_HEAD_BRANCH: ${{ steps.scope.outputs.task_branch }}
+          CHANGED_FILES_FILE: ${{ runner.temp }}/gemini-approved-changes.txt
+          BUILD_RUN_NUMBER: not-run
+        run: node scripts/record_gemini_sandbox_host_validation.mjs
+      - name: Package approved Sandbox changes as an artifact (no Git writes)
+        if: steps.sandbox.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          artifact="$RUNNER_TEMP/gemini-task-artifact"
+          mkdir -p "$artifact"
+          cp "$RUNNER_TEMP/gemini-approved-changes.txt" "$artifact/approved-changes.txt"
+          while IFS= read -r file; do
+            [[ -n "$file" ]] || continue
+            mkdir -p "$artifact/$(dirname "$file")"
+            cp -- "$GITHUB_WORKSPACE/$file" "$artifact/$file"
+          done < "$RUNNER_TEMP/gemini-approved-changes.txt"
+      - name: Upload approved Sandbox artifact for the Build workflow
+        if: steps.sandbox.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gemini-task-changes
+          path: ${{ runner.temp }}/gemini-task-artifact
+          if-no-files-found: error
+          retention-days: 1
+      - name: Dispatch one Build with the exact Sandbox artifact Run ID
+        if: steps.sandbox.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TASK_BRANCH: ${{ steps.scope.outputs.task_branch }}
+          SANDBOX_RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          test -n "$TASK_BRANCH"
+          test -n "$SANDBOX_RUN_ID"
+          gh workflow run build.yml --ref "$TASK_BRANCH" --repo "$GITHUB_REPOSITORY" \
+            -f build_reason=full_task_ready -f sandbox_run_id="$SANDBOX_RUN_ID"
+
+  build-failure-evidence:
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure' && (github.event.workflow_run.head_branch == 'fix/rule27-work-registry-recovery' || github.event.workflow_run.head_branch == 'main') && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Retrieve the completed Build's actual GitHub Actions log
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --log > "$RUNNER_TEMP/build-failure-raw.log"
+          test -s "$RUNNER_TEMP/build-failure-raw.log"
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          raw = (Path(os.environ["RUNNER_TEMP"]) / "build-failure-raw.log").read_text(encoding="utf-8", errors="replace")
+          raw = re.sub(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "[REDACTED_EMAIL]", raw)
+          raw = re.sub(r"(?<!\d)(?:\+?\d[\d\s().-]{7,}\d)(?!\d)", "[REDACTED_NUMBER]", raw)
+          raw = re.sub(r"(?i)(authorization\s*:\s*bearer\s+)\S+", r"\1[REDACTED]", raw)
+          raw = re.sub(r"(?i)((?:api[_-]?key|token|password|secret|private[_-]?key)\s*[=:]\s*)[^\s,;]+", r"\1[REDACTED]", raw)
+          raw = re.sub(r'''(?i)(["']?(?:service[_-]?account[_-]?json|client[_-]?secret|private[_-]?key)["']?\s*:\s*["'])[^"']+''', r"\1[REDACTED]", raw)
+          raw = re.sub(r"\b(?:AIza[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{16,}|AKIA[A-Z0-9]{16})\b", "[REDACTED_SECRET]", raw)
+          Path("build-failure.log").write_text(raw, encoding="utf-8")
+          PY
+          test -s build-failure.log
+          echo "Retrieved and privacy-scrubbed completed Build log for diagnosis." >> "$GITHUB_STEP_SUMMARY"
+      - name: Gemini read-only diagnosis of the actual Build log
+        id: failure_gemini
+        uses: google-github-actions/run-gemini-cli@v0
+        env:
+          GEMINI_CLI_TRUST_WORKSPACE: 'true'
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          gemini_cli_version: latest
+          workflow_name: seva-sangam-build-failure-evidence
+          settings: |-
+            {
+              "model": {"name": "gemini-3.5-flash-lite", "maxSessionTurns": 40},
+              "telemetry": {"enabled": false},
+              "tools": {"core": ["read_file", "grep_search", "glob"]}
+            }
+          prompt: |-
+            केवल build-failure.log की वास्तविक सामग्री पढ़ें। कोई फाइल edit, commit, push, deploy या नया Task न बनाएं।
+            पूरी build-failure.log पढ़ें; grep_search से पूरे Log में हर अलग Error, failed Step, source file और related Test खोजें। पहला Error मिलने पर न रुकें। सभी अलग Errors को एक साथ समेटकर केवल JSON लौटाएं: {"file":"approved source path or exact unknown","error":"सभी अलग Errors, newline से अलग, अधिकतम 5000 characters","logEvidence":"हर Error के exact relevant excerpts और Step names, अधिकतम 6000 characters","attempts":"completed Build ने Log के अनुसार क्या-क्या चलाया","blocker":"कौन सी चीज repair रोकती है","solution":"सभी Errors का एक combined repair plan और संबंधित Tests"}।
+            अनुमान न लगाएं। Log में जो नहीं है, उसे unknown लिखें। किसी secret, token, email, customer/Admin detail या private value को output में न दोहराएं।
+      - name: Put evidence card in existing Smart Draft Box and link the active Task
+        env:
+          GEMINI_SUMMARY: ${{ steps.failure_gemini.outputs.summary }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SWAD_KA_JADU }}
+          FIREBASE_PROJECT_ID: swad-ka-jadu
+          BUILD_RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+          GITHUB_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          npm install --no-save firebase-admin
+          node scripts/publish_build_failure_draft.mjs\n

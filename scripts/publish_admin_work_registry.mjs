@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 
@@ -9,6 +10,7 @@ const projectId = process.env.FIREBASE_PROJECT_ID || 'swad-ka-jadu';
 const serviceAccountRaw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '';
 const runId = process.env.GITHUB_RUN_ID || 'manual';
 const runAttempt = process.env.GITHUB_RUN_ATTEMPT || '1';
+const trackedSourcePaths = new Set(execFileSync('git', ['ls-files'], { encoding: 'utf8' }).split(/\\r?\\n/).filter(Boolean));
 if (!serviceAccountRaw) throw new Error('Firebase service account secret missing; registry was not modified.');
 let serviceAccount;
 try { serviceAccount = JSON.parse(serviceAccountRaw); }
@@ -38,7 +40,7 @@ const sourceFiles = allFiles.filter(p => /^(lib|cloudflare|functions|android|tes
 let tasks = parseTasks(summary).filter(t =>
   t && typeof t.title === 'string' && t.title.trim() &&
   ['Gemini','रजिया','Admin'].includes(t.owner) &&
-  Array.isArray(t.sourcePaths) && t.sourcePaths.some(p => typeof p === 'string' && fs.existsSync(p) && fs.statSync(p).isFile())
+  Array.isArray(t.sourcePaths) && t.sourcePaths.some(p => typeof p === 'string' && trackedSourcePaths.has(p) && fs.existsSync(p) && fs.statSync(p).isFile())
 ).slice(0,80);
 let source = 'admin-gemini-daily-audit';
 if (!tasks.length) {
@@ -152,7 +154,7 @@ function categoryFor(item) {
 const normalizedTasks=[];
 let coalesced=0;
 for(const rawTask of tasks) {
-  const paths=[...new Set(rawTask.sourcePaths.filter(p=>typeof p==='string'&&fs.existsSync(p)&&fs.statSync(p).isFile()))].sort().slice(0,60);
+  const paths=[...new Set(rawTask.sourcePaths.filter(p=>typeof p==='string'&&trackedSourcePaths.has(p)&&fs.existsSync(p)&&fs.statSync(p).isFile()))].sort().slice(0,30);
   const task={...rawTask,sourcePaths:paths,category:categoryFor({...rawTask,sourcePaths:paths})};
   if(normalizedTasks.some(previous=>sameWork(previous,task))) { coalesced++; continue; }
   normalizedTasks.push(task);
@@ -243,6 +245,15 @@ for(const task of normalizedTasks) {
         priority:task.priority||'medium',
         permissionRequired:task.permissionRequired===true,
         risk:String(task.risk||'').slice(0,1000),
+        ...(typeof task.agentSafeInstruction === 'string' && task.agentSafeInstruction.length <= 2000 ? {agentSafeInstruction:task.agentSafeInstruction} : {}),
+        ...(typeof task.agentSafePatch === 'string' && task.agentSafePatch.length <= 60000 ? {agentSafePatch:task.agentSafePatch} : {}),
+        ...(typeof task.agentSafeError === 'string' && task.agentSafeError.length <= 20000 ? {agentSafeError:task.agentSafeError} : {}),
+        ...(typeof task.requiredRuleId === 'string' ? {requiredRuleId:task.requiredRuleId.slice(0,80)} : {}),
+        ...(typeof task.requiredRuleText === 'string' ? {requiredRuleText:task.requiredRuleText.slice(0,300)} : {}),
+        ...(typeof task.permissionReason === 'string' ? {permissionReason:task.permissionReason.slice(0,1000)} : {}),
+        ...(typeof task.permissionPurpose === 'string' ? {permissionPurpose:task.permissionPurpose.slice(0,1000)} : {}),
+        ...(typeof task.permissionRisk === 'string' ? {permissionRisk:task.permissionRisk.slice(0,1000)} : {}),
+        ...(typeof task.permissionAlternative === 'string' ? {permissionAlternative:task.permissionAlternative.slice(0,1000)} : {}),
         auditDate:new Date().toISOString().slice(0,10),
         auditModel:'gemini-3.5-flash-lite'
       }

@@ -56,15 +56,230 @@ class AdminDraftActionService {
       case 'queue_government_research': return _queueGovernmentResearch(payload);
       case 'run_matching': return _runMatching(payload);
       case 'add_work_registry_task': return _addWorkRegistryTask(payload);
+      case 'record_build_failure': return _recordBuildFailure(payload);
+      case 'approve_rule_block_permission': return _approveRuleBlockPermission(payload);
+      case 'reject_rule_blocked_task': return _rejectRuleBlockedTask(payload);
+      case 'apply_rule_block_alternative': return _applyRuleBlockAlternative(payload);
       default: throw StateError('यह Action सुरक्षित सूची में उपलब्ध नहीं है। कोई बदलाव लागू नहीं हुआ।');
     }
+  }
+
+  Future<List<String>> _approveRuleBlockPermission(Map<String, dynamic> payload) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || !user.emailVerified) throw StateError('सत्यापित Admin सत्र नहीं मिला।');
+    const allowed = {'type','taskId','ruleId','ruleText','purpose','risk','alternative'};
+    if (payload.keys.any((key) => !allowed.contains(key)) ||
+        payload['taskId'] is! String || (payload['taskId'] as String).isEmpty ||
+        payload['ruleId'] is! String || (payload['ruleId'] as String).isEmpty ||
+        payload['ruleText'] is! String || (payload['ruleText'] as String).length > 300 ||
+        payload['purpose'] is! String || (payload['purpose'] as String).length > 1000 ||
+        payload['risk'] is! String || (payload['risk'] as String).length > 1000 ||
+        payload['alternative'] is! String || (payload['alternative'] as String).length > 1000) {
+      throw ArgumentError('नियम अनुमति Draft में आवश्यक जानकारी नहीं है।');
+    }
+    final taskId = payload['taskId'] as String;
+    final taskRef = _db.collection('adminWorkRegistry').doc(taskId);
+    final controlRef = _db.collection('adminWorkRegistryControl').doc('current');
+    final permissionRef = _db.collection('adminAiPermissions').doc('rule_$taskId');
+    await _db.runTransaction((tx) async {
+      final taskSnap = await tx.get(taskRef);
+      final controlSnap = await tx.get(controlRef);
+      final permissionSnap = await tx.get(permissionRef);
+      if (!taskSnap.exists) throw StateError('वही Task अब Registry में नहीं है।');
+      final task = taskSnap.data()!;
+      if (task['requiredRuleId'] == 'RULE_DETAILS_MISSING' ||
+          task['requiredRuleId'] != payload['ruleId'] ||
+          task['requiredRuleText'] != payload['ruleText'] ||
+          task['permissionPurpose'] != payload['purpose'] ||
+          task['permissionRisk'] != payload['risk'] ||
+          task['permissionAlternative'] != payload['alternative']) {
+        throw StateError('इस Task में वास्तविक नियम ID/Text उपलब्ध नहीं है या कार्ड का नियम Task से मेल नहीं खाता। अनुमति नहीं दी गई।');
+      }
+      if (task['permissionRequired'] != true ||
+          !{'pending','blocked'}.contains(task['status'])) {
+        throw StateError('Task अब नियम-अनुमति की प्रतीक्षा में नहीं है।');
+      }
+      if (permissionSnap.exists && permissionSnap.data()?['taskId'] != taskId) {
+        throw StateError('मौजूदा अनुमति रिकॉर्ड किसी दूसरे Task से जुड़ा है।');
+      }
+      if (permissionSnap.exists &&
+          (permissionSnap.data()?['permission'] != payload['ruleText'] ||
+           permissionSnap.data()?['purpose'] != payload['purpose'] ||
+           permissionSnap.data()?['risk'] != payload['risk'] ||
+           permissionSnap.data()?['alternative'] != payload['alternative'])) {
+        throw StateError('मौजूदा अनुमति रिकॉर्ड का नियम-पाठ इस Task के कार्ड से मेल नहीं खाता।');
+      }
+      final active = Map<String, dynamic>.from(
+        controlSnap.data()?['activeTaskIds'] as Map? ?? {},
+      );
+      if (active.isNotEmpty && !active.values.any((value) => value == taskId)) {
+        throw StateError('दूसरा Task सक्रिय है; इस Task को शुरू नहीं किया गया।');
+      }
+      final needsSandboxScope = task['owner'] == 'Gemini' &&
+          ((task['branch'] ?? '').toString().isEmpty ||
+           (task['agentSafeInstruction'] ?? '').toString().isEmpty);
+      active
+        ..clear()
+        ..[(task['owner'] ?? 'Gemini').toString()] = taskId;
+      tx.set(permissionRef, {
+        'permissionId': 'rule_$taskId',
+        'permission': payload['ruleText'],
+        'purpose': payload['purpose'],
+        'risk': payload['risk'],
+        'alternative': payload['alternative'],
+        'approved': true,
+        'decision': 'approved',
+        'approvedAt': FieldValue.serverTimestamp(),
+        'approvedBy': user.uid,
+        'createdAt': permissionSnap.data()?['createdAt'] ?? FieldValue.serverTimestamp(),
+        'taskId': taskId,
+        'requestedBy': permissionSnap.data()?['requestedBy'] ?? user.uid,
+      }, SetOptions(merge: true));
+      tx.set(controlRef, {
+        'activeTaskIds': active,
+        'activeTaskId': FieldValue.delete(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      tx.update(taskRef, {
+        'status': needsSandboxScope ? 'blocked' : 'running',
+        'permissionRequired': false,
+        'reason': needsSandboxScope
+            ? 'नियम अनुमति उसी Task के लिए मिली। सुरक्षित Sandbox Branch और गैर-निजी निर्देश दर्ज होने तक वही Task रुका है।'
+            : '',
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    });
+    return ['नियम अनुमति उसी Task $taskId के लिए atomic रूप से दर्ज और सत्यापित; वही Task आगे बढ़ा।'];
+  }
+
+  Future<List<String>> _applyRuleBlockAlternative(Map<String, dynamic> payload) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || !user.emailVerified) throw StateError('सत्यापित Admin सत्र नहीं मिला।');
+    if (payload.keys.any((key) => !{'type','taskId','alternative'}.contains(key)) ||
+        payload['taskId'] is! String || (payload['taskId'] as String).isEmpty ||
+        payload['alternative'] is! String || (payload['alternative'] as String).trim().length < 20 ||
+        (payload['alternative'] as String).length > 3000) {
+      throw ArgumentError('बिना अनुमति वाले वैकल्पिक तरीके का विवरण अमान्य है।');
+    }
+    final taskId = payload['taskId'] as String;
+    final taskRef = _db.collection('adminWorkRegistry').doc(taskId);
+    final controlRef = _db.collection('adminWorkRegistryControl').doc('current');
+    final permissionRef = _db.collection('adminAiPermissions').doc('rule_$taskId');
+    await _db.runTransaction((tx) async {
+      final taskSnap = await tx.get(taskRef);
+      final controlSnap = await tx.get(controlRef);
+      final permissionSnap = await tx.get(permissionRef);
+      if (!taskSnap.exists) throw StateError('वही Task अब Registry में नहीं है।');
+      final task = taskSnap.data()!;
+      if (task['permissionRequired'] != true ||
+          !{'pending','blocked'}.contains(task['status']) ||
+          task['permissionAlternative'] != payload['alternative']) {
+        throw StateError('Task अब नियम-अनुमति की प्रतीक्षा में नहीं है या वैकल्पिक तरीका उसी Task से मेल नहीं खाता।');
+      }
+      if (permissionSnap.exists && permissionSnap.data()?['taskId'] != taskId) {
+        throw StateError('मौजूदा अनुमति रिकॉर्ड किसी दूसरे Task से जुड़ा है।');
+      }
+      final active = Map<String, dynamic>.from(controlSnap.data()?['activeTaskIds'] as Map? ?? {});
+      if (active.isNotEmpty && !active.values.any((value) => value == taskId)) {
+        throw StateError('दूसरा Task सक्रिय है; वैकल्पिक Task शुरू नहीं किया गया।');
+      }
+      final existingInstruction = (task['agentSafeInstruction'] ?? '').toString().trim();
+      final alternativeInstruction = existingInstruction.isEmpty
+          ? payload['alternative'] as String
+          : '$existingInstruction\n\nबिना अनुमति विकल्प: ${payload['alternative']}';
+      final needsSandboxScope = task['owner'] == 'Gemini' &&
+          ((task['branch'] ?? '').toString().isEmpty || alternativeInstruction.isEmpty);
+      if (alternativeInstruction.length > 2000 ||
+          RegExp(r'[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\+?\d[\d\s().-]{8,}\d|\b\d{12}\b|\b(?:otp|pin|password|api key|secret|token|service[_-]?account[_-]?json|private[_-]?key)\s*[:=]\s*\S+', caseSensitive: false).hasMatch(alternativeInstruction)) {
+        throw StateError('वैकल्पिक निर्देश में निजी जानकारी या असुरक्षित आकार है।');
+      }
+      active
+        ..clear()
+        ..[(task['owner'] ?? 'Gemini').toString()] = taskId;
+      if (permissionSnap.exists) {
+        tx.update(permissionRef, {
+          'approved': false,
+          'decision': 'rejected',
+          'approvedAt': FieldValue.serverTimestamp(),
+          'approvedBy': user.uid,
+        });
+      }
+      tx.set(controlRef, {
+        'activeTaskIds': active,
+        'activeTaskId': FieldValue.delete(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      tx.update(taskRef, {
+        'status': needsSandboxScope ? 'blocked' : 'running',
+        'permissionRequired': false,
+        'reason': needsSandboxScope
+            ? 'बिना अनुमति वाला विकल्प चुना गया। वही Task सुरक्षित Sandbox Branch और गैर-निजी निर्देश दर्ज होने तक रुका है।'
+            : '',
+        'progressNote': payload['alternative'],
+        'agentSafeInstruction': alternativeInstruction,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    });
+    return ['बिना नियम अनुमति वाला विकल्प उसी Task $taskId में सेव; वही Task आगे बढ़ा।'];
+  }
+
+  Future<List<String>> _rejectRuleBlockedTask(Map<String, dynamic> payload) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || !user.emailVerified) throw StateError('सत्यापित Admin सत्र नहीं मिला।');
+    if (payload.keys.any((key) => !{'type','taskId'}.contains(key)) ||
+        payload['taskId'] is! String || (payload['taskId'] as String).isEmpty) {
+      throw ArgumentError('नियम-अस्वीकृति Draft अमान्य है।');
+    }
+    final taskId = payload['taskId'] as String;
+    final taskRef = _db.collection('adminWorkRegistry').doc(taskId);
+    final controlRef = _db.collection('adminWorkRegistryControl').doc('current');
+    final permissionRef = _db.collection('adminAiPermissions').doc('rule_$taskId');
+    await _db.runTransaction((tx) async {
+      final taskSnap = await tx.get(taskRef);
+      final controlSnap = await tx.get(controlRef);
+      final permissionSnap = await tx.get(permissionRef);
+      if (!taskSnap.exists) throw StateError('वही Task अब Registry में नहीं है।');
+      final task = taskSnap.data()!;
+      if (task['permissionRequired'] != true ||
+          !{'pending','blocked'}.contains(task['status'])) {
+        throw StateError('Task अब नियम-अनुमति की प्रतीक्षा में नहीं है।');
+      }
+      if (permissionSnap.exists && permissionSnap.data()?['taskId'] != taskId) {
+        throw StateError('मौजूदा अनुमति रिकॉर्ड किसी दूसरे Task से जुड़ा है।');
+      }
+      final active = Map<String, dynamic>.from(controlSnap.data()?['activeTaskIds'] as Map? ?? {});
+      active.removeWhere((key, value) => value == taskId);
+      if (permissionSnap.exists) {
+        tx.update(permissionRef, {
+          'approved': false,
+          'decision': 'rejected',
+          'approvedAt': FieldValue.serverTimestamp(),
+          'approvedBy': user.uid,
+        });
+      }
+      tx.update(taskRef, {
+        'status': 'cancelled',
+        'permissionRequired': true,
+        'fileOpen': false,
+        'reason': 'Admin ने नियम अनुमति अस्वीकार की; Task रद्द और समाप्त। कोई अनुमति नहीं दी गई।',
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      tx.set(controlRef, {
+        'activeTaskIds': active,
+        'activeTaskId': FieldValue.delete(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    });
+    return ['Task $taskId रद्द हुआ; कोई अनुमति नहीं दी गई।'];
   }
 
   Future<List<String>> _addWorkRegistryTask(Map<String, dynamic> payload) async {
     const allowed = {
       'type', 'taskId', 'title', 'details', 'owner', 'reason', 'sourcePaths',
       'priority', 'permissionRequired', 'risk', 'auditSource', 'auditDate',
-      'auditModel', 'auditIdentity',
+      'auditModel', 'auditIdentity', 'agentSafeInstruction', 'agentSafePatch', 'agentSafeError', 'branch',
+      'requiredRuleId', 'requiredRuleText', 'permissionReason',
+      'permissionPurpose', 'permissionRisk', 'permissionAlternative',
     };
     final taskIdValue = payload['taskId'];
     final titleValue = payload['title'];
@@ -79,22 +294,48 @@ class AdminDraftActionService {
         !{'Gemini', 'रजिया', 'Admin'}.contains(ownerValue) ||
         sourcePathsValue is! List ||
         sourcePathsValue.isEmpty ||
-        sourcePathsValue.length > 60 ||
+        sourcePathsValue.length > 30 ||
         sourcePathsValue.any((path) => path is! String || path.trim().isEmpty)) {
       throw ArgumentError('Work Registry Draft task अमान्य है।');
     }
-    for (final key in ['details', 'reason', 'risk', 'auditSource', 'auditDate', 'auditModel', 'auditIdentity']) {
+    for (final key in [
+      'details','reason','risk','auditSource','auditDate','auditModel','auditIdentity',
+      'requiredRuleId','requiredRuleText','permissionReason','permissionPurpose',
+      'permissionRisk','permissionAlternative',
+    ]) {
       final value = payload[key];
-      if (value != null && (value is! String || value.length > 4000)) {
+      final max = key == 'requiredRuleId' ? 80 : (key == 'requiredRuleText' ? 300 : (key == 'details' ? 3000 : (key == 'reason' ? 2000 : 1000)));
+      if (value != null && (value is! String || value.length > max)) {
         throw ArgumentError('Work Registry field $key अमान्य है।');
       }
     }
-    if (payload['priority'] != null && payload['priority'] is! String) {
+    if (payload['priority'] != null && !{'high','medium','low'}.contains(payload['priority'])) {
       throw ArgumentError('Work Registry priority अमान्य है।');
     }
     if (payload['permissionRequired'] != null && payload['permissionRequired'] is! bool) {
       throw ArgumentError('Work Registry permissionRequired अमान्य है।');
     }
+    final taskBranch = payload['branch'];
+    if (taskBranch != null &&
+        (taskBranch is! String || taskBranch == 'main' ||
+         !RegExp(r'^[A-Za-z0-9._/-]{1,120}$').hasMatch(taskBranch))) {
+      throw ArgumentError('Task branch केवल सुरक्षित non-main branch हो सकती है।');
+    }
+    final safeInstruction = payload['agentSafeInstruction'];
+    if (safeInstruction != null &&
+        (safeInstruction is! String || safeInstruction.length > 2000 ||
+         RegExp(r'[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\+?\d[\d\s().-]{8,}\d|\b\d{12}\b|\b(?:otp|pin|password|api key|secret|token)\s*[:=]\s*\S+|\b(?:sk-[A-Za-z0-9]{16,}|AIza[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,})\b', caseSensitive: false).hasMatch(safeInstruction))) {
+      throw ArgumentError('Agent निर्देश में निजी जानकारी या असुरक्षित शब्द हैं; Agent निर्देश सेव नहीं हुआ।');
+    }
+    for (final key in ['agentSafePatch','agentSafeError']) {
+      final value = payload[key];
+      final max = key == 'agentSafePatch' ? 60000 : 20000;
+      if (value != null && (value is! String || value.length > max ||
+          RegExp(r'[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\+?\d[\d\s().-]{8,}\d|\b\d{12}\b|\b(?:otp|pin|password|api key|secret|token)\s*[:=]\s*\S+|\b(?:sk-[A-Za-z0-9]{16,}|AIza[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,})\b', caseSensitive: false).hasMatch(value))) {
+        throw ArgumentError('Agent patch/error में निजी जानकारी या असुरक्षित आकार है।');
+      }
+    }
+    final permissionRequired = (payload['permissionRequired'] as bool?) ?? false;
     final taskId = taskIdValue;
     final ref = _db.collection('adminWorkRegistry').doc(taskId);
     await _db.runTransaction((transaction) async {
@@ -107,8 +348,18 @@ class AdminDraftActionService {
         'owner': ownerValue,
         'reason': (payload['reason'] as String?) ?? '',
         'sourcePaths': List<String>.from(sourcePathsValue),
-        'priority': (payload['priority'] as String?) ?? 'normal',
-        'permissionRequired': (payload['permissionRequired'] as bool?) ?? false,
+        'priority': (payload['priority'] as String?) ?? 'medium',
+        'permissionRequired': permissionRequired,
+        if (safeInstruction is String && safeInstruction.trim().isNotEmpty) 'agentSafeInstruction': safeInstruction.trim(),
+        if (payload['agentSafePatch'] is String && (payload['agentSafePatch'] as String).trim().isNotEmpty) 'agentSafePatch': (payload['agentSafePatch'] as String).trim(),
+        if (payload['agentSafeError'] is String && (payload['agentSafeError'] as String).trim().isNotEmpty) 'agentSafeError': (payload['agentSafeError'] as String).trim(),
+        if (taskBranch is String && taskBranch.isNotEmpty) 'branch': taskBranch,
+        if (permissionRequired) 'requiredRuleId': (payload['requiredRuleId'] as String?) ?? 'RULE_DETAILS_MISSING',
+        if (permissionRequired) 'requiredRuleText': (payload['requiredRuleText'] as String?) ?? 'इस Task में वास्तविक नियम की पहचान दर्ज नहीं है।',
+        if (permissionRequired) 'permissionReason': (payload['permissionReason'] as String?) ?? (payload['reason'] as String? ?? 'नियम रुकावट का सटीक कारण दर्ज नहीं है।'),
+        if (permissionRequired) 'permissionPurpose': (payload['permissionPurpose'] as String?) ?? (payload['details'] as String? ?? 'उसी Task को नियम के अनुसार पूरा करना।'),
+        if (permissionRequired) 'permissionRisk': (payload['permissionRisk'] as String?) ?? (payload['risk'] as String? ?? 'नियम की अनुमति के बिना आगे बढ़ने का जोखिम।'),
+        if (permissionRequired) 'permissionAlternative': (payload['permissionAlternative'] as String?) ?? 'बिना अनुमति नियम-संगत वैकल्पिक तरीका खोजें।',
         'risk': (payload['risk'] as String?) ?? '',
         'auditSource': (payload['auditSource'] as String?) ?? '',
         'auditDate': (payload['auditDate'] as String?) ?? '',
@@ -120,6 +371,105 @@ class AdminDraftActionService {
       });
     });
     return ['Work Registry कार्य $taskId Draft Accept से सेव/पहले से मौजूद और सत्यापित'];
+  }
+
+
+  Future<List<String>> _recordBuildFailure(Map<String, dynamic> payload) async {
+    const allowed = {'type','taskId','runId','runNumber','file','error','logEvidence','attempts','blocker','solution'};
+    if (payload.keys.any((key) => !allowed.contains(key)) ||
+        payload['taskId'] is! String || payload['taskId'].toString().isEmpty) {
+      throw ArgumentError('Build failure evidence Draft अमान्य है।');
+    }
+    String requiredText(String key, int max) {
+      final value = payload[key];
+      if (value is! String || value.trim().isEmpty || value.length > max) {
+        throw ArgumentError('Build failure field $key अमान्य है।');
+      }
+      return value.trim();
+    }
+    String clipped(String value, int max) => value.length > max ? value.substring(0, max) : value;
+    String sanitize(String value) => value
+        .replaceAll(RegExp(r'[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}', caseSensitive: false), '[redacted-email]')
+        .replaceAll(RegExp(r'\+?\d[\d\s().-]{8,}\d'), '[redacted-number]')
+        .replaceAll(RegExp(r'\b\d{12}\b'), '[redacted-number]')
+        .replaceAll(RegExp(r'\bupi\s*[:=]\s*\S+', caseSensitive: false), '[redacted-payment]')
+        .replaceAll(RegExp(r'\b(?:bank account|account number)\s*[:=]\s*\d{8,}', caseSensitive: false), '[redacted-account]')
+        .replaceAll(RegExp(r'\b(?:sk-[A-Za-z0-9]{16,}|AIza[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,})\b'), '[redacted-secret]')
+        .replaceAll(RegExp(r'\b(?:api key|token|secret|password|otp|pin)\s*[:=]\s*\S+', caseSensitive: false), '[redacted-secret]');
+    final taskId = payload['taskId'] as String;
+    final file = requiredText('file', 300);
+    final error = sanitize(requiredText('error', 5000));
+    final logEvidence = sanitize(requiredText('logEvidence', 6000));
+    final tried = sanitize(requiredText('attempts', 2000));
+    final blocker = sanitize(requiredText('blocker', 2000));
+    final solution = sanitize(requiredText('solution', 2000));
+    final runNumber = requiredText('runNumber', 30);
+    final runId = requiredText('runId', 40);
+    final controlRef = _db.collection('adminWorkRegistryControl').doc('current');
+    final taskRef = _db.collection('adminWorkRegistry').doc(taskId);
+    await _db.runTransaction((transaction) async {
+      final control = await transaction.get(controlRef);
+      final task = await transaction.get(taskRef);
+      if (!task.exists) throw StateError('उसी Master Work List Task की फाइल नहीं मिली।');
+      final active = Map<String, dynamic>.from(control.data()?['activeTaskIds'] as Map? ?? {});
+      if (!active.values.any((value) => value == taskId) || active.length != 1) {
+        throw StateError('यह Task अब अकेला वैश्विक Lock नहीं है; किसी दूसरे Task पर failure लागू नहीं किया गया।');
+      }
+      final d = task.data()!;
+      if (d['permissionRequired'] == true || d['status'] == 'cancelled') {
+        throw StateError('नियम-अनुमति या रद्द Task को Build failure से स्वतः आगे नहीं बढ़ाया जाएगा।');
+      }
+      final attempts = List<Map<String, dynamic>>.from(
+        (d['attempts'] as List? ?? []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)),
+      );
+      if (attempts.length >= 30) throw StateError('Task attempt सीमा पूरी है; इतिहास overwrite नहीं किया गया।');
+      attempts.add({
+        'action': 'Build failure — same Task repair queued',
+        'reason': error,
+        'tried': tried,
+        'logEvidence': logEvidence,
+        'file': file,
+        'runNumber': runNumber,
+        'runId': runId,
+        'date': DateTime.now().toIso8601String(),
+      });
+      final history = List<Map<String, dynamic>>.from(
+        (d['fileHistory'] as List? ?? []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)),
+      );
+      history.add({
+        'action': 'Build failure evidence recorded for same Task',
+        'at': Timestamp.now(),
+        'by': FirebaseAuth.instance.currentUser?.uid ?? 'Admin',
+        'reason': error,
+        'जुड़ी जानकारी': 'Run #$runNumber • $file • $solution',
+      });
+      final approvedPaths = List<String>.from((d['sourcePaths'] as List? ?? []).whereType<String>());
+      final safeFile = approvedPaths.contains(file) ? file : 'केवल उसी Task के स्वीकृत sourcePaths देखें।';
+      final safeError = clipped(
+        'Build #' + runNumber + '\nFile: ' + safeFile + '\nError: ' + error +
+        '\nLog evidence: ' + logEvidence + '\nPrevious attempts: ' + tried +
+        '\nBlocker: ' + blocker + '\nCorrection target: ' + solution,
+        20000,
+      );
+      transaction.update(taskRef, {
+        'status': 'running',
+        'agentWaitReason': 'build-failure',
+        'agentManagerReviewPending': false,
+        'sandboxPendingBuild': false,
+        'agentSafeError': safeError,
+        'fileOpen': false,
+        'reason': clipped('Build #' + runNumber + ': ' + error + ' • रुकावट: ' + blocker + ' • समाधान: ' + solution, 2000),
+        'evidence': clipped('Run #' + runNumber + ' • ' + logEvidence, 3000),
+        'attempts': attempts,
+        'fileHistory': history,
+        'firstBlockedAt': d['firstBlockedAt'] ?? FieldValue.serverTimestamp(),
+        'lastTriedAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      // Keep the same activeTaskIds lock. The next Registry Monitor pass sends
+      // only this sanitized error to the next worker; it never creates a Task.
+    });
+    return ['Build #' + runNumber + ' का प्रमाण उसी Task में दर्ज; वही Task running और repair के लिए सक्रिय रहा।'];
   }
 
   static const _serviceIds = <String>{

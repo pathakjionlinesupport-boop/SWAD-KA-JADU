@@ -40,7 +40,7 @@ void main() {
       expect(publisher, contains(category));
     }
     expect(screen, contains('काम का पूरा विवरण'));
-    expect(screen, contains('कुल असली काम'));
+    expect(screen, contains('Master Work List • कुल:'));
     expect(screen, contains('ExpansionTile('));
     expect(screen, contains("d['howTo']"));
     expect(screen, contains("d['appPath']"));
@@ -90,4 +90,53 @@ void main() {
     expect(screen, contains("serviceText(context, 'सेवा संगम स्वाद का जादू कस्टमर चैट')"));
     expect(dictionary, contains("'सेवा संगम स्वाद का जादू कस्टमर चैट': 'Seva Sangam Swad Ka Jadu Customer Chat'"));
   });
+  test('Global registry lock uses the same single-entry activeTaskIds map in app and rules', () {
+    final screen = File('lib/screens/admin_work_registry_screen.dart').readAsStringSync();
+    final rules = File('firestore.rules').readAsStringSync();
+    expect(screen, contains("active.values.any((value)=>value==doc.id)"));
+    expect(screen, contains("..clear()"));
+    expect(rules, contains("request.resource.data.activeTaskIds is map"));
+    expect(rules, contains("request.resource.data.activeTaskIds.size() <= 1"));
+    expect(rules, isNot(contains("request.resource.data.activeTaskId is string")));
+  });
+
+  test('Task checkpoints are immutable, Admin-only and resumed from the latest record', () {
+    final screen = File('lib/screens/admin_work_registry_screen.dart').readAsStringSync();
+    final rules = File('firestore.rules').readAsStringSync();
+    expect(screen, contains("collection('checkpoints')"));
+    expect(screen, contains("Checkpoint से दोबारा शुरू"));
+    expect(rules, contains("match /adminWorkRegistry/{taskId}/checkpoints/{checkpointId}"));
+    expect(rules, contains("allow update, delete: if false"));
+  });
+
+  test('Daily existing Gemini registry workflow runs at 10 AM IST without a duplicate workflow', () {
+    final workflow = File('.github/workflows/daily-admin-gemini-registry.yml').readAsStringSync();
+    expect(workflow, contains("cron: '30 4 * * *'"));
+    expect(workflow, contains('REGISTRY_MODE: draft-only'));
+    expect(workflow, isNot(contains("cron: '30 2 * * *'")));
+  });
+  test('Admin Work Registry displays green, yellow, red and waiting aggregate counts', () {
+    final screen = File('lib/screens/admin_work_registry_screen.dart').readAsStringSync();
+    expect(screen, contains('Master Work List • कुल:'));
+    expect(screen, contains(r'हरे: $green'));
+    expect(screen, contains(r'पीले: $yellow'));
+    expect(screen, contains(r'लाल: $red'));
+    expect(screen, contains(r'प्रतीक्षा: $waiting'));
+  });
+
+  test('Build failure Draft action records evidence on the same locked Task', () {
+    final actions = File('lib/services/admin_draft_action_service.dart').readAsStringSync();
+    final workflow = File('.github/workflows/daily-admin-gemini-registry.yml').readAsStringSync();
+    final publisher = File('scripts/publish_build_failure_draft.mjs').readAsStringSync();
+    expect(actions, contains("case 'record_build_failure': return _recordBuildFailure(payload);"));
+    expect(actions, contains("active.values.any((value) => value == taskId)"));
+    expect(actions, contains("'status': 'running'"));
+    expect(actions, contains("'agentWaitReason': 'build-failure'"));
+    expect(actions, contains("'attempts': attempts"));
+    expect(workflow, contains('workflow_run:'));
+    expect(workflow, contains("Retrieve the completed Build's actual GitHub Actions log"));
+    expect(publisher, contains("type: 'record_build_failure'"));
+    expect(publisher, contains("No unique active Master Work List Task"));
+  });
+
 }

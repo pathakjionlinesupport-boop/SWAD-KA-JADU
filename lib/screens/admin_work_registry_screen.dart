@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../widgets/brand_identity.dart';
+import '../services/admin_draft_store.dart';
 
 class AdminWorkRegistryScreen extends StatelessWidget {
   const AdminWorkRegistryScreen({super.key});
@@ -56,8 +57,8 @@ class AdminWorkRegistryScreen extends StatelessWidget {
     return raw;
   }
   String _labelFor(String s, bool english) => english
-      ? switch(s){'running'=>'Running','partial'=>'Partly done','done'=>'Completed','blocked'=>'Blocked',_=>'Pending'}
-      : switch(s){'running'=>'चल रहा है','partial'=>'आधा हुआ','done'=>'हो गया','blocked'=>'अटका है',_=>'बाकी है'};
+      ? switch(s){'running'=>'Running','partial'=>'Partly done','done'=>'Completed','blocked'=>'Blocked','cancelled'=>'Cancelled',_=>'Pending'}
+      : switch(s){'running'=>'चल रहा है','partial'=>'आधा हुआ','done'=>'हो गया','blocked'=>'अटका है','cancelled'=>'रद्द / समाप्त',_=>'बाकी है'};
   String _priorityLabelFor(dynamic value, bool english) => english
       ? switch((value??'medium').toString()){'high'=>'High','medium'=>'Medium','low'=>'Low',_=>'Medium'}
       : switch((value??'medium').toString()){'high'=>'बहुत जरूरी','medium'=>'सामान्य','low'=>'कम जरूरी',_=>'सामान्य'};
@@ -84,29 +85,178 @@ class AdminWorkRegistryScreen extends StatelessWidget {
     final t=d['firstBlockedAt'];
     return t is Timestamp?DateTime.now().difference(t.toDate()).inDays:0;
   }
+  static final Set<String> _ruleCardTasksQueued = <String>{};
+
+  Future<void> _ensureRuleBlockedDraftCard(
+    QueryDocumentSnapshot<Map<String, dynamic>> doc,
+  ) async {
+    final task = doc.data();
+    if (task['permissionRequired'] != true) return;
+    final taskId = doc.id;
+    final ruleId = (task['requiredRuleId'] ?? 'RULE_DETAILS_MISSING').toString();
+    final ruleText = (task['requiredRuleText'] ?? 'इस Task में वास्तविक नियम ID/Text दर्ज नहीं है; Admin को पहले स्पष्ट करना होगा।').toString();
+    final reason = (task['permissionReason'] ?? task['reason'] ?? 'काम लागू नियम से टकरा रहा है; इसलिए सुरक्षित रूप से रोक दिया गया।').toString();
+    final purpose = (task['permissionPurpose'] ?? task['details'] ?? task['title'] ?? 'उसी Task को नियम के अनुसार आगे बढ़ाना।').toString();
+    final risk = (task['permissionRisk'] ?? task['risk'] ?? 'Admin की अनुमति के बिना आगे बढ़ने पर नियम उल्लंघन हो सकता है।').toString();
+    final alternative = (task['permissionAlternative'] ?? 'बिना अनुमति नियम-संगत तरीका खोजें; केवल स्वीकृत फाइलों और सुरक्षित निर्देश तक सीमित रहें।').toString();
+    if ((task['permissionAlternative'] ?? '').toString().trim().isEmpty) {
+      await doc.reference.update({'permissionAlternative': alternative, 'updatedAt': FieldValue.serverTimestamp()});
+    }
+    final draftId = 'rule_block_$taskId';
+    final store = AdminDraftStore.instance;
+    final existing = (await store.load()).where((draft) => draft.id == draftId).toList();
+    if (existing.isEmpty) {
+      await store.add(AdminDraft(
+        id: draftId,
+        title: 'नियम रुकावट — $ruleId',
+        details: 'नियम: $ruleId — $ruleText\n\nकाम क्यों रुका: $reason\n\nपरमिशन देने से क्या होगा: $purpose\n\nजोखिम: $risk\n\nबिना अनुमति विकल्प: $alternative\n\nTask ID: $taskId',
+        category: 'नियम अनुमति',
+        cost: '0',
+        costType: 'मुफ्त',
+        createdAt: DateTime.now(),
+        agentName: 'Gemini',
+        actionPayload: {
+          'type': 'approve_rule_block_permission',
+          'taskId': taskId,
+          'ruleId': ruleId,
+          'ruleText': ruleText.length > 300 ? ruleText.substring(0, 300) : ruleText,
+          'purpose': purpose.length > 1000 ? purpose.substring(0, 1000) : purpose,
+          'risk': risk.length > 1000 ? risk.substring(0, 1000) : risk,
+          'alternative': alternative.length > 1000 ? alternative.substring(0, 1000) : alternative,
+        },
+      ));
+    }
+  }
+
+  void _queueRuleBlockedDraftCard(
+    QueryDocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
+    if (!_ruleCardTasksQueued.add(doc.id)) return;
+    _ensureRuleBlockedDraftCard(doc).catchError((Object _) {
+      _ruleCardTasksQueued.remove(doc.id);
+    });
+  }
+
   Future<void> _start(BuildContext context, QueryDocumentSnapshot<Map<String,dynamic>> doc) async {
     final english=Localizations.localeOf(context).languageCode == 'en';
     final db=FirebaseFirestore.instance, task=doc.reference, control=db.collection('adminWorkRegistryControl').doc('current');
     try {
-      final owner=(doc.data()['owner']??'Admin').toString();
+      final initial = doc.data();
+      final owner = (initial['owner'] ?? 'Admin').toString();
+      if (initial['permissionRequired'] == true) {
+        await _ensureRuleBlockedDraftCard(doc);
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(english ? 'Rule-blocked Task card is in Draft Box.' : 'नियम रुकावट का कार्ड Draft Box में है।')),
+          );
+        }
+        return;
+      }
+      final rawSourcePaths = initial['sourcePaths'] as List? ?? [];
+      final approvedSourcePaths = rawSourcePaths.whereType<String>().toList();
+      if (owner == 'Gemini' &&
+          (approvedSourcePaths.isEmpty || approvedSourcePaths.length > 30 ||
+           rawSourcePaths.length != approvedSourcePaths.length)) {
+        throw StateError('Gemini Sandbox के लिए 1 से 30 स्वीकृत फाइलें जरूरी हैं।');
+      }
+      if (owner == 'Gemini' &&
+          ((initial['branch'] ?? '').toString().trim().isEmpty ||
+           (initial['agentSafeInstruction'] ?? '').toString().trim().isEmpty)) {
+        final branchController = TextEditingController(text: (initial['branch'] ?? '').toString());
+        final instructionController = TextEditingController(text: (initial['agentSafeInstruction'] ?? '').toString());
+        final scope = await showDialog<Map<String, String>>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Gemini Sandbox की सुरक्षित सीमा'),
+            content: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('इस Task की स्वीकृत ${approvedSourcePaths.length} फाइलें ही Sandbox में जाएँगी। निजी विवरण, Manual Setting और Secrets नहीं भेजे जाएँगे।'),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: branchController,
+                  maxLength: 120,
+                  decoration: const InputDecoration(
+                    labelText: 'Task Branch',
+                    hintText: 'fix/rule27-work-registry-recovery',
+                  ),
+                ),
+                TextField(
+                  controller: instructionController,
+                  maxLength: 2000,
+                  minLines: 3,
+                  maxLines: 6,
+                  decoration: const InputDecoration(
+                    labelText: 'बाहरी Agent के लिए सुरक्षित निर्देश',
+                    helperText: 'केवल काम का निर्देश लिखें। ग्राहक/Admin निजी जानकारी, Manual Setting, Registry रिकॉर्ड या Secret न लिखें।',
+                  ),
+                ),
+              ]),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('रद्द')),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, {
+                  'branch': branchController.text.trim(),
+                  'instruction': instructionController.text.trim(),
+                }),
+                child: const Text('सुरक्षित सीमा सेव करें'),
+              ),
+            ],
+          ),
+        );
+        branchController.dispose();
+        instructionController.dispose();
+        if (scope == null) return;
+        final taskBranch = scope['branch'] ?? '';
+        final safeInstruction = scope['instruction'] ?? '';
+        final validBranch = RegExp(r'^[A-Za-z0-9._/-]{1,120}$').hasMatch(taskBranch);
+        final hasPrivateContent = RegExp(r'[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\+?\d[\d\s().-]{8,}\d|\b\d{12}\b|\b(?:otp|pin|password|api key|secret|token|service[_-]?account[_-]?json|private[_-]?key)\s*[:=]\s*\S+|\b(?:sk-[A-Za-z0-9]{16,}|AIza[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,})\b', caseSensitive: false).hasMatch(safeInstruction);
+        if (taskBranch.isEmpty || taskBranch == 'main' || !validBranch ||
+            safeInstruction.isEmpty || safeInstruction.length > 2000 || hasPrivateContent) {
+          throw StateError('Task Branch या सुरक्षित निर्देश अमान्य है। निजी जानकारी हटाकर सही सीमा सेव करें।');
+        }
+        await task.update({
+          'branch': taskBranch,
+          'agentSafeInstruction': safeInstruction,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+        final scopeCheck = await task.get();
+        if (scopeCheck.data()?['branch'] != taskBranch ||
+            scopeCheck.data()?['agentSafeInstruction'] != safeInstruction) {
+          throw StateError('Sandbox की सुरक्षित सीमा Firestore से दोबारा पढ़कर सत्यापित नहीं हुई।');
+        }
+      }
       final sameOwner=await db.collection('adminWorkRegistry').where('owner',isEqualTo:owner).where('status',isEqualTo:'running').limit(5).get();
       if(sameOwner.docs.any((item)=>item.id!=doc.id)) throw StateError(english?'This employee already has an open task.':'इस कर्मचारी का एक काम पहले से खुला है।');
+      final latestCheckpoint=await task.collection('checkpoints').orderBy('sequence',descending:true).limit(1).get();
       await db.runTransaction((tx) async {
         final lock=await tx.get(control), current=await tx.get(task);
         if(!current.exists) throw StateError(english?'This task is no longer available.':'यह काम अब उपलब्ध नहीं है।');
         final d=current.data()!, assigned=(d['owner']??'Admin').toString();
-        final active=Map<String,dynamic>.from(lock.data()?['activeTaskIds'] as Map? ?? {});
-        final activeId=(active[assigned]??'').toString();
-        if(activeId.isNotEmpty && activeId!=doc.id) throw StateError(english?'This employee already has an open task.':'इस कर्मचारी का एक काम पहले से खुला है।');
+        final lockData=lock.data()??{};
+        final active=Map<String,dynamic>.from(lockData['activeTaskIds'] as Map? ?? {});
+        final legacyActive=(lockData['activeTaskId']??'').toString();
+        if(active.isEmpty && legacyActive.isNotEmpty) active['Admin']=legacyActive;
+        if(active.isNotEmpty && !active.values.any((value)=>value==doc.id)) {
+          throw StateError(english?'Another task is already active. Finish or checkpoint it before starting this task.':'दूसरा काम पहले से सक्रिय है। नया काम शुरू करने से पहले उसे पूरा या Checkpoint करके रोकें।');
+        }
         if(d['permissionRequired']==true) {
           final approvals=await db.collection('adminAiPermissions').where('taskId',isEqualTo:doc.id).limit(20).get();
           if(!approvals.docs.any((item)=>item.data()['approved']==true)) throw StateError(english?'Approval is required before this task can start.':'यह काम शुरू करने से पहले अनुमति मंजूर होना जरूरी है।');
         }
         final history=List<Map<String,dynamic>>.from((d['fileHistory'] as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
         history.add({'action':'फाइल खोली','at':Timestamp.now(),'by':FirebaseAuth.instance.currentUser?.uid??'Admin','reason':'काम शुरू या दोबारा शुरू किया'});
-        active[assigned]=doc.id;
-        tx.set(control,{'activeTaskIds':active,'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
-        tx.update(task,{'status':'running','fileOpen':true,'evidence':FieldValue.delete(),'completedAt':FieldValue.delete(),'startedAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp(),'fileHistory':history});
+        active
+          ..clear()
+          ..[assigned]=doc.id;
+        final resumed=latestCheckpoint.docs.isNotEmpty;
+        if(resumed) {
+          final checkpoint=latestCheckpoint.docs.first.data();
+          history.add({'action':'Checkpoint से दोबारा शुरू','at':Timestamp.now(),'by':FirebaseAuth.instance.currentUser?.uid??'Admin','reason':'पिछला सुरक्षित Checkpoint पढ़ा गया','checkpointId':latestCheckpoint.docs.first.id,'nextStep':checkpoint['nextStep']??''});
+        }
+        tx.set(control,{'activeTaskIds':active,'activeTaskId':FieldValue.delete(),'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
+        tx.update(task,{'status':'running','fileOpen':true,'evidence':FieldValue.delete(),'completedAt':FieldValue.delete(),'startedAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp(),'fileHistory':history,'sandboxPendingBuild':FieldValue.delete(),
+          if(resumed) 'progressNote':latestCheckpoint.docs.first.data()['nextStep']??d['progressNote']??''});
       });
       if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'The same task file has been opened.':'काम की वही फाइल खोल दी गई है।')));
     } catch(e) { if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Could not open the task file: $e':'काम की फाइल नहीं खुली: $e'))); }
@@ -126,11 +276,17 @@ class AdminWorkRegistryScreen extends StatelessWidget {
         if(!current.exists)throw StateError('काम उपलब्ध नहीं है।');
         final d=current.data()!, owner=(d['owner']??'Admin').toString();
         final active=Map<String,dynamic>.from(lock.data()?['activeTaskIds'] as Map? ?? {});
-        if((active[owner]??'')!=doc.id)throw StateError('यह फाइल इस कर्मचारी के नाम पर खुली नहीं है।');
+        if(!active.values.any((value)=>value==doc.id))throw StateError('यह Task वैश्विक लॉक में सक्रिय नहीं है।');
         final history=List<Map<String,dynamic>>.from((d['fileHistory'] as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
         history.add({'action':'फाइल बंद की','at':Timestamp.now(),'by':FirebaseAuth.instance.currentUser?.uid??'Admin','reason':'अभी के लिए काम रोका','जुड़ी जानकारी':note.text.trim()});
-        active.remove(owner);
-        tx.set(control,{'activeTaskIds':active,'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
+        active.removeWhere((key,value)=>value==doc.id);
+        final sequence=history.length;
+        final checkpointRef=doc.reference.collection('checkpoints').doc('cp-${sequence.toString().padLeft(6,'0')}');
+        tx.set(checkpointRef,{'taskId':doc.id,'sequence':sequence,'summary':note.text.trim(),'nextStep':note.text.trim(),
+          'filesChanged':List<String>.from(d['sourcePaths'] as List? ?? []),'testsPassed':<String>[],'testsFailed':<String>[],
+          'buildNumber':'unknown','buildStatus':'not-run','lastError':'','currentAgent':owner,'nextAgent':'pending-availability',
+          'createdAt':FieldValue.serverTimestamp()});
+        tx.set(control,{'activeTaskIds':active,'activeTaskId':FieldValue.delete(),'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
         final progress=(d['progressPercent'] as num?)?.toInt()??0;
         tx.update(doc.reference,{'fileOpen':false,'status':progress>0?'partial':'pending','progressNote':note.text.trim(),'updatedAt':FieldValue.serverTimestamp(),'fileHistory':history});
       });
@@ -151,14 +307,14 @@ class AdminWorkRegistryScreen extends StatelessWidget {
       await db.runTransaction((tx)async{
         final lock=await tx.get(control), current=await tx.get(doc.reference);
         if(!current.exists)throw StateError('काम उपलब्ध नहीं है।');
-        final d=current.data()!, owner=(d['owner']??'Admin').toString();
+        final d=current.data()!;
         final active=Map<String,dynamic>.from(lock.data()?['activeTaskIds'] as Map? ?? {});
-        if((active[owner]??'')!=doc.id || d['fileOpen']!=true) throw StateError(english?'This task file is not open.':'यह काम की फाइल खुली नहीं है।');
+        if(!active.values.any((value)=>value==doc.id) || d['fileOpen']!=true) throw StateError(english?'This task file is not open.':'यह काम की फाइल खुली नहीं है।');
         final history=List<Map<String,dynamic>>.from((d['fileHistory'] as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
         history.add({'action':'काम पूरा किया','at':Timestamp.now(),'by':FirebaseAuth.instance.currentUser?.uid??'Admin','reason':'पूरा होने का विवरण दर्ज किया','जुड़ी जानकारी':evidence.text.trim()});
-        active.remove(owner);
+        active.removeWhere((key,value)=>value==doc.id);
         tx.update(doc.reference,{'status':'done','fileOpen':false,'progressPercent':100,'evidence':evidence.text.trim(),'progressNote':evidence.text.trim(),'completedAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp(),'fileHistory':history});
-        tx.set(control,{'activeTaskIds':active,'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
+        tx.set(control,{'activeTaskIds':active,'activeTaskId':FieldValue.delete(),'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
       });
       if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Completion was saved. The task is retained permanently.':'काम पूरा दर्ज हुआ। यह काम सूची में सुरक्षित रहेगा।')));
     }catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('काम पूरा दर्ज नहीं हुआ: $e')));}
@@ -179,15 +335,15 @@ class AdminWorkRegistryScreen extends StatelessWidget {
       await db.runTransaction((tx)async{
         final lock=await tx.get(control), current=await tx.get(doc.reference);
         if(!current.exists)throw StateError('काम उपलब्ध नहीं है।');
-        final d=current.data()!, owner=(d['owner']??'Admin').toString();
+        final d=current.data()!;
         final active=Map<String,dynamic>.from(lock.data()?['activeTaskIds'] as Map? ?? {});
         final history=List<Map<String,dynamic>>.from((d['fileHistory'] as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));
         history.add({'action':'काम अटका दर्ज किया','at':Timestamp.now(),'by':FirebaseAuth.instance.currentUser?.uid??'Admin','reason':reason.text.trim(),'जुड़ी जानकारी':tried.text.trim()});
-        active.remove(owner);
+        active.removeWhere((key,value)=>value==doc.id);
         tx.update(doc.reference,{'status':'blocked','fileOpen':false,'reason':reason.text.trim(),'lastTriedAt':FieldValue.serverTimestamp(),
           'firstBlockedAt':d['firstBlockedAt']??FieldValue.serverTimestamp(),'attempts':FieldValue.arrayUnion([{'action':'blocked','reason':reason.text.trim(),'tried':tried.text.trim(),'date':DateTime.now().toIso8601String()}]),
           'fileHistory':history,'updatedAt':FieldValue.serverTimestamp()});
-        tx.set(control,{'activeTaskIds':active,'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
+        tx.set(control,{'activeTaskIds':active,'activeTaskId':FieldValue.delete(),'updatedAt':FieldValue.serverTimestamp()},SetOptions(merge:true));
       });
       if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(english?'Task marked blocked.':'काम अटका दर्ज हुआ। जिम्मेदारी नहीं बदली गई।')));
     }catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('अटका दर्ज नहीं हुआ: $e')));}
@@ -207,6 +363,7 @@ class AdminWorkRegistryScreen extends StatelessWidget {
         final uniqueByKey=<String,QueryDocumentSnapshot<Map<String,dynamic>>>{};
         for(final doc in docs){uniqueByKey.putIfAbsent(_workKey(doc.data(),doc.id),()=>doc);}
         final actual=uniqueByKey.values.toList();
+        for (final blockedDoc in actual.where((item) => item.data()['permissionRequired'] == true)) { _queueRuleBlockedDraftCard(blockedDoc); }
         int rank(Map<String,dynamic> d) => switch((d['priority']??'medium').toString()){'high'=>0,'medium'=>1,'low'=>2,_=>1};
         int sequence(Map<String,dynamic> d) => (d['sequence'] as num?)?.toInt() ?? (d['order'] as num?)?.toInt() ?? (d['sortOrder'] as num?)?.toInt() ?? 0;
         int created(Map<String,dynamic> d) {
@@ -224,12 +381,23 @@ class AdminWorkRegistryScreen extends StatelessWidget {
           return created(ad).compareTo(created(bd));
         });
         final running=actual.where((d)=>_status(d.data())=='running').toList();
+        final green=actual.where((d)=>_status(d.data())=='done').length;
+        final yellow=running.length;
+        final red=actual.where((d)=>_status(d.data())=='blocked').length;
+        final waiting=actual.length-green-yellow-red;
+        final english=Localizations.localeOf(context).languageCode == 'en';
         final countFor=(String owner)=>actual.where((d)=>(d.data()['owner']??'Admin')==owner).length;
         return ListView(padding:const EdgeInsets.all(12),children:[
-          Text(Localizations.localeOf(context).languageCode == 'en'
-            ? 'Actual work ${actual.length} • Gemini: ${countFor('Gemini')} • Razia: ${countFor('रजिया')} • Admin: ${countFor('Admin')}'
-            : 'कुल असली काम ${actual.length} • जेमिनी: ${countFor('Gemini')} • रजिया: ${countFor('रजिया')} • एडमिन: ${countFor('Admin')}',style:const TextStyle(fontWeight:FontWeight.w900)),
-          if(running.isNotEmpty)Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Text(Localizations.localeOf(context).languageCode == 'en' ? 'Only “${_titleFor(running.first.data(),true)}” is running.' : 'अभी केवल “${_titleFor(running.first.data(),false)}” काम चल रहा है।',style:const TextStyle(fontWeight:FontWeight.w800))),
+          Text(english
+            ? 'Master Work List • Total ${actual.length} • Green: $green • Yellow: $yellow • Red: $red • Waiting: $waiting'
+            : 'Master Work List • कुल: ${actual.length} • हरे: $green • पीले: $yellow • लाल: $red • प्रतीक्षा: $waiting',
+            style:const TextStyle(fontWeight:FontWeight.w900)),
+          const SizedBox(height:6),
+          Text(english
+            ? 'Gemini: ${countFor('Gemini')} • Razia: ${countFor('रजिया')} • Admin: ${countFor('Admin')}'
+            : 'जेमिनी: ${countFor('Gemini')} • रजिया: ${countFor('रजिया')} • एडमिन: ${countFor('Admin')}',
+            style:const TextStyle(fontWeight:FontWeight.w700)),
+          if(running.isNotEmpty)Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Text(english ? 'Only “${_titleFor(running.first.data(),true)}” is running.' : 'अभी केवल “${_titleFor(running.first.data(),false)}” काम चल रहा है।',style:const TextStyle(fontWeight:FontWeight.w800))),
           for(var i=0;i<actual.length;i++) _taskCard(context,actual[i],i+1),
         ]);
       }),
