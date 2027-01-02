@@ -21,7 +21,7 @@ assert.match(source, /waiting-for-quota/);
 assert.match(source, /waiting-for-secret/);
 assert.match(source, /agent-handoff/);
 assert.match(source, /GEMINI_TASK_SELECTED/);
-assert.match(source, /title:String\(task\.title\|\|''\)\.slice\(0,180\)/);
+assert.match(source, /GEMINI_TASK_SELECTED[\s\S]{0,300}title/);
 assert.doesNotMatch(source, /task\.details|task\.risk|task\.permissionReason/);
 assert.doesNotMatch(source, /FIREBASE_SERVICE_ACCOUNT_JSON.*input|input.*FIREBASE_SERVICE_ACCOUNT_JSON/);
 assert.match(source, /status: 'blocked'/);

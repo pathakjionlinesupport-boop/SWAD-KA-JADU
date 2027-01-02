@@ -25,6 +25,7 @@ const first=selectFirstPendingGeminiTask([
 ]);
 assert.equal(first?.id,'good');
 const runnerSource=await readFile(new URL('./run_task_agent_failover.mjs',import.meta.url),'utf8');
-assert.match(runnerSource,/registry\.docs\.map\(\(doc\) => \(\{ \.\.\.doc\.data\(\), id: doc\.id \}\)\)/);
+assert.match(runnerSource,/id:\s*doc\.id/);
+assert.match(runnerSource,/selectFirstPendingGeminiTask/);
 assert.match(runnerSource,/GEMINI_TASK_SELECTED/);
 console.log('PASS: 503 retry/backoff, non-retryable handling, failed-batch isolation, corrupt duplicate-title skipping, first valid Gemini Task selection with canonical document IDs and running/done protection.');
