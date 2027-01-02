@@ -14,7 +14,7 @@ const [workflow, monitor, store, chat, manager, orchestrator, cleaner, repair, r
   read('scripts/gemini_batch_recovery.mjs'),
 ]);
 const runner = workflow.slice(workflow.indexOf('  registry-agent-runner:'), workflow.indexOf('  sandbox-gemini-task:'));
-const agentRunner = await read('scripts/run_task_agent_failover.mjs');
+const agentRunner = await read('scripts/run_task_agent_failover.mjs');\nconst buildWorkflow = await read('.github/workflows/build.yml');
 assert.match(runner, /actions\/checkout@v5/);
 assert.equal((runner.match(/^    steps:/gm) || []).length, 1, 'Registry Agent Runner must have exactly one steps block.');
 assert.match(runner, /node scripts\/run_task_agent_failover\.mjs/);
@@ -89,5 +89,5 @@ assert.match(store, /recentDecisionHistory/);
 assert.match(workflow, /contents: write/);
 assert.ok(workflow.includes('actions/checkout@v5'));
 assert.ok(workflow.includes('actions/setup-node@v6'));
-assert.ok(workflow.includes('actions/cache@v5'));
+assert.ok(workflow.includes('actions/cache@v5'));\nassert.match(buildWorkflow, /TOTAL=\$\{?total\}? PASS=\$\{?len\(passed\)\}? FAIL=\$\{?len\(failures\)\}? SKIP=\$\{?len\(skipped\)\}? PASS_PERCENT=/);\nassert.match(buildWorkflow, /percentage < 95\.0/);\nassert.match(buildWorkflow, /PREBUILD_AUDIT_PHASE: final/);
 console.log('PASS: Registry runner checkout, integrity counts, obsolete Build Draft cleanup, clean Chat session, and three-button Draft lifecycle contracts.');
