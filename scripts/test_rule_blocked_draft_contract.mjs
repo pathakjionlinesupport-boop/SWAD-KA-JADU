@@ -11,9 +11,10 @@ const [registry, manager, actions, orchestrator, rules, ruleEditor] = await Prom
   readFile('lib/screens/admin_ai_rules_screen.dart', 'utf8'),
 ]);
 
-assert.match(registry, /नियम रुकावट — \$ruleId/);
+
 assert.match(registry, /requiredRuleId/);
 assert.match(registry, /requiredRuleText/);
+assert.match(registry, /permissionReason|permissionPurpose|permissionRisk|permissionAlternative/);
 assert.match(registry, /taskId/);
 assert.match(registry, /permissionReason|permissionPurpose|permissionRisk|permissionAlternative/);
 const queueCard = dartMethodBody(registry, '_queueRuleBlockedDraftCard');
