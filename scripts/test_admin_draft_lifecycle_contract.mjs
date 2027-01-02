@@ -15,7 +15,7 @@ const [workflow, monitor, store, chat, manager, orchestrator, cleaner, repair, r
 ]);
 const runner = workflow.slice(workflow.indexOf('  registry-agent-runner:'), workflow.indexOf('  sandbox-gemini-task:'));
 const agentRunner = await read('scripts/run_task_agent_failover.mjs');
-assert.match(runner, /actions\/checkout@v7/);
+assert.match(runner, /actions\/checkout@v5/);
 assert.equal((runner.match(/^    steps:/gm) || []).length, 1, 'Registry Agent Runner must have exactly one steps block.');
 assert.match(runner, /node scripts\/run_task_agent_failover\.mjs/);
 assert.match(monitor, /ADMIN_WORK_REGISTRY_INTEGRITY/);
@@ -72,7 +72,7 @@ assert.match(actionService, /'status': 'cancelled'/);
 assert.match(actionService, /'permissionRequired': false/);
 assert.match(actionService, /'decision': 'rejected'/);
 const rejectStart = actionService.indexOf('Future<List<String>> _rejectRuleBlockedTask(');
-const rejectEnd = actionService.indexOf('Future<List<String>> _applyRuleBlockAlternative(', rejectStart);
+const rejectEnd = actionService.indexOf('Future<List<String>> _addWorkRegistryTask(', rejectStart);
 assert.ok(rejectStart >= 0 && rejectEnd > rejectStart, 'Reject method boundaries must be present.');
 assert.doesNotMatch(actionService.slice(rejectStart, rejectEnd), /tx\.delete\(taskRef\)|tx\.delete\(permissionRef\)|checkpoints\.docs/);
 assert.match(store, /status.*rejected/);

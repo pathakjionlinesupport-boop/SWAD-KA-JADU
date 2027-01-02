@@ -100,8 +100,8 @@ try {
 
 assert.match(buildWorkflow, /needs: sandbox-gemini-task/);
 assert.match(buildWorkflow, /cancel-in-progress: false/);
-assert.match(buildWorkflow, /actions\/upload-artifact@v4/);
-assert.match(buildWorkflow, /actions\/download-artifact@v4/);
+assert.match(buildWorkflow, /actions\/upload-artifact@v7/);
+assert.match(buildWorkflow, /actions\/download-artifact@v8/);
 assert.match(buildWorkflow, /build_reason:/);
 assert.match(buildWorkflow, /full_task_ready/);
 assert.match(buildWorkflow, /full_repair_ready/);
@@ -115,7 +115,7 @@ assert.doesNotMatch(buildWorkflow, /git commit -m "Apply Host-validated Gemini T
 assert.doesNotMatch(buildWorkflow, /git push origin "\$TASK_BRANCH"/);
 assert.match(dailyWorkflow, /cron: '\*\/15 \* \* \* \*'/);
 assert.match(dailyWorkflow, /cron: '30 4 \* \* \*'/);
-assert.match(dailyWorkflow, /actions\/upload-artifact@v4/);
+assert.match(dailyWorkflow, /actions\/upload-artifact@v7/);
 assert.match(dailyWorkflow, /gh workflow run build\.yml/);
 assert.doesNotMatch(dailyWorkflow, /git commit -m "Apply isolated Gemini Manager review after Host tests"/);
 assert.doesNotMatch(dailyWorkflow, /git push origin "HEAD:refs\/heads\/\$TASK_BRANCH"/);

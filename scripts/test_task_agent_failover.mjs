@@ -19,7 +19,7 @@ assert.match(source, /agentWaitReason/);
 assert.match(source, /waiting-for-quota/);
 assert.match(source, /waiting-for-secret/);
 assert.match(source, /agent-handoff/);
-assert.doesNotMatch(source, /task\.title|task\.details|task\.risk|task\.permissionReason/);
+assert.match(source, /GEMINI_TASK_SELECTED/);\nassert.match(source, /title:String\(task\.title\|\|''\)/);\nassert.doesNotMatch(source, /task\.details|task\.risk|task\.permissionReason/);
 assert.doesNotMatch(source, /FIREBASE_SERVICE_ACCOUNT_JSON.*input|input.*FIREBASE_SERVICE_ACCOUNT_JSON/);
 assert.match(source, /status: 'blocked'/);
 assert.match(source, /taskRef\.collection\('checkpoints'\)\.add/);
