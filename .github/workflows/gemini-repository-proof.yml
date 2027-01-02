@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Gemini deep read-only repository audit
@@ -125,7 +125,7 @@ jobs:
     timeout-minutes: 8
     steps:
       - run: sleep 120
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Gemini deep audit retry 2
@@ -182,7 +182,7 @@ jobs:
     timeout-minutes: 8
     steps:
       - run: sleep 120
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Gemini deep audit retry 3

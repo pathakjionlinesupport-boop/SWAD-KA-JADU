@@ -42,14 +42,14 @@ jobs:
       - name: Checkout Repository
         id: precheck_01
         continue-on-error: true
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Setup Node.js 24.12 for repository validation
         id: precheck_node_runtime
         continue-on-error: true
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '24.12.0'
 
@@ -70,7 +70,7 @@ jobs:
         id: precheck_03
         continue-on-error: true
         if: needs.sandbox-gemini-task.outputs.changed == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: gemini-task-changes
           path: ${{ runner.temp }}/gemini-task-artifact
@@ -79,7 +79,7 @@ jobs:
         id: precheck_04
         continue-on-error: true
         if: github.event_name == 'workflow_dispatch' && inputs.sandbox_run_id != ''
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: gemini-task-changes
           run-id: ${{ inputs.sandbox_run_id }}
@@ -258,7 +258,7 @@ jobs:
       - name: Setup Java 25 for Firebase Emulator
         id: precheck_15
         continue-on-error: true
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '25'
@@ -279,7 +279,7 @@ jobs:
       - name: Restore Java 17 for Android build
         id: precheck_17
         continue-on-error: true
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -553,7 +553,7 @@ jobs:
       - name: Cache Gradle dependencies
         id: precheck_23
         continue-on-error: true
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6.5.0
 
       - name: Configure Firebase Android Plugin
         id: precheck_24
@@ -914,7 +914,7 @@ jobs:
           ls -lh "$AAB"
 
       - name: Upload Play AAB
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: SWAD-KA-JADU-GOOGLE-PLAY-AAB
           path: build/app/outputs/bundle/release/app-release.aab
@@ -945,14 +945,14 @@ jobs:
         run: python3 scripts/release_audit.py
 
       - name: Upload APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: SWAD-KA-JADU-SIGNED-APK
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
       - name: Upload smaller ABI-specific APKs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: SWAD-KA-JADU-ABI-SPLIT-APKS
           path: build/app/outputs/abi-apks/*.apk
@@ -965,10 +965,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '24.12.0'
 
@@ -1013,7 +1013,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -1035,10 +1035,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '24.12.0'
 
@@ -1086,19 +1086,19 @@ jobs:
       actions: read
     steps:
       - name: Download signed universal APK
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: SWAD-KA-JADU-SIGNED-APK
           path: release/apk
 
       - name: Download ABI-specific APKs
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: SWAD-KA-JADU-ABI-SPLIT-APKS
           path: release/abi
 
       - name: Download Google Play AAB
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: SWAD-KA-JADU-GOOGLE-PLAY-AAB
           path: release/aab
@@ -1130,12 +1130,12 @@ jobs:
     outputs:
       changed: ${{ steps.gemini.outputs.changed }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24.12.0'
       - name: Install Firebase Admin for Task-scoped sandbox preparation
@@ -1204,7 +1204,7 @@ jobs:
           done < "$RUNNER_TEMP/gemini-approved-changes.txt"
       - name: Upload approved Sandbox artifact for the Build job
         if: success() && steps.gemini.outputs.changed == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: gemini-task-changes
           path: ${{ runner.temp }}/gemini-task-artifact
@@ -1217,11 +1217,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24.12.0'
       - name: Finalize same Task after its single successful full APK Build

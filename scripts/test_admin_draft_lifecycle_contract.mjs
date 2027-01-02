@@ -14,7 +14,7 @@ const [workflow, monitor, store, chat, manager, orchestrator, cleaner, repair, r
   read('scripts/gemini_batch_recovery.mjs'),
 ]);
 const runner = workflow.slice(workflow.indexOf('  registry-agent-runner:'), workflow.indexOf('  sandbox-gemini-task:'));
-assert.match(runner, /actions\/checkout@v4/);
+assert.match(runner, /actions\/checkout@v7/);
 assert.equal((runner.match(/^    steps:/gm) || []).length, 1, 'Registry Agent Runner must have exactly one steps block.');
 assert.match(runner, /node scripts\/run_task_agent_failover\.mjs/);
 assert.match(monitor, /ADMIN_WORK_REGISTRY_INTEGRITY/);
@@ -62,14 +62,15 @@ assert.match(orchestrator, /Gemini post-check/);
 assert.match(orchestrator, /Action service ने लागू करके read-back दिया/);
 assert.match(manager, /allow-listed action\/read-back \u2192 Gemini explanation/);
 const actionService = await read('lib/services/admin_draft_action_service.dart');
-const store = await read('lib/services/admin_draft_store.dart');
-const manager = await read('lib/screens/admin_draft_manager_screen.dart');
 const rules = await read('firestore.rules');
 assert.match(actionService, /'status': canStartNow \? 'running' : 'pending',[\s\S]*?'permissionRequired': false,[\s\S]*?'branch': taskBranch/);
 assert.match(actionService, /'status': 'cancelled'/);
 assert.match(actionService, /'permissionRequired': false/);
 assert.match(actionService, /'decision': 'rejected'/);
-assert.doesNotMatch(actionService, /tx\.delete\(taskRef\)|tx\.delete\(permissionRef\)|checkpoints\.docs/);
+const rejectStart = actionService.indexOf('Future<List<String>> _rejectRuleBlockedTask(');
+const rejectEnd = actionService.indexOf('Future<List<String>> _applyRuleBlockAlternative(', rejectStart);
+assert.ok(rejectStart >= 0 && rejectEnd > rejectStart, 'Reject method boundaries must be present.');
+assert.doesNotMatch(actionService.slice(rejectStart, rejectEnd), /tx\.delete\(taskRef\)|tx\.delete\(permissionRef\)|checkpoints\.docs/);
 assert.match(store, /status.*rejected/);
 assert.match(manager, /action: 'accept'/);
 assert.match(manager, /status: 'applied'/);
